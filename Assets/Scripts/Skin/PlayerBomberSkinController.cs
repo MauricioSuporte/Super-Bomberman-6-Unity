@@ -40,6 +40,12 @@ public class PlayerBomberSkinController : MonoBehaviour
         131, 132, 133, 134, 135, 136, 137, 138,
         139, 140, 141, 142, 143, 144, 145, 146, 147
     };
+    static readonly int[] BigBomberAfkFrames =
+    {
+        126, 127, 128, 129, 130, 131, 132, 133, 134,
+        135, 136, 137, 138, 139, 140, 141, 142, 143
+    };
+    static readonly int[] BigBomberEndStageFrames = { 146, 147, 148, 149, 150, 151, 152, 153, 154 };
     static readonly int[] BookwormAfkFrames = { 128, 129, 130, 131, 132, 154, 155, 156, 157 };
     static readonly int[] BookwormEndStageFrames =
     {
@@ -53,6 +59,7 @@ public class PlayerBomberSkinController : MonoBehaviour
     static readonly int[] LadyBomberCorneredFrames = { 100, 101, 102, 102, 103, 102, 104 };
     const int CorneredLoopStartFrame = 3;
     static readonly int[] BombermanDeathFrames = BuildSmoothedDeathFrames(BuildDeathFrames(112));
+    static readonly int[] BigBomberDeathFrames = BuildSmoothedDeathFrames(BuildDeathFrames(109));
     static readonly int[] LadyBomberDeathFrames = BuildSmoothedDeathFrames(BuildDeathFrames(106));
     static readonly int[] DeathJumpTileHeights = { 0, 0, 1, 2, 3, 2, 1, 0 };
     const float DeathSequenceDuration = 1f;
@@ -258,11 +265,13 @@ public class PlayerBomberSkinController : MonoBehaviour
             ? new[] { 96, 97, 98, 99 }
             : new[] { 99, 100, 101, 102 };
         ApplyFrameSequence(FindAnimatedRenderer("Stun"), "Stun", stunFrames[0], stunFrames, targetMap, skin, loop: true);
-        bool isBookworm = BomberSkinResourceCatalog.GetCharacterFolderName(character) == "Bookworm";
-        ApplySingleFrame(FindAnimatedRenderer("HeadOnlyDown"), "HeadOnlyDown", isBookworm ? 134 : GetLastFrame(targetMap, 0), targetMap, skin);
-        ApplySingleFrame(FindAnimatedRenderer("HeadOnlyLeft"), "HeadOnlyLeft", isBookworm ? 135 : GetLastFrame(targetMap, 1), targetMap, skin);
-        ApplySingleFrame(FindAnimatedRenderer("HeadOnlyRight"), "HeadOnlyRight", isBookworm ? 136 : GetLastFrame(targetMap, 2), targetMap, skin);
-        ApplySingleFrame(FindAnimatedRenderer("HeadOnlyUp"), "HeadOnlyUp", isBookworm ? 137 : GetLastFrame(targetMap, 3), targetMap, skin);
+        int[] headFrames = BomberSkinResourceCatalog.GetCharacterFolderName(character) switch
+        {
+            "BigBomber" => new[] { 144, 155, 145, 156 },
+            "Bookworm" => new[] { 134, 136, 135, 137 },
+            _ => GetLastHeadFrames(targetMap)
+        };
+        ApplyDirectionFrames("HeadOnly", headFrames, targetMap, skin);
 
         ApplyDirectionFrames("MountAscend", new[] { 16, 39, 62, 86 }, targetMap, skin);
         ApplyDirectionFrames("MountDescend", new[] { 17, 40, 63, 87 }, targetMap, skin);
@@ -345,13 +354,13 @@ public class PlayerBomberSkinController : MonoBehaviour
         );
     }
 
-    static int GetLastFrame(Dictionary<int, Sprite> frames, int directionOffset)
+    static int[] GetLastHeadFrames(Dictionary<int, Sprite> frames)
     {
         int max = -1;
         foreach (int frame in frames.Keys)
             if (frame > max) max = frame;
 
-        return max - 3 + directionOffset;
+        return new[] { max - 3, max - 1, max - 2, max };
     }
 
     void ApplyDirectionFrames(string rendererPrefix, int[] downRightLeftUp, Dictionary<int, Sprite> targetMap, BomberSkin skin)
@@ -467,6 +476,9 @@ public class PlayerBomberSkinController : MonoBehaviour
         if (folderName == "KamikazeBomber")
             return KamikazeBomberEndStageFrames;
 
+        if (folderName == "BigBomber")
+            return BigBomberEndStageFrames;
+
         if (folderName == "Bookworm")
             return BookwormEndStageFrames;
 
@@ -492,6 +504,9 @@ public class PlayerBomberSkinController : MonoBehaviour
 
         if (folderName == "KamikazeBomber")
             return KamikazeBomberAfkFrames;
+
+        if (folderName == "BigBomber")
+            return BigBomberAfkFrames;
 
         if (folderName == "Bookworm")
             return BookwormAfkFrames;
@@ -528,6 +543,9 @@ public class PlayerBomberSkinController : MonoBehaviour
 
     static int[] GetDeathFrames(BomberCharacter character)
     {
+        if (BomberSkinResourceCatalog.GetCharacterFolderName(character) == "BigBomber")
+            return BigBomberDeathFrames;
+
         return character == BomberCharacter.LadyBomber
             ? LadyBomberDeathFrames
             : BombermanDeathFrames;
