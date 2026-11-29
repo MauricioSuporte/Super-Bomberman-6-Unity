@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.U2D;
 
@@ -12,11 +13,9 @@ using UnityEngine.U2D;
 [RequireComponent(typeof(Camera))]
 public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 {
-    const string BackgroundCameraName = "__PixelPerfectBlackBars";
-
     Camera targetCamera;
     PixelPerfectCamera legacyPixelPerfectCamera;
-    Camera backgroundCamera;
+    CommandBuffer blackBars;
 
     void Awake()
     {
@@ -28,7 +27,6 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         if (legacyPixelPerfectCamera != null && legacyPixelPerfectCamera.enabled)
             legacyPixelPerfectCamera.enabled = false;
 
-        EnsureBlackBarsCamera();
         if (GetComponent<VideoBackgroundPresenter>() == null)
             gameObject.AddComponent<VideoBackgroundPresenter>();
         if (GetComponent<VideoFilterPresenter>() == null)
@@ -38,7 +36,13 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void OnEnable()
     {
+        RenderPipelineManager.beginCameraRendering += ClearBlackBars;
         ApplyViewport();
+    }
+
+    void OnDisable()
+    {
+        RenderPipelineManager.beginCameraRendering -= ClearBlackBars;
     }
 
     void LateUpdate()
@@ -48,8 +52,8 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void OnDestroy()
     {
-        if (backgroundCamera != null)
-            Destroy(backgroundCamera.gameObject);
+        blackBars?.Release();
+        blackBars = null;
     }
 
     void ApplyViewport()
@@ -75,12 +79,6 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
             targetCamera.aspect = (float)Mathf.Max(1, legacyPixelPerfectCamera.refResolutionX) /
                 Mathf.Max(1, legacyPixelPerfectCamera.refResolutionY);
         targetCamera.orthographicSize = ResolveOrthographicSize(outputRect);
-
-        if (backgroundCamera != null)
-        {
-            backgroundCamera.depth = targetCamera.depth - 1f;
-            backgroundCamera.rect = new Rect(0f, 0f, 1f, 1f);
-        }
     }
 
     float ResolveOrthographicSize(Rect outputRect)
@@ -104,22 +102,22 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         return outputRect.height * 0.5f / (zoom * ppu);
     }
 
-    void EnsureBlackBarsCamera()
+    // A second camera only to clear the bars costs a complete URP pass (culling, render
+    // graph and submit) on the main thread. The same clear is a single command.
+    void ClearBlackBars(ScriptableRenderContext context, Camera renderingCamera)
     {
-        if (backgroundCamera != null || targetCamera == null)
+        if (renderingCamera != targetCamera || targetCamera.targetTexture != null ||
+            (targetCamera.pixelWidth >= Screen.width && targetCamera.pixelHeight >= Screen.height))
             return;
 
-        GameObject background = new GameObject(BackgroundCameraName);
-        background.hideFlags = HideFlags.DontSave;
-        background.transform.SetParent(transform, false);
-        backgroundCamera = background.AddComponent<Camera>();
-        backgroundCamera.clearFlags = CameraClearFlags.SolidColor;
-        backgroundCamera.backgroundColor = Color.black;
-        backgroundCamera.cullingMask = 0;
-        backgroundCamera.orthographic = true;
-        backgroundCamera.depth = targetCamera.depth - 1f;
-        backgroundCamera.allowHDR = false;
-        backgroundCamera.allowMSAA = false;
+        if (blackBars == null)
+        {
+            blackBars = new CommandBuffer { name = "Pixel Perfect Black Bars" };
+            blackBars.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
+            blackBars.ClearRenderTarget(true, true, Color.black);
+        }
+
+        context.ExecuteCommandBuffer(blackBars);
     }
 }
 

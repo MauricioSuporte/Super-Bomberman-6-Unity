@@ -97,7 +97,7 @@ public partial class ItemPickup : MonoBehaviour
         ApplyDefaultsEditor();
     }
 
-    void OnEnable() => ComSceneObjects<ItemPickup>.Invalidate();
+    void OnEnable() => ComSceneObjects<ItemPickup>.Register(this);
 
     void Awake()
     {
@@ -214,16 +214,24 @@ public partial class ItemPickup : MonoBehaviour
         }
     }
 
+    static readonly System.Collections.Generic.Dictionary<string, ItemType?> itemTypesByName = new();
+
     void TrySetTypeFromGameObjectName()
     {
         string n = gameObject != null ? gameObject.name : null;
         if (string.IsNullOrWhiteSpace(n))
             return;
 
-        n = CleanItemName(n);
+        // Enum parsing reflects over every name; the same few prefabs are spawned all match.
+        if (!itemTypesByName.TryGetValue(n, out ItemType? known))
+        {
+            if (Enum.TryParse(CleanItemName(n), ignoreCase: true, out ItemType parsed))
+                known = parsed;
+            itemTypesByName[n] = known;
+        }
 
-        if (Enum.TryParse(n, ignoreCase: true, out ItemType parsed))
-            type = parsed;
+        if (known.HasValue)
+            type = known.Value;
     }
 
     static string CleanItemName(string n)

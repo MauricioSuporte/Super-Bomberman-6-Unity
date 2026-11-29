@@ -175,11 +175,17 @@ public sealed class BattleModeComController : MonoBehaviour
     private readonly List<CandidateAction> candidates = new(8);
     private readonly List<string> rejectedActions = new(16);
     private readonly List<IBattleModeComAbility> comAbilities = new(4);
-    private readonly Dictionary<Vector2Int, PathNode> visited = new(128);
+    private readonly ComTileMap<PathNode> visited = new();
     private readonly Queue<Vector2Int> open = new(128);
     private readonly Collider2D[] obstacleHits = new Collider2D[16];
     private readonly Collider2D[] explosionHits = new Collider2D[32];
     private readonly List<Vector2Int> reachableTiles = new(128);
+    // Walking distance of each reachable tile. It equals TryFindPath's result for the same
+    // start, depth and danger rules, so a candidate that cannot win is dropped before planning.
+    private readonly List<int> reachableDepths = new(128);
+    private readonly List<IBattleModeComDangerProvider> dangerProviders = new(4);
+    private Func<Vector2Int, bool> blocksExplosionCheck;
+    private Func<Vector2Int, bool> blocksPierceExplosionCheck;
     private ContactFilter2D explosionFilter;
 
     private PlayerIdentity identity;
@@ -187,6 +193,16 @@ public sealed class BattleModeComController : MonoBehaviour
     private BombController bombController;
     private CharacterHealth health;
     private readonly List<Collider2D> ownColliders = new(8);
+    private int ownColliderFrame = -1;
+
+    private void RefreshBodyColliders()
+    {
+        if (Application.isPlaying && ownColliderFrame == Time.frameCount)
+            return;
+
+        ownColliderFrame = Time.frameCount;
+        GetComponentsInChildren(true, ownColliders);
+    }
     private readonly List<MonoBehaviour> comComponents = new(32);
     private readonly List<BattleModeComKickBombAbility> kickComComponents = new(2);
     private readonly BattleModeComDifficultySettings runtimeSettings = new();
@@ -253,6 +269,21 @@ public sealed class BattleModeComController : MonoBehaviour
     private int abilitySystemVersion = -1;
     private int abilityRefreshFrame = -1;
     private AbilitySystem refreshedAbilitySystem;
+    private const int AbilityReconcileFrames = 16;
+    private int abilityReconcileKey = -1;
+    private Scene abilityReconcileScene;
+    // Spreads expensive decisions over frames. Fast machines never spend the budget,
+    // so their cadence is unchanged; slow ones avoid several COMs thinking in one frame.
+    private const double ThinkFrameBudgetMs = 2.5;
+    private const int MaxDeferredThinkFrames = 2;
+    private static int thinkBudgetFrame = -1;
+    private static double thinkBudgetSpentMs;
+    private int deferredThinkFrames;
+    private double lastThinkMs;
+    private float lastThinkTime = -10f;
+    private bool lastThinkInDanger;
+    private float lastThinkDangerSeconds = float.PositiveInfinity;
+    private Vector2Int lastThinkTile;
     private int lastKickLoadDiagnosticFrame = -9999;
     private bool subscribedToHealthDeath;
     private bool subscribedToMovementDeath;
@@ -318,9 +349,16 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private struct PathNode
     {
-        public Vector2Int Tile;
+        public Vector2Int FirstStep;
         public Vector2Int Parent;
         public int Depth;
+
+        public PathNode Child(Vector2Int parent, Vector2Int next) => new PathNode
+        {
+            Parent = parent,
+            Depth = Depth + 1,
+            FirstStep = Depth == 0 ? next - parent : FirstStep
+        };
     }
 
     private struct CandidateAction
@@ -418,17 +456,18 @@ public sealed class BattleModeComController : MonoBehaviour
 
         RefreshComAbilities();
 
-        GetComponentsInChildren(true, ownColliders);
-
         if (movement != null)
         {
             tileSize = Mathf.Max(0.01f, movement.tileSize);
-            obstacleFilter = new ContactFilter2D
+            if (!obstacleFilter.useLayerMask || obstacleFilter.layerMask != movement.obstacleMask)
             {
-                useLayerMask = true,
-                useTriggers = true
-            };
-            obstacleFilter.SetLayerMask(movement.obstacleMask);
+                obstacleFilter = new ContactFilter2D
+                {
+                    useLayerMask = true,
+                    useTriggers = true
+                };
+                obstacleFilter.SetLayerMask(movement.obstacleMask);
+            }
         }
 
         gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
@@ -495,29 +534,39 @@ public sealed class BattleModeComController : MonoBehaviour
             refreshedAbilitySystem != null && refreshedAbilitySystem.Version == abilitySystemVersion)
             return;
 
+        // Reconciling ~25 components costs more than the rest of the per-frame COM upkeep.
+        // Repeat it only when an input changed; the periodic pass covers direct component edits.
+        int reconcileKey = CalculateAbilityReconcileKey();
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (Application.isPlaying &&
+            refreshedAbilitySystem != null &&
+            refreshedAbilitySystem.Version == abilitySystemVersion &&
+            reconcileKey == abilityReconcileKey &&
+            activeScene == abilityReconcileScene &&
+            (Time.frameCount + playerId) % AbilityReconcileFrames != 0 &&
+            comAbilities.Count > 0 &&
+            !HasDestroyedComAbility())
+        {
+            abilityRefreshFrame = Time.frameCount;
+            return;
+        }
+
+        abilityReconcileKey = reconcileKey;
+        abilityReconcileScene = activeScene;
         AbilitySystem abilitySystem = EnsureKnownComAbilityScripts();
         refreshedAbilitySystem = abilitySystem;
         abilityRefreshFrame = Time.frameCount;
         int currentVersion = abilitySystem != null ? abilitySystem.Version : -1;
 
-        bool hasDestroyedEntry = false;
-        for (int i = 0; i < comAbilities.Count; i++)
-        {
-            if (!IsComAbilityAlive(comAbilities[i]))
-            {
-                hasDestroyedEntry = true;
-                break;
-            }
-        }
-
         if (currentVersion == abilitySystemVersion &&
             comAbilities.Count > 0 &&
-            !hasDestroyedEntry)
+            !HasDestroyedComAbility())
         {
             return;
         }
 
         comAbilities.Clear();
+        dangerProviders.Clear();
         GetComponents(comComponents);
         for (int i = 0; i < comComponents.Count; i++)
         {
@@ -526,17 +575,46 @@ public sealed class BattleModeComController : MonoBehaviour
                 IsComAbilityAlive(ability))
             {
                 comAbilities.Add(ability);
+                if (ability is IBattleModeComDangerProvider dangerProvider)
+                    dangerProviders.Add(dangerProvider);
             }
         }
 
         abilitySystemVersion = currentVersion;
     }
 
+    private bool HasDestroyedComAbility()
+    {
+        for (int i = 0; i < comAbilities.Count; i++)
+        {
+            if (!IsComAbilityAlive(comAbilities[i]))
+                return true;
+        }
+
+        return false;
+    }
+
+    private int CalculateAbilityReconcileKey()
+    {
+        var loadout = PlayerPersistentStats.GetRuntime(playerId);
+        int key = playerId << 8;
+        if (SaveSystem.GetBattleModePlayerControlMode(playerId) == BattleModePlayerControlMode.Com) key |= 1;
+        if (loadout.CanKickBombs) key |= 2;
+        if (loadout.HasLineBomb) key |= 4;
+        if (loadout.HasControlBombs) key |= 8;
+        if (loadout.CanPunchBombs) key |= 16;
+        if (loadout.HasPowerGlove) key |= 32;
+        if (loadout.CanPassBombs) key |= 64;
+        if (loadout.CanPassDestructibles) key |= 128;
+        return key;
+    }
+
     private AbilitySystem EnsureKnownComAbilityScripts()
     {
         TryGetComponent<AbilitySystem>(out var abilitySystem);
 
-        bool persistentKickEnabled = PlayerPersistentStats.GetRuntime(playerId).CanKickBombs;
+        var loadout = PlayerPersistentStats.GetRuntime(playerId);
+        bool persistentKickEnabled = loadout.CanKickBombs;
         bool isCom = SaveSystem.GetBattleModePlayerControlMode(playerId) == BattleModePlayerControlMode.Com;
         if (isCom && BattleModeComStageAbilityLoader.EnsureForActiveStage(gameObject))
             abilitySystemVersion = -2;
@@ -766,7 +844,7 @@ public sealed class BattleModeComController : MonoBehaviour
         }
 
         // One planner handles the item (ActionA, also while mounted) and PurpleLouie (ActionC).
-        bool persistentLineEnabled = PlayerPersistentStats.GetRuntime(playerId).HasLineBomb;
+        bool persistentLineEnabled = loadout.HasLineBomb;
         if (persistentLineEnabled)
         {
             if (abilitySystem == null)
@@ -792,7 +870,7 @@ public sealed class BattleModeComController : MonoBehaviour
         }
 
         // ControlBomb (uso): condicionado a HasControlBombs, padrão do PunchBomb.
-        bool persistentControlEnabled = PlayerPersistentStats.GetRuntime(playerId).HasControlBombs;
+        bool persistentControlEnabled = loadout.HasControlBombs;
         if (persistentControlEnabled)
         {
             if (abilitySystem == null)
@@ -830,7 +908,7 @@ public sealed class BattleModeComController : MonoBehaviour
         }
 
         // PunchBomb: condicionado a CanPunchBombs, espelha o mesmo padrão do KickBomb.
-        bool persistentPunchEnabled = PlayerPersistentStats.GetRuntime(playerId).CanPunchBombs;
+        bool persistentPunchEnabled = loadout.CanPunchBombs;
         if (persistentPunchEnabled)
         {
             if (abilitySystem == null)
@@ -855,7 +933,7 @@ public sealed class BattleModeComController : MonoBehaviour
             abilitySystemVersion = -2;
         }
 
-        bool persistentPowerGloveEnabled = PlayerPersistentStats.GetRuntime(playerId).HasPowerGlove && !persistentLineEnabled;
+        bool persistentPowerGloveEnabled = loadout.HasPowerGlove && !persistentLineEnabled;
         if (persistentPowerGloveEnabled)
         {
             if (abilitySystem == null)
@@ -884,7 +962,7 @@ public sealed class BattleModeComController : MonoBehaviour
         // BombPass: condicionado a CanPassBombs, espelha o padrão do PunchBomb.
         // Mutuamente exclusivo com BombKick (PlayerPersistentStats já garante isso);
         // pode coexistir com BattleModeComYellowLouieKickAbility.
-        bool persistentBombPassEnabled = PlayerPersistentStats.GetRuntime(playerId).CanPassBombs;
+        bool persistentBombPassEnabled = loadout.CanPassBombs;
         if (persistentBombPassEnabled)
         {
             if (abilitySystem == null)
@@ -915,7 +993,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         // DestructiblePass: condicionado a CanPassDestructibles, mesmo padrão do BombPass.
         bool persistentDestructiblePassEnabled =
-            PlayerPersistentStats.GetRuntime(playerId).CanPassDestructibles;
+            loadout.CanPassDestructibles;
         if (persistentDestructiblePassEnabled)
         {
             if (abilitySystem == null)
@@ -988,6 +1066,7 @@ public sealed class BattleModeComController : MonoBehaviour
     // spam (ex.: ActionC repetido do PurpleLouie).
     private static readonly bool EnableInputTapDiagnostics = false;
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogInputTapDiagnostic(
         string action,
         string reason,
@@ -1003,6 +1082,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogControlBombLoadDiagnostic(string message)
     {
         if (!BattleModeComControlBombAbility.EnableControlBombDiagnostics)
@@ -1018,6 +1098,7 @@ public sealed class BattleModeComController : MonoBehaviour
         Debug.LogWarning($"[BattleCOMControlBomb][P{playerId}] LOAD {message}", this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogDestructiblePassLoadDiagnostic(string message)
     {
         if (!BattleModeComDestructiblePassAbility.EnableDestructiblePassDiagnostics)
@@ -1033,6 +1114,7 @@ public sealed class BattleModeComController : MonoBehaviour
         Debug.LogWarning($"[BattleCOMDestructiblePass][P{playerId}] LOAD {message}", this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogBombPassLoadDiagnostic(string message)
     {
         if (!BattleModeComBombPassAbility.EnableBombPassEscapeDiagnostics)
@@ -1048,6 +1130,7 @@ public sealed class BattleModeComController : MonoBehaviour
         Debug.LogWarning($"[BattleCOMBombPass][P{playerId}] LOAD {message}", this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogKickLoadDiagnostic(string message)
     {
         if (!BattleModeComKickBombAbility.EnableKickBombLoadDiagnostics)
@@ -1149,8 +1232,10 @@ public sealed class BattleModeComController : MonoBehaviour
             !HasOwnUnresolvedBombOrExplosion() &&
             myTile == currentTargetTile;
 
-        if (inDanger || enteredFarmTarget || Time.time >= nextDecisionTime)
+        if ((inDanger || enteredFarmTarget || Time.time >= nextDecisionTime) &&
+            !ShouldDeferThink(settings, myTile, currentDangerSeconds, inDanger, enteredFarmTarget))
         {
+            long thinkStarted = System.Diagnostics.Stopwatch.GetTimestamp();
             if (enteredFarmTarget)
             {
                 LogOpeningFarmDiagnostic(
@@ -1165,6 +1250,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
             Think(settings, myTile, currentDangerSeconds, inDanger);
             nextDecisionTime = Time.time + (inDanger ? settings.dangerDecisionInterval : settings.decisionInterval);
+            RegisterThink(thinkStarted, myTile, currentDangerSeconds, inDanger);
         }
 
         Vector2 oscDiagDecidedMove = currentMoveInput;
@@ -1242,6 +1328,59 @@ public sealed class BattleModeComController : MonoBehaviour
         SetActionAHeld(currentHoldActionA);
     }
 
+    private bool ShouldDeferThink(
+        BattleModeComDifficultySettings settings,
+        Vector2Int myTile,
+        float dangerSeconds,
+        bool inDanger,
+        bool enteredFarmTarget)
+    {
+        if (deferredThinkFrames >= MaxDeferredThinkFrames)
+            return false;
+
+        // A new threat, a threat arriving sooner than predicted, or a new tile is never delayed.
+        float expectedDangerSeconds = lastThinkDangerSeconds - (Time.time - lastThinkTime);
+        if (inDanger &&
+            (!lastThinkInDanger ||
+             myTile != lastThinkTile ||
+             dangerSeconds < 0.2f ||
+             dangerSeconds < expectedDangerSeconds - 0.1f))
+        {
+            return false;
+        }
+
+        double spentMs = thinkBudgetFrame == Time.frameCount ? thinkBudgetSpentMs : 0d;
+        bool budgetSpent = spentMs >= ThinkFrameBudgetMs;
+        bool repeatedExpensiveDanger =
+            inDanger &&
+            !enteredFarmTarget &&
+            lastThinkMs >= ThinkFrameBudgetMs * 0.5 &&
+            Time.time - lastThinkTime < settings.dangerDecisionInterval;
+        if (!budgetSpent && !repeatedExpensiveDanger)
+            return false;
+
+        deferredThinkFrames++;
+        return true;
+    }
+
+    private void RegisterThink(long started, Vector2Int tile, float dangerSeconds, bool inDanger)
+    {
+        lastThinkMs = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000d /
+                      System.Diagnostics.Stopwatch.Frequency;
+        if (thinkBudgetFrame != Time.frameCount)
+        {
+            thinkBudgetFrame = Time.frameCount;
+            thinkBudgetSpentMs = 0d;
+        }
+
+        thinkBudgetSpentMs += lastThinkMs;
+        deferredThinkFrames = 0;
+        lastThinkTime = Time.time;
+        lastThinkTile = tile;
+        lastThinkDangerSeconds = dangerSeconds;
+        lastThinkInDanger = inDanger;
+    }
+
     private void OverrideWithSuddenDeathBodyEscape(
         Vector2Int currentTile,
         float currentDangerSeconds)
@@ -1271,6 +1410,7 @@ public sealed class BattleModeComController : MonoBehaviour
             return;
         }
 
+        RefreshBodyColliders();
         if (!suddenDeathController.TryGetOverlappingThreatenedCell(
                 ownColliders,
                 currentCell,
@@ -1340,6 +1480,7 @@ public sealed class BattleModeComController : MonoBehaviour
     private bool TryGetOverlappingExplosion(out Collider2D overlappingExplosion)
     {
         overlappingExplosion = null;
+        RefreshBodyColliders();
         for (int i = 0; i < ownColliders.Count; i++)
         {
             Collider2D ownCollider = ownColliders[i];
@@ -1443,12 +1584,18 @@ public sealed class BattleModeComController : MonoBehaviour
         // Candidate planners share one view of scene pickups/effects for this
         // synchronous decision. Never retain it across decisions or action frames.
         sceneQuerySnapshotActive = true;
+        decisionPosition = transform.position;
         try { ThinkCore(settings, myTile, currentDangerSeconds, inDanger); }
         finally
         {
             sceneQuerySnapshotActive = false;
             decisionWorldDanger.Clear();
+            decisionBombsReady = false;
+            decisionBombs.Clear();
+            decisionBombAtTile.Clear();
             decisionWalkability.Clear();
+            decisionTileFlags.Clear();
+            decisionPassBombs = decisionPassDestructibles = 0;
             decisionItems = null; decisionMounts = null; decisionExplosions = null;
         }
     }
@@ -3128,6 +3275,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return candidate.Weight > 0;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void AppendAbilityTrace(IBattleModeComAbility ability, string phase)
     {
         if (!IsComAbilityAlive(ability))
@@ -3141,6 +3289,7 @@ public sealed class BattleModeComController : MonoBehaviour
         rejectedActions.Add($"Ability/{phase}/{name}:{trace}");
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void AppendAbilityTrace(string phase, string name, string trace)
     {
         rejectedActions.Add($"Ability/{phase}/{name}:{trace}");
@@ -3201,6 +3350,7 @@ public sealed class BattleModeComController : MonoBehaviour
             $"trace:{(string.IsNullOrWhiteSpace(trace) ? "no trace" : trace)}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogAbilityDecisionTrace(
         string phase,
         Vector2Int myTile,
@@ -3315,6 +3465,7 @@ public sealed class BattleModeComController : MonoBehaviour
             candidatesText += " | " + entry;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogEscapeAbilityChanceDiagnostic(
         string chanceTrace,
         Vector2Int myTile,
@@ -3368,6 +3519,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return false;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogPostPlantEscapeDiagnostic(
         string key,
         Vector2Int myTile,
@@ -3412,6 +3564,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogKickBombRiskDiagnostic(
         string key,
         Vector2Int myTile,
@@ -3450,6 +3603,7 @@ public sealed class BattleModeComController : MonoBehaviour
                playerId == BattleModeComKickBombAbility.DiagnosticPlayerIdFilter;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogEscapeDiagnostic(string key, Vector2Int myTile, float dangerSeconds, string message, bool force = false)
     {
         if (!EnableEscapeDiagnostics)
@@ -3485,6 +3639,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return joined.Length <= 420 ? joined : joined.Substring(0, 420) + "...";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogHardLouieSecurePickupDiagnostic(
         string key,
         Vector2Int myTile,
@@ -4116,10 +4271,19 @@ public sealed class BattleModeComController : MonoBehaviour
         ref bool bestPlantNow,
         ref float bestScore)
     {
+        float targetNoise = GetDecisionNoise(targetTile.GetHashCode(), ItemTargetJitter);
         for (int i = 0; i < reachableTiles.Count; i++)
         {
             Vector2Int plantTile = reachableTiles[i];
-            if (plantTile == targetTile || !IsValidBombPlantTile(plantTile))
+            if (plantTile == targetTile)
+                continue;
+
+            float plannedScore =
+                1000f -
+                reachableDepths[i] * 12f -
+                Manhattan(plantTile, targetTile) * 2f +
+                targetNoise;
+            if (plannedScore <= bestScore || !IsValidBombPlantTile(plantTile))
                 continue;
 
             int radius = GetPlannedBombRadiusAt(plantTile);
@@ -4148,7 +4312,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 1000f -
                 path.Distance * 12f -
                 Manhattan(plantTile, targetTile) * 2f +
-                GetDecisionNoise(targetTile.GetHashCode(), ItemTargetJitter);
+                targetNoise;
             if (score <= bestScore)
                 continue;
 
@@ -4214,7 +4378,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
             float scoreNoise = GetDecisionNoise(2000 + i, FarmTargetJitter);
             if (!CanDistanceScoredCandidateImprove(
-                    Manhattan(myTile, tile), destructibleCount * 1000f, scoreNoise, bestScore))
+                    reachableDepths[i], destructibleCount * 1000f, scoreNoise, bestScore))
             {
                 continue;
             }
@@ -4362,6 +4526,10 @@ public sealed class BattleModeComController : MonoBehaviour
     {
         using var detailSample = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.Candidates, playerId);
         candidate = default;
+
+        // Only an opponent sharing this tile can satisfy the checks below.
+        if (!TryFindNearestEnemy(myTile, out _, out Vector2Int nearestTile, out _) || nearestTile != myTile)
+            return false;
 
         if (!TryBuildCombatCandidate(settings, myTile, out CandidateAction combat) ||
             !combat.TapBomb ||
@@ -5500,9 +5668,13 @@ public sealed class BattleModeComController : MonoBehaviour
             {
                 Vector2Int tile = reachableTiles[i];
                 int radius = GetPlannedBombRadiusAt(tile);
+                // Tiles are in distance order: after the first success no later one is closer.
+                if (reachableDepths[i] >= bestDistance)
+                    break;
+
                 if (IsBombAtTile(tile) ||
-                    WouldPlannedBombHitUsefulItem(tile, radius, out _, out _) ||
                     !IsTileInBlastLineRuntime(tile, targetTile, radius) ||
+                    WouldPlannedBombHitUsefulItem(tile, radius, out _, out _) ||
                     !CanPlantBombWithEscape(tile, radius, settings, out _, out _) ||
                     !TryFindPath(
                         myTile,
@@ -5570,7 +5742,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 continue;
             float scoreNoise = GetDecisionNoise(9500 + i, FarmTargetJitter);
             if (!CanDistanceScoredCandidateImprove(
-                    Manhattan(myTile, tile), destructibleCount * 1000f, scoreNoise, bestFarmScore))
+                    reachableDepths[i], destructibleCount * 1000f, scoreNoise, bestFarmScore))
             {
                 continue;
             }
@@ -5690,11 +5862,13 @@ public sealed class BattleModeComController : MonoBehaviour
             {
                 Vector2Int tile = reachableTiles[i];
                 int tileRadius = GetPlannedBombRadiusAt(tile);
+                // Tiles are in distance order: after the first success no later one is closer.
+                if (reachableDepths[i] >= bestCombatDist) break;
                 if (IsBombAtTile(tile)) continue;
+                if (!IsTileInBlastLineRuntime(tile, targetTile, tileRadius)) continue;
                 secondBombItems ??= FindSceneItems();
                 secondBombMounts ??= FindSceneMounts();
                 if (WouldPlannedBombHitUsefulItem(tile, tileRadius, false, out _, out _, secondBombItems, secondBombMounts)) continue;
-                if (!IsTileInBlastLineRuntime(tile, targetTile, tileRadius)) continue;
                 if (!CanPlantAdditionalBombWithEscape(tile, tileRadius, settings, out Vector2 esc, out _, out _)) continue;
                 if (!TryFindPath(myTile, tile, settings.searchDepth + 3, true, settings, null, out PathResult path)) continue;
                 if (path.Distance < bestCombatDist)
@@ -5742,6 +5916,8 @@ public sealed class BattleModeComController : MonoBehaviour
 
             int tileRadius = GetPlannedBombRadiusAt(tile);
             if (IsBombAtTile(tile)) continue;
+            float scoreNoise = GetDecisionNoise(9000 + i, FarmTargetJitter);
+            if (!CanDistanceScoredCandidateImprove(reachableDepths[i], 0f, scoreNoise, bestFarmScore)) continue;
             if (!CanBombHitDestructible(tile, tileRadius)) continue;
             secondBombItems ??= FindSceneItems();
             secondBombMounts ??= FindSceneMounts();
@@ -5749,7 +5925,7 @@ public sealed class BattleModeComController : MonoBehaviour
             if (!CanPlantAdditionalBombWithEscape(tile, tileRadius, settings, out Vector2 esc, out _, out _)) continue;
             if (!TryFindPath(myTile, tile, settings.searchDepth + 3, true, settings, null, out PathResult path)) continue;
 
-            float score = -path.Distance * 10f + GetDecisionNoise(9000 + i, FarmTargetJitter);
+            float score = -path.Distance * 10f + scoreNoise;
             if (score > bestFarmScore)
             {
                 bestFarmTile = tile;
@@ -6275,8 +6451,8 @@ public sealed class BattleModeComController : MonoBehaviour
 
         visited.Clear();
         open.Clear();
-        visited[start] = new PathNode { Tile = start, Parent = start, Depth = 0 };
-        visited[firstTile] = new PathNode { Tile = firstTile, Parent = start, Depth = 1 };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
+        visited[firstTile] = new PathNode { FirstStep = firstTile - start, Parent = start, Depth = 1 };
         open.Enqueue(firstTile);
 
         while (open.Count > 0)
@@ -6314,7 +6490,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 if (IsDangerousAt(next, nextEta, settings, plannedBlastTiles))
                     continue;
 
-                visited[next] = new PathNode { Tile = next, Parent = tile, Depth = nextDepth };
+                visited[next] = node.Child(tile, next);
                 open.Enqueue(next);
             }
         }
@@ -6700,6 +6876,17 @@ public sealed class BattleModeComController : MonoBehaviour
                 RejectVerbose($"ChainBomb poucas fugas {tile} branches {escapeBranches}");
                 continue;
             }
+
+            // No route is shorter than the straight distance, so a lower bound cannot win.
+            float bestPossibleScore =
+                escapeBranches * 35f +
+                (createsTurn ? 45f : 0f) +
+                chainBlastTiles.Count * 1.5f -
+                Manhattan(myTile, tile) * 10f +
+                Mathf.Min(triggerSeconds, bombController.bombFuseTime) * 2f +
+                GetDecisionNoise(5000 + i, FarmTargetJitter);
+            if (bestPossibleScore <= bestScore)
+                continue;
 
             if (!TryFindChainEscape(settings, tile, chainBlastTiles, triggerSeconds, out Vector2 escapeMove, out Vector2Int escapeTarget))
             {
@@ -7377,6 +7564,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return true;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogChainBombDiagnostic(string key, Vector2Int myTile, float currentDangerSeconds, string message, bool force = false)
     {
         if (!EnableChainBombDiagnostics)
@@ -7405,6 +7593,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogPostPlantActionDiagnostic(
         string eventName,
         Vector2Int myTile,
@@ -7446,6 +7635,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogBombOverItemDecision(
         BattleModeComDifficultySettings settings,
         Vector2Int myTile,
@@ -7494,6 +7684,7 @@ public sealed class BattleModeComController : MonoBehaviour
         }
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogItemPriorityDiagnostic(
         string key,
         Vector2Int myTile,
@@ -7728,6 +7919,7 @@ public sealed class BattleModeComController : MonoBehaviour
             rejectedActions.RemoveAt(rejectedActions.Count - 1);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void AddChainRejectSample(ref string samples, string sample)
     {
         if (string.IsNullOrEmpty(sample))
@@ -7781,6 +7973,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return count > 0 ? result : "none";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogPatrolDiagnostic(Vector2Int myTile, Vector2Int targetTile, Vector2 move, string reason)
     {
         if (!EnablePatrolDiagnostics)
@@ -7858,7 +8051,7 @@ public sealed class BattleModeComController : MonoBehaviour
         using var detailSample = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.Pathfinding, playerId);
         visited.Clear();
         open.Clear();
-        visited[myTile] = new PathNode { Tile = myTile, Parent = myTile, Depth = 0 };
+        visited[myTile] = new PathNode { Parent = myTile, Depth = 0 };
         open.Enqueue(myTile);
 
         Vector2Int bestTile = new Vector2Int(int.MinValue, int.MinValue);
@@ -7890,7 +8083,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 if (!IsWalkableTile(next, myTile)) continue;
                 float eta = EstimateEscapeTraversalSeconds(myTile, tile, next, node.Depth + 1);
                 if (IsDangerousAt(next, eta, settings, null)) continue;
-                visited[next] = new PathNode { Tile = next, Parent = tile, Depth = node.Depth + 1 };
+                visited[next] = node.Child(tile, next);
                 open.Enqueue(next);
             }
         }
@@ -8218,6 +8411,8 @@ public sealed class BattleModeComController : MonoBehaviour
     private void TrackBehaviorDiagnostics(Vector2Int myTile, float dangerSeconds)
     {
         LogBehaviorStart();
+        if (!EnableBehaviorDiagnostics)
+            return;
 
         Vector2 position = transform.position;
         if (Vector2.Distance(position, behaviorLastProgressPosition) >=
@@ -8337,6 +8532,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogDecision(
         BattleModeComDifficultySettings settings,
         Vector2Int myTile,
@@ -8368,6 +8564,7 @@ public sealed class BattleModeComController : MonoBehaviour
             PushDecision($"[BattleCOM][P{playerId}] {detail}");
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgicalDecisionTrace(
         Vector2Int myTile,
         float dangerSeconds,
@@ -8692,6 +8889,7 @@ public sealed class BattleModeComController : MonoBehaviour
                playerId == OpeningFarmDiagnosticPlayerIdFilter;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogOpeningFarmDiagnostic(
         string eventName,
         Vector2Int myTile,
@@ -8729,6 +8927,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogOpeningFarmMovementPipeline(
         Vector2Int myTile,
         float dangerSeconds,
@@ -8801,6 +9000,7 @@ public sealed class BattleModeComController : MonoBehaviour
         rejectedActions.Add($"{action}:{reason}");
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void RejectVerbose(string reason)
     {
         rejectedActions.Add(reason);
@@ -8824,7 +9024,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         TryGetComponent(
             out BattleModeComStage7PortalEscapeAbility portalAbility);
-        visited[start] = new PathNode { Tile = start, Parent = start, Depth = 0 };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
         open.Enqueue(start);
 
         while (open.Count > 0)
@@ -8833,13 +9033,7 @@ public sealed class BattleModeComController : MonoBehaviour
             PathNode node = visited[tile];
             float eta = EstimateEscapeTraversalSeconds(start, tile, node.Depth);
             float dangerSeconds = GetDangerSeconds(tile, plannedBlastTiles);
-            bool plannedDanger = plannedBlastTiles != null && plannedBlastTiles.Contains(tile);
-
-            if (!plannedDanger &&
-                node.Depth > 0 &&
-                float.IsInfinity(dangerSeconds) &&
-                !IsDangerousAt(tile, eta + settings.safeTileMinimumSeconds, settings, plannedBlastTiles) &&
-                dangerSeconds > eta + settings.safeTileMinimumSeconds)
+            if (node.Depth > 0 && float.IsPositiveInfinity(dangerSeconds))
             {
                 Vector2Int firstStep = ReconstructFirstStep(start, tile);
                 float firstMoveEta = EstimateFirstMoveTraversalSeconds(firstStep);
@@ -8881,7 +9075,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 if (IsDangerousAt(next, nextEta, settings, plannedBlastTiles))
                     continue;
 
-                visited[next] = new PathNode { Tile = next, Parent = tile, Depth = node.Depth + 1 };
+                visited[next] = node.Child(tile, next);
                 open.Enqueue(next);
             }
         }
@@ -8929,12 +9123,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         visited.Clear();
         open.Clear();
-        visited[start] = new PathNode
-        {
-            Tile = start,
-            Parent = start,
-            Depth = 0
-        };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
         open.Enqueue(start);
 
         int maxDepth = settings.searchDepth + Mathf.Max(0, extraDepth);
@@ -8969,12 +9158,7 @@ public sealed class BattleModeComController : MonoBehaviour
                     continue;
                 }
 
-                visited[next] = new PathNode
-                {
-                    Tile = next,
-                    Parent = tile,
-                    Depth = nextDepth
-                };
+                visited[next] = node.Child(tile, next);
 
                 if (!isGoal)
                 {
@@ -9125,12 +9309,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         visited.Clear();
         open.Clear();
-        visited[start] = new PathNode
-        {
-            Tile = start,
-            Parent = start,
-            Depth = 0
-        };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
         open.Enqueue(start);
 
         while (open.Count > 0)
@@ -9218,12 +9397,7 @@ public sealed class BattleModeComController : MonoBehaviour
                     return true;
                 }
 
-                visited[next] = new PathNode
-                {
-                    Tile = next,
-                    Parent = tile,
-                    Depth = nextDepth
-                };
+                visited[next] = node.Child(tile, next);
                 open.Enqueue(next);
             }
         }
@@ -9255,7 +9429,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         visited.Clear();
         open.Clear();
-        visited[start] = new PathNode { Tile = start, Parent = start, Depth = 0 };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
         open.Enqueue(start);
 
         while (open.Count > 0)
@@ -9307,12 +9481,7 @@ public sealed class BattleModeComController : MonoBehaviour
                     }
                 }
 
-                visited[next] = new PathNode
-                {
-                    Tile = next,
-                    Parent = tile,
-                    Depth = nextDepth
-                };
+                visited[next] = node.Child(tile, next);
 
                 if (!isSpringGoal)
                 {
@@ -9366,8 +9535,8 @@ public sealed class BattleModeComController : MonoBehaviour
 
         visited.Clear();
         open.Clear();
-        visited[start] = new PathNode { Tile = start, Parent = start, Depth = 0 };
-        visited[firstTile] = new PathNode { Tile = firstTile, Parent = start, Depth = 1 };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
+        visited[firstTile] = new PathNode { FirstStep = firstTile - start, Parent = start, Depth = 1 };
         open.Enqueue(firstTile);
 
         while (open.Count > 0)
@@ -9394,12 +9563,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 if (IsDangerousAt(next, nextEta, settings, null))
                     continue;
 
-                visited[next] = new PathNode
-                {
-                    Tile = next,
-                    Parent = tile,
-                    Depth = node.Depth + 1
-                };
+                visited[next] = node.Child(tile, next);
                 open.Enqueue(next);
             }
         }
@@ -9474,10 +9638,11 @@ public sealed class BattleModeComController : MonoBehaviour
         visited.Clear();
         open.Clear();
 
-        visited[start] = new PathNode { Tile = start, Parent = start, Depth = 0 };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
         open.Enqueue(start);
 
         Span<Vector2Int> directions = stackalloc Vector2Int[4];
+        Vector2Int preferredDirection = DirectionToTile(currentMoveInput);
         while (open.Count > 0)
         {
             Vector2Int tile = open.Dequeue();
@@ -9486,21 +9651,25 @@ public sealed class BattleModeComController : MonoBehaviour
             if (node.Depth >= maxDepth)
                 continue;
 
-            FillPathDirectionOrder(tile, goal, DirectionToTile(currentMoveInput), directions);
+            FillPathDirectionOrder(tile, goal, preferredDirection, directions);
             for (int i = 0; i < directions.Length; i++)
             {
                 Vector2Int next = tile + directions[i];
                 if (visited.ContainsKey(next))
                     continue;
 
+                // Even an unobstructed cardinal route cannot reach the goal within this budget.
+                int nextDepth = node.Depth + 1;
+                if (Manhattan(next, goal) > maxDepth - nextDepth)
+                    continue;
+
                 if (!IsWalkableTile(next, start))
                     continue;
 
-                int nextDepth = node.Depth + 1;
                 if (avoidDanger && IsTileThreatened(next, plannedBlastTiles))
                     continue;
 
-                visited[next] = new PathNode { Tile = next, Parent = tile, Depth = nextDepth };
+                visited[next] = node.Child(tile, next);
 
                 if (next == goal)
                 {
@@ -9532,12 +9701,14 @@ public sealed class BattleModeComController : MonoBehaviour
     {
         using var detailSample = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.Pathfinding, playerId);
         reachableTiles.Clear();
+        reachableDepths.Clear();
         visited.Clear();
         open.Clear();
 
-        visited[start] = new PathNode { Tile = start, Parent = start, Depth = 0 };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
         open.Enqueue(start);
         reachableTiles.Add(start);
+        reachableDepths.Add(0);
 
         while (open.Count > 0)
         {
@@ -9559,8 +9730,9 @@ public sealed class BattleModeComController : MonoBehaviour
                 if (IsTileThreatened(next, null))
                     continue;
 
-                visited[next] = new PathNode { Tile = next, Parent = tile, Depth = nextDepth };
+                visited[next] = node.Child(tile, next);
                 reachableTiles.Add(next);
+                reachableDepths.Add(nextDepth);
                 open.Enqueue(next);
             }
         }
@@ -9576,18 +9748,7 @@ public sealed class BattleModeComController : MonoBehaviour
         if (start == goal)
             return Vector2Int.zero;
 
-        Vector2Int cursor = goal;
-        while (visited.TryGetValue(cursor, out PathNode node) && node.Parent != start && node.Parent != cursor)
-            cursor = node.Parent;
-
-        Vector2Int delta = cursor - start;
-        if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
-            return delta.x > 0 ? Vector2Int.right : Vector2Int.left;
-
-        if (delta.y != 0)
-            return delta.y > 0 ? Vector2Int.up : Vector2Int.down;
-
-        return Vector2Int.zero;
+        return visited.TryGetValue(goal, out PathNode node) ? node.FirstStep : DirectionToTile(goal - start);
     }
 
     internal static void FillPathDirectionOrder(
@@ -9599,20 +9760,23 @@ public sealed class BattleModeComController : MonoBehaviour
         directions[2] = Vector2Int.left;
         directions[3] = Vector2Int.right;
 
+        Span<int> scores = stackalloc int[4];
+        scores[0] = GetPathDirectionScore(start, goal, directions[0], preferredDirection);
         for (int i = 1; i < directions.Length; i++)
         {
             Vector2Int direction = directions[i];
             int score = GetPathDirectionScore(start, goal, direction, preferredDirection);
             int j = i - 1;
 
-            while (j >= 0 &&
-                   score < GetPathDirectionScore(start, goal, directions[j], preferredDirection))
+            while (j >= 0 && score < scores[j])
             {
                 directions[j + 1] = directions[j];
+                scores[j + 1] = scores[j];
                 j--;
             }
 
             directions[j + 1] = direction;
+            scores[j + 1] = score;
         }
     }
 
@@ -9825,6 +9989,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return false;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private static void AppendSecondBombBranchSummary(
         ref string summary,
         Vector2Int direction,
@@ -9836,6 +10001,7 @@ public sealed class BattleModeComController : MonoBehaviour
         summary += $"{DirectionLabel(direction)}:{result}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void RejectSecondBombSafety(string reason)
     {
         int samples = 0;
@@ -9864,7 +10030,7 @@ public sealed class BattleModeComController : MonoBehaviour
         visited.Clear();
         open.Clear();
 
-        visited[start] = new PathNode { Tile = start, Parent = start, Depth = 0 };
+        visited[start] = new PathNode { Parent = start, Depth = 0 };
         open.Enqueue(start);
 
         while (open.Count > 0)
@@ -9912,7 +10078,7 @@ public sealed class BattleModeComController : MonoBehaviour
                     continue;
                 }
 
-                visited[next] = new PathNode { Tile = next, Parent = tile, Depth = node.Depth + 1 };
+                visited[next] = node.Child(tile, next);
                 open.Enqueue(next);
             }
         }
@@ -9940,11 +10106,11 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private List<Vector2Int> BuildBlastTiles(Vector2Int origin, int radius, bool pierce)
     {
-        List<Vector2Int> tiles = new();
+        List<Vector2Int> tiles = new(1 + CardinalTiles.Length * Mathf.Clamp(radius, 0, 16));
         tiles.Add(origin);
         Func<Vector2Int, bool> blocksExplosion = pierce
-            ? (Func<Vector2Int, bool>)BlocksExplosionForPierce
-            : BlocksExplosion;
+            ? blocksPierceExplosionCheck ??= BlocksExplosionForPierce
+            : blocksExplosionCheck ??= BlocksExplosion;
 
         for (int i = 0; i < CardinalTiles.Length; i++)
         {
@@ -10086,6 +10252,20 @@ public sealed class BattleModeComController : MonoBehaviour
         Queue<Vector2Int> triggeredBombTiles,
         HashSet<Vector2Int> visitedBombTiles)
     {
+        if (sceneQuerySnapshotActive)
+        {
+            SnapshotDecisionBombs();
+            foreach (var entry in decisionBombs)
+            {
+                if (!visitedBombTiles.Contains(entry.tile) && blastTiles.Contains(entry.tile))
+                {
+                    visitedBombTiles.Add(entry.tile);
+                    triggeredBombTiles.Enqueue(entry.tile);
+                }
+            }
+            return;
+        }
+
         foreach (Bomb bomb in Bomb.ActiveBombs)
         {
             if (bomb == null || bomb.HasExploded || bomb.IsBeingHeldByPowerGlove)
@@ -10102,6 +10282,17 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private int GetBombRadiusAtTile(Vector2Int tile, int fallbackRadius)
     {
+        if (sceneQuerySnapshotActive)
+        {
+            SnapshotDecisionBombs();
+            foreach (var entry in decisionBombs)
+            {
+                if (entry.tile == tile)
+                    return entry.bomb.Owner != null ? entry.radius : fallbackRadius;
+            }
+            return fallbackRadius;
+        }
+
         foreach (Bomb bomb in Bomb.ActiveBombs)
         {
             if (bomb == null || bomb.HasExploded || bomb.IsBeingHeldByPowerGlove)
@@ -10131,9 +10322,40 @@ public sealed class BattleModeComController : MonoBehaviour
         return count;
     }
 
-    readonly Dictionary<Vector2Int, float> decisionWorldDanger = new();
+    readonly ComTileMap<Bomb> decisionBombAtTile = new();
+    readonly List<(Bomb bomb, Vector2Int tile, int radius, float seconds)> decisionBombs = new();
+    bool decisionBombsReady;
+
+    readonly ComTileMap<float> decisionWorldDanger = new();
     bool sceneQuerySnapshotActive;
-    readonly Dictionary<(Vector2Int tile, bool startingTile, bool allowPortal), bool> decisionWalkability = new();
+    // Low nibble: variant already evaluated. High nibble: its result.
+    readonly ComTileMap<byte> decisionWalkability = new();
+    // Pairs of (known, value) bits for the tilemap lookups below.
+    readonly ComTileMap<byte> decisionTileFlags = new();
+    const byte GroundTileKnown = 1, DestructibleTileKnown = 4, IndestructibleTileKnown = 16, BlastPassKnown = 64;
+    byte decisionPassBombs, decisionPassDestructibles; // 0 unknown, 1 no, 2 yes
+    Vector2 decisionPosition;
+
+    // One synchronous decision never changes the tilemaps, so each lookup is paid once per tile.
+    bool TryGetTileFlag(Vector2Int tile, byte knownBit, out bool value)
+    {
+        value = false;
+        if (!sceneQuerySnapshotActive || !decisionTileFlags.TryGetValue(tile, out byte flags) ||
+            (flags & knownBit) == 0)
+            return false;
+        value = (flags & (knownBit << 1)) != 0;
+        return true;
+    }
+
+    bool StoreTileFlag(Vector2Int tile, byte knownBit, bool value)
+    {
+        if (sceneQuerySnapshotActive)
+        {
+            decisionTileFlags.TryGetValue(tile, out byte flags);
+            decisionTileFlags[tile] = (byte)(flags | knownBit | (value ? knownBit << 1 : 0));
+        }
+        return value;
+    }
     ItemPickup[] decisionItems;
     MountWorldPickup[] decisionMounts;
     BombExplosion[] decisionExplosions;
@@ -10388,13 +10610,16 @@ public sealed class BattleModeComController : MonoBehaviour
         if (!sceneQuerySnapshotActive)
             return CheckWalkableTile(tile, startTile, allowStage7Portal);
 
-        var key = (tile, tile == startTile, allowStage7Portal);
-        if (!decisionWalkability.TryGetValue(key, out bool walkable))
+        int known = 1 << ((tile == startTile ? 1 : 0) | (allowStage7Portal ? 2 : 0));
+        decisionWalkability.TryGetValue(tile, out byte flags);
+        if ((flags & known) == 0)
         {
-            walkable = CheckWalkableTile(tile, startTile, allowStage7Portal);
-            decisionWalkability.Add(key, walkable);
+            bool walkable = CheckWalkableTile(tile, startTile, allowStage7Portal);
+            decisionWalkability.TryGetValue(tile, out flags);
+            flags = (byte)(flags | known | (walkable ? known << 4 : 0));
+            decisionWalkability[tile] = flags;
         }
-        return walkable;
+        return (flags & (known << 4)) != 0;
     }
 
     private bool CheckWalkableTile(Vector2Int tile, Vector2Int startTile, bool allowStage7Portal)
@@ -10522,11 +10747,17 @@ public sealed class BattleModeComController : MonoBehaviour
     /// </summary>
     private bool ComCanPassThroughBombs()
     {
+        if (sceneQuerySnapshotActive && decisionPassBombs != 0)
+            return decisionPassBombs == 2;
+
         if (bombPassCheckAbilitySystem == null)
             TryGetComponent(out bombPassCheckAbilitySystem);
 
-        return bombPassCheckAbilitySystem != null &&
+        bool canPass = bombPassCheckAbilitySystem != null &&
                bombPassCheckAbilitySystem.IsEnabled(BombPassAbility.AbilityId);
+        if (sceneQuerySnapshotActive)
+            decisionPassBombs = (byte)(canPass ? 2 : 1);
+        return canPass;
     }
 
     /// <summary>
@@ -10535,11 +10766,17 @@ public sealed class BattleModeComController : MonoBehaviour
     /// </summary>
     private bool ComCanPassThroughDestructibles()
     {
+        if (sceneQuerySnapshotActive && decisionPassDestructibles != 0)
+            return decisionPassDestructibles == 2;
+
         if (bombPassCheckAbilitySystem == null)
             TryGetComponent(out bombPassCheckAbilitySystem);
 
-        return bombPassCheckAbilitySystem != null &&
+        bool canPass = bombPassCheckAbilitySystem != null &&
                bombPassCheckAbilitySystem.IsEnabled(DestructiblePassAbility.AbilityId);
+        if (sceneQuerySnapshotActive)
+            decisionPassDestructibles = (byte)(canPass ? 2 : 1);
+        return canPass;
     }
 
     private static bool IsDestructibleCollider(Collider2D collider)
@@ -10559,13 +10796,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private bool IsOwnCollider(Collider2D colliderToCheck)
     {
-        for (int i = 0; i < ownColliders.Count; i++)
-        {
-            if (ownColliders[i] == colliderToCheck)
-                return true;
-        }
-
-        return false;
+        return colliderToCheck != null && colliderToCheck.transform.IsChildOf(transform);
     }
 
     private bool HasGroundTile(Vector2Int tile)
@@ -10573,17 +10804,27 @@ public sealed class BattleModeComController : MonoBehaviour
         if (groundTilemap == null)
             return true;
 
-        return groundTilemap.HasTile(WorldToCell(groundTilemap, tile));
+        return TryGetTileFlag(tile, GroundTileKnown, out bool known)
+            ? known
+            : StoreTileFlag(tile, GroundTileKnown, groundTilemap.HasTile(WorldToCell(groundTilemap, tile)));
     }
 
     private bool HasDestructibleTile(Vector2Int tile)
     {
-        return destructibleTilemap != null && destructibleTilemap.HasTile(WorldToCell(destructibleTilemap, tile));
+        if (TryGetTileFlag(tile, DestructibleTileKnown, out bool known))
+            return known;
+
+        return StoreTileFlag(tile, DestructibleTileKnown,
+            destructibleTilemap != null && destructibleTilemap.HasTile(WorldToCell(destructibleTilemap, tile)));
     }
 
     private bool HasIndestructibleTile(Vector2Int tile)
     {
-        return indestructibleTilemap != null && indestructibleTilemap.HasTile(WorldToCell(indestructibleTilemap, tile));
+        if (TryGetTileFlag(tile, IndestructibleTileKnown, out bool known))
+            return known;
+
+        return StoreTileFlag(tile, IndestructibleTileKnown,
+            indestructibleTilemap != null && indestructibleTilemap.HasTile(WorldToCell(indestructibleTilemap, tile)));
     }
 
     private bool IsBombAtTile(Vector2Int tile)
@@ -10591,8 +10832,34 @@ public sealed class BattleModeComController : MonoBehaviour
         return FindBombAtTile(tile) != null;
     }
 
+    private void SnapshotDecisionBombs()
+    {
+        if (decisionBombsReady)
+            return;
+
+        foreach (Bomb bomb in Bomb.ActiveBombs)
+        {
+            if (bomb == null || bomb.HasExploded || bomb.IsBeingHeldByPowerGlove)
+                continue;
+
+            Vector2Int tile = WorldToTile(bomb.GetLogicalPosition());
+            int radius = bomb.Owner != null ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb)) : 2;
+            float seconds = bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds;
+            decisionBombs.Add((bomb, tile, radius, seconds));
+            decisionBombAtTile.TryAdd(tile, bomb);
+        }
+        decisionBombsReady = true;
+    }
+
     private Bomb FindBombAtTile(Vector2Int tile)
     {
+        if (sceneQuerySnapshotActive)
+        {
+            SnapshotDecisionBombs();
+            decisionBombAtTile.TryGetValue(tile, out Bomb found);
+            return found;
+        }
+
         foreach (Bomb bomb in Bomb.ActiveBombs)
         {
             if (bomb == null || bomb.HasExploded || bomb.IsBeingHeldByPowerGlove)
@@ -10641,22 +10908,31 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private bool BlocksExplosionAtIndestructible(Vector2Int tile)
     {
-        return HasIndestructibleTile(tile) &&
-               !IsExplosionPassThroughTile(tile);
+        if (!HasIndestructibleTile(tile))
+            return false;
+
+        if (!TryGetTileFlag(tile, BlastPassKnown, out bool passThrough))
+            passThrough = StoreTileFlag(tile, BlastPassKnown, IsExplosionPassThroughTile(tile));
+        return !passThrough;
     }
 
     private float GetDangerSeconds(Vector2Int tile, List<Vector2Int> plannedBlastTiles)
     {
-        using var detailSample = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.Danger, playerId);
         if (!sceneQuerySnapshotActive || !decisionWorldDanger.TryGetValue(tile, out float danger))
         {
+            // Planners ask for the same tile hundreds of times; only real evaluations are timed.
+            using var detailSample = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.Danger, playerId);
             danger = GetWorldDangerSeconds(tile);
             if (sceneQuerySnapshotActive)
                 decisionWorldDanger[tile] = danger;
         }
 
-        if (plannedBlastTiles != null && plannedBlastTiles.Contains(tile))
-            danger = Mathf.Min(danger, bombController != null ? Mathf.Max(0.5f, bombController.bombFuseTime) : 2f);
+        if (plannedBlastTiles != null)
+        {
+            float plannedSeconds = bombController != null ? Mathf.Max(0.5f, bombController.bombFuseTime) : 2f;
+            if (danger > plannedSeconds && plannedBlastTiles.Contains(tile))
+                danger = plannedSeconds;
+        }
 
         return danger;
     }
@@ -10665,10 +10941,9 @@ public sealed class BattleModeComController : MonoBehaviour
     {
         float danger = float.PositiveInfinity;
         // Stage abilities can announce hazards before their runtime object exists.
-        for (int i = 0; i < comAbilities.Count; i++)
+        for (int i = 0; i < dangerProviders.Count; i++)
         {
-            if (comAbilities[i] is IBattleModeComDangerProvider dangerProvider &&
-                dangerProvider.TryGetDangerSeconds(tile, out float stageDangerSeconds))
+            if (dangerProviders[i].TryGetDangerSeconds(tile, out float stageDangerSeconds))
             {
                 danger = Mathf.Min(danger, Mathf.Max(0f, stageDangerSeconds));
             }
@@ -10686,6 +10961,18 @@ public sealed class BattleModeComController : MonoBehaviour
             suddenDeathSeconds <= SuddenDeathUnsafeLeadSeconds)
         {
             danger = Mathf.Min(danger, suddenDeathSeconds);
+        }
+
+        if (sceneQuerySnapshotActive)
+        {
+            SnapshotDecisionBombs();
+            foreach (var entry in decisionBombs)
+            {
+                if ((entry.tile.x == tile.x || entry.tile.y == tile.y) &&
+                    IsBombBlastReachingTile(entry.bomb, entry.tile, tile, entry.radius))
+                    danger = Mathf.Min(danger, entry.seconds);
+            }
+            return danger;
         }
 
         foreach (Bomb bomb in Bomb.ActiveBombs)
@@ -10714,7 +11001,8 @@ public sealed class BattleModeComController : MonoBehaviour
     private bool IsBombBlastReachingTile(Bomb bomb, Vector2Int bombTile, Vector2Int tile, int radius)
     {
         if (bomb != null && bomb.IsPierceBomb)
-            return IsTileInBlastLine(bombTile, tile, radius, BlocksExplosionForPierce);
+            return IsTileInBlastLine(bombTile, tile, radius,
+                blocksPierceExplosionCheck ??= BlocksExplosionForPierce);
 
         return IsTileInBlastLineRuntime(bombTile, tile, radius);
     }
@@ -11676,7 +11964,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private bool IsTileInBlastLineRuntime(Vector2Int origin, Vector2Int tile, int radius)
     {
-        return IsTileInBlastLine(origin, tile, radius, BlocksExplosion);
+        return IsTileInBlastLine(origin, tile, radius, blocksExplosionCheck ??= BlocksExplosion);
     }
 
     public static bool DebugIsTileInExplosionLine(
@@ -11866,8 +12154,9 @@ public sealed class BattleModeComController : MonoBehaviour
         if (movement == null || requestedDirection == Vector2Int.zero)
             return 0f;
 
-        Vector2Int currentTile = WorldToTile(transform.position);
-        Vector2 delta = TileToWorld(currentTile) - (Vector2)transform.position;
+        Vector2 position = sceneQuerySnapshotActive ? decisionPosition : (Vector2)transform.position;
+        Vector2Int currentTile = WorldToTile(position);
+        Vector2 delta = TileToWorld(currentTile) - position;
         float offAxisDistance = requestedDirection.x != 0
             ? Mathf.Abs(delta.y)
             : requestedDirection.y != 0
@@ -12046,32 +12335,146 @@ public sealed class BattleModeComController : MonoBehaviour
             input.ClearSyntheticPlayer(playerId);
     }
 
+    private static Scene battleModeSceneKey;
+    private static bool battleModeSceneResult;
+
+    // Scene.name allocates a string on every read and this runs several times per COM per frame.
     private static bool IsBattleModeScene()
     {
-        string sceneName = SceneManager.GetActiveScene().name;
-        return sceneName.StartsWith("BattleMode_", StringComparison.OrdinalIgnoreCase);
+        Scene scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid() || scene != battleModeSceneKey)
+        {
+            battleModeSceneKey = scene;
+            battleModeSceneResult = scene.name.StartsWith("BattleMode_", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return battleModeSceneResult;
     }
 }
 
-// COM players updating in the same frame can reuse the scene scan until membership changes.
+// Tile-keyed scratch map for COM planning: an array lookup inside the arena, a dictionary only
+// for tiles outside it. Clearing is O(1), which matters because every search starts by clearing.
+internal sealed class ComTileMap<T>
+{
+    const int Half = 32;
+    const int Size = Half * 2;
+    readonly int[] stamps = new int[Size * Size];
+    readonly T[] values = new T[Size * Size];
+    Dictionary<Vector2Int, T> overflow;
+    int stamp = 1;
+
+    public void Clear()
+    {
+        overflow?.Clear();
+        if (++stamp != int.MaxValue)
+            return;
+        Array.Clear(stamps, 0, stamps.Length);
+        stamp = 1;
+    }
+
+    static int Index(Vector2Int tile)
+    {
+        int x = tile.x + Half, y = tile.y + Half;
+        return (uint)x < Size && (uint)y < Size ? y * Size + x : -1;
+    }
+
+    public bool ContainsKey(Vector2Int tile)
+    {
+        int index = Index(tile);
+        return index >= 0 ? stamps[index] == stamp : overflow != null && overflow.ContainsKey(tile);
+    }
+
+    public bool TryGetValue(Vector2Int tile, out T value)
+    {
+        int index = Index(tile);
+        if (index >= 0 && stamps[index] == stamp)
+        {
+            value = values[index];
+            return true;
+        }
+
+        value = default;
+        return index < 0 && overflow != null && overflow.TryGetValue(tile, out value);
+    }
+
+    public bool TryAdd(Vector2Int tile, T value)
+    {
+        if (ContainsKey(tile))
+            return false;
+        this[tile] = value;
+        return true;
+    }
+
+    public T this[Vector2Int tile]
+    {
+        get => TryGetValue(tile, out T value) ? value : throw new KeyNotFoundException();
+        set
+        {
+            int index = Index(tile);
+            if (index < 0)
+            {
+                (overflow ??= new Dictionary<Vector2Int, T>())[tile] = value;
+                return;
+            }
+            stamps[index] = stamp;
+            values[index] = value;
+        }
+    }
+}
+
+// Pickups, explosions and tank shots invalidate the shared snapshot in their lifecycle hooks.
 internal static class ComSceneObjects<T> where T : Component
 {
     static T[] objects;
     static int frame;
+    // Types that pair Register/Unregister keep their own membership, so a spawn or a
+    // release rebuilds a short array instead of scanning every object in the scene.
+    static readonly List<T> members = new();
+    static bool tracked;
+
+    internal static void Register(T item)
+    {
+        tracked = true;
+        if (!members.Contains(item))
+            members.Add(item);
+        objects = null;
+    }
+
+    internal static void Unregister(T item)
+    {
+        members.Remove(item);
+        objects = null;
+    }
+
+    static ComSceneObjects()
+    {
+        SceneManager.sceneLoaded += (_, _) => Invalidate();
+        SceneManager.sceneUnloaded += _ => Invalidate();
+    }
 
     internal static void Invalidate() => objects = null;
 
     internal static T First()
     {
+        // Every type queried here invalidates the snapshot from OnEnable/OnDisable,
+        // so an empty result is also reusable until membership or the scene changes.
         var current = Get();
         return current.Length > 0 ? current[0] : null;
     }
 
     internal static T[] Get()
     {
-        if (objects == null || frame != Time.frameCount)
+        if (objects == null || (!Application.isPlaying && frame != Time.frameCount))
         {
-            objects = UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Exclude);
+            if (tracked && Application.isPlaying)
+            {
+                members.RemoveAll(static item => item == null);
+                objects = members.ToArray();
+            }
+            else
+            {
+                objects = UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Exclude);
+            }
             frame = Time.frameCount;
         }
         return objects;

@@ -3,6 +3,7 @@ import argparse
 import copy
 from pathlib import Path
 import re
+import shutil
 import struct
 from zipfile import ZIP_STORED, ZipFile
 
@@ -50,6 +51,12 @@ def prepare(source, destination):
             original.getinfo(name)
         for entry in original.infolist():
             info = copy.copy(entry)
+            if scene_data.fullmatch(entry.filename):
+                info.compress_type = ZIP_STORED
+            if entry.filename not in music and entry.filename != settings_entry:
+                with original.open(entry) as src, output.open(info, "w") as dst:
+                    shutil.copyfileobj(src, dst, 1024 * 1024)
+                continue
             data = original.read(entry)
             if entry.filename in music:
                 data = keep_music_compressed(data, music[entry.filename])
@@ -61,8 +68,6 @@ def prepare(source, destination):
                     data = data.replace(old, b'"enabled":false')
                 elif not re.search(rb'"enabled"\s*:\s*false', data):
                     raise ValueError("Unexpected movement diagnostics settings")
-            if scene_data.fullmatch(entry.filename):
-                info.compress_type = ZIP_STORED
             output.writestr(info, data)
 
 

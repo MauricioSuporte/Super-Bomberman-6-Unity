@@ -5,14 +5,14 @@ using UnityEngine;
 public enum GameplayPerformancePhase
 {
     ComUpdate, ComThink, References, Abilities, Danger, Pathfinding, Candidates,
-    MovementSafety, DecisionDiagnostics, SceneQueries, Capture, Report, Count
+    MovementSafety, DecisionDiagnostics, SceneQueries, PlayerMovement, PlayerPhysicsStep, BattleHud, BombInput, BombPlacement, BombExplosion, BombPhysicsStep, SpriteAnimation, Capture, Report, Count
 }
 
 [Flags]
 public enum GameplayPerformanceInterruption
 {
     None = 0, FocusLost = 1, ApplicationPause = 2, EditorPause = 4,
-    SceneChange = 8, GamePaused = 16, OutsideGameplay = 32
+    SceneChange = 8, GamePaused = 16, OutsideGameplay = 32, ArenaTransition = 64
 }
 
 // Main-thread only. Scopes are structs and all frame storage is allocated at capture start.
@@ -55,6 +55,9 @@ public static class GameplayPerformanceCapture
         public int Mounted;
         public int Eggs;
         public bool HasState;
+        public int PlacementCount;
+        public readonly (int player, Vector2 position, string source, int count)[] Placements =
+            new (int, Vector2, string, int)[8];
         public GameplayPerformanceInterruption Interruption;
         public double ResumedAfterMilliseconds;
         public GameplayPerformanceInterruption ResumedReason;
@@ -72,6 +75,7 @@ public static class GameplayPerformanceCapture
             TimeScale = 0;
             Players = ComPlayers = Bombs = Mounted = Eggs = 0;
             HasState = false;
+            PlacementCount = 0;
             Interruption = GameplayPerformanceInterruption.None;
             ResumedAfterMilliseconds = 0;
             ResumedReason = GameplayPerformanceInterruption.None;
@@ -113,6 +117,15 @@ public static class GameplayPerformanceCapture
         for (int i = 0; i < frames.Length; i++)
             frames[i].Reset(-1);
         Enabled = true;
+    }
+
+    public static void RecordPlacement(int player, Vector2 position, string source, int count = 1)
+    {
+        if (!Enabled) return;
+        var frame = GetFrame(Time.frameCount);
+        int index = frame.PlacementCount++;
+        if (index < frame.Placements.Length)
+            frame.Placements[index] = (player, position, source, count);
     }
 
     public static void Stop() => Enabled = false;

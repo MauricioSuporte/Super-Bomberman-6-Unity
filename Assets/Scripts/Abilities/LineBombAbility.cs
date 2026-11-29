@@ -105,6 +105,9 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
             pos += dir * movement.tileSize;
             if (bomb.BombsRemaining <= 0) break;
         }
+        if (placed > 0)
+            GameplayPerformanceCapture.RecordPlacement(bomb.PlayerId, origin + dir * movement.tileSize,
+                networkAction == 2 ? "PurpleLouie" : "LineBomb", placed);
         return placed;
     }
 }

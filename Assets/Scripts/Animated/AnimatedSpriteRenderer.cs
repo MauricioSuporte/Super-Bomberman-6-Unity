@@ -141,13 +141,19 @@ public class AnimatedSpriteRenderer : MonoBehaviour
         }
     }
 
+    bool imageSearched;
+
     void EnsureTargets()
     {
         if (spriteRenderer == null)
             spriteRenderer = GetComponent<SpriteRenderer>();
 
-        if (uiImage == null)
+        // Sprite-based visuals have no Image; asking again on every frame change is pure overhead.
+        if (uiImage == null && !(imageSearched && spriteRenderer != null))
+        {
             uiImage = GetComponent<Image>();
+            imageSearched = true;
+        }
 
         if (spriteRenderer == null && uiImage == null)
             uiImage = GetComponentInChildren<Image>(true);
@@ -184,6 +190,7 @@ public class AnimatedSpriteRenderer : MonoBehaviour
 
     void OnEnable()
     {
+        imageSearched = false;
         EnsureTargets();
 
         if (spriteRenderer != null) spriteRenderer.enabled = true;
@@ -211,6 +218,7 @@ public class AnimatedSpriteRenderer : MonoBehaviour
 
     void Update()
     {
+        using var frameTiming = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.SpriteAnimation);
         using var performanceSample = BattleModePerformanceMarkers.AnimatedSpriteUpdate.Auto();
 
         if (!isActiveAndEnabled)

@@ -299,6 +299,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
 
     private void FixedUpdate()
     {
+        using var frameTiming = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.BombPhysicsStep);
         // Online: cliente puro não simula a bomba (host-autoritativo).
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
             return;

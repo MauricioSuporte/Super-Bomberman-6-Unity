@@ -17,8 +17,8 @@ public sealed class TankShot : MonoBehaviour
     [SerializeField] private bool pierceExplosion = false;
     [SerializeField] private bool chainBombOnHit = true;
 
-    void OnEnable() => ComSceneObjects<TankShot>.Invalidate();
-    void OnDisable() => ComSceneObjects<TankShot>.Invalidate();
+    void OnEnable() => ComSceneObjects<TankShot>.Register(this);
+    void OnDisable() => ComSceneObjects<TankShot>.Unregister(this);
 
     private Rigidbody2D _rb;
     private Collider2D _col;

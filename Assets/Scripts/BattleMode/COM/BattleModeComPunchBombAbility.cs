@@ -152,6 +152,8 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
     private void Awake() => CacheReferences();
     private void OnEnable() => CacheReferences();
 
+    private int ownCollidersFrame = -1;
+
     private void CacheReferences()
     {
         if (identity == null) TryGetComponent(out identity);
@@ -160,9 +162,13 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
         if (punchAbility == null) TryGetComponent(out punchAbility);
         if (mountCompanion == null) TryGetComponent(out mountCompanion);
         if (portalController == null)
-            portalController = FindAnyObjectByType<BattleMode7PortalController>();
+            portalController = ComSceneObjects<BattleMode7PortalController>.First();
 
-        ownColliders = GetComponentsInChildren<Collider2D>(true);
+        if (!Application.isPlaying || ownColliders == null || ownCollidersFrame != Time.frameCount)
+        {
+            ownCollidersFrame = Time.frameCount;
+            ownColliders = GetComponentsInChildren<Collider2D>(true);
+        }
 
         if (movement != null)
         {
@@ -179,7 +185,7 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
             indestructibleTilemap = gameManager.indestructibleTilemap;
         }
 
-        explosionMask = LayerMask.GetMask("Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
     }
 
     // =========================================================================
@@ -1620,6 +1626,7 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
             _ => normal
         };
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableDefensivePunchDiagnostics) return;
@@ -1640,6 +1647,7 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
         Debug.Log($"[BattleCOMPunch][P{id}] tile:{tile} state:{sequenceState} {key} {message}", this);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogOffensiveSurgical(string key, string message, bool force = false)
     {
         if (!EnableOffensivePunchDiagnostics) return;

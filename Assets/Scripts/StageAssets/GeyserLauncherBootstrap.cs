@@ -5,8 +5,17 @@ public sealed class GeyserLauncherBootstrap : MonoBehaviour
     [SerializeField] private Sprite geyserSprite;
     [SerializeField] private AudioClip geyserSfx;
 
+    private static int initializedLaunchers;
+    internal static bool MayHaveExplosionBarriers => !Application.isPlaying || initializedLaunchers > 0;
+
+    private void OnDestroy()
+    {
+        initializedLaunchers--;
+    }
+
     private void Awake()
     {
+        initializedLaunchers++;
         SpriteRenderer renderer = GetComponent<SpriteRenderer>();
         if (renderer == null)
             renderer = gameObject.AddComponent<SpriteRenderer>();

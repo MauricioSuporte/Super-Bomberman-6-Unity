@@ -200,7 +200,7 @@ public sealed class BattleModeComPurpleLouieBombLineAbility : MonoBehaviour, IBa
             obstacleFilter.SetLayerMask(movement.obstacleMask);
         }
 
-        explosionMask = LayerMask.GetMask("Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
 
         gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
         if (gameManager != null)

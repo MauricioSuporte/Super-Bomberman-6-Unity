@@ -876,6 +876,7 @@ public sealed class BattleModeComYellowLouieKickAbility : BattleModeComKickBombA
             $"{WorldToTile(bomb.GetLogicalPosition())}/solid:{bomb.IsSolid}/can:{bomb.CanBeKicked}/early:{bomb.CanBeKickedEarly}/moving:{bomb.IsBeingKicked}/punched:{bomb.IsBeingPunched}/fuse:{FormatDanger(bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds)}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogYellowDefensive(string key, string message, bool force = false)
     {
     }

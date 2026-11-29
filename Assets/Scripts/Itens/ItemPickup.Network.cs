@@ -152,7 +152,7 @@ public partial class ItemPickup
     }
     void OnDisable()
     {
-        ComSceneObjects<ItemPickup>.Invalidate();
+        ComSceneObjects<ItemPickup>.Unregister(this);
         SetNetworkItemMotionSorting(false);
         itemMotionQueue.Clear(); itemMotionPeers.Clear(); expiredItemMotionPeers.Clear(); itemPresentationActive = false; hasItemRevision = false; itemMotionWasPresented = false;
     }

@@ -91,7 +91,7 @@ public sealed class BattleModeComRedLouiePunchStunAbility : MonoBehaviour, IBatt
         if (movement != null)
             tileSize = Mathf.Max(0.01f, movement.tileSize);
 
-        explosionMask = LayerMask.GetMask("Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
     }
 
     // =====================================================================
@@ -343,6 +343,7 @@ public sealed class BattleModeComRedLouiePunchStunAbility : MonoBehaviour, IBatt
     private static string AppendInput(string existing, string input) =>
         string.IsNullOrEmpty(existing) || existing == "none" ? input : existing + "+" + input;
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableRedLouieStunDiagnostics) return;

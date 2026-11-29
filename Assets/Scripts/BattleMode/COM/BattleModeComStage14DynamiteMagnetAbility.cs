@@ -530,6 +530,7 @@ public sealed class BattleModeComStage14DynamiteMagnetAbility :
         return false;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogDiagnostic(string key, string detail)
     {
         if (key == lastDiagnosticKey &&

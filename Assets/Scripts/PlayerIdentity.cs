@@ -12,11 +12,13 @@ public class PlayerIdentity : MonoBehaviour
 
     private void OnEnable()
     {
+        ComSceneObjects<PlayerIdentity>.Invalidate();
         activePlayers.Add(this);
     }
 
     private void OnDisable()
     {
+        ComSceneObjects<PlayerIdentity>.Invalidate();
         activePlayers.Remove(this);
     }
 

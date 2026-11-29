@@ -173,7 +173,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
             indestructibleTilemap = gameManager.indestructibleTilemap;
         }
 
-        explosionMask = LayerMask.GetMask("Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
 
         ResolveKickTrajectoryProvider();
         CacheExtraReferences();
@@ -2152,7 +2152,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
         direction = Vector2Int.zero;
         int bestDistance = int.MaxValue;
 
-        PlayerIdentity[] players = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        PlayerIdentity[] players = ComSceneObjects<PlayerIdentity>.Get();
         for (int i = 0; i < players.Length; i++)
         {
             PlayerIdentity player = players[i];
@@ -2203,7 +2203,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
         int bestDistance = int.MaxValue;
 
         PlayerIdentity[] players =
-            FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+            ComSceneObjects<PlayerIdentity>.Get();
         for (int i = 0; i < players.Length; i++)
         {
             PlayerIdentity player = players[i];
@@ -3305,6 +3305,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
             $"{tile}/solid:{bomb.IsSolid}/can:{bomb.CanBeKicked}/early:{bomb.CanBeKickedEarly}/moving:{bomb.IsBeingKicked}/fuse:{FormatDanger(bomb.RemainingFuseSeconds)}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogKickSurgical(string key, string message, bool force = false)
     {
         bool useRiskTag = EnableKickBombRiskDiagnostics;

@@ -69,6 +69,32 @@ public class BombExplosion : MonoBehaviour
         return created;
     }
 
+    /// <summary>Fills the visual pool while the scene loads, so a chain reaction never instantiates.</summary>
+    public static void Prewarm(BombExplosion prefab, int count)
+    {
+        if (prefab == null)
+            return;
+
+        if (!Pools.TryGetValue(prefab, out var pool))
+            Pools[prefab] = pool = new Stack<BombExplosion>(count);
+
+        // Pooled instances of the previous scene were destroyed with it.
+        int alive = 0;
+        foreach (var pooled in pool)
+            if (pooled != null) alive++;
+        if (alive == 0)
+            pool.Clear();
+
+        for (; alive < count; alive++)
+        {
+            var created = Instantiate(prefab, new Vector3(0f, -1000f, 0f), Quaternion.identity);
+            created.poolPrefab = prefab;
+            created.pooledInstance = true;
+            created.PrepareForSpawn(new Vector2(0f, -1000f), Quaternion.identity);
+            created.Release();
+        }
+    }
+
     public static void PreloadPierceSprites()
     {
         if (pierceSpritesPreloaded)
@@ -88,9 +114,9 @@ public class BombExplosion : MonoBehaviour
         IsRevengeBomb = isRevengeBomb;
     }
 
-    void OnEnable() => ComSceneObjects<BombExplosion>.Invalidate();
+    void OnEnable() => ComSceneObjects<BombExplosion>.Register(this);
 
-    void OnDisable() => ComSceneObjects<BombExplosion>.Invalidate();
+    void OnDisable() => ComSceneObjects<BombExplosion>.Unregister(this);
 
     void Awake()
     {

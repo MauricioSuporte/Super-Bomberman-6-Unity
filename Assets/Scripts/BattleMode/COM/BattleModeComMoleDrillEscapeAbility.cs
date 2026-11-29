@@ -169,6 +169,7 @@ public sealed class BattleModeComMoleDrillEscapeAbility : MonoBehaviour, IBattle
         return $"{seconds:F2}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableMoleDrillDiagnostics)

@@ -108,7 +108,7 @@ public sealed class OffensiveKickProbe : MonoBehaviour
         movement = null;
         bombController = null;
 
-        PlayerIdentity[] players = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        PlayerIdentity[] players = ComSceneObjects<PlayerIdentity>.Get();
         for (int i = 0; i < players.Length; i++)
         {
             PlayerIdentity player = players[i];
@@ -233,7 +233,7 @@ public sealed class OffensiveKickProbe : MonoBehaviour
         enemyTile = origin;
         distance = int.MaxValue;
 
-        PlayerIdentity[] players = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        PlayerIdentity[] players = ComSceneObjects<PlayerIdentity>.Get();
         for (int i = 0; i < players.Length; i++)
         {
             PlayerIdentity player = players[i];
