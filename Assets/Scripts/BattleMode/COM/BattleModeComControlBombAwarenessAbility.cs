@@ -637,6 +637,7 @@ public sealed class BattleModeComControlBombAwarenessAbility : MonoBehaviour, IB
         return "none";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableControlAwarenessDiagnostics) return;

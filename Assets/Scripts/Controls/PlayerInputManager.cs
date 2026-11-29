@@ -162,6 +162,25 @@ public class PlayerInputManager : MonoBehaviour
         }
     }
 
+    private const float FullPlayersMapScanSeconds = 5f;
+    private float nextFullPlayersMapScanTime;
+    private PlayerIdentity[] mappedIdentities;
+
+    private bool IsPlayersMapCurrent(PlayerIdentity[] identities)
+    {
+        for (int i = 0; i < identities.Length; i++)
+        {
+            PlayerIdentity identity = identities[i];
+            if (identity == null ||
+                !playerControllers.TryGetValue(Mathf.Clamp(identity.playerId, 1, 6), out var mapped) ||
+                mapped == null || !mapped.gameObject.activeInHierarchy ||
+                !mapped.transform.IsChildOf(identity.transform))
+                return false;
+        }
+
+        return identities.Length == playerControllers.Count;
+    }
+
     private void RefreshPlayersMap(bool force)
     {
         if (!force && Time.time < nextPlayersMapRefreshTime)
@@ -169,6 +188,14 @@ public class PlayerInputManager : MonoBehaviour
 
         nextPlayersMapRefreshTime = Time.time + Mathf.Max(0.05f, refreshPlayersMapEverySeconds);
 
+        // The scene scan is only needed when a player appeared, left or changed slot.
+        PlayerIdentity[] identities = ComSceneObjects<PlayerIdentity>.Get();
+        if (!force && Application.isPlaying && identities == mappedIdentities &&
+            Time.time < nextFullPlayersMapScanTime && IsPlayersMapCurrent(identities))
+            return;
+
+        mappedIdentities = identities;
+        nextFullPlayersMapScanTime = Time.time + FullPlayersMapScanSeconds;
         playerControllers.Clear();
 
         var all = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
@@ -384,6 +411,14 @@ public class PlayerInputManager : MonoBehaviour
     {
         playerId = Mathf.Clamp(playerId, MinSupportedPlayerId, MaxSupportedPlayerId);
 
+        // The gates below can only suppress an action, and most queried actions are idle.
+        bool syntheticHeld = IsSyntheticHeld(playerId, action);
+        bool locallyHeld = syntheticHeld ||
+            (TryGetMobileDirectionalHeld(action, playerId, out bool mobileDirectionalHeld) && mobileDirectionalHeld) ||
+            ReadHeldRawCached(playerId, action);
+        if (!locallyHeld)
+            return false;
+
         if (ShouldBlockActionBecauseStunned(playerId))
             return false;
 
@@ -394,21 +429,19 @@ public class PlayerInputManager : MonoBehaviour
             return false;
 
         if (Assets.Scripts.Netcode.OnlineChatOverlay.BlocksLocalInput)
-            return Mirror.NetworkServer.active && IsSyntheticHeld(playerId, action);
+            return Mirror.NetworkServer.active && syntheticHeld;
 
-        if (TryGetMobileDirectionalHeld(action, playerId, out bool mobileDirectionalHeld) &&
-            mobileDirectionalHeld)
-        {
-            return true;
-        }
-
-        return IsSyntheticHeld(playerId, action) || ReadHeldRawCached(playerId, action);
+        return true;
     }
 
     public bool GetDown(PlayerAction action, int playerId = 1)
     {
         playerId = Mathf.Clamp(playerId, MinSupportedPlayerId, MaxSupportedPlayerId);
 
+        bool syntheticDown = IsSyntheticDown(playerId, action);
+        if (!syntheticDown && !ReadDownRawCached(playerId, action))
+            return false;
+
         if (ShouldBlockActionBecauseStunned(playerId))
             return false;
 
@@ -419,9 +452,9 @@ public class PlayerInputManager : MonoBehaviour
             return false;
 
         if (Assets.Scripts.Netcode.OnlineChatOverlay.BlocksLocalInput)
-            return Mirror.NetworkServer.active && IsSyntheticDown(playerId, action);
+            return Mirror.NetworkServer.active && syntheticDown;
 
-        return IsSyntheticDown(playerId, action) || ReadDownRawCached(playerId, action);
+        return true;
     }
 
     bool TryGetMobileDirectionalHeld(PlayerAction action, int playerId, out bool held)

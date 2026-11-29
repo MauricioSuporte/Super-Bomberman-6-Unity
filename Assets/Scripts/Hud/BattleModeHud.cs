@@ -198,6 +198,10 @@ public sealed class BattleModeHud : MonoBehaviour
 
     sealed class SlotUi
     {
+        public bool HasDisplayedContent;
+        public (Sprite team, Sprite portrait, Color tint, int wins, int life, bool dead) Identity;
+        public (int bombs, int fire, bool fullFire, int speed) Stats;
+        public (Sprite first, Sprite second, Sprite third, Sprite fourth, Sprite fifth) Powerups;
         public RectTransform Root;
         public Image TeamBackground;
         public Image Portrait;
@@ -215,6 +219,7 @@ public sealed class BattleModeHud : MonoBehaviour
     void LateUpdate()
     {
         using var performanceSample = BattleModePerformanceMarkers.BattleHudLateUpdate.Auto();
+        using var timing = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.BattleHud);
 
         if (rootRect == null)
             rootRect = (RectTransform)transform;
@@ -472,6 +477,7 @@ public sealed class BattleModeHud : MonoBehaviour
 
     void EnsureSlot(SlotUi slot, int index)
     {
+        slot.HasDisplayedContent = false;
         string slotName = "Slot" + (index + 1);
 
         slot.Root = GetOrCreateRect(runtimeRoot, slotName);
@@ -759,9 +765,23 @@ public sealed class BattleModeHud : MonoBehaviour
         bool isDead = IsPlayerDead(playerId, health);
         int currentLife = health != null ? Mathf.Max(0, health.life) : Mathf.Max(0, state.Life);
 
-        SetImageSprite(slot.TeamBackground, GetTeamBackgroundSprite(playerId), false);
-        SetImageSprite(slot.PlayerNumber, GetVictoryDigitSprite(GetDisplayedVictoryCount(playerId)), false);
-        SetImageSprite(slot.Portrait, GetPortraitSprite(playerId, isDead), false);
+        var identity = (team: GetTeamBackgroundSprite(playerId), portrait: GetPortraitSprite(playerId, isDead),
+            tint: GetPortraitColor(playerId), wins: GetDisplayedVictoryCount(playerId), life: currentLife, dead: isDead);
+        var stats = (state.BombAmount, state.ExplosionRadius, state.HasFullFire, GetSpeedStepCount(state.SpeedInternal));
+        PopulateActivePowerups(state);
+        var powerups = (activePowerupBuffer[0], activePowerupBuffer[1], activePowerupBuffer[2],
+            activePowerupBuffer[3], activePowerupBuffer[4]);
+        if (Application.isPlaying && slot.HasDisplayedContent && slot.Identity.Equals(identity) &&
+            slot.Stats.Equals(stats) && slot.Powerups.Equals(powerups))
+            return;
+
+        slot.Identity = identity;
+        slot.Stats = stats;
+        slot.Powerups = powerups;
+        slot.HasDisplayedContent = true;
+        SetImageSprite(slot.TeamBackground, identity.team, false);
+        SetImageSprite(slot.PlayerNumber, GetVictoryDigitSprite(identity.wins), false);
+        SetImageSprite(slot.Portrait, identity.portrait, false);
 
         SetImageSprite(slot.StatsPanel, isDead ? null : bombBlastSpeedSprite, false);
         SetImageSprite(slot.BombNumber, isDead ? null : GetDigitSprite(state.BombAmount), false);
@@ -775,15 +795,13 @@ public sealed class BattleModeHud : MonoBehaviour
             ? new Color(1f, 0.55f, 0.55f, 1f)
             : Color.white;
 
-        SetImageColor(slot.Portrait, GetPortraitColor(playerId));
+        SetImageColor(slot.Portrait, identity.tint);
         SetImageColor(slot.TeamBackground, Color.white);
         SetImageColor(slot.PlayerNumber, victoryCounterColor);
         SetImageColor(slot.StatsPanel, Color.white);
         SetImageColor(slot.BombNumber, Color.white);
         SetImageColor(slot.FireNumber, Color.white);
         SetImageColor(slot.SpeedNumber, Color.white);
-
-        PopulateActivePowerups(state);
 
         for (int i = 0; i < slot.AbilityIcons.Length; i++)
         {
@@ -1259,12 +1277,22 @@ public sealed class BattleModeHud : MonoBehaviour
         return GameManager.Instance != null && GameManager.Instance.HasBattleTimeLimit;
     }
 
+    Scene timerSceneKey;
+    bool timerSceneResult;
+
     bool ShouldShowBattleTimerDisplay()
     {
         if (!Application.isPlaying)
             return BattleModeRules.Instance != null;
 
-        return SceneManager.GetActiveScene().name.StartsWith("BattleMode_");
+        Scene scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid() || scene != timerSceneKey)
+        {
+            timerSceneKey = scene;
+            timerSceneResult = scene.name.StartsWith("BattleMode_", System.StringComparison.Ordinal);
+        }
+
+        return timerSceneResult;
     }
 
     float GetSlotWidth(int visiblePlayerCount)
@@ -1468,6 +1496,9 @@ public sealed class BattleModeHud : MonoBehaviour
         if (!Application.isPlaying || legacyHudSuppressed)
             return;
 
+        // Both components own this RectTransform with different heights. Leaving the
+        // legacy one enabled resizes the HUD twice and rebuilds its Canvas every frame.
+        DisableLegacyBehaviour(GetComponent<HudBackground>());
         DisableLegacyBehaviour(GetComponent<HudGridLayout>());
         DisableLegacyBehaviour(GetComponent<HudPortraitInGridLayout>());
         DisableLegacyBehaviour(GetComponent<HudStatIconsInGridLayout>());

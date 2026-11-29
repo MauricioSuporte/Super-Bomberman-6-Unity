@@ -51,11 +51,11 @@ public class UICameraViewportFitter : MonoBehaviour
             (pixelRect.xMax - canvasRect.xMin) / canvasRect.width,
             (pixelRect.yMax - canvasRect.yMin) / canvasRect.height);
 
-        rt.anchorMin = anchorMin;
-        rt.anchorMax = anchorMax;
-        rt.anchoredPosition = Vector2.zero;
-        rt.sizeDelta = Vector2.zero;
-        rt.localScale = Vector3.one;
+        if (rt.anchorMin != anchorMin) rt.anchorMin = anchorMin;
+        if (rt.anchorMax != anchorMax) rt.anchorMax = anchorMax;
+        if (rt.anchoredPosition != Vector2.zero) rt.anchoredPosition = Vector2.zero;
+        if (rt.sizeDelta != Vector2.zero) rt.sizeDelta = Vector2.zero;
+        if (rt.localScale != Vector3.one) rt.localScale = Vector3.one;
 
         bool changed =
             !Approximately(pixelRect, lastPixelRect) ||

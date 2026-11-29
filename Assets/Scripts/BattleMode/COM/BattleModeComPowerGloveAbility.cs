@@ -143,7 +143,7 @@ public sealed class BattleModeComPowerGloveAbility : MonoBehaviour, IBattleModeC
             TryGetComponent(out mountCompanion);
 
         if (portalController == null)
-            portalController = FindAnyObjectByType<BattleMode7PortalController>();
+            portalController = ComSceneObjects<BattleMode7PortalController>.First();
 
         if (movement != null)
             tileSize = Mathf.Max(0.01f, movement.tileSize);
@@ -159,7 +159,7 @@ public sealed class BattleModeComPowerGloveAbility : MonoBehaviour, IBattleModeC
             indestructibleTilemap = gameManager.indestructibleTilemap;
         }
 
-        explosionMask = LayerMask.GetMask("Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
     }
 
     private bool IsMountedOnAnyMount()

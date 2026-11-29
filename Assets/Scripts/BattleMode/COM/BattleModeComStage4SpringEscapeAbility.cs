@@ -458,6 +458,7 @@ public sealed class BattleModeComStage4SpringEscapeAbility :
                 identity.playerId == DiagnosticPlayerIdFilter);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogDiagnostic(string message, bool throttle = false, bool force = false)
     {
         if (!ShouldLog())

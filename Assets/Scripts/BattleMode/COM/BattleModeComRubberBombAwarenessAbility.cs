@@ -138,7 +138,7 @@ public sealed class BattleModeComRubberBombAwarenessAbility : MonoBehaviour, IBa
             obstacleFilter.SetLayerMask(movement.obstacleMask);
         }
 
-        explosionMask = LayerMask.GetMask("Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
 
         gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
         if (gameManager != null)
@@ -832,6 +832,7 @@ public sealed class BattleModeComRubberBombAwarenessAbility : MonoBehaviour, IBa
         return $"{seconds:F2}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableRubberAwarenessDiagnostics) return;

@@ -85,7 +85,7 @@ public sealed class BattleModeComTankMountShootAbility : MonoBehaviour, IBattleM
         if (movement != null)
             tileSize = Mathf.Max(0.01f, movement.tileSize);
 
-        projectileObstacleMask = LayerMask.GetMask("Stage", "Water", "Explosion");
+        if (projectileObstacleMask == 0) projectileObstacleMask = LayerMask.GetMask("Stage", "Water", "Explosion");
 
         if (gameManager == null)
             gameManager = FindAnyObjectByType<GameManager>();
@@ -460,6 +460,7 @@ public sealed class BattleModeComTankMountShootAbility : MonoBehaviour, IBattleM
         trace += $"{DirectionLabel(direction)}:{directionTrace}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableTankShootDiagnostics)

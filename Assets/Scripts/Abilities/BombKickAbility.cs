@@ -82,7 +82,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         if (input.GetDown(movement.PlayerId, PlayerAction.ActionR))
         {
-            LogBombKick($"ActionR pressed -> StopKickedBombsNow kickedByMe:{kickedByMe.Count}");
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick($"ActionR pressed -> StopKickedBombsNow kickedByMe:{kickedByMe.Count}");
             StopKickedBombsNow();
         }
     }
@@ -91,7 +91,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
     {
         enabledAbility = true;
 
-        LogBombKick("Enable BombKickAbility");
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick("Enable BombKickAbility");
 
         if (TryGetComponent<AbilitySystem>(out var abilitySystem))
             abilitySystem.Disable(BombPassAbility.AbilityId);
@@ -99,7 +99,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
     public void Disable()
     {
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"Disable BombKickAbility clearing states kickedByMe:{kickedByMe.Count} " +
             $"plantDirCount:{_bombPlantDirection.Count} unlockedCount:{_bombEarlyKickUnlocked.Count}");
 
@@ -112,27 +112,27 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
     public bool TryHandleBlockedHit(Collider2D hit, Vector2 direction, float tileSize, LayerMask obstacleMask)
     {
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"TryHandleBlockedHit START hit:{(hit != null ? hit.name : "null")} " +
             $"dir:{VecToStr(direction)} tileSize:{tileSize:F2} obstacleMask:{obstacleMask.value}",
             verbose: true);
 
         if (!enabledAbility)
         {
-            LogBombKick("TryHandleBlockedHit -> false (ability disabled)");
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick("TryHandleBlockedHit -> false (ability disabled)");
             return false;
         }
 
         if (hit == null)
         {
-            LogBombKick("TryHandleBlockedHit -> false (hit null)");
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick("TryHandleBlockedHit -> false (hit null)");
             return false;
         }
 
         int bombLayer = LayerMask.NameToLayer("Bomb");
         if (hit.gameObject.layer != bombLayer)
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"TryHandleBlockedHit -> false (hit layer is not Bomb) " +
                 $"hit:{hit.name} layer:{LayerMask.LayerToName(hit.gameObject.layer)}",
                 verbose: true);
@@ -142,7 +142,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
         var bomb = hit.GetComponent<Bomb>();
         if (bomb == null)
         {
-            LogBombKick($"TryHandleBlockedHit -> false (no Bomb component on {hit.name})");
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick($"TryHandleBlockedHit -> false (no Bomb component on {hit.name})");
             return false;
         }
 
@@ -170,7 +170,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
         bool hasPlantDir = _bombPlantDirection.TryGetValue(bomb, out var plantDirRaw);
         Vector2 plantDir = hasPlantDir ? plantDirRaw.normalized : Vector2.zero;
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"TryHandleBlockedHit CONTEXT bomb:{bomb.name} ownerPos:{VecToStr(ownerPos)} bombPos:{VecToStr(bombPos)} " +
             $"delta:{VecToStr(delta)} playerToBombDist:{playerToBombDist:F3} " +
             $"signedAxisOffset:{signedAxisOffset:F3} perpendicularOffset:{perpendicularOffset:F3} " +
@@ -181,7 +181,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         if (bomb.IsBeingKicked)
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"TryHandleBlockedHit -> false (bomb already being kicked) " +
                 $"bomb:{bomb.name}");
             return false;
@@ -189,7 +189,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         if (!bomb.CanBeKicked && !bomb.CanBeKickedEarly)
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"TryHandleBlockedHit -> false (bomb cannot be kicked) " +
                 $"bomb:{bomb.name} canBeKicked:{bomb.CanBeKicked} canBeKickedEarly:{bomb.CanBeKickedEarly} " +
                 $"isSolid:{bomb.IsSolid}");
@@ -207,7 +207,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         if (axisDistanceFromBomb > maxKickAxisDistance)
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"TryHandleBlockedHit -> false (bomb too far for kick) " +
                 $"bomb:{bomb.name} axisDistanceFromBomb:{axisDistanceFromBomb:F3} " +
                 $"maxKickAxisDistance:{maxKickAxisDistance:F3} " +
@@ -216,7 +216,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
             return false;
         }
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"TryHandleBlockedHit bomb:{bomb.name} normalizedDir:{VecToStr(direction)} " +
             $"TryHandleBlockedHit bomb:{bomb.name} normalizedDir:{VecToStr(direction)} " +
             $"bombPos:{VecToStr(bombPos)} " +
@@ -228,7 +228,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
             float minNonSolidKickAxisOffset = GetNonSolidKickMinCenterOffset();
             if (axisDistanceFromBomb < minNonSolidKickAxisOffset)
             {
-                LogBombKick(
+                if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                     $"TryHandleBlockedHit -> false (too close to bomb center for non-solid kick) " +
                     $"bomb:{bomb.name} axisDistanceFromBomb:{axisDistanceFromBomb:F3} " +
                     $"minCenterOffset:{minNonSolidKickAxisOffset:F3} " +
@@ -237,7 +237,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
                 return false;
             }
 
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"EarlyKick check bomb:{bomb.name} hasPlantDir:{hasPlantDir} alreadyUnlocked:{earlyUnlocked} " +
                 $"ownerPos:{VecToStr(ownerPos)} bombPos:{VecToStr(bombPos)} playerToBombDist:{playerToBombDist:F3} " +
                 $"signedAxisOffset:{signedAxisOffset:F3} perpendicularOffset:{perpendicularOffset:F3} " +
@@ -249,7 +249,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
                 float dot = Vector2.Dot(plantDir, direction);
                 bool changedEnoughToUnlock = dot <= 0.1f;
 
-                LogBombKick(
+                if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                     $"EarlyKick compare bomb:{bomb.name} plantDir:{VecToStr(plantDir)} " +
                     $"inputDir:{VecToStr(direction)} dot:{dot:F3} changedEnoughToUnlock:{changedEnoughToUnlock} " +
                     $"earlyUnlocked:{earlyUnlocked}",
@@ -260,13 +260,13 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
                     if (changedEnoughToUnlock)
                     {
                         _bombEarlyKickUnlocked.Add(bomb);
-                        LogBombKick(
+                        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                             $"EarlyKick UNLOCKED bomb:{bomb.name} plantDir:{VecToStr(plantDir)} " +
                             $"inputDir:{VecToStr(direction)} dot:{dot:F3}");
                     }
                     else
                     {
-                        LogBombKick(
+                        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                             $"TryHandleBlockedHit -> false (early kick locked by direction) " +
                             $"bomb:{bomb.name} plantDir:{VecToStr(plantDir)} inputDir:{VecToStr(direction)} " +
                             $"dot:{dot:F3} changedEnoughToUnlock:{changedEnoughToUnlock}");
@@ -275,7 +275,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
                 }
                 else
                 {
-                    LogBombKick(
+                    if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                         $"EarlyKick already unlocked bomb:{bomb.name} " +
                         $"playerToBombDist:{playerToBombDist:F3} signedAxisOffset:{signedAxisOffset:F3} " +
                         $"perpendicularOffset:{perpendicularOffset:F3}",
@@ -284,7 +284,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
             }
             else
             {
-                LogBombKick(
+                if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                     $"TryHandleBlockedHit non-solid bomb without plant direction. " +
                     $"bomb:{bomb.name} -> proceeding without early-kick direction gate " +
                     $"playerToBombDist:{playerToBombDist:F3} signedAxisOffset:{signedAxisOffset:F3} " +
@@ -294,7 +294,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
         }
         else
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"SolidKick check bomb:{bomb.name} ownerPos:{VecToStr(ownerPos)} bombPos:{VecToStr(bombPos)} " +
                 $"playerToBombDist:{playerToBombDist:F3} signedAxisOffset:{signedAxisOffset:F3} " +
                 $"perpendicularOffset:{perpendicularOffset:F3}",
@@ -310,7 +310,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         LayerMask bombObstacles = obstacleMask | LayerMask.GetMask("Enemy");
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"StartKick CALL bomb:{bomb.name} dir:{VecToStr(direction)} tileSize:{tileSize:F2} " +
             $"bombObstacles:{bombObstacles.value} destructibleTilesNull:{(bombController == null || bombController.destructibleTiles == null)} " +
             $"ownerPos:{VecToStr(ownerPos)} bombPos:{VecToStr(bombPos)} playerToBombDist:{playerToBombDist:F3} " +
@@ -331,14 +331,14 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         MotionDiagnosticProbe.KickResult(movement, bomb, kicked, playerToBombDist, signedAxisOffset, perpendicularOffset);
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"StartKick RESULT bomb:{bomb.name} kicked:{kicked} " +
             $"isSolidNow:{bomb.IsSolid} isBeingKickedNow:{bomb.IsBeingKicked} " +
             $"ownerPos:{VecToStr(ownerPos)} bombPos:{VecToStr(bombPos)} playerToBombDist:{playerToBombDist:F3}");
 
         if (!kicked)
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"TryHandleBlockedHit -> false (StartKick returned false) bomb:{bomb.name}");
             return false;
         }
@@ -349,7 +349,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         movement?.CancelBombReentryCentering();
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"Kick SUCCESS bomb:{bomb.name} kickedByMe:{kickedByMe.Count} " +
             $"plantDirCount:{_bombPlantDirection.Count} unlockedCount:{_bombEarlyKickUnlocked.Count} " +
             $"ownerPos:{VecToStr(ownerPos)} bombPos:{VecToStr(bombPos)} " +
@@ -401,7 +401,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
     {
         if (kickedByMe.Count == 0)
         {
-            LogBombKick("StopKickedBombsNow skipped (kickedByMe empty)", verbose: true);
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick("StopKickedBombsNow skipped (kickedByMe empty)", verbose: true);
             return;
         }
 
@@ -413,19 +413,19 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
         {
             if (b == null)
             {
-                LogBombKick("StopKickedBombsNow found null bomb in kickedByMe", verbose: true);
+                if (GameplayLatencyDiagnostics.Enabled) LogBombKick("StopKickedBombsNow found null bomb in kickedByMe", verbose: true);
                 toRemove.Add(b);
                 continue;
             }
 
             if (!b.IsBeingKicked)
             {
-                LogBombKick($"StopKickedBombsNow removing non-moving bomb:{b.name}", verbose: true);
+                if (GameplayLatencyDiagnostics.Enabled) LogBombKick($"StopKickedBombsNow removing non-moving bomb:{b.name}", verbose: true);
                 toRemove.Add(b);
                 continue;
             }
 
-            LogBombKick($"StopKickedBombsNow stopping bomb:{b.name}");
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick($"StopKickedBombsNow stopping bomb:{b.name}");
             b.StopKickAndSnapToGrid(movement != null ? movement.tileSize : 1f);
             stoppedAny = true;
             toRemove.Add(b);
@@ -436,7 +436,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         ListPool<Bomb>.Release(toRemove);
 
-        LogBombKick($"StopKickedBombsNow finished stoppedAny:{stoppedAny} remaining:{kickedByMe.Count}");
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick($"StopKickedBombsNow finished stoppedAny:{stoppedAny} remaining:{kickedByMe.Count}");
 
         if (stoppedAny)
             PlayKickStop_InterruptPrevious(cachedKickStopClip, 1f);
@@ -452,7 +452,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
         _bombEarlyKickUnlocked.Remove(bomb);
         movement?.CancelBombReentryCentering();
 
-        LogBombKick($"RegisterExternallyKickedBomb bomb:{bomb.name} kickedByMe:{kickedByMe.Count}");
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick($"RegisterExternallyKickedBomb bomb:{bomb.name} kickedByMe:{kickedByMe.Count}");
 
         if (playSfx)
             PlayKick_InterruptPrevious(cachedKickClip, 1f);
@@ -471,7 +471,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
     {
         if (!CanConvertKickToPunch(bomb))
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"TryConvertKickToPunch -> false bomb:{(bomb != null ? bomb.name : "null")} " +
                 $"enabled:{enabledAbility} tracked:{(bomb != null && kickedByMe.Contains(bomb))} " +
                 $"beingKicked:{(bomb != null && bomb.IsBeingKicked)} exploded:{(bomb != null && bomb.HasExploded)}",
@@ -481,14 +481,14 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         float snapTileSize = movement != null ? movement.tileSize : 1f;
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"TryConvertKickToPunch stopping kicked bomb:{bomb.name} snapTileSize:{snapTileSize:F2}",
             verbose: false);
 
         bomb.StopKickAndSnapToGrid(snapTileSize);
         kickedByMe.Remove(bomb);
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"TryConvertKickToPunch success bomb:{bomb.name} remainingKickedByMe:{kickedByMe.Count}",
             verbose: false);
 
@@ -512,7 +512,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
                 for (int i = 0; i < toRemove.Count; i++)
                 {
                     var bomb = toRemove[i];
-                    LogBombKick(
+                    if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                         $"PruneKickedSet removing bomb:{(bomb != null ? bomb.name : "null")} " +
                         $"reason:{(bomb == null ? "null" : "not being kicked")}",
                         verbose: true);
@@ -536,7 +536,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
             for (int i = 0; i < deadBombs.Count; i++)
             {
                 var bomb = deadBombs[i];
-                LogBombKick(
+                if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                     $"PruneKickedSet clearing early-kick tracking bomb:{(bomb != null ? bomb.name : "null")} " +
                     $"null:{(bomb == null)} exploded:{(bomb != null && bomb.HasExploded)} " +
                     $"solid:{(bomb != null && bomb.IsSolid)} beingKicked:{(bomb != null && bomb.IsBeingKicked)}",
@@ -612,7 +612,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
     {
         if (bomb == null)
         {
-            LogBombKick("NotifyBombPlanted skipped (bomb null)");
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick("NotifyBombPlanted skipped (bomb null)");
             return;
         }
 
@@ -633,7 +633,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
         _bombPlantDirection[bomb] = movementDirectionAtPlant;
         _bombEarlyKickUnlocked.Remove(bomb);
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"NotifyBombPlanted bomb:{bomb.name} bombPos:{VecToStr(bomb.GetLogicalPosition())} " +
             $"originalDir:{VecToStr(originalDirection)} storedDir:{VecToStr(movementDirectionAtPlant)} " +
             $"lastOwnerDirKept:{VecToStr(_lastOwnerDirection)} " +
@@ -644,7 +644,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
     {
         if (newDirection == Vector2.zero)
         {
-            LogBombKick("NotifyOwnerDirectionChanged skipped (zero direction)", verbose: true);
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick("NotifyOwnerDirectionChanged skipped (zero direction)", verbose: true);
             return;
         }
 
@@ -652,7 +652,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         if (_lastOwnerDirection == newDirection)
         {
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"NotifyOwnerDirectionChanged skipped (same direction) dir:{VecToStr(newDirection)} " +
                 $"trackedBombs:{_bombPlantDirection.Count}",
                 verbose: true);
@@ -662,7 +662,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
         Vector2 previousDirection = _lastOwnerDirection;
         _lastOwnerDirection = newDirection;
 
-        LogBombKick(
+        if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
             $"NotifyOwnerDirectionChanged prev:{VecToStr(previousDirection)} new:{VecToStr(newDirection)} " +
             $"trackedBombs:{_bombPlantDirection.Count}",
             verbose: true);
@@ -679,7 +679,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
             if (bomb == null || bomb.HasExploded || bomb.IsSolid || bomb.IsBeingKicked)
             {
-                LogBombKick(
+                if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                     $"NotifyOwnerDirectionChanged skip tracked bomb:{(bomb != null ? bomb.name : "null")} " +
                     $"null:{(bomb == null)} exploded:{(bomb != null && bomb.HasExploded)} " +
                     $"solid:{(bomb != null && bomb.IsSolid)} beingKicked:{(bomb != null && bomb.IsBeingKicked)}",
@@ -708,7 +708,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
             float dot = Vector2.Dot(plantDir, newDirection);
             bool changedEnoughToUnlock = dot <= 0.1f;
 
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"NotifyOwnerDirectionChanged compare bomb:{bomb.name} " +
                 $"plantDir:{VecToStr(plantDir)} newDir:{VecToStr(newDirection)} dot:{dot:F3} " +
                 $"changedEnoughToUnlock:{changedEnoughToUnlock} " +
@@ -729,7 +729,7 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
                 ? bombsToUnlock[i].GetLogicalPosition()
                 : Vector2.zero;
 
-            LogBombKick(
+            if (GameplayLatencyDiagnostics.Enabled) LogBombKick(
                 $"NotifyOwnerDirectionChanged UNLOCK early kick bomb:{bombsToUnlock[i].name} " +
                 $"ownerLastDirNow:{VecToStr(_lastOwnerDirection)} bombPos:{VecToStr(bombPos)}");
         }

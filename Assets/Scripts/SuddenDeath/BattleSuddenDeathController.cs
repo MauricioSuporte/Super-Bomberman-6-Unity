@@ -2227,8 +2227,11 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
         Debug.LogError($"[BattleSuddenDeathController] {message}", this);
     }
 
+    void OnEnable() => ComSceneObjects<BattleSuddenDeathController>.Invalidate();
+
     void OnDisable()
     {
+        ComSceneObjects<BattleSuddenDeathController>.Invalidate();
         PublishNetworkSuddenDeath(true, false);
         StopAllCoroutines();
         if (Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)

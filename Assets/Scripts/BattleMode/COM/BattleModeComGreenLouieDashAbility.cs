@@ -113,7 +113,7 @@ public sealed class BattleModeComGreenLouieDashAbility : MonoBehaviour, IBattleM
         if (movement != null)
             tileSize = Mathf.Max(0.01f, movement.tileSize);
 
-        explosionMask = LayerMask.GetMask("Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
 
         gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
         if (gameManager != null)
@@ -526,6 +526,7 @@ public sealed class BattleModeComGreenLouieDashAbility : MonoBehaviour, IBattleM
         return $"{seconds:F2}";
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableGreenLouieDashDiagnostics) return;

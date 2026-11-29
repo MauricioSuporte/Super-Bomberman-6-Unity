@@ -16,7 +16,11 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
     Coroutine captureRoutine;
     readonly WaitForEndOfFrame endOfFrame = new WaitForEndOfFrame();
 
-    void Awake() => targetCamera = GetComponent<Camera>();
+    void Awake()
+    {
+        targetCamera = GetComponent<Camera>();
+        useGUILayout = false;
+    }
 
     void OnEnable() => captureRoutine = StartCoroutine(CaptureBackground());
 

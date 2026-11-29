@@ -132,6 +132,11 @@ public partial class BombController : MonoBehaviour
     private static AudioSource currentExplosionAudio;
 
     private GameManager _gm;
+    private int lastTilemapDiscoveryFrame = -1;
+    private int lastDestructibleResolverFrame = -1;
+    private int lastGroundResolverFrame = -1;
+    private int lastIndestructibleResolverFrame = -1;
+    private static int stageLayerMask;
     private AudioSource _localAudio;
     private MovementController cachedMovement;
     private PlayerRidingController cachedRidingController;
@@ -325,6 +330,7 @@ public partial class BombController : MonoBehaviour
 
     private void Update()
     {
+        using var frameTiming = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.BombInput);
         // Online host-autoritativo: só o servidor decide colocar/detonar bombas.
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
             return;
@@ -397,6 +403,15 @@ public partial class BombController : MonoBehaviour
             destructiblePrefab = _gm.destructiblePrefab;
         }
 
+        if (groundTiles != null && stageBoundsTiles != null && destructibleTiles != null &&
+            waterTiles != null && holeTiles != null)
+            return;
+
+        // A dry arena has no water or hole map. Reuse that result throughout this
+        // frame, including every cell of a blast and synchronous chain reactions.
+        if (Application.isPlaying && lastTilemapDiscoveryFrame == Time.frameCount)
+            return;
+        lastTilemapDiscoveryFrame = Time.frameCount;
         var tilemaps = FindObjectsByType<Tilemap>();
 
         if (groundTiles == null)
@@ -461,16 +476,28 @@ public partial class BombController : MonoBehaviour
             var tm = tilemaps[i];
             if (tm == null) continue;
 
-            string n = tm.name.ToLowerInvariant();
-            if (n.Contains(containsLower))
+            if (tm.name.IndexOf(containsLower, System.StringComparison.OrdinalIgnoreCase) >= 0)
                 return tm;
         }
         return null;
     }
 
+    // Arenas without a resolver would repeat the scene search for every blast cell.
+    private static bool BeginResolverSearch(ref int lastFrame)
+    {
+        if (Application.isPlaying && lastFrame == Time.frameCount)
+            return false;
+
+        lastFrame = Time.frameCount;
+        return true;
+    }
+
+    private static int StageLayerMask =>
+        stageLayerMask != 0 ? stageLayerMask : stageLayerMask = LayerMask.GetMask("Stage");
+
     private void ResolveDestructibleTileResolver()
     {
-        if (destructibleTileResolver != null)
+        if (destructibleTileResolver != null || !BeginResolverSearch(ref lastDestructibleResolverFrame))
             return;
 
         destructibleTileResolver = FindAnyObjectByType<DestructibleTileResolver>();
@@ -490,7 +517,7 @@ public partial class BombController : MonoBehaviour
 
     private void ResolveGroundTileResolver()
     {
-        if (groundTileResolver != null)
+        if (groundTileResolver != null || !BeginResolverSearch(ref lastGroundResolverFrame))
             return;
 
         groundTileResolver = FindAnyObjectByType<GroundTileResolver>();
@@ -510,7 +537,7 @@ public partial class BombController : MonoBehaviour
 
     private void ResolveIndestructibleTileResolver()
     {
-        if (indestructibleTileResolver != null)
+        if (indestructibleTileResolver != null || !BeginResolverSearch(ref lastIndestructibleResolverFrame))
             return;
 
         indestructibleTileResolver = FindAnyObjectByType<IndestructibleTileResolver>();
@@ -847,11 +874,14 @@ public partial class BombController : MonoBehaviour
 
     private bool HasIndestructibleAt(Vector2 worldPos)
     {
-        var filter = new ContactFilter2D { useTriggers = true, useLayerMask = false };
-        Physics2D.OverlapPoint(worldPos, filter, explosionBarrierHits);
-        foreach (var hit in explosionBarrierHits)
-            if (hit != null && hit.GetComponentInParent<GeyserLauncherBootstrap>() != null)
-                return true;
+        if (GeyserLauncherBootstrap.MayHaveExplosionBarriers)
+        {
+            var filter = new ContactFilter2D { useTriggers = true, useLayerMask = false };
+            Physics2D.OverlapPoint(worldPos, filter, explosionBarrierHits);
+            foreach (var hit in explosionBarrierHits)
+                if (hit != null && hit.GetComponentInParent<GeyserLauncherBootstrap>() != null)
+                    return true;
+        }
 
         if (stageBoundsTiles == null)
             return false;
@@ -943,7 +973,7 @@ public partial class BombController : MonoBehaviour
 
     private bool HasDestroyingDestructibleAt(Vector2 worldPos)
     {
-        int mask = LayerMask.GetMask("Stage");
+        int mask = StageLayerMask;
 
         Collider2D hit = Physics2D.OverlapBox(
             worldPos,
@@ -963,7 +993,7 @@ public partial class BombController : MonoBehaviour
         Vector2 worldPos,
         BombExplosion.ExplosionPart explosionPart = BombExplosion.ExplosionPart.Middle)
     {
-        int mask = LayerMask.GetMask("Stage");
+        int mask = StageLayerMask;
 
         Collider2D hit = Physics2D.OverlapBox(
             worldPos,
@@ -1146,6 +1176,7 @@ public partial class BombController : MonoBehaviour
 
     private void PlaceBomb()
     {
+        using var frameTiming = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.BombPlacement);
         if (ClownMaskBoss.BossIntroRunning)
             return;
 
@@ -1202,6 +1233,7 @@ public partial class BombController : MonoBehaviour
 
         GameObject bomb = Instantiate(prefabToUse, position, Quaternion.identity);
         lastPlacedBomb = bomb;
+        GameplayPerformanceCapture.RecordPlacement(playerId, position, "Normal");
         bombsRemaining--;
 
         ApplyBaseBombFuse(prefabToUse, bomb);
@@ -1615,6 +1647,7 @@ public partial class BombController : MonoBehaviour
 
     public void ExplodeBomb(GameObject bomb)
     {
+        using var frameTiming = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.BombExplosion);
         if (bomb == null)
             return;
 
@@ -3333,6 +3366,7 @@ public partial class BombController : MonoBehaviour
         bool playSfx = true,
         bool trackOwnerBombTraversal = true)
     {
+        using var frameTiming = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.BombPlacement);
         placedBomb = null;
 
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)

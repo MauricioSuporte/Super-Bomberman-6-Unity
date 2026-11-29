@@ -194,8 +194,11 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
         LoadDefaultSfxIfNeeded();
     }
 
+    void OnEnable() => ComSceneObjects<BattleMode7PortalController>.Invalidate();
+
     void OnDisable()
     {
+        ComSceneObjects<BattleMode7PortalController>.Invalidate();
         var running = new List<PortalRoutine>(portalRoutines.Values);
         running.AddRange(bombPortalRoutines.Values);
         StopAllCoroutines();

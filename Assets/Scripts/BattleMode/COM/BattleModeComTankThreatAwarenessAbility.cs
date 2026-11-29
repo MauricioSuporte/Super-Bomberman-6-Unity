@@ -184,8 +184,8 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
             }
         }
 
-        explosionMask = LayerMask.GetMask("Explosion");
-        projectileObstacleMask = LayerMask.GetMask("Stage", "Water", "Explosion");
+        if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
+        if (projectileObstacleMask == 0) projectileObstacleMask = LayerMask.GetMask("Stage", "Water", "Explosion");
 
         if (gameManager == null)
         {
@@ -1615,6 +1615,7 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
         committedDodgeExpiresTime = -10f;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableTankThreatDiagnostics)

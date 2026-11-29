@@ -38,9 +38,9 @@ public sealed class MountWorldPickup : MonoBehaviour
 
     public void Init(MountedType t) => type = t;
 
-    void OnEnable() => ComSceneObjects<MountWorldPickup>.Invalidate();
+    void OnEnable() => ComSceneObjects<MountWorldPickup>.Register(this);
 
-    void OnDisable() => ComSceneObjects<MountWorldPickup>.Invalidate();
+    void OnDisable() => ComSceneObjects<MountWorldPickup>.Unregister(this);
 
     void Awake()
     {

@@ -1000,6 +1000,9 @@ public sealed partial class BattleRevengeController : MonoBehaviour
             typeof(RectMask2D));
         topHudOverlayRoot = rootObject.GetComponent<RectTransform>();
         topHudOverlayRoot.SetParent(hud.transform.parent, false);
+        // A nested Canvas keeps a moving cart from rebuilding the whole HUD every frame.
+        // Added after parenting so it never drives this rect as a root canvas.
+        rootObject.AddComponent<Canvas>();
 
         topHudSourceRect = hud.transform as RectTransform;
         SyncTopHudOverlayRootRect();

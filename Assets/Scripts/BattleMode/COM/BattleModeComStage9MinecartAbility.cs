@@ -849,6 +849,7 @@ public sealed class BattleModeComStage9MinecartAbility :
         return false;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogDiagnostic(
         string key,
         string message,

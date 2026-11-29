@@ -1001,6 +1001,18 @@ public class MountVisualController : MonoBehaviour
         if (ownerSpriteRenderers == null || louieSpriteRenderers == null)
             return;
 
+        // Every mount renderer copies the same owner alpha: search the owner only once.
+        float? ownerAlpha = null;
+        for (int j = 0; j < ownerSpriteRenderers.Length; j++)
+        {
+            var ownerSr = ownerSpriteRenderers[j];
+            if (ownerSr == null || !ownerSr.enabled)
+                continue;
+
+            ownerAlpha = ownerSr.color.a;
+            break;
+        }
+
         for (int i = 0; i < louieSpriteRenderers.Length; i++)
         {
             var louieSr = louieSpriteRenderers[i];
@@ -1008,16 +1020,8 @@ public class MountVisualController : MonoBehaviour
                 continue;
 
             Color c = louieOriginalColors[i];
-
-            for (int j = 0; j < ownerSpriteRenderers.Length; j++)
-            {
-                var ownerSr = ownerSpriteRenderers[j];
-                if (ownerSr == null || !ownerSr.enabled)
-                    continue;
-
-                c.a = ownerSr.color.a;
-                break;
-            }
+            if (ownerAlpha.HasValue)
+                c.a = ownerAlpha.Value;
 
             louieSr.color = c;
         }
@@ -1266,16 +1270,20 @@ public class MountVisualController : MonoBehaviour
 
         r.enabled = on;
 
-        var srs = r.GetComponentsInChildren<SpriteRenderer>(true);
-        for (int i = 0; i < srs.Length; i++)
-            if (srs[i] != null)
-                srs[i].enabled = on;
+        // Runs several times per frame for every mount: reuse the query buffers.
+        r.GetComponentsInChildren(true, branchRenderers);
+        for (int i = 0; i < branchRenderers.Count; i++)
+            if (branchRenderers[i] != null)
+                branchRenderers[i].enabled = on;
 
-        var anims = r.GetComponentsInChildren<AnimatedSpriteRenderer>(true);
-        for (int i = 0; i < anims.Length; i++)
-            if (anims[i] != null)
-                anims[i].enabled = on;
+        r.GetComponentsInChildren(true, branchAnimations);
+        for (int i = 0; i < branchAnimations.Count; i++)
+            if (branchAnimations[i] != null)
+                branchAnimations[i].enabled = on;
     }
+
+    private readonly System.Collections.Generic.List<SpriteRenderer> branchRenderers = new(8);
+    private readonly System.Collections.Generic.List<AnimatedSpriteRenderer> branchAnimations = new(8);
 
     public void SetCornered(bool on)
     {

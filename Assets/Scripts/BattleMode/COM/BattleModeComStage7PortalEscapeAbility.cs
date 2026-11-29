@@ -652,6 +652,7 @@ public sealed class BattleModeComStage7PortalEscapeAbility :
             force: true);
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
     private void LogDiagnostic(
         string key,
         string message,

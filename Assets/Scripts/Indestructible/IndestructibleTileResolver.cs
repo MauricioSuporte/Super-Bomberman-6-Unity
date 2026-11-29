@@ -22,6 +22,10 @@ public sealed class IndestructibleTileResolver : MonoBehaviour
         Rebuild();
     }
 
+    void OnEnable() => ComSceneObjects<IndestructibleTileResolver>.Invalidate();
+
+    void OnDisable() => ComSceneObjects<IndestructibleTileResolver>.Invalidate();
+
     void OnValidate()
     {
         if (!Application.isPlaying)

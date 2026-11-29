@@ -817,6 +817,7 @@ public partial class MovementController : MonoBehaviour, IKillable
             return;
 
         using var performanceSample = BattleModePerformanceMarkers.PlayerUpdate.Auto();
+        using var timing = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.PlayerMovement);
 
         if (resultPoseActive && !inputLocked && !isEndingStage && !GamePauseController.IsPaused &&
             InactivityAnimation.HasPoseCancelInput(PlayerId))
@@ -2069,6 +2070,7 @@ public partial class MovementController : MonoBehaviour, IKillable
 
         MotionDiagnosticProbe.SimulationTick(this);
         using var performanceSample = BattleModePerformanceMarkers.PlayerFixedUpdate.Auto();
+        using var timing = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.PlayerPhysicsStep);
 
         if (UpdateBombReentryCentering())
             return;
@@ -2508,7 +2510,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (movingHorizontal)
         {
             bool lrRow0 = SolidLRAt(cx, y0);
-            bool lrRow1 = SolidLRAt(cx, y1);
+            bool lrRow1 = !lrRow0 && SolidLRAt(cx, y1);
             bool corridorVertical = (lrRow0 || lrRow1);
 
             LogCurve(
@@ -2527,7 +2529,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (movingVertical)
         {
             bool udCol0 = SolidUDAt(x0, cy);
-            bool udCol1 = SolidUDAt(x1, cy);
+            bool udCol1 = !udCol0 && SolidUDAt(x1, cy);
             bool corridorHorizontal = (udCol0 || udCol1);
 
             LogCurve(
@@ -2581,18 +2583,18 @@ public partial class MovementController : MonoBehaviour, IKillable
     {
         float half = tileSize * 0.5f;
 
-        bool blockLeft = IsSolidAt(position + Vector2.left * half);
-        bool blockRight = IsSolidAt(position + Vector2.right * half);
-        bool blockUp = IsSolidAt(position + Vector2.up * half);
-        bool blockDown = IsSolidAt(position + Vector2.down * half);
+        bool squeezedX = movingVertical &&
+            IsSolidAt(position + Vector2.left * half) && IsSolidAt(position + Vector2.right * half);
+        bool squeezedY = movingHorizontal &&
+            IsSolidAt(position + Vector2.up * half) && IsSolidAt(position + Vector2.down * half);
 
-        if (movingVertical && blockLeft && blockRight)
+        if (squeezedX)
         {
             float targetX = GetPerpendicularAlignmentTarget(position, axisIsHorizontal: false);
             position.x = Mathf.MoveTowards(position.x, targetX, moveSpeed);
         }
 
-        if (movingHorizontal && blockUp && blockDown)
+        if (squeezedY)
         {
             float targetY = GetPerpendicularAlignmentTarget(position, axisIsHorizontal: true);
             position.y = Mathf.MoveTowards(position.y, targetY, moveSpeed);
@@ -2983,26 +2985,12 @@ public partial class MovementController : MonoBehaviour, IKillable
 
                 Vector2 bombPos = bomb.GetLogicalPosition();
 
-                bool overlapsCurrent = IsInsideBombTileFootprint(myPos, bombPos);
                 bool overlapsTarget = IsInsideBombTileFootprint(targetPosition, bombPos);
-                bool physicallyStillInside = IsPhysicallyStillInsideTriggerBomb(bomb, myPos, targetPosition);
-
                 if (!overlapsTarget)
-                {
-                    if (overlapsCurrent && physicallyStillInside)
-                    {
-                        LogBombEscape(
-                            $"IGNORE leaving own/shared non-solid bomb by physical overlap bomb:{bomb.name} " +
-                            $"myPos:{myPos} target:{targetPosition} bombPos:{bombPos} " +
-                            $"overlapsCurrent:{overlapsCurrent} overlapsTarget:{overlapsTarget} " +
-                            $"physicallyStillInside:{physicallyStillInside}",
-                            verbose: false);
-
-                        continue;
-                    }
-
                     continue;
-                }
+
+                bool overlapsCurrent = IsInsideBombTileFootprint(myPos, bombPos);
+                bool physicallyStillInside = IsPhysicallyStillInsideTriggerBomb(bomb, myPos, targetPosition);
 
                 var bombCollider = bomb.GetComponent<Collider2D>();
 
@@ -3152,7 +3140,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (suddenDeathController == null ||
             !suddenDeathController.isActiveAndEnabled)
         {
-            suddenDeathController = FindAnyObjectByType<BattleSuddenDeathController>();
+            suddenDeathController = ComSceneObjects<BattleSuddenDeathController>.First();
         }
 
         if (suddenDeathController == null ||
@@ -4890,17 +4878,15 @@ public partial class MovementController : MonoBehaviour, IKillable
     private bool SolidUDAt(float xCenter, float yCenter)
     {
         Vector2 c = new(xCenter, yCenter);
-        bool u = IsSolidAtCustom(c + Vector2.up * tileSize, corridorSolidProbeSizeMul);
-        bool d = IsSolidAtCustom(c + Vector2.down * tileSize, corridorSolidProbeSizeMul);
-        return u && d;
+        return IsSolidAtCustom(c + Vector2.up * tileSize, corridorSolidProbeSizeMul) &&
+               IsSolidAtCustom(c + Vector2.down * tileSize, corridorSolidProbeSizeMul);
     }
 
     private bool SolidLRAt(float xCenter, float yCenter)
     {
         Vector2 c = new(xCenter, yCenter);
-        bool l = IsSolidAtCustom(c + Vector2.left * tileSize, corridorSolidProbeSizeMul);
-        bool r = IsSolidAtCustom(c + Vector2.right * tileSize, corridorSolidProbeSizeMul);
-        return l && r;
+        return IsSolidAtCustom(c + Vector2.left * tileSize, corridorSolidProbeSizeMul) &&
+               IsSolidAtCustom(c + Vector2.right * tileSize, corridorSolidProbeSizeMul);
     }
 
     private Vector2 QuantizeToPixelGrid(Vector2 world)

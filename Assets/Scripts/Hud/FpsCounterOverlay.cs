@@ -37,6 +37,7 @@ public sealed class FpsCounterOverlay : MonoBehaviour
         }
 
         instance = this;
+        useGUILayout = false;
         DontDestroyOnLoad(gameObject);
     }
 
@@ -309,6 +310,9 @@ public sealed class BattleModePerformanceDiagnostics : MonoBehaviour
         if (editorPaused) reason |= GameplayPerformanceInterruption.EditorPause;
         if (Time.timeScale == 0f) reason |= GameplayPerformanceInterruption.GamePaused;
         if (!IsGameplayDiagnosticsScene(activeScene)) reason |= GameplayPerformanceInterruption.OutsideGameplay;
+        var transition = StageIntroTransition.Instance;
+        if (transition != null && (transition.IntroRunning || transition.EndingRunning))
+            reason |= GameplayPerformanceInterruption.ArenaTransition;
         return reason;
     }
 
@@ -547,6 +551,18 @@ public sealed class BattleModePerformanceDiagnostics : MonoBehaviour
                 calls += sample.Calls;
             }
             report.Append($" {(GameplayPerformancePhase)phase}{(phase >= (int)GameplayPerformancePhase.Capture ? "(allFrames)" : "")}={total:0.000}/{maximum:0.000}/{calls}");
+        }
+        for (int i = 0; i < windowCount; i++)
+        {
+            var frame = window[i];
+            int recorded = Math.Min(frame.PlacementCount, frame.Placements.Length);
+            for (int j = 0; j < recorded; j++)
+            {
+                var placement = frame.Placements[j];
+                report.Append($"\n[BattlePerf] PLANT frame={frame.Number} player={placement.player} source={placement.source} world={placement.position} count={placement.count}");
+            }
+            if (frame.PlacementCount > recorded)
+                report.Append($"\n[BattlePerf] PLANT frame={frame.Number} omitted={frame.PlacementCount - recorded}");
         }
         AppendInterruptions();
         Array.Clear(worst, 0, worst.Length);
