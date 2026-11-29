@@ -87,7 +87,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 2}
+  m_Size: {x: 1.375, y: 1.375}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -110,15 +110,25 @@ MonoBehaviour:
   - {fileID: 3477275642033233475, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
   - {fileID: -8275404645136863087, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
   - {fileID: 7513061571811696322, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 5697265517911565219, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 6311182619918091128, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
   allowFlipX: 0
   animationTime: 0.15
   useSequenceDuration: 1
   sequenceDuration: 0.4
-  frameDurations: []
+  frameDurations:
+  - 0.07
+  - 0.07
+  - 0.1
+  - 0.07
+  - 0.07
+  - 0.1
   useUnscaledTime: 1
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -206,12 +216,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  m_Sprite: {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1.5}
+  m_Size: {x: 1.375, y: 1.3125}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -229,13 +239,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  idleSprite: {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
   animationSprite:
-  - {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
-  - {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
-  - {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
-  - {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
-  - {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
   - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
   - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
   - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
@@ -251,6 +261,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -512,10 +523,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JunctionTurningEnemyMovementController
   speed: 2
   tileSize: 1
-  spriteUp: {fileID: 0}
+  spriteUp: {fileID: 7419576314553842062}
   spriteDown: {fileID: 7419576314553842062}
-  spriteLeft: {fileID: 0}
-  spriteRight: {fileID: 0}
+  spriteLeft: {fileID: 7419576314553842062}
+  spriteRight: {fileID: 7419576314553842062}
   spriteDeath: {fileID: 441387356592105546}
   spriteDamaged: {fileID: 0}
   waitForFullDeathAnimation: 1
@@ -532,3 +543,5 @@ MonoBehaviour:
   recheckStuckEverySeconds: 0.25
   minAvailablePathsToTurn: 3
   preferTurnAtJunction: 0
+  passesThroughDestructibles: 0
+  junctionPassDestructiblesTag: Destructibles

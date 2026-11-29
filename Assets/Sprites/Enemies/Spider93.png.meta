@@ -14,6 +14,15 @@ TextureImporter:
   - first:
       213: -4170001416389854545
     second: Spider93_3
+  - first:
+      213: 5697265517911565219
+    second: Spider93_4
+  - first:
+      213: 6311182619918091128
+    second: Spider93_5
+  - first:
+      213: 313946578756042643
+    second: Spider93_6
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -127,12 +136,12 @@ TextureImporter:
       name: Spider93_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 32
-        height: 24
+        x: 5
+        y: 37
+        width: 22
+        height: 21
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -149,12 +158,12 @@ TextureImporter:
       name: Spider93_1
       rect:
         serializedVersion: 2
-        x: 32
-        y: 0
-        width: 32
-        height: 24
+        x: 37
+        y: 37
+        width: 23
+        height: 23
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -171,12 +180,12 @@ TextureImporter:
       name: Spider93_2
       rect:
         serializedVersion: 2
-        x: 64
-        y: 0
-        width: 32
-        height: 24
+        x: 70
+        y: 36
+        width: 22
+        height: 25
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -193,12 +202,12 @@ TextureImporter:
       name: Spider93_3
       rect:
         serializedVersion: 2
-        x: 96
-        y: 0
-        width: 32
-        height: 24
+        x: 101
+        y: 37
+        width: 22
+        height: 21
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -211,11 +220,77 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Spider93_4
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 37
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a3633a9dc0c01f40800000000000000
+      internalID: 5697265517911565219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Spider93_5
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 36
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87346dc9723d59750800000000000000
+      internalID: 6311182619918091128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Spider93_6
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 6
+        width: 22
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39ff33100cc5b5400800000000000000
+      internalID: 313946578756042643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: e34b9c082565e1a44b8f764bd79881ee
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -223,14 +298,15 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries:
-      - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":32.0,"y":24.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+      entries: []
     nameFileIdTable:
       Spider93_0: 3477275642033233475
       Spider93_1: -8275404645136863087
       Spider93_2: 7513061571811696322
       Spider93_3: -4170001416389854545
+      Spider93_4: 5697265517911565219
+      Spider93_5: 6311182619918091128
+      Spider93_6: 313946578756042643
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
