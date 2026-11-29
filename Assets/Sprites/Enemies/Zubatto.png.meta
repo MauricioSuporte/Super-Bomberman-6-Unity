@@ -5,6 +5,87 @@ TextureImporter:
   - first:
       213: -3361593055329669259
     second: Zubatto_0
+  - first:
+      213: 2949333448789821404
+    second: Zubatto_1
+  - first:
+      213: -4871556366629496961
+    second: Zubatto_2
+  - first:
+      213: -1665484844976154412
+    second: Zubatto_3
+  - first:
+      213: 5685380246488412255
+    second: Zubatto_4
+  - first:
+      213: -8287038836869166068
+    second: Zubatto_5
+  - first:
+      213: -6493506249140188156
+    second: Zubatto_6
+  - first:
+      213: -7450815327167885140
+    second: Zubatto_7
+  - first:
+      213: -2226744469665866502
+    second: Zubatto_8
+  - first:
+      213: -6657040526844608127
+    second: Zubatto_9
+  - first:
+      213: 937787777785656754
+    second: Zubatto_10
+  - first:
+      213: 733939804944076827
+    second: Zubatto_11
+  - first:
+      213: 6285003945454522646
+    second: Zubatto_12
+  - first:
+      213: -7564339979518603206
+    second: Zubatto_13
+  - first:
+      213: -2843640108104254918
+    second: Zubatto_14
+  - first:
+      213: 5980491616329984101
+    second: Zubatto_15
+  - first:
+      213: 9219338344548562023
+    second: Zubatto_16
+  - first:
+      213: 1352699304464404103
+    second: Zubatto_17
+  - first:
+      213: 8763051949016002614
+    second: Zubatto_18
+  - first:
+      213: 8219848491913556770
+    second: Zubatto_19
+  - first:
+      213: 2136602457479262745
+    second: Zubatto_20
+  - first:
+      213: -972639316552289934
+    second: Zubatto_21
+  - first:
+      213: -1425430449502773407
+    second: Zubatto_22
+  - first:
+      213: -7929428230265371333
+    second: Zubatto_23
+  - first:
+      213: 370656130030449415
+    second: Zubatto_24
+  - first:
+      213: 6188173267690181215
+    second: Zubatto_25
+  - first:
+      213: 7793721396992946532
+    second: Zubatto_26
+  - first:
+      213: -1834637898327504592
+    second: Zubatto_27
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -119,9 +200,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 34
-        width: 16
-        height: 16
+        y: 128
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -140,20 +221,20 @@ TextureImporter:
       name: Zubatto_1
       rect:
         serializedVersion: 2
-        x: 17
-        y: 34
-        width: 16
-        height: 16
+        x: 32
+        y: 128
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 6ec43cdd6e1a8564ba70db5d1d52bc26
-      internalID: 2061502070
+      spriteID: cd78b4b35232ee820800000000000000
+      internalID: 2949333448789821404
       vertices: []
       indices: 
       edges: []
@@ -162,20 +243,20 @@ TextureImporter:
       name: Zubatto_2
       rect:
         serializedVersion: 2
-        x: 34
-        y: 34
-        width: 16
-        height: 16
+        x: 64
+        y: 128
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 4ecdf4f35111f6a44bb74076f894198b
-      internalID: 1098344554
+      spriteID: f7791cf8b41c46cb0800000000000000
+      internalID: -4871556366629496961
       vertices: []
       indices: 
       edges: []
@@ -184,20 +265,20 @@ TextureImporter:
       name: Zubatto_3
       rect:
         serializedVersion: 2
-        x: 51
-        y: 34
-        width: 16
-        height: 16
+        x: 96
+        y: 128
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: ae1d3965558df9c48af315713b3f607b
-      internalID: 1275512116
+      spriteID: 4d8566c8b5203e8e0800000000000000
+      internalID: -1665484844976154412
       vertices: []
       indices: 
       edges: []
@@ -206,20 +287,20 @@ TextureImporter:
       name: Zubatto_4
       rect:
         serializedVersion: 2
-        x: 68
-        y: 34
-        width: 16
-        height: 16
+        x: 0
+        y: 96
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 272006a6e06d89747acd3d111e274ae0
-      internalID: 2011359574
+      spriteID: f50f6f4363786ee40800000000000000
+      internalID: 5685380246488412255
       vertices: []
       indices: 
       edges: []
@@ -228,20 +309,20 @@ TextureImporter:
       name: Zubatto_5
       rect:
         serializedVersion: 2
-        x: 85
-        y: 34
-        width: 16
-        height: 16
+        x: 32
+        y: 96
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 8ff0b783384bff745893ff9fd1fdf7a7
-      internalID: -420353137
+      spriteID: c0c0c80a5168efc80800000000000000
+      internalID: -8287038836869166068
       vertices: []
       indices: 
       edges: []
@@ -250,20 +331,20 @@ TextureImporter:
       name: Zubatto_6
       rect:
         serializedVersion: 2
-        x: 102
-        y: 34
-        width: 16
-        height: 16
+        x: 64
+        y: 96
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 09724f97a6c905e40a8c06371ab0a6f8
-      internalID: 1328933259
+      spriteID: 40c4831787e62e5a0800000000000000
+      internalID: -6493506249140188156
       vertices: []
       indices: 
       edges: []
@@ -272,20 +353,20 @@ TextureImporter:
       name: Zubatto_7
       rect:
         serializedVersion: 2
-        x: 119
-        y: 34
-        width: 16
-        height: 16
+        x: 0
+        y: 64
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 7571046a291f75e42a7ed9cec4677873
-      internalID: -1365606249
+      spriteID: ca05f11afe2699890800000000000000
+      internalID: -7450815327167885140
       vertices: []
       indices: 
       edges: []
@@ -294,20 +375,20 @@ TextureImporter:
       name: Zubatto_8
       rect:
         serializedVersion: 2
-        x: 136
-        y: 34
-        width: 16
-        height: 16
+        x: 32
+        y: 64
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 85d0d026b4229434181d60cb8ee663f5
-      internalID: -1302889098
+      spriteID: afc1000e3b30911e0800000000000000
+      internalID: -2226744469665866502
       vertices: []
       indices: 
       edges: []
@@ -316,20 +397,20 @@ TextureImporter:
       name: Zubatto_9
       rect:
         serializedVersion: 2
-        x: 0
-        y: 17
-        width: 16
-        height: 16
+        x: 64
+        y: 64
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: d5689d3fe0b253c4ba29fab9597fa3b1
-      internalID: -11573003
+      spriteID: 1814c0e49e07d93a0800000000000000
+      internalID: -6657040526844608127
       vertices: []
       indices: 
       edges: []
@@ -338,20 +419,20 @@ TextureImporter:
       name: Zubatto_10
       rect:
         serializedVersion: 2
-        x: 17
-        y: 17
-        width: 16
-        height: 16
+        x: 0
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 2fcd1e5f75d15f84e94b5d221db02320
-      internalID: -718682518
+      spriteID: 2b5fd99e301b30d00800000000000000
+      internalID: 937787777785656754
       vertices: []
       indices: 
       edges: []
@@ -360,20 +441,20 @@ TextureImporter:
       name: Zubatto_11
       rect:
         serializedVersion: 2
-        x: 34
-        y: 17
-        width: 16
-        height: 16
+        x: 32
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 96fcf697b22b6ec4eae44a1d59d11b46
-      internalID: 1412283453
+      spriteID: b1016303d5a7f2a00800000000000000
+      internalID: 733939804944076827
       vertices: []
       indices: 
       edges: []
@@ -382,20 +463,20 @@ TextureImporter:
       name: Zubatto_12
       rect:
         serializedVersion: 2
-        x: 51
-        y: 17
-        width: 16
-        height: 16
+        x: 64
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 25e4185eb564c6444aff06cc5b547d36
-      internalID: -165603344
+      spriteID: 611debcf9c1d83750800000000000000
+      internalID: 6285003945454522646
       vertices: []
       indices: 
       edges: []
@@ -404,20 +485,20 @@ TextureImporter:
       name: Zubatto_13
       rect:
         serializedVersion: 2
-        x: 68
-        y: 17
-        width: 16
-        height: 16
+        x: 96
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: d7f673e56ceb14b48ad0f0ac14534047
-      internalID: -531361346
+      spriteID: a301280cdd0160790800000000000000
+      internalID: -7564339979518603206
       vertices: []
       indices: 
       edges: []
@@ -426,20 +507,20 @@ TextureImporter:
       name: Zubatto_14
       rect:
         serializedVersion: 2
-        x: 85
-        y: 17
-        width: 16
-        height: 16
+        x: 128
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 813f59dc6bdc09c4fa76263f1486e071
-      internalID: 2104556292
+      spriteID: a3a746f436c5988d0800000000000000
+      internalID: -2843640108104254918
       vertices: []
       indices: 
       edges: []
@@ -448,20 +529,20 @@ TextureImporter:
       name: Zubatto_15
       rect:
         serializedVersion: 2
-        x: 102
-        y: 17
-        width: 16
-        height: 16
+        x: 160
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 6ea1580f3c9928541ba8b7122f52d024
-      internalID: 1885425322
+      spriteID: 568ec856079fef250800000000000000
+      internalID: 5980491616329984101
       vertices: []
       indices: 
       edges: []
@@ -470,20 +551,42 @@ TextureImporter:
       name: Zubatto_16
       rect:
         serializedVersion: 2
-        x: 119
-        y: 17
-        width: 16
-        height: 16
+        x: 192
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 4909a4fcb7792974da61c25d41ed8adf
-      internalID: 538988882
+      spriteID: 76474f2d06ba1ff70800000000000000
+      internalID: 9219338344548562023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zubatto_17
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 32
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78ec48ab9d0c5c210800000000000000
+      internalID: 1352699304464404103
       vertices: []
       indices: 
       edges: []
@@ -492,20 +595,20 @@ TextureImporter:
       name: Zubatto_18
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 16
-        height: 16
+        x: 256
+        y: 32
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 3503c4d336acd4f4c874bafc867f80d5
-      internalID: -1347960896
+      spriteID: 630b469a15d9c9970800000000000000
+      internalID: 8763051949016002614
       vertices: []
       indices: 
       edges: []
@@ -514,20 +617,20 @@ TextureImporter:
       name: Zubatto_19
       rect:
         serializedVersion: 2
-        x: 17
+        x: 0
         y: 0
-        width: 16
-        height: 16
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 3e1948c0fdfc3854498893df6a855451
-      internalID: 80490458
+      spriteID: 223b90c17a4c21270800000000000000
+      internalID: 8219848491913556770
       vertices: []
       indices: 
       edges: []
@@ -536,20 +639,20 @@ TextureImporter:
       name: Zubatto_20
       rect:
         serializedVersion: 2
-        x: 34
+        x: 32
         y: 0
-        width: 16
-        height: 16
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: e8c646aed1764314dadb1575e3ea3ccf
-      internalID: -245103324
+      spriteID: 91237486d9cb6ad10800000000000000
+      internalID: 2136602457479262745
       vertices: []
       indices: 
       edges: []
@@ -558,20 +661,20 @@ TextureImporter:
       name: Zubatto_21
       rect:
         serializedVersion: 2
-        x: 51
+        x: 64
         y: 0
-        width: 16
-        height: 16
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 68c4aa99673d70e46963adfda9758581
-      internalID: -1622035988
+      spriteID: 2717252e1bd7082f0800000000000000
+      internalID: -972639316552289934
       vertices: []
       indices: 
       edges: []
@@ -580,20 +683,20 @@ TextureImporter:
       name: Zubatto_22
       rect:
         serializedVersion: 2
-        x: 68
+        x: 96
         y: 0
-        width: 16
-        height: 16
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 6e53542bdc784f8409207537da9eb7ce
-      internalID: -858990330
+      spriteID: 16f9c55fe8ad73ce0800000000000000
+      internalID: -1425430449502773407
       vertices: []
       indices: 
       edges: []
@@ -602,20 +705,20 @@ TextureImporter:
       name: Zubatto_23
       rect:
         serializedVersion: 2
-        x: 85
+        x: 128
         y: 0
-        width: 16
-        height: 16
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 4cc06a6733db45342a89610bd4486d37
-      internalID: -1613988312
+      spriteID: b350417590305f190800000000000000
+      internalID: -7929428230265371333
       vertices: []
       indices: 
       edges: []
@@ -624,20 +727,86 @@ TextureImporter:
       name: Zubatto_24
       rect:
         serializedVersion: 2
-        x: 102
+        x: 160
         y: 0
-        width: 16
-        height: 16
+        width: 32
+        height: 32
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 4fbf6f60424ce1d408ecaac48b122e29
-      internalID: -604220808
+      spriteID: 703394459c5d42500800000000000000
+      internalID: 370656130030449415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zubatto_25
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f52dd35fccec0e550800000000000000
+      internalID: 6188173267690181215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zubatto_26
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4613022515cd82c60800000000000000
+      internalID: 7793721396992946532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zubatto_27
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03948b24d8e0a86e0800000000000000
+      internalID: -1834637898327504592
       vertices: []
       indices: 
       edges: []
@@ -646,7 +815,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 47a23f3bcad96fb4c88b6e17c9d4c2d7
+    spriteID: 992765d3af050ce4686f95c9764a1a9b
     internalID: 0
     vertices: []
     indices: 
@@ -656,35 +825,36 @@ TextureImporter:
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":1.0,"y":1.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":32.0,"y":32.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       Zubatto_0: -3361593055329669259
-      Zubatto_1: 2061502070
-      Zubatto_10: -718682518
-      Zubatto_11: 1412283453
-      Zubatto_12: -165603344
-      Zubatto_13: -531361346
-      Zubatto_14: 2104556292
-      Zubatto_15: 1885425322
-      Zubatto_16: 538988882
-      Zubatto_17: -63282638
-      Zubatto_18: -1347960896
-      Zubatto_19: 80490458
-      Zubatto_2: 1098344554
-      Zubatto_20: -245103324
-      Zubatto_21: -1622035988
-      Zubatto_22: -858990330
-      Zubatto_23: -1613988312
-      Zubatto_24: -604220808
-      Zubatto_25: -2100259976
-      Zubatto_26: 2124847283
-      Zubatto_3: 1275512116
-      Zubatto_4: 2011359574
-      Zubatto_5: -420353137
-      Zubatto_6: 1328933259
-      Zubatto_7: -1365606249
-      Zubatto_8: -1302889098
-      Zubatto_9: -11573003
+      Zubatto_1: 2949333448789821404
+      Zubatto_10: 937787777785656754
+      Zubatto_11: 733939804944076827
+      Zubatto_12: 6285003945454522646
+      Zubatto_13: -7564339979518603206
+      Zubatto_14: -2843640108104254918
+      Zubatto_15: 5980491616329984101
+      Zubatto_16: 9219338344548562023
+      Zubatto_17: 1352699304464404103
+      Zubatto_18: 8763051949016002614
+      Zubatto_19: 8219848491913556770
+      Zubatto_2: -4871556366629496961
+      Zubatto_20: 2136602457479262745
+      Zubatto_21: -972639316552289934
+      Zubatto_22: -1425430449502773407
+      Zubatto_23: -7929428230265371333
+      Zubatto_24: 370656130030449415
+      Zubatto_25: 6188173267690181215
+      Zubatto_26: 7793721396992946532
+      Zubatto_27: -1834637898327504592
+      Zubatto_3: -1665484844976154412
+      Zubatto_4: 5685380246488412255
+      Zubatto_5: -8287038836869166068
+      Zubatto_6: -6493506249140188156
+      Zubatto_7: -7450815327167885140
+      Zubatto_8: -2226744469665866502
+      Zubatto_9: -6657040526844608127
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

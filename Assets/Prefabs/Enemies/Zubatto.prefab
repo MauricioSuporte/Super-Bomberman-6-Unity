@@ -82,12 +82,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 2104556292, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: 5980491616329984101, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 1.5}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -105,21 +105,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: 2104556292, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: 5980491616329984101, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: 2104556292, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 5980491616329984101, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 5980491616329984101, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   allowFlipX: 0
   animationTime: 0.1
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
-  useUnscaledTime: 1
+  frameDurations:
+  - 0.03
+  - 0.03
+  useUnscaledTime: 0
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 1
-  frameOffsets: []
+  frameOffsets:
+  - {x: 0, y: 0.3125}
+  - {x: 0, y: 0.125}
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1
   disableOffsetsIfStandaloneRoot: 1
@@ -205,12 +210,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -1347960896, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.16, y: 0.24}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -228,15 +233,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: -1347960896, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: -1347960896, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 80490458, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -245103324, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -1622035988, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -858990330, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -1613988312, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -604220808, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
   - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
   - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
@@ -340,12 +343,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 1328933259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: -8287038836869166068, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 1.5}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -363,17 +366,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: 1328933259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: -8287038836869166068, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: -1365606249, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1328933259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -1302889098, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1328933259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 5685380246488412255, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -8287038836869166068, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -6493506249140188156, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -8287038836869166068, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   allowFlipX: 0
   animationTime: 0.2
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
+  frameDurations:
+  - 0.2
+  - 0.15
+  - 0.2
+  - 0.15
   useUnscaledTime: 1
   respectGamePause: 1
   loop: 1
@@ -466,12 +473,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 1275512116, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: -2226744469665866502, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 1.5}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -489,17 +496,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: 1275512116, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: -2226744469665866502, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: 2011359574, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1275512116, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -420353137, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1275512116, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7450815327167885140, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -2226744469665866502, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -6657040526844608127, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -2226744469665866502, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   allowFlipX: 0
   animationTime: 0.2
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
+  frameDurations:
+  - 0.2
+  - 0.15
+  - 0.2
+  - 0.15
   useUnscaledTime: 1
   respectGamePause: 1
   loop: 1
@@ -551,6 +562,7 @@ Transform:
   - {fileID: 4809528300387852698}
   - {fileID: 3974213704991429586}
   - {fileID: 3140485977491600511}
+  - {fileID: 8922026525762603774}
   - {fileID: 4799215186176895326}
   - {fileID: 1726281974610861118}
   m_Father: {fileID: 0}
@@ -792,23 +804,22 @@ MonoBehaviour:
   recheckStuckEverySeconds: 0.25
   minAvailablePathsToTurn: 3
   preferTurnAtJunction: 0
+  passesThroughDestructibles: 0
+  junctionPassDestructiblesTag: Destructibles
   jumpUp: {fileID: 4365440154865585160}
   jumpDown: {fileID: 7268826845017733979}
   jumpLeft: {fileID: 0}
   jumpRight: {fileID: 0}
-  jumpDurationSeconds: 2
+  jumpDurationSeconds: 0.86
   jumpHeightTiles: 3
   pixelsPerUnit: 16
-  landingPauseSeconds: 2
+  landingPauseSeconds: 3.29
+  jumpShadow: {fileID: 0}
   contactCollider: {fileID: 7237853958982965006}
-  shadowColor: {r: 0, g: 0, b: 0, a: 0.45}
-  shadowScale: {x: 0.9, y: 0.9}
-  shadowOffset: {x: 0, y: -0.1875}
-  ascend: {fileID: 0}
-  flip: {fileID: 0}
-  descend: {fileID: 0}
-  stand: {fileID: 0}
-  flipSeconds: 0.2
+  ascend: {fileID: 4365440154865585160}
+  flip: {fileID: 4109432028727666713}
+  descend: {fileID: 5183061145495839400}
+  stand: {fileID: 7268826845017733979}
 --- !u!1 &3004654832041428178
 GameObject:
   m_ObjectHideFlags: 0
@@ -891,12 +902,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 1412283453, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 1.5}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -914,21 +925,50 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: 1412283453, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: 1412283453, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   allowFlipX: 0
   animationTime: 0.1
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
-  useUnscaledTime: 1
+  frameDurations:
+  - 0.03
+  - 0.03
+  - 0.03
+  - 0.03
+  - 0.03
+  - 0.04
+  - 0.04
+  - 0.04
+  - 0.05
+  - 0.05
+  useUnscaledTime: 0
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 1
-  frameOffsets: []
+  frameOffsets:
+  - {x: 0, y: 0.125}
+  - {x: 0, y: 0.3125}
+  - {x: 0, y: 0.5}
+  - {x: 0, y: 0.6875}
+  - {x: 0, y: 0.875}
+  - {x: 0, y: 0.9375}
+  - {x: 0, y: 1.0625}
+  - {x: 0, y: 1.0625}
+  - {x: 0, y: 1.1875}
+  - {x: 0, y: 1.1875}
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1
   disableOffsetsIfStandaloneRoot: 1
@@ -1014,12 +1054,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: 9219338344548562023, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 1.5}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -1037,40 +1077,95 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: 9219338344548562023, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -718682518, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -11573003, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -3361593055329669259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 538988882, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1885425322, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 538988882, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1885425322, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 538988882, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1885425322, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 538988882, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1885425322, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 538988882, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1885425322, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 538988882, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 9219338344548562023, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 1352699304464404103, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 8763051949016002614, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 8219848491913556770, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 2136602457479262745, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -972639316552289934, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1425430449502773407, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7929428230265371333, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 370656130030449415, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 7793721396992946532, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 370656130030449415, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 7793721396992946532, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 370656130030449415, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 7793721396992946532, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 370656130030449415, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 7793721396992946532, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7929428230265371333, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   allowFlipX: 0
   animationTime: 0.1
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
-  useUnscaledTime: 1
+  frameDurations:
+  - 0.1
+  - 0.2
+  - 0.1
+  - 0.1
+  - 0.07
+  - 0.2
+  - 0.7
+  - 0.07
+  - 0.07
+  - 0.07
+  - 0.15
+  - 0.07
+  - 0.15
+  - 0.07
+  - 0.15
+  - 0.07
+  - 0.15
+  - 0.07
+  - 0.15
+  - 0.07
+  - 0.15
+  - 0.07
+  - 0.15
+  - 0.07
+  - 0.07
+  useUnscaledTime: 0
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 0
-  frameOffsets: []
+  frameOffsets:
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0625}
+  - {x: 0, y: 0.0}
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1
   disableOffsetsIfStandaloneRoot: 1
@@ -1156,12 +1251,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -165603344, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: 733939804944076827, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 1.5}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -1179,22 +1274,50 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: -165603344, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: 733939804944076827, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: -165603344, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -531361346, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 733939804944076827, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 733939804944076827, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6285003945454522646, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6285003945454522646, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7564339979518603206, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7564339979518603206, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7564339979518603206, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -2843640108104254918, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -2843640108104254918, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -2843640108104254918, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   allowFlipX: 0
-  animationTime: 0.1
+  animationTime: 0.05
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
-  useUnscaledTime: 1
+  frameDurations:
+  - 0.05
+  - 0.05
+  - 0.05
+  - 0.05
+  - 0.05
+  - 0.04
+  - 0.04
+  - 0.04
+  - 0.03
+  - 0.03
+  useUnscaledTime: 0
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 0
-  frameOffsets: []
+  frameOffsets:
+  - {x: 0, y: 1.1875}
+  - {x: 0, y: 1.25}
+  - {x: 0, y: 1.1875}
+  - {x: 0, y: 1.125}
+  - {x: 0, y: 0.9375}
+  - {x: 0, y: 0.8125}
+  - {x: 0, y: 0.75}
+  - {x: 0, y: 0.625}
+  - {x: 0, y: 0.5625}
+  - {x: 0, y: 0.4375}
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1
   disableOffsetsIfStandaloneRoot: 1
@@ -1280,12 +1403,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -3361593055329669259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Sprite: {fileID: 2949333448789821404, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2, y: 1.5}
+  m_Size: {x: 1.25, y: 1.25}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -1303,23 +1426,150 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: -3361593055329669259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  idleSprite: {fileID: 2949333448789821404, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   animationSprite:
-  - {fileID: 2061502070, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   - {fileID: -3361593055329669259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: 1098344554, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
-  - {fileID: -3361593055329669259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 2949333448789821404, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -4871556366629496961, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 2949333448789821404, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
   allowFlipX: 0
   animationTime: 0.2
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
+  frameDurations:
+  - 0.2
+  - 0.15
+  - 0.2
+  - 0.15
   useUnscaledTime: 1
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 0
+  frameOffsets: []
+  pingPong: 0
+  disableOffsetsIfThisObjectHasRigidbody2D: 1
+  disableOffsetsIfStandaloneRoot: 1
+--- !u!1 &8146755576462603409
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8922026525762603774}
+  - component: {fileID: 4147741277418037227}
+  - component: {fileID: 2604572695433123281}
+  m_Layer: 10
+  m_Name: Shadow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8922026525762603774
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8146755576462603409}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4501247732187776239}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &4147741277418037227
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8146755576462603409}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 5
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -1834637898327504592, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2, y: 2}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
+--- !u!114 &2604572695433123281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8146755576462603409}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
+  idleSprite: {fileID: -1834637898327504592, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  animationSprite:
+  - {fileID: -1834637898327504592, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  allowFlipX: 0
+  animationTime: 0.1
+  useSequenceDuration: 0
+  sequenceDuration: 0.5
+  frameDurations: []
+  useUnscaledTime: 1
+  respectGamePause: 1
+  loop: 0
+  loopStartFrame: 0
+  loopRestartDelay: 0
+  idle: 1
   frameOffsets: []
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1

@@ -1,8 +1,9 @@
+
 using UnityEngine;
 
 /// <summary>
-/// Penguin movement and explosion evasion with Zubatto's shared-direction jump
-/// animation: ascend, a flip at the apex, descend, then a landing stand.
+/// Zubatto movement and explosion evasion with ascend,
+/// flip, descend, ground shadow and landing stand.
 /// </summary>
 public sealed class ZubattoMovementController : PenguinMovementController
 {
@@ -11,78 +12,69 @@ public sealed class ZubattoMovementController : PenguinMovementController
     [SerializeField] private AnimatedSpriteRenderer flip;
     [SerializeField] private AnimatedSpriteRenderer descend;
     [SerializeField] private AnimatedSpriteRenderer stand;
-
-    [Header("Zubatto Jump Phases")]
-    [SerializeField, Min(0f)] private float flipSeconds = 0.1f;
+    [SerializeField] private GameObject shadow;
 
     protected override void Awake()
     {
         ResolveVisuals();
+
+        SetShadowVisible(false);
+
         base.Awake();
     }
 
     protected override void ShowJumpVisual(Vector2 jumpDirection)
     {
         SetZubattoVisual(ascend);
+        SetShadowVisible(true);
     }
 
     protected override void Die()
     {
-        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+            return;
+
+        SetShadowVisible(false);
         SetZubattoVisual(null);
+        ClearJumpArc();
+
         base.Die();
     }
 
     protected override void ApplyJumpArc(float progress)
     {
-        float elapsed = Mathf.Clamp01(progress) * jumpDurationSeconds;
-        float flipDuration = Mathf.Min(flipSeconds, jumpDurationSeconds);
-        float ascendDuration = Mathf.Max(0.01f, (jumpDurationSeconds - flipDuration) * 0.5f);
-        float flipStart = ascendDuration;
-        float flipEnd = flipStart + flipDuration;
-
-        AnimatedSpriteRenderer visual;
-        if (elapsed < flipStart)
-        {
-            visual = ascend;
-        }
-        else if (elapsed < flipEnd)
-        {
-            visual = flip;
-        }
-        else
-        {
-            visual = descend;
-        }
-
-        SetZubattoVisual(visual);
-        float heightProgress = elapsed < flipStart
-            ? elapsed / ascendDuration
-            : elapsed < flipEnd
-                ? 1f
-                : 1f - Mathf.Clamp01((elapsed - flipEnd) / ascendDuration);
-        float height = Mathf.Round(heightProgress * jumpHeightTiles * tileSize * Mathf.Max(1, pixelsPerUnit)) / Mathf.Max(1, pixelsPerUnit);
-        if (visual != null)
-            visual.SetExternalBaseOffsetFromInitial(Vector3.up * height);
+        // Phase boundaries in top00.gif, measured from takeoff.
+        float elapsed = progress * jumpDurationSeconds;
+        SetZubattoVisual(elapsed < 0.37f ? ascend : elapsed < 0.80f ? flip : descend);
     }
 
     protected override void BeginLandingPause()
     {
+        SetShadowVisible(false);
+        ClearJumpArc();
+
         base.BeginLandingPause();
+
         SetZubattoVisual(stand);
     }
 
     protected override void ResumeWalking()
     {
+        SetShadowVisible(false);
         SetZubattoVisual(null);
+        ClearJumpArc();
+
         base.ResumeWalking();
-        // When the next tile is directly ahead, DecideNextTile preserves the
-        // current direction without calling UpdateSpriteDirection. Stand hid
-        // that renderer, so explicitly restore it before the first movement.
+
+        // Restore the walking renderer even when the
+        // movement direction has not changed.
         UpdateSpriteDirection(direction);
     }
 
-    /// <summary>Lets a Rocket Penguin impact trigger the same evasion as an explosion.</summary>
+    /// <summary>
+    /// Lets a Rocket Penguin impact trigger the same
+    /// evasion as an explosion.
+    /// </summary>
     public bool TryEvadeRocketImpact(Vector2 impactPosition)
     {
         return TryEvadeExplosion();
@@ -91,7 +83,10 @@ public sealed class ZubattoMovementController : PenguinMovementController
     protected override void SetJumpVisualsEnabled(bool enabled)
     {
         if (!enabled)
+        {
+            SetShadowVisible(false);
             SetZubattoVisual(null);
+        }
     }
 
     protected override void ClearJumpArc()
@@ -108,12 +103,32 @@ public sealed class ZubattoMovementController : PenguinMovementController
         flip ??= FindVisual("Flip");
         descend ??= FindVisual("Descend");
         stand ??= FindVisual("Stand");
+
+        if (shadow == null)
+        {
+            Transform shadowChild = transform.Find("Shadow");
+
+            if (shadowChild != null)
+                shadow = shadowChild.gameObject;
+        }
     }
 
     private AnimatedSpriteRenderer FindVisual(string childName)
     {
         Transform child = transform.Find(childName);
-        return child != null ? child.GetComponent<AnimatedSpriteRenderer>() : null;
+
+        return child != null
+            ? child.GetComponent<AnimatedSpriteRenderer>()
+            : null;
+    }
+
+    private void SetShadowVisible(bool visible)
+    {
+        if (shadow == null)
+            return;
+
+        if (shadow.activeSelf != visible)
+            shadow.SetActive(visible);
     }
 
     private void SetZubattoVisual(AnimatedSpriteRenderer selected)
@@ -125,33 +140,38 @@ public sealed class ZubattoMovementController : PenguinMovementController
         SetVisible(flip, selected == flip);
         SetVisible(descend, selected == descend);
         SetVisible(stand, selected == stand);
-
     }
 
     private void SetWalkingVisualsEnabled(bool enabled)
     {
-        if (spriteUp != null) spriteUp.enabled = enabled;
-        if (spriteDown != null) spriteDown.enabled = enabled;
-        if (spriteLeft != null) spriteLeft.enabled = enabled;
-        if (spriteRight != null) spriteRight.enabled = enabled;
+        if (spriteUp != null)
+            spriteUp.enabled = enabled;
+
+        if (spriteDown != null)
+            spriteDown.enabled = enabled;
+
+        if (spriteLeft != null)
+            spriteLeft.enabled = enabled;
+
+        if (spriteRight != null)
+            spriteRight.enabled = enabled;
     }
 
-    private void SetVisible(AnimatedSpriteRenderer visual, bool visible)
+    private void SetVisible(
+        AnimatedSpriteRenderer visual,
+        bool visible
+    )
     {
         if (visual == null)
             return;
 
         if (visible)
         {
-            if (visual == flip)
-            {
-                visual.loop = false;
-                visual.useSequenceDuration = true;
-                visual.sequenceDuration = Mathf.Max(0.0001f, flipSeconds);
-            }
-
-            visual.enabled = true;
             visual.idle = false;
+
+            if (!visual.enabled)
+                visual.enabled = true;
+
             return;
         }
 
