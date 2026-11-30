@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: Stage_1-4
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: DD8E93ADCC862882323960036174275FD5A50DF8E0C39CE9B78B13FA8FB2D43E
+  contentHash: 5CE404CCA8BCFAFBD996F73FD639B0CA751EF009CD13C56C422A3A2EEF0FAE3A
   sprites:
   - {fileID: 21300000, guid: 0071492598ef6b242b83c5d0e2f81927, type: 3}
   - {fileID: 21300000, guid: 05267943b815b8e4b8756add93c97057, type: 3}
@@ -1706,6 +1706,7 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 97ee630346a0c6047aa3d87c30969619, type: 2}
   - {fileID: 8045997824858538805, guid: ecf098b5ead05a94fa9fde052327d9de, type: 2}
   sounds:
+  - {fileID: 8300000, guid: 03fd936f40bc49388cec0668319578e3, type: 3}
   - {fileID: 8300000, guid: 0696fdf7e29eb574a8a21b9cccbee800, type: 3}
   - {fileID: 8300000, guid: 0869c64369cf2424a8f07e830fd1cb7f, type: 3}
   - {fileID: 8300000, guid: 131a84364111a584db857a484c052596, type: 3}
@@ -1715,14 +1716,17 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 30ca55f720379e64ab9b908db035db4c, type: 3}
   - {fileID: 8300000, guid: 36681ecc5d364c044a281fc5a4f43e91, type: 3}
   - {fileID: 8300000, guid: 3703bdc537ee3e94a99df742cda9c655, type: 3}
+  - {fileID: 8300000, guid: 37a1845fdda340f3aba93b2afd2832b2, type: 3}
   - {fileID: 8300000, guid: 3c5d64ecab284fb419166b9960015033, type: 3}
   - {fileID: 8300000, guid: 4458d9a4d63699d4889659881b717da6, type: 3}
   - {fileID: 8300000, guid: 47abcd3e68c750440b01643ffd998e93, type: 3}
   - {fileID: 8300000, guid: 5986bee0e751c3140af44ce1275882f7, type: 3}
   - {fileID: 8300000, guid: 5f7f398c493888941af74c41eb941f80, type: 3}
   - {fileID: 8300000, guid: 63944a43f80f52945aa04dad91925a65, type: 3}
+  - {fileID: 8300000, guid: 677c26bc4a384788a9884fa67b0de12d, type: 3}
   - {fileID: 8300000, guid: 67da3eaf01a57b844b8f334a2ffc3739, type: 3}
   - {fileID: 8300000, guid: 691a993233a939b4d8601560e159cf0a, type: 3}
+  - {fileID: 8300000, guid: 70e4405c8ba54a42babc9aead72016e8, type: 3}
   - {fileID: 8300000, guid: 75da9e5c27243b94189da21d01ed9d8e, type: 3}
   - {fileID: 8300000, guid: 778da4e4d7313e54195e6cbca646d851, type: 3}
   - {fileID: 8300000, guid: 77a02859b13dbf34abf956266c50236a, type: 3}
@@ -1739,19 +1743,23 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 95fa76ce6d1f33c498e5165cec574d98, type: 3}
   - {fileID: 8300000, guid: 982bf6370a168ad46a4c3f893bc7510c, type: 3}
   - {fileID: 8300000, guid: 987bcdcebc4a99144a3121e4d420ea4f, type: 3}
+  - {fileID: 8300000, guid: 9981464a134b415384545b868e18f786, type: 3}
   - {fileID: 8300000, guid: 9b01f1328346569418d33afffd8094da, type: 3}
-  - {fileID: 8300000, guid: 9e7958ec8101f5841916a2fb81eec5e4, type: 3}
   - {fileID: 8300000, guid: 9fbf9eaeca42e304495130d4b2f83633, type: 3}
   - {fileID: 8300000, guid: 9fd40e48d7f1ba6429b2957eb9cc7a4e, type: 3}
   - {fileID: 8300000, guid: a4a2696a42dcf25478f7405cf6f0eff0, type: 3}
   - {fileID: 8300000, guid: a694d1c720860e244a30e321a3c034ca, type: 3}
   - {fileID: 8300000, guid: a82d05bbc1996a24ab9aefeb77b94757, type: 3}
+  - {fileID: 8300000, guid: ae2b894172ac41e786f81c176259f72f, type: 3}
   - {fileID: 8300000, guid: afdf2759f29ed294a97d92348294f718, type: 3}
+  - {fileID: 8300000, guid: b46424af241b45fbb0fd6ff7abd86a57, type: 3}
   - {fileID: 8300000, guid: b8cdb8ec346f0ca48a24a0741cc9f596, type: 3}
   - {fileID: 8300000, guid: bce0a0ce6d519a945aebabc5896d5189, type: 3}
   - {fileID: 8300000, guid: bda9314b286895e4fb5b5e6c838a8bc4, type: 3}
   - {fileID: 8300000, guid: c114686b82917164e9a6267440a75ba9, type: 3}
   - {fileID: 8300000, guid: c4ed858182e4a38448d0e59f96539991, type: 3}
+  - {fileID: 8300000, guid: c6e617f43cdc434184845b291a73865a, type: 3}
+  - {fileID: 8300000, guid: cc971216a1bf4235a19c0675fdccf7d9, type: 3}
   - {fileID: 8300000, guid: d09be99ae21a8d540ac21a0593b254f5, type: 3}
   - {fileID: 8300000, guid: d52ad03bb8ada5144ac9577e9d972b17, type: 3}
   - {fileID: 8300000, guid: da95ad1eaf576a54599d96cc59b94c11, type: 3}
@@ -1763,10 +1771,22 @@ MonoBehaviour:
   - {fileID: 8300000, guid: f168f16b604151f439124bfd47d617b2, type: 3}
   - {fileID: 8300000, guid: f33e3c1b335de674f900986923780c43, type: 3}
   - {fileID: 8300000, guid: f4ca5a046054f404aa2ac2df051e75c0, type: 3}
+  - {fileID: 8300000, guid: f77d7c45b372492794d4d2cef68dff48, type: 3}
   - {fileID: 8300000, guid: fc2218e4b5e915a4fb1cd3b1acadad13, type: 3}
   - {fileID: 8300000, guid: fd2cc86b646e3b347bd634d5791f90c6, type: 3}
   - {fileID: 8300000, guid: ff7109298c0b4734d8113eeb4b86601c, type: 3}
   resourceSoundPaths:
+  - HUD/WinMatch/Audio/10 Victory
+  - HUD/WinMatch/Audio/SB5 Voices  (10)
+  - HUD/WinMatch/Audio/SB5 Voices  (11)
+  - HUD/WinMatch/Audio/SB5 Voices  (12)
+  - HUD/WinMatch/Audio/SB5 Voices  (4)
+  - HUD/WinMatch/Audio/SB5 Voices  (5)
+  - HUD/WinMatch/Audio/SB5 Voices  (6)
+  - HUD/WinMatch/Audio/SB5 Voices  (7)
+  - HUD/WinMatch/Audio/SB5 Voices  (8)
+  - HUD/WinMatch/Audio/SB5 Voices  (9)
+  - Sounds/09 Scoreboard
   - Sounds/14. Explosive Stalemate (Battle Draw)
   - Sounds/144. TitleScreen-v1
   - Sounds/36 Try Harder!
@@ -1815,8 +1835,6 @@ MonoBehaviour:
   - Sounds/KickItemPickup
   - Sounds/LifeUp
   - Sounds/Lose Item
-  - Sounds/Match End Jingle
-  - Sounds/MatchWin
   - Sounds/MountBlackLouie
   - Sounds/MountBlueLouie
   - Sounds/MountGreenLouie

@@ -409,17 +409,45 @@ public class PlayerBomberSkinController : MonoBehaviour
         if (skinFrameMaps.ContainsKey(skin))
             return;
 
-        skinFrameMaps[skin] = BuildFrameMap(BomberSkinResourceCatalog.GetSheetName(character, skin));
+        skinFrameMaps[skin] = BuildFrameMap(spritesResourcesPath, BomberSkinResourceCatalog.GetSheetName(character, skin));
     }
 
-    Dictionary<int, Sprite> BuildFrameMap(string sheetName)
+    public static Sprite[] GetBattleWalkFrames(BomberCharacter character, BomberSkin skin, bool right)
+    {
+        skin = BomberSkinResourceCatalog.NormalizeGeneratedSkin(character, skin);
+        var map = BuildFrameMap(BomberSkinResourceCatalog.GetGeneratedResourcesPath(character),
+            BomberSkinResourceCatalog.GetSheetName(character, skin));
+        var definition = System.Array.Find(WalkDefinitions, walk => walk.RendererName == (right ? "Right" : "Left"));
+        var frames = new List<Sprite>();
+        foreach (int index in GetWalkFrames(definition.IdleFrame))
+            if (map.TryGetValue(index, out Sprite sprite))
+                frames.Add(sprite);
+        return frames.ToArray();
+    }
+
+    public static Sprite[] GetBattleResultFrames(BomberCharacter character, BomberSkin skin, bool winner)
+    {
+        skin = BomberSkinResourceCatalog.NormalizeGeneratedSkin(character, skin);
+        var map = BuildFrameMap(BomberSkinResourceCatalog.GetGeneratedResourcesPath(character),
+            BomberSkinResourceCatalog.GetSheetName(character, skin));
+        var sequence = winner ? GetEndStageFrames(character, skin) : GetTimeOverFrames(character);
+        List<Sprite> frames = new(sequence.Length);
+        foreach (int index in sequence)
+            if (map.TryGetValue(index, out Sprite frame))
+                frames.Add(frame);
+        if (!winner && ShouldPingPongTimeOver(character))
+            for (int i = frames.Count - 2; i > 0; i--)
+                frames.Add(frames[i]);
+        return frames.ToArray();
+    }
+
+    static Dictionary<int, Sprite> BuildFrameMap(string spritesResourcesPath, string sheetName)
     {
         var map = new Dictionary<int, Sprite>(256);
 
         string sheetPath = $"{spritesResourcesPath}/{sheetName}";
         var sprites = Resources.LoadAll<Sprite>(sheetPath);
 
-        SLog($"BuildFrameMap | sheetPath={sheetPath} sprites={(sprites != null ? sprites.Length : 0)}");
 
         if (sprites == null || sprites.Length == 0)
             return map;

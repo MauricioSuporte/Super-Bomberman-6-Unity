@@ -61,7 +61,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20ab7b43e91f4f1cb2a3c899658b16ad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  winMatchMusic: {fileID: 8300000, guid: 9e7958ec8101f5841916a2fb81eec5e4, type: 3}
-  winMatchMusicVolume: 0.5
+  entranceVoices:
+  - {fileID: 8300000, guid: c6e617f43cdc434184845b291a73865a, type: 3}
+  - {fileID: 8300000, guid: 03fd936f40bc49388cec0668319578e3, type: 3}
+  - {fileID: 8300000, guid: 677c26bc4a384788a9884fa67b0de12d, type: 3}
+  - {fileID: 8300000, guid: 37a1845fdda340f3aba93b2afd2832b2, type: 3}
+  - {fileID: 8300000, guid: cc971216a1bf4235a19c0675fdccf7d9, type: 3}
+  - {fileID: 8300000, guid: ae2b894172ac41e786f81c176259f72f, type: 3}
+  - {fileID: 8300000, guid: b46424af241b45fbb0fd6ff7abd86a57, type: 3}
+  - {fileID: 8300000, guid: 70e4405c8ba54a42babc9aead72016e8, type: 3}
+  - {fileID: 8300000, guid: f77d7c45b372492794d4d2cef68dff48, type: 3}
+  winMatchMusic: {fileID: 8300000, guid: 9981464a134b415384545b868e18f786, type: 3}
+  winMatchMusicVolume: 1
   waveStepDuration: 0.2
   columnDelay: 0.13

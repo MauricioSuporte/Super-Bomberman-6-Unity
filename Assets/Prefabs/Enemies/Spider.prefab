@@ -523,10 +523,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JunctionTurningEnemyMovementController
   speed: 2
   tileSize: 1
-  spriteUp: {fileID: 7419576314553842062}
+  spriteUp: {fileID: 0}
   spriteDown: {fileID: 7419576314553842062}
-  spriteLeft: {fileID: 7419576314553842062}
-  spriteRight: {fileID: 7419576314553842062}
+  spriteLeft: {fileID: 0}
+  spriteRight: {fileID: 0}
   spriteDeath: {fileID: 441387356592105546}
   spriteDamaged: {fileID: 0}
   waitForFullDeathAnimation: 1

@@ -13,6 +13,10 @@ MonoBehaviour:
   m_Name: MusicLoudnessCalibration
   m_EditorClassIdentifier: Assembly-CSharp::MusicLoudnessCalibration
   battleModeClipVolumes:
+  - clipName: 09 Scoreboard
+    volume: 1
+  - clipName: 10 Victory
+    volume: 0.9149479
   - clipName: SB1 - Battle
     volume: 0.9136835
   - clipName: SB2 - Battle3
@@ -37,6 +41,24 @@ MonoBehaviour:
     volume: 0.7556447
   - clipName: SB5 - Battle2 Critical
     volume: 0.7560379
+  - clipName: SB5 Voices  (10)
+    volume: 1
+  - clipName: SB5 Voices  (11)
+    volume: 1
+  - clipName: SB5 Voices  (12)
+    volume: 1
+  - clipName: SB5 Voices  (4)
+    volume: 1
+  - clipName: SB5 Voices  (5)
+    volume: 1
+  - clipName: SB5 Voices  (6)
+    volume: 1
+  - clipName: SB5 Voices  (7)
+    volume: 1
+  - clipName: SB5 Voices  (8)
+    volume: 1
+  - clipName: SB5 Voices  (9)
+    volume: 1
   - clipName: Sb2 - Battle1
     volume: 1
   - clipName: Sb2 - Battle2

@@ -101,9 +101,6 @@ public class GameManager : MonoBehaviour
     static readonly WaitForSecondsRealtime waitBattleDrawPreFadeDelay = new(BattleDrawPreFadeDuration);
     const float BattleRoundWinShowDelay = 1f;
     static readonly WaitForSecondsRealtime waitRoundWinScoreboardDelay = new(BattleRoundWinShowDelay);
-    const float BattleWinMatchPreFadeDuration = 0.5f;
-    static readonly WaitForSecondsRealtime waitWinMatchPreFadeDuration = new(BattleWinMatchPreFadeDuration);
-    static readonly WaitForSecondsRealtime waitWinMatchBlackScreenDelay = new(2f);
     const float BattleVictoryFadeDuration = 3f;
     const float BattleRoundWinFinalFadeDuration = 0.5f;
     const float NormalGameDeathFadeDuration = 2f;
@@ -2413,13 +2410,6 @@ public class GameManager : MonoBehaviour
             if (GameSession.Instance != null)
                 GameSession.Instance.EndBattleMatch();
 
-            if (StageIntroTransition.Instance != null)
-                StageIntroTransition.Instance.StartFadeOut(BattleWinMatchPreFadeDuration);
-
-            yield return waitWinMatchPreFadeDuration;
-            yield return waitWinMatchBlackScreenDelay;
-
-            BattleRoundWinScoreboardOverlay.DestroyActiveOverlay();
             yield return BattleWinMatchOverlay.PlayRoutine(survivingPlayer.PlayerId);
 
             GamePauseController.ClearPauseFlag();

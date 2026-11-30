@@ -7,6 +7,7 @@ public sealed class BattleOverlayAudioIsolation : MonoBehaviour
     static bool listenerWasPaused;
 
     AudioSource overlayAudioSource;
+    AudioSource voiceSource;
     bool isolationActive;
 
     public static BattleOverlayAudioIsolation Begin(GameObject owner)
@@ -33,8 +34,44 @@ public sealed class BattleOverlayAudioIsolation : MonoBehaviour
         GameAudioSettings.PlaySfxClip(overlayAudioSource, clip, volume);
     }
 
+    public void PlayMusic(AudioClip clip, float volume = 1f)
+    {
+        if (clip == null)
+            return;
+
+        EnsureAudioSource();
+        overlayAudioSource.clip = clip;
+        float gain = CalibratedGain(clip, volume);
+        overlayAudioSource.volume = GameAudioSettings.ApplyMusicVolume(gain);
+        overlayAudioSource.loop = false;
+        overlayAudioSource.Play();
+    }
+
+    static float CalibratedGain(AudioClip clip, float fallback)
+    {
+        var calibration = Resources.Load<MusicLoudnessCalibration>(MusicLoudnessCalibration.ResourcesPath);
+        return calibration != null ? calibration.GetVolume(clip.name, fallback) : fallback;
+    }
+
+    public void PlayVoice(AudioClip clip)
+    {
+        if (clip == null)
+            return;
+
+        if (voiceSource == null)
+            voiceSource = CreateAudioSource();
+        float gain = CalibratedGain(clip, 1f);
+        voiceSource.volume = GameAudioSettings.ApplyVoiceSfxVolume(gain);
+        voiceSource.clip = clip;
+        voiceSource.loop = false;
+        voiceSource.Play();
+    }
+
     public void Stop()
     {
+        if (voiceSource != null)
+            voiceSource.Stop();
+
         if (overlayAudioSource == null)
             return;
 
@@ -64,18 +101,24 @@ public sealed class BattleOverlayAudioIsolation : MonoBehaviour
         if (overlayAudioSource != null)
             return;
 
-        overlayAudioSource = gameObject.AddComponent<AudioSource>();
-        overlayAudioSource.playOnAwake = false;
-        overlayAudioSource.loop = false;
-        overlayAudioSource.spatialBlend = 0f;
-        overlayAudioSource.ignoreListenerPause = true;
+        overlayAudioSource = CreateAudioSource();
+    }
+
+    AudioSource CreateAudioSource()
+    {
+        var source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = false;
+        source.spatialBlend = 0f;
+        source.ignoreListenerPause = true;
 
         AudioSource musicSource = GameMusicController.Instance != null
             ? GameMusicController.Instance.GetMusicSource()
             : null;
 
         if (musicSource != null)
-            overlayAudioSource.outputAudioMixerGroup = musicSource.outputAudioMixerGroup;
+            source.outputAudioMixerGroup = musicSource.outputAudioMixerGroup;
+        return source;
     }
 
     void StopGameplayAudio()

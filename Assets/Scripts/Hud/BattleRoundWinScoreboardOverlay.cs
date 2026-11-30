@@ -12,7 +12,7 @@ public sealed class BattleRoundWinScoreboardOverlay : MonoBehaviour
     const float TrophyRevealDelay = 1f;
     const float HoldAfterReveal = 2f;
     const string PrefabResourcesPath = "HUD/RoundWin/RoundWinScoreboard";
-    const string MatchEndJingleResourcesPath = "Sounds/Match End Jingle";
+    const string MatchEndJingleResourcesPath = "Sounds/09 Scoreboard";
     const string SafeFrameName = "SafeFrame4x3";
     static BattleRoundWinScoreboardOverlay activeOverlay;
     static AudioClip matchEndJingleClip;
@@ -296,7 +296,7 @@ public sealed class BattleRoundWinScoreboardOverlay : MonoBehaviour
             return;
 
         if (audioIsolation != null)
-            audioIsolation.Play(matchEndJingleClip);
+            audioIsolation.PlayMusic(matchEndJingleClip);
     }
 
     void HideBattleModeHud()
@@ -332,6 +332,15 @@ public sealed class BattleRoundWinScoreboardOverlay : MonoBehaviour
         }
 
         hiddenBattleHuds.Clear();
+    }
+
+    public static void SetMuralScroll(float referencePixels)
+    {
+        if (activeOverlay != null)
+        {
+            var rect = (RectTransform)activeOverlay.transform;
+            rect.anchoredPosition = Vector2.up * (referencePixels * rect.localScale.y);
+        }
     }
 
     public static void DestroyActiveOverlay()
