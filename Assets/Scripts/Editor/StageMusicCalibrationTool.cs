@@ -261,6 +261,13 @@ public static class StageMusicCalibrationTool
         return controllers.ToArray();
     }
 
+    [MenuItem("Tools/Audio/Calibrate Battle Mode Music")]
+    static void CalibrateBattleModeTracks()
+    {
+        CalibrateBattleModeMusic(AssetDatabase.LoadAssetAtPath<AudioClip>(ReferenceClipPath));
+        AssetDatabase.SaveAssetIfDirty(LoadOrCreateCalibrationAsset());
+    }
+
     static int CalibrateBattleModeMusic(AudioClip referenceClip)
     {
         float referenceRms = GameMusicController.CalculateRepresentativeRms(referenceClip);
@@ -268,11 +275,15 @@ public static class StageMusicCalibrationTool
             return 0;
 
         MusicLoudnessCalibration calibration = LoadOrCreateCalibrationAsset();
-        AudioClip[] battleClips = Resources.LoadAll<AudioClip>(BattleModeMusicResourcesPath);
+        var battleClips = new List<AudioClip>(Resources.LoadAll<AudioClip>(BattleModeMusicResourcesPath))
+        {
+            Resources.Load<AudioClip>("Sounds/09 Scoreboard")
+        };
+        battleClips.AddRange(Resources.LoadAll<AudioClip>("HUD/WinMatch/Audio"));
         List<MusicLoudnessCalibration.ClipVolume> volumes = new();
         float targetOutputRms = referenceRms * ReferenceVolume;
 
-        for (int i = 0; i < battleClips.Length; i++)
+        for (int i = 0; i < battleClips.Count; i++)
         {
             AudioClip clip = battleClips[i];
             float rms = GameMusicController.CalculateRepresentativeRms(clip);

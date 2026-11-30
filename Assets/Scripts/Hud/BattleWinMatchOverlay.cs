@@ -12,12 +12,9 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
     const float ScreenHeight = 224f;
     const float FieldHeight = 65f;
     const float TileSize = 16f;
-    const float VictoryBomberWidth = 94f;
-    const float VictoryBomberHeight = 117f;
     const float TotalDuration = 10f;
     const float FadeInDuration = 1f;
-    const float WinnerEntranceDelayAfterFadeIn = 1f;
-    const float WinnerEntranceDuration = 0.55f;
+    const float WinnerEntranceDuration = 1.4f;
     const float VictoryTextWidth = 161f;
     const float VictoryTextHeight = 49f;
     const float VictoryTextTargetYOffset = 50f;
@@ -28,8 +25,6 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
     const string BackgroundResourcesPath = "HUD/WinMatch/WinMatchBackground";
     const string VictoryTextResourcesPath = "HUD/WinMatch/Victory!";
     const string RecoloredFrameResourcesPathFormat = "HUD/WinMatch/Recolors/Bomber{0:00}_{1}";
-    const string VictoryBomberResourcesPrefix = "HUD/WinMatch/VictoryRecolors/BomberVictory";
-    const string VictoryBomberFallbackResourcesPath = "HUD/WinMatch/BomberVictory";
     const string SafeFrameName = "SafeFrame4x3";
     static readonly string[] BlueFrameResourcesPaths =
     {
@@ -43,6 +38,7 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
     static readonly float[] WaveOffsets = { 0f, 1f, 2f, 3f, 4f, 5f, 6f, 5f, 4f, 3f, 2f, 1f, 0f };
 
     [Header("Win Match Audio")]
+    [SerializeField] private AudioClip[] entranceVoices;
     [SerializeField] private AudioClip winMatchMusic;
     [SerializeField, Range(0f, 1f)] private float winMatchMusicVolume = 1f;
 
@@ -62,8 +58,6 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
     Sprite victoryTextSprite;
     Sprite[] blueFrames;
     Sprite[][] recoloredFrames;
-    readonly Dictionary<BomberSkin, Sprite> victoryBomberSprites = new();
-    Sprite fallbackVictoryBomberSprite;
     VictoryTextUi victoryTextUi;
 
     sealed class ColumnUi
@@ -75,6 +69,9 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
 
     sealed class WinnerBomberUi
     {
+        public Image Actor;
+        public Sprite[] Frames;
+        public Sprite[] WalkFrames;
         public RectTransform Rect;
         public Vector2 StartPosition;
         public Vector2 TargetPosition;
@@ -202,9 +199,14 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
         EnsureSpritesLoaded();
         BuildUi();
         ConfigureRoot(parentRect);
-        PlayWinMatchMusic();
+        AudioClip voice = null;
+        if (entranceVoices != null && entranceVoices.Length > 0 && winnerPlayerIds.Count > 0)
+        {
+            int index = Mathf.Max(0, gameObject.scene.buildIndex) + winnerPlayerIds[0] - 1;
+            voice = entranceVoices[index % entranceVoices.Length];
+        }
 
-        yield return AnimateWave(TotalDuration);
+        yield return AnimateWave(voice);
         StopOverlayAudio();
     }
 
@@ -228,13 +230,6 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
             }
         }
 
-        fallbackVictoryBomberSprite = LoadFirstSprite(VictoryBomberFallbackResourcesPath);
-        victoryBomberSprites.Clear();
-        foreach (BomberSkin skin in System.Enum.GetValues(typeof(BomberSkin)))
-        {
-            string path = VictoryBomberResourcesPrefix + skin;
-            victoryBomberSprites[skin] = LoadFirstSprite(path);
-        }
     }
 
     static Sprite LoadFirstSprite(string resourcesPath)
@@ -378,27 +373,39 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
 
     void BuildVictoryBombers()
     {
-        if (winnerPlayerIds.Count <= 0)
+        List<int> participants = new();
+        GameSession.Instance?.GetActivePlayerIds(participants);
+        List<int> losers = participants.FindAll(id => !winnerPlayerIds.Contains(id));
+        for (int i = 0; i < winnerPlayerIds.Count; i++)
+            AddActor(winnerPlayerIds[i], (i - (winnerPlayerIds.Count - 1) * 0.5f) * 32, true);
+
+        for (int i = 0; i < losers.Count; i++)
+        {
+            float side = i % 2 == 0 ? -1 : 1;
+            AddActor(losers[i], side * (110 - 32 * (i / 2)), false);
+        }
+    }
+
+    void AddActor(int playerId, float x, bool winner)
+    {
+        var stats = PlayerPersistentStats.Get(playerId);
+        Sprite[] frames = PlayerBomberSkinController.GetBattleResultFrames(stats.Character, stats.Skin, winner);
+        if (frames.Length == 0)
             return;
 
-        for (int i = 0; i < winnerPlayerIds.Count; i++)
+        Image image = CreateImage("Player" + playerId, frames[0]);
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0);
+        rect.sizeDelta = frames[0].rect.size;
+        var target = new Vector2(x, -100);
+        var start = new Vector2(x < 0 ? -160 : 160, target.y);
+        rect.anchoredPosition = start;
+        winnerBomberUis.Add(new WinnerBomberUi
         {
-            int playerId = winnerPlayerIds[i];
-            BomberSkin skin = GetVictoryBomberSkin(playerId);
-            Image image = CreateImage("WinnerBomber_" + playerId, GetVictoryBomberSprite(skin));
-            Vector2 targetPosition = GetWinnerBomberTargetPosition(i, winnerPlayerIds.Count);
-            Vector2 startPosition = GetWinnerBomberStartPosition(targetPosition);
-
-            ConfigureWinnerBomberRect(image.rectTransform, startPosition);
-            image.rectTransform.SetAsLastSibling();
-
-            winnerBomberUis.Add(new WinnerBomberUi
-            {
-                Rect = image.rectTransform,
-                StartPosition = startPosition,
-                TargetPosition = targetPosition
-            });
-        }
+            WalkFrames = PlayerBomberSkinController.GetBattleWalkFrames(stats.Character, stats.Skin, start.x < x),
+            Actor = image, Frames = frames, Rect = rect, StartPosition = start, TargetPosition = target
+        });
     }
 
     void BuildVictoryText()
@@ -423,44 +430,6 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
         };
     }
 
-    static Vector2 GetWinnerBomberTargetPosition(int index, int count)
-    {
-        float centerY = GetWinnerBomberCenterY();
-
-        if (count <= 1)
-            return new Vector2(0f, centerY);
-
-        float minCenterX = (VictoryBomberWidth * 0.5f) - (ScreenWidth * 0.5f);
-        float maxCenterX = (ScreenWidth * 0.5f) - (VictoryBomberWidth * 0.5f);
-        float t = index / (float)(count - 1);
-        float centerX = Mathf.Lerp(minCenterX, maxCenterX, t);
-        return new Vector2(Mathf.Round(centerX), centerY);
-    }
-
-    static Vector2 GetWinnerBomberStartPosition(Vector2 targetPosition)
-    {
-        float outsideLeftCenterX = (-ScreenWidth * 0.5f) - (VictoryBomberWidth * 0.5f);
-        return new Vector2(outsideLeftCenterX, targetPosition.y);
-    }
-
-    static float GetWinnerBomberCenterY()
-    {
-        return (VictoryBomberHeight * 0.5f) - (ScreenHeight * 0.5f);
-    }
-
-    static void ConfigureWinnerBomberRect(RectTransform rect, Vector2 anchoredPosition)
-    {
-        if (rect == null)
-            return;
-
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(VictoryBomberWidth, VictoryBomberHeight);
-        rect.anchoredPosition = anchoredPosition;
-        rect.localScale = Vector3.one;
-    }
-
     static Vector2 GetVictoryTextStartPosition()
     {
         float centerX = (ScreenWidth * 0.5f) - (VictoryTextWidth * 0.5f);
@@ -481,10 +450,13 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
         rect.localScale = Vector3.one;
     }
 
-    IEnumerator AnimateWave(float duration)
+    IEnumerator AnimateWave(AudioClip voice)
     {
         float elapsed = 0f;
         bool finalFadeStarted = false;
+        bool entranceStarted = false;
+        PlayWinMatchMusic();
+        float duration = winMatchMusic != null ? Mathf.Max(TotalDuration, winMatchMusic.length) : TotalDuration;
 
         while (elapsed < duration)
         {
@@ -499,15 +471,16 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
                 ApplyColumnFrame(columns[i], WaveFrames[sequenceIndex], WaveOffsets[sequenceIndex]);
             }
 
-            if (canvasGroup != null)
-            {
-                if (elapsed < FadeInDuration)
-                    canvasGroup.alpha = Mathf.Clamp01(elapsed / FadeInDuration);
-                else
-                    canvasGroup.alpha = 1f;
-            }
+            float scroll = Mathf.Round(ScreenHeight * Mathf.SmoothStep(0f, 1f, elapsed / FadeInDuration));
+            BattleRoundWinScoreboardOverlay.SetMuralScroll(scroll);
+            runtimeRoot.anchoredPosition = Vector2.up * (scroll - ScreenHeight);
 
             UpdateWinnerBomberEntrance(elapsed);
+            if (!entranceStarted && elapsed >= FadeInDuration)
+            {
+                entranceStarted = true;
+                audioIsolation.PlayVoice(voice);
+            }
             UpdateVictoryTextEntrance(elapsed);
 
             if (!finalFadeStarted && elapsed >= duration - FinalFadeDuration)
@@ -548,7 +521,7 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
 
     void UpdateWinnerBomberEntrance(float elapsed)
     {
-        float entranceStart = FadeInDuration + WinnerEntranceDelayAfterFadeIn;
+        float entranceStart = FadeInDuration;
         float progress = Mathf.Clamp01((elapsed - entranceStart) / WinnerEntranceDuration);
         float easedProgress = Mathf.SmoothStep(0f, 1f, progress);
 
@@ -558,6 +531,10 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
             if (ui?.Rect == null)
                 continue;
 
+            bool walking = progress < 1f && ui.WalkFrames.Length > 0;
+            Sprite[] frames = walking ? ui.WalkFrames : ui.Frames;
+            float phase = Mathf.Max(0f, elapsed - entranceStart - (walking ? 0f : WinnerEntranceDuration));
+            ui.Actor.sprite = frames[Mathf.FloorToInt(phase * 10f) % frames.Length];
             ui.Rect.anchoredPosition = Vector2.Lerp(ui.StartPosition, ui.TargetPosition, easedProgress);
         }
     }
@@ -567,7 +544,7 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
         if (victoryTextUi?.Rect == null)
             return;
 
-        float entranceStart = FadeInDuration + WinnerEntranceDelayAfterFadeIn + WinnerEntranceDuration;
+        float entranceStart = FadeInDuration + WinnerEntranceDuration;
         if (elapsed < entranceStart)
         {
             victoryTextUi.Rect.anchoredPosition = victoryTextUi.StartPosition;
@@ -636,19 +613,6 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
         return blueFrames[Mathf.Clamp(frameIndex, 0, blueFrames.Length - 1)];
     }
 
-    Sprite GetVictoryBomberSprite(BomberSkin skin)
-    {
-        if (victoryBomberSprites.TryGetValue(skin, out Sprite sprite) && sprite != null)
-            return sprite;
-
-        return fallbackVictoryBomberSprite;
-    }
-
-    static BomberSkin GetVictoryBomberSkin(int playerId)
-    {
-        return PlayerPersistentStats.Get(playerId).Skin;
-    }
-
     static float EaseOutBounce(float t)
     {
         t = Mathf.Clamp01(t);
@@ -694,7 +658,10 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
         rootRect.sizeDelta = new Vector2(ScreenWidth, ScreenHeight);
         rootRect.localScale = new Vector3(uiScale, uiScale, 1f);
 
-        canvasGroup.alpha = 0f;
+        canvasGroup.alpha = 1f;
+        runtimeRoot.anchoredPosition = Vector2.down * ScreenHeight;
+        if (!TryGetComponent<RectMask2D>(out _))
+            gameObject.AddComponent<RectMask2D>();
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = false;
 
@@ -707,7 +674,7 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
     void PlayWinMatchMusic()
     {
         if (audioIsolation != null)
-            audioIsolation.Play(winMatchMusic, winMatchMusicVolume);
+            audioIsolation.PlayMusic(winMatchMusic, winMatchMusicVolume);
     }
 
     Image CreateImage(string childName, Sprite sprite)

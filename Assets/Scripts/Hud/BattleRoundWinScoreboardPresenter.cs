@@ -7,22 +7,11 @@ using UnityEngine.UI;
 public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
 {
     const int MaxPlayers = GameSession.MaxPlayerId;
-    const int MaxTableRows = GameSession.MaxPlayerId;
     const int MaxVisibleTrophies = 5;
     const float ScreenWidth = 256f;
     const float ScreenHeight = 224f;
-    const float DividerSize = 7f;
-    const float DividerStep = 8f;
-    const float TableWidth = 192f;
-    const float TableTop = 180f;
-    const float RowHeight = 24f;
-    const float PortraitSize = 28f;
     const float TrophyWidth = 26f;
     const float TrophyHeight = 23f;
-    const float TrophyStep = 26f;
-    const float RowSpriteYOffset = 3f;
-    const float PortraitExtraYOffset = 8f;
-    const float TrophyExtraYOffset = 2f;
     const float ScoreboardWidth = 158f;
     const float ScoreboardHeight = 16f;
     const float ScoreboardBottom = 198f;
@@ -30,12 +19,9 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
     const string ScoreboardChildName = "Scoreboard";
     const string DividerChildName = "Divisor";
     const string TrophyChildName = "Trophy";
-    const string DividerResourcesPath = "HUD/RoundWin/Divisor";
-    const string PortraitsResourcesPath = "HUD/PortraitBombersLive";
 
     readonly List<int> activePlayerIds = new(MaxPlayers);
     readonly List<int> visiblePlayerIds = new(MaxPlayers);
-    readonly Dictionary<int, Sprite> portraits = new();
     readonly Dictionary<int, RowUi> rowsByPlayerId = new();
 
     RectTransform rootRect;
@@ -44,10 +30,7 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
     RectTransform dividerTemplateRect;
     RectTransform trophyTemplateRect;
     AnimatedSpriteRenderer scoreboardAnimator;
-    AnimatedSpriteRenderer dividerTemplateAnimator;
     AnimatedSpriteRenderer trophyTemplateAnimator;
-    Sprite dividerSprite;
-    bool spritesLoaded;
     int winnerPlayerId;
     bool usesTeams;
     int targetVictories = 3;
@@ -105,7 +88,6 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
 
     void Build()
     {
-        EnsureSpritesLoaded();
         EnsureRoot();
         ClearRuntimeChildren();
 
@@ -164,37 +146,6 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
                 Destroy(child.gameObject);
             else
                 DestroyImmediate(child.gameObject);
-        }
-    }
-
-    void EnsureSpritesLoaded()
-    {
-        if (spritesLoaded)
-            return;
-
-        spritesLoaded = true;
-        portraits.Clear();
-
-        dividerSprite = Resources.Load<Sprite>(DividerResourcesPath);
-        if (dividerSprite == null)
-        {
-            Sprite[] dividerSprites = Resources.LoadAll<Sprite>(DividerResourcesPath);
-            if (dividerSprites != null && dividerSprites.Length > 0)
-                dividerSprite = dividerSprites[0];
-        }
-
-        Sprite[] loadedPortraits = Resources.LoadAll<Sprite>(PortraitsResourcesPath);
-        if (loadedPortraits == null)
-            return;
-
-        for (int i = 0; i < loadedPortraits.Length; i++)
-        {
-            Sprite sprite = loadedPortraits[i];
-            if (sprite == null)
-                continue;
-
-            if (TryParseSpriteNumericSuffix(sprite.name, out int index) && !portraits.ContainsKey(index))
-                portraits.Add(index, sprite);
         }
     }
 
@@ -281,7 +232,6 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
         if (dividerTemplateRect == null)
             return;
 
-        dividerTemplateAnimator = dividerTemplateRect.GetComponent<AnimatedSpriteRenderer>();
         dividerTemplateRect.gameObject.SetActive(false);
     }
 
@@ -302,142 +252,47 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
 
     void BuildTable()
     {
-        float tableLeft = Mathf.Round((ScreenWidth - TableWidth) * 0.5f);
-        float tableBottom = GetTableBottom();
-
-        BuildDividers(tableLeft, tableBottom);
-
+        const int columnWidth = 32;
+        const int rowHeight = 28;
+        int columns = targetVictories + 2;
+        int left = (256 - columns * columnWidth) / 2;
+        int top = 100 + visiblePlayerIds.Count * rowHeight / 2;
+        Image grid = CreateImage("Grid", null);
+        grid.color = new Color32(206, 223, 195, 255);
+        ApplyLogicalRect(grid.rectTransform, left - 1, top - visiblePlayerIds.Count * rowHeight - 1,
+            columns * columnWidth + 1, visiblePlayerIds.Count * rowHeight + 1, ScreenWidth, ScreenHeight);
+        Font font = Resources.Load<Font>("Fonts/PressStart2P-Regular");
         for (int i = 0; i < visiblePlayerIds.Count; i++)
-            BuildPlayerRow(visiblePlayerIds[i], i, tableLeft);
-    }
-
-    float GetTableBottom()
-    {
-        return TableTop - GetTableHeight();
-    }
-
-    float GetTableHeight()
-    {
-        return MaxTableRows * RowHeight;
-    }
-
-    float GetRowSpacing()
-    {
-        int playerCount = Mathf.Max(1, visiblePlayerIds.Count);
-        return GetTableHeight() / playerCount;
-    }
-
-    float GetRowTop(int rowIndex)
-    {
-        return TableTop - (rowIndex * GetRowSpacing());
-    }
-
-    void BuildDividers(float tableLeft, float tableBottom)
-    {
-        if (dividerSprite == null && dividerTemplateRect == null)
-            return;
-
-        float tableRight = tableLeft + TableWidth;
-        int sequenceIndex = 0;
-
-        for (float x = tableLeft; x <= tableRight + 0.1f; x += DividerStep)
         {
-            CreateDivider(x, TableTop, sequenceIndex++);
-            CreateDivider(x, tableBottom, sequenceIndex++);
-        }
-
-        for (float y = tableBottom; y <= TableTop + 0.1f; y += DividerStep)
-        {
-            CreateDivider(tableLeft, y, sequenceIndex++);
-            CreateDivider(tableRight, y, sequenceIndex++);
-        }
-
-        for (int i = 1; i < visiblePlayerIds.Count; i++)
-        {
-            bool separatesTeams = usesTeams && GetTeamSortKey(visiblePlayerIds[i - 1]) != GetTeamSortKey(visiblePlayerIds[i]);
-
-            if (!usesTeams || separatesTeams)
-                DrawHorizontalDivider(tableLeft, tableRight, ref sequenceIndex, GetRowTop(i));
+            int bottom = top - (i + 1) * rowHeight;
+            for (int column = 0; column < columns; column++)
+            {
+                Image cell = CreateImage("Cell" + i + "_" + column, null);
+                cell.color = new Color32(13, 84, 38, 255);
+                ApplyLogicalRect(cell.rectTransform, left + column * columnWidth, bottom,
+                    columnWidth - 1, rowHeight - 1, ScreenWidth, ScreenHeight);
+            }
+            int id = visiblePlayerIds[i];
+            var label = new GameObject("PlayerLabel" + id, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            label.transform.SetParent(runtimeRoot, false);
+            label.font = font;
+            label.fontSize = 8;
+            label.text = id + "P";
+            label.alignment = TextAnchor.MiddleCenter;
+            label.raycastTarget = false;
+            ApplyLogicalRect(label.rectTransform, left, bottom, columnWidth, rowHeight, ScreenWidth, ScreenHeight);
+            BuildPlayerRow(id, left, bottom);
         }
     }
 
-    void DrawHorizontalDivider(float left, float right, ref int sequenceIndex, float y)
+    void BuildPlayerRow(int playerId, float left, float bottom)
     {
-        for (float x = left; x <= right + 0.1f; x += DividerStep)
-            CreateDivider(x, y, sequenceIndex++);
-    }
-
-    void CreateDivider(float x, float y, int sequenceIndex)
-    {
-        if (dividerTemplateRect != null && dividerTemplateAnimator != null)
-        {
-            CreateAnimatedDivider(x, y, sequenceIndex);
-            return;
-        }
-
-        Image image = CreateImage("Divider", dividerSprite);
-        ApplyLogicalRect(image.rectTransform, x, y, DividerSize, DividerSize, ScreenWidth, ScreenHeight);
-    }
-
-    void CreateAnimatedDivider(float x, float y, int sequenceIndex)
-    {
-        GameObject go = Instantiate(dividerTemplateRect.gameObject, runtimeRoot, false);
-        go.name = "Divider";
-        go.SetActive(false);
-
-        RectTransform rect = go.GetComponent<RectTransform>();
-        Image image = go.GetComponent<Image>();
-        if (image == null)
-            image = go.AddComponent<Image>();
-
-        image.raycastTarget = false;
-        image.preserveAspect = false;
-
-        float centerX = x + (DividerSize * 0.5f) - (ScreenWidth * 0.5f);
-        float centerY = y + (DividerSize * 0.5f) - (ScreenHeight * 0.5f);
-
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(DividerSize, DividerSize);
-        rect.anchoredPosition = new Vector2(centerX, centerY);
-        rect.localScale = Vector3.one;
-
-        AnimatedSpriteRenderer animator = go.GetComponent<AnimatedSpriteRenderer>();
-        if (animator != null)
-        {
-            animator.enabled = false;
-            int frameCount = animator.animationSprite != null && animator.animationSprite.Length > 0
-                ? animator.animationSprite.Length
-                : 1;
-            animator.CurrentFrame = Mathf.Abs(sequenceIndex) % frameCount;
-            animator.SetExternalBaseLocalPosition(new Vector3(centerX, centerY, 0f));
-        }
-
-        go.SetActive(true);
-
-        if (animator != null)
-        {
-            animator.enabled = true;
-            animator.CurrentFrame = Mathf.Abs(sequenceIndex) % Mathf.Max(1, animator.animationSprite != null ? animator.animationSprite.Length : 1);
-            animator.SetExternalBaseLocalPosition(new Vector3(centerX, centerY, 0f));
-            animator.RefreshFrame();
-        }
-    }
-
-    void BuildPlayerRow(int playerId, int rowIndex, float tableLeft)
-    {
-        float rowTop = GetRowTop(rowIndex);
-        float rowBottom = GetRowTop(rowIndex + 1);
-        float rowHeight = rowTop - rowBottom;
-
-        float portraitY = rowBottom + ((rowHeight - PortraitSize) * 0.5f) + RowSpriteYOffset + PortraitExtraYOffset;
-
-        Image portrait = CreateImage("Player" + playerId + "Portrait", GetPortraitSprite(playerId));
-        ApplyLogicalRect(portrait.rectTransform, tableLeft + 8f, portraitY, PortraitSize, PortraitSize, ScreenWidth, ScreenHeight);
-
-        if (usesTeams && !IsFirstPlayerInTeam(rowIndex))
-            return;
+        bool winner = IsWinningPlayerRow(playerId);
+        var stats = PlayerPersistentStats.Get(playerId);
+        Image portrait = CreateImage("Player" + playerId + "Portrait",
+            HudCharacterPortraitCatalog.LoadSelection(stats.Character, stats.Skin, winner ? 1 : 0));
+        portrait.preserveAspect = true;
+        ApplyLogicalRect(portrait.rectTransform, left + 34, bottom + 1, 28, 25, ScreenWidth, ScreenHeight);
 
         RowUi row = new RowUi
         {
@@ -448,12 +303,11 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
 
         row.PreviousWinCount = Mathf.Clamp(row.CurrentWinCount - (row.IsWinner ? 1 : 0), 0, targetVictories);
 
-        float trophiesLeft = tableLeft + 48f;
-        float trophyY = GetTrophyBottomForRowGroup(rowIndex);
-
-        for (int i = 0; i < MaxVisibleTrophies; i++)
+        for (int i = 0; i < targetVictories; i++)
         {
-            TrophyUi trophy = CreateTrophy("Player" + playerId + "Trophy" + (i + 1), trophiesLeft + (i * TrophyStep), trophyY);
+            float x = left + (i + 2) * 32 + 16;
+            TrophyUi trophy = CreateTrophy("Player" + playerId + "Trophy" + (i + 1),
+                x - TrophyWidth / 2, bottom + 2);
 
             if (i < row.PreviousWinCount && i < targetVictories)
                 ShowTrophy(trophy, animate: false);
@@ -462,43 +316,6 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
         }
 
         rowsByPlayerId[playerId] = row;
-    }
-
-    bool IsFirstPlayerInTeam(int rowIndex)
-    {
-        if (!usesTeams || rowIndex <= 0 || rowIndex >= visiblePlayerIds.Count)
-            return true;
-
-        return GetTeamSortKey(visiblePlayerIds[rowIndex - 1]) != GetTeamSortKey(visiblePlayerIds[rowIndex]);
-    }
-
-    float GetTrophyBottomForRowGroup(int rowIndex)
-    {
-        if (!usesTeams)
-        {
-            float rowTop = GetRowTop(rowIndex);
-            float rowBottom = GetRowTop(rowIndex + 1);
-            float rowHeight = rowTop - rowBottom;
-
-            return rowBottom + ((rowHeight - TrophyHeight) * 0.5f) + RowSpriteYOffset + TrophyExtraYOffset;
-        }
-
-        int team = GetTeamSortKey(visiblePlayerIds[rowIndex]);
-        int lastRowIndex = rowIndex;
-
-        for (int i = rowIndex + 1; i < visiblePlayerIds.Count; i++)
-        {
-            if (GetTeamSortKey(visiblePlayerIds[i]) != team)
-                break;
-
-            lastRowIndex = i;
-        }
-
-        float groupTop = GetRowTop(rowIndex);
-        float groupBottom = GetRowTop(lastRowIndex + 1);
-        float groupCenterY = groupBottom + ((groupTop - groupBottom) * 0.5f);
-
-        return groupCenterY - (TrophyHeight * 0.5f) + RowSpriteYOffset + TrophyExtraYOffset;
     }
 
     TrophyUi CreateTrophy(string childName, float left, float bottom)
@@ -598,33 +415,6 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
         return Mathf.Clamp(GameSession.Instance.GetBattleMatchWins(playerId), 0, targetVictories);
     }
 
-    Sprite GetPortraitSprite(int playerId)
-    {
-        PlayerPersistentStats.PlayerState stats = PlayerPersistentStats.Get(playerId);
-        int expressionIndex = IsWinningPlayerRow(playerId)
-            ? HudCharacterPortraitCatalog.VictoryExpression
-            : HudCharacterPortraitCatalog.TimeUpExpression;
-        Sprite generatedPortrait = HudCharacterPortraitCatalog.Load(
-            stats.Character,
-            stats.Skin,
-            expressionIndex);
-        if (generatedPortrait != null)
-            return generatedPortrait;
-
-        BomberSkin skin = stats.Skin;
-        int portraitIndex = GetPortraitIndex(skin);
-
-        if (portraits.TryGetValue(portraitIndex, out Sprite sprite))
-            return sprite;
-
-        return null;
-    }
-
-    static int GetPortraitIndex(BomberSkin skin)
-    {
-        return Mathf.Max(0, BomberSkinResourceCatalog.GetPaletteNumber(skin) - 1);
-    }
-
     Image CreateImage(string childName, Sprite sprite)
     {
         GameObject go = new GameObject(childName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -660,17 +450,4 @@ public sealed class BattleRoundWinScoreboardPresenter : MonoBehaviour
         rect.localScale = Vector3.one;
     }
 
-    static bool TryParseSpriteNumericSuffix(string spriteName, out int index)
-    {
-        index = 0;
-
-        if (string.IsNullOrEmpty(spriteName))
-            return false;
-
-        int underscoreIndex = spriteName.LastIndexOf('_');
-        if (underscoreIndex < 0 || underscoreIndex >= spriteName.Length - 1)
-            return false;
-
-        return int.TryParse(spriteName.Substring(underscoreIndex + 1), out index);
-    }
 }

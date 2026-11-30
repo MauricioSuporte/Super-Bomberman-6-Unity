@@ -14,6 +14,23 @@ using UnityEngine.TestTools;
 
 public sealed class OnlineLobbyInputEditModeTests
 {
+    [TestCase(BomberCharacter.Bomberman, BomberSkin.Palette2)]
+    [TestCase(BomberCharacter.LadyBomber, BomberSkin.Palette1)]
+    public void BattleResultUsesSelectionExpressionsAndGameplayFrames(BomberCharacter character, BomberSkin skin)
+    {
+        Sprite neutral = HudCharacterPortraitCatalog.LoadSelection(character, skin, 0);
+        Sprite focused = HudCharacterPortraitCatalog.LoadSelection(character, skin, 1);
+        Assert.IsNotNull(neutral);
+        Assert.IsNotNull(focused);
+        Assert.AreNotSame(neutral, focused);
+        Sprite[] victory = PlayerBomberSkinController.GetBattleResultFrames(character, skin, true);
+        Sprite[] timeOver = PlayerBomberSkinController.GetBattleResultFrames(character, skin, false);
+        Assert.AreEqual(PlayerBomberSkinController.GetEndStageFrames(character, skin).Length, victory.Length);
+        Assert.GreaterOrEqual(timeOver.Length, 2);
+        Assert.AreNotSame(victory[0], timeOver[0]);
+        Assert.AreSame(victory[0].texture, timeOver[0].texture);
+    }
+
     [Test]
     public void CossackPaletteCycleCrossesFormsInBothDirections()
     {
