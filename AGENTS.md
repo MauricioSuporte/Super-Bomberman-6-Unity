@@ -178,6 +178,20 @@ This file gives repository-specific guidance for AI coding agents working on
 - Preserve build/source/DLL identities, isolated saves and complete evidence. Automated tests are not universal perceptual/platform acceptance. If checks cannot run, report the precise missing coverage/blocker and keep the validation pending; never call an untested role passed.
 - Keep learned behavior in the maintained notes/skills. Archive final evidence and a cleanup manifest before removing temporary outputs; never remove production prediction code, regression tests, documentation, user saves/recovery or active runner caches as test cleanup.
 
+## Token-efficient validation
+
+- During iteration, prefer targeted checks. Run the full required validation once
+  on the final revision. On resuming a task, reuse completed results for that
+  revision and reattach to any active run.
+- Start each validation batch once. Have a local runner wait for completion and
+  collect the summary once, including positive test counts, failures and the
+  report path. For Unity, verify that the final XML belongs to this run using
+  a dedicated output path or the prior report timestamp and run start time.
+- While the runner is active, use a blocking completion wait where available.
+  Avoid alternating progress queries across the Unity plugin, Editor log and XML.
+  Read targeted log excerpts only for a failure, timeout or missing report.
+  Preserve the offline/online validation requirements above.
+
 ## Validation expectations
 
 - Always fix warnings introduced by your implementation before finalizing the
