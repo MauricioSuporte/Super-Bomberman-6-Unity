@@ -7,9 +7,6 @@ using UnityEngine.UI;
 
 public partial class BomberSkinSelectMenu : MonoBehaviour
 {
-    static readonly Vector2 FooterHintItemSelectAnchoredPos = new(0f, -295f);
-    static readonly Vector2 FooterHintItemSelectSize = new(900f, 120f);
-    const float NormalGameFooterHintYOffset = 20f;
 
     [Header("Auto Fix Layout")]
     [SerializeField] bool forceRootPanelStretchToParent = false;
@@ -18,7 +15,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     [Header("UI")]
     [SerializeField] GameObject root;
     [SerializeField] Image backgroundImage;
-    [SerializeField] SaveFileMenuOptions leftPanel;
 
     [Header("Fade")]
     [SerializeField] Image fadeImage;
@@ -169,14 +165,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     [SerializeField] float selectedSkinPreviewAlpha = 0.55f;
     [SerializeField, Min(0.05f)] float selectedSkinConfirmAnimationSeconds = 0.85f;
 
-    [Header("Footer Hints")]
-    [SerializeField] TextMeshProUGUI footerHintText;
-    [SerializeField] TMP_FontAsset footerHintFontAsset;
-    [SerializeField] Material footerHintFontMaterialPreset;
-    [SerializeField] Vector2 footerHintBaseAnchoredPos = new(0f, -295f);
-    [SerializeField] Vector2 footerHintBaseSize = new(900f, 120f);
-    [SerializeField] int footerHintFontSize = 24;
-    [SerializeField] float footerHintLineSpacing = 18f;
 
     float _currentUiScale = 1f;
     int _currentBaseScaleInt = 1;
@@ -198,7 +186,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
     RectTransform unlockHintRect;
     Material unlockHintRuntimeMaterial;
-    Material footerHintRuntimeMaterial;
     string _lastUnlockHintMessage = string.Empty;
 
     [Header("Characters (menu order)")]
@@ -308,7 +295,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
         CaptureBaseValuesIfNeeded();
         ApplyAutoFixesIfEnabled();
-        ResolveLeftPanel();
         EnsureSelectableCharacters();
         ResetRandomSkinCandidateCache();
         StartRandomSkinCandidateWarmup();
@@ -318,7 +304,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         BuildGrid();
         ApplyDynamicScaleIfNeeded(true);
         EnsureUnlockHintText();
-        EnsureFooterHintText();
 
         // Battle Mode reopens the shared root before skin selection starts.
         // Keep the entire grid (including its frame images) hidden until then.
@@ -334,8 +319,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         if (unlockHintRuntimeMaterial != null)
             Destroy(unlockHintRuntimeMaterial);
 
-        if (footerHintRuntimeMaterial != null)
-            Destroy(footerHintRuntimeMaterial);
     }
 
     void Update()
@@ -349,7 +332,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         TickDownClock();
         TickEndStageClocks();
         UpdateSlotVisuals();
-        UpdateFooterHintVisual();
         UpdateUnlockHint();
 
     }
@@ -392,7 +374,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
         players.Clear();
         ClearSelectedSkinsListVisuals();
-        HideFooterHintImmediate();
 
         if (gridRoot != null)
             gridRoot.gameObject.SetActive(false);
@@ -432,7 +413,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         ApplyDynamicScaleIfNeeded(true);
         EnsureUnlockHintText();
         HideUnlockHintImmediate();
-        HideFooterHintImmediate();
 
         if (gridRoot != null)
             gridRoot.gameObject.SetActive(true);
@@ -530,7 +510,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
             PreconfirmBattleModeSelectionFromSavedSkins();
 
         UpdateSlotVisuals();
-        UpdateFooterHintVisual();
         ApplyFinalEndStageVisualsImmediate();
         UpdateUnlockHint();
 
@@ -544,7 +523,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 #endif
 
         UpdateSlotVisuals();
-        UpdateFooterHintVisual();
         ApplyFinalEndStageVisualsImmediate();
         UpdateAllCursorsToSelected();
         CycleOverlappedCursors();
@@ -557,7 +535,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
             temporaryHiddenCanvasGroup.alpha = previousCanvasGroupAlpha;
 
         menuActive = true;
-        UpdateFooterHintVisual();
         ResetDirectionalRepeatState();
 
         if (useFadeTransitions && fadeInCoroutine != null)
@@ -794,8 +771,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         for (int c = 0; c < selectableCharacters.Count; c++)
         {
             BomberCharacter character = selectableCharacters[c];
-            if (!IsSelectableCharacterUnlocked(character) ||
-                warmedRandomSkinCandidateCharacters.Contains(character))
+            if (warmedRandomSkinCandidateCharacters.Contains(character))
             {
                 continue;
             }
@@ -808,7 +784,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
                 for (int s = 0; s < selectableSkins.Count; s++)
                 {
                     BomberSkin skin = selectableSkins[s];
-                    if (IsSelectableSkinUnlocked(character, skin))
+                    if (IsGeneratedSkinCached(character, skin))
                         indices.Add(s);
 
                     if (Time.realtimeSinceStartup - frameStartTime >= frameBudgetSeconds)
@@ -938,15 +914,17 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         return isGenerated;
     }
 
-    bool IsSelectableCharacterUnlocked(BomberCharacter character)
+    bool IsSelectableCharacterUnlocked(BomberCharacter character, PlayerCursorState chooser = null)
     {
-        return BomberSkinResourceCatalog.IsAvailableCharacter(character);
+        if (Assets.Scripts.Netcode.NetSync.IsOnline)
+            return Assets.Scripts.Netcode.BombermanNetworkManager.CanChooseCharacter(
+                GetCursorInputPlayerId(chooser ?? GetActiveSelectionCursor()), character);
+        return UnlockProgress.IsCharacterUnlocked(character);
     }
 
-    bool IsSelectableSkinUnlocked(BomberCharacter character, BomberSkin skin)
+    bool IsSelectableSkinUnlocked(BomberCharacter character, BomberSkin skin, PlayerCursorState chooser)
     {
-        return IsSelectableCharacterUnlocked(character) &&
-               UnlockProgress.IsUnlocked(skin) &&
+        return IsSelectableCharacterUnlocked(character, chooser) &&
                IsGeneratedSkinCached(character, skin);
     }
 
@@ -967,7 +945,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
     bool IsSelectionAvailable(BomberCharacter character, BomberSkin skin, PlayerCursorState exceptCursor = null)
     {
-        return IsSelectableSkinUnlocked(character, skin) &&
+        return IsSelectableSkinUnlocked(character, skin, exceptCursor) &&
                !IsSelectionAlreadyTaken(character, skin, exceptCursor);
     }
 
@@ -1183,7 +1161,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         for (int i = 0; i < selectableCharacters.Count; i++)
         {
             BomberCharacter candidateCharacter = selectableCharacters[i];
-            if (!IsSelectableCharacterUnlocked(candidateCharacter))
+            if (!IsSelectableCharacterUnlocked(candidateCharacter, ps))
                 continue;
 
             availableCharacterCount++;
@@ -1619,7 +1597,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
             BomberCharacter slotCharacter = GetCharacterAtSlot(i);
             BomberSkin skin = GetPreviewSkinForSlot(i);
-            bool unlocked = UnlockProgress.IsUnlocked(skin);
+            bool unlocked = IsSelectableCharacterUnlocked(slotCharacter);
             bool activeCursorHere = IsActiveCursorOnSlot(i);
 
             if (!unlocked)
@@ -1632,7 +1610,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
             if (img.rectTransform != null)
                 img.rectTransform.anchoredPosition = Vector2.zero;
 
-            int expression = activeCursorHere ? 1 : 0;
+            int expression = unlocked && activeCursorHere ? 1 : 0;
             img.sprite = HudCharacterPortraitCatalog.LoadSelection(slotCharacter, skin, expression);
 
             img.enabled = img.sprite != null;
@@ -2061,7 +2039,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         BomberCharacter selectedCharacter = GetCharacterAtSlot(slot);
         BomberSkin skin = GetCursorPalette(cursor);
 
-        if (!UnlockProgress.IsUnlocked(skin))
+        if (!IsSelectableSkinUnlocked(selectedCharacter, skin, cursor))
             return;
 
         selectedBySlot[slot] = cursor.playerId;
@@ -2311,7 +2289,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
                     frame = frames[frameIndex];
                 }
             }
-            else if (isActive && downFrames != null && downFrames.Length > 0)
+            else if (isActive && IsSelectableCharacterUnlocked(character) && downFrames != null && downFrames.Length > 0)
             {
                 frame = downFrames[Mathf.Clamp(downFrameIdx, 0, downFrames.Length - 1)];
             }
@@ -2437,211 +2415,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         return skinCursorPrefab != null && skinCursorPrefab.TryGetComponent(out Image prefabImage)
             ? prefabImage.sprite
             : null;
-    }
-
-    void EnsureFooterHintText()
-    {
-        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-            return;
-
-        if (footerHintText != null)
-            return;
-
-        Transform parent = rootPanel != null
-            ? rootPanel
-            : root != null
-                ? root.transform
-                : transform;
-
-        GameObject go = new("SkinSelectHints", typeof(RectTransform), typeof(TextMeshProUGUI));
-        go.transform.SetParent(parent, false);
-        footerHintText = go.GetComponent<TextMeshProUGUI>();
-        footerHintText.raycastTarget = false;
-        footerHintText.textWrappingMode = TextWrappingModes.NoWrap;
-        footerHintText.overflowMode = TextOverflowModes.Overflow;
-        footerHintText.alignment = TextAlignmentOptions.Center;
-        footerHintText.color = GetHintTextColor();
-        ApplyFooterHintTextStyle();
-    }
-
-    void HideFooterHintImmediate()
-    {
-        if (footerHintText != null)
-            footerHintText.gameObject.SetActive(false);
-    }
-
-    void UpdateFooterHintVisual()
-    {
-        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-            return;
-
-        EnsureFooterHintText();
-
-        if (footerHintText == null)
-            return;
-
-        RectTransform hintRt = footerHintText.rectTransform;
-        float hintScale = GetFooterHintScale();
-        hintRt.anchorMin = new Vector2(0.5f, 0.5f);
-        hintRt.anchorMax = new Vector2(0.5f, 0.5f);
-        hintRt.pivot = new Vector2(0.5f, 0.5f);
-        Vector2 anchoredPosition = FooterHintItemSelectAnchoredPos * hintScale;
-        if (!useBattleModeComAssignment)
-            anchoredPosition.y += NormalGameFooterHintYOffset;
-
-        hintRt.anchoredPosition = anchoredPosition;
-        hintRt.sizeDelta = FooterHintItemSelectSize;
-        hintRt.localScale = Vector3.one * hintScale;
-        footerHintText.color = GetHintTextColor();
-        footerHintText.text = GameTextDatabase.BattleModeMenu.SkinSelectHints;
-        ApplyFooterHintTextStyle();
-        footerHintText.fontSize = footerHintFontSize;
-        footerHintText.lineSpacing = footerHintLineSpacing;
-        footerHintText.alignment = TextAlignmentOptions.Center;
-        footerHintText.gameObject.SetActive(menuActive);
-        if (!menuActive)
-            return;
-
-    }
-
-    float GetFooterHintScale()
-    {
-        return Mathf.Max(0.01f, _currentUiScale / Mathf.Max(0.01f, extraScaleMultiplier));
-    }
-
-    void ResolveLeftPanel()
-    {
-        if (leftPanel != null)
-            return;
-
-        Transform searchRoot = root != null ? root.transform : transform;
-        leftPanel = searchRoot.GetComponentInParent<SaveFileMenuOptions>(true);
-
-        if (leftPanel == null && rootPanel != null)
-            leftPanel = rootPanel.GetComponentInParent<SaveFileMenuOptions>(true);
-
-        if (leftPanel == null)
-        {
-            Canvas canvas = GetComponentInParent<Canvas>(true);
-            if (canvas != null)
-                leftPanel = canvas.GetComponentInChildren<SaveFileMenuOptions>(true);
-        }
-
-        if (leftPanel == null)
-            leftPanel = FindAnyObjectByType<SaveFileMenuOptions>(FindObjectsInactive.Include);
-    }
-
-    Color GetHintTextColor()
-    {
-        return leftPanel != null
-            ? leftPanel.NormalColor
-            : new Color32(0, 180, 0, 255);
-    }
-
-    void ApplyFooterHintTextStyle()
-    {
-        if (footerHintText == null)
-            return;
-
-        ResolveLeftPanel();
-
-        if (leftPanel != null)
-        {
-            leftPanel.ApplyOptionTextStyleTo(footerHintText, footerHintText.color);
-        }
-        else
-        {
-            TMP_FontAsset pressStartFont = ResolveFooterHintFontAsset();
-            if (pressStartFont != null)
-                footerHintText.font = pressStartFont;
-
-            if (footerHintFontMaterialPreset != null)
-                footerHintText.fontMaterial = footerHintFontMaterialPreset;
-
-            ApplyFooterHintFallbackStyle();
-        }
-
-        LocalizedTmpFontFallback.Apply(footerHintText);
-        footerHintText.UpdateMeshPadding();
-        footerHintText.ForceMeshUpdate();
-        footerHintText.SetVerticesDirty();
-    }
-
-    TMP_FontAsset ResolveFooterHintFontAsset()
-    {
-        if (footerHintFontAsset != null)
-            return footerHintFontAsset;
-
-        footerHintFontAsset = Resources.Load<TMP_FontAsset>("Fonts/PressStart2P-Regular SDF");
-        if (footerHintFontAsset != null)
-            return footerHintFontAsset;
-
-        return leftPanel != null ? leftPanel.OptionFontAsset : null;
-    }
-
-    void ApplyFooterHintFallbackStyle()
-    {
-        footerHintText.richText = true;
-        footerHintText.enableAutoSizing = false;
-        footerHintText.extraPadding = true;
-        footerHintText.fontStyle |= FontStyles.Bold;
-        footerHintText.color = new Color32(0, 210, 0, 255);
-        footerHintText.faceColor = new Color32(0, 210, 0, 255);
-        footerHintText.outlineColor = Color.black;
-        footerHintText.outlineWidth = 0.28f;
-        footerHintText.margin = Vector4.zero;
-        footerHintText.textWrappingMode = TextWrappingModes.NoWrap;
-        footerHintText.overflowMode = TextOverflowModes.Overflow;
-
-        Material runtimeMat = GetOrCreateFooterHintRuntimeMaterial();
-        ApplyFooterHintMaterialStyle(runtimeMat);
-
-        if (runtimeMat != null)
-            footerHintText.fontMaterial = runtimeMat;
-    }
-
-    Material GetOrCreateFooterHintRuntimeMaterial()
-    {
-        if (footerHintText == null)
-            return null;
-
-        if (footerHintRuntimeMaterial != null)
-            return footerHintRuntimeMaterial;
-
-        Material baseMat = null;
-
-        if (footerHintFontMaterialPreset != null)
-            baseMat = footerHintFontMaterialPreset;
-        else if (footerHintText.fontSharedMaterial != null)
-            baseMat = footerHintText.fontSharedMaterial;
-        else if (footerHintText.font != null)
-            baseMat = footerHintText.font.material;
-
-        if (baseMat == null)
-            return null;
-
-        footerHintRuntimeMaterial = new Material(baseMat);
-        footerHintRuntimeMaterial.name = baseMat.name + "_SkinFooterHintRuntime";
-        return footerHintRuntimeMaterial;
-    }
-
-    void ApplyFooterHintMaterialStyle(Material mat)
-    {
-        if (mat == null)
-            return;
-
-        Color faceColor = new Color32(0, 210, 0, 255);
-        TrySetColor(mat, "_FaceColor", faceColor);
-        TrySetColor(mat, "_OutlineColor", Color.black);
-        TrySetFloat(mat, "_OutlineWidth", 0.28f);
-        TrySetFloat(mat, "_OutlineSoftness", 0f);
-        TrySetFloat(mat, "_FaceDilate", 0.2f);
-        TrySetFloat(mat, "_FaceSoftness", 0f);
-        TrySetColor(mat, "_UnderlayColor", Color.black);
-        TrySetFloat(mat, "_UnderlayDilate", 0.1f);
-        TrySetFloat(mat, "_UnderlaySoftness", 0f);
-        TrySetFloat(mat, "_UnderlayOffsetX", 0.25f);
-        TrySetFloat(mat, "_UnderlayOffsetY", -0.25f);
     }
 
     void UpdateAllCursorsToSelected()
@@ -3139,7 +2912,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         endStageYOffset = _baseEndStageYOffset * _currentUiScale;
 
         ApplyScaledLayout();
-        UpdateFooterHintVisual();
         ApplyUnlockHintVisualStyle();
 
         float bottomOffset;
@@ -3554,15 +3326,15 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
             return;
         }
 
-        BomberSkin skin = GetCursorPalette(hintCursor);
+        BomberCharacter character = GetCharacterAtSlot(index);
 
-        if (UnlockProgress.IsUnlocked(skin))
+        if (IsSelectableCharacterUnlocked(character))
         {
             HideUnlockHintImmediate();
             return;
         }
 
-        string hint = SkinUnlockHintCatalog.GetHint(skin);
+        string hint = SkinUnlockHintCatalog.GetHint(BomberSkinResourceCatalog.GetCharacterFolderName(character));
 
         if (string.IsNullOrWhiteSpace(hint))
         {

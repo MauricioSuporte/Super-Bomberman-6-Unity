@@ -115,9 +115,16 @@ public static class BossRushSession
         float completedTime = elapsedSeconds;
         int rank = BossRushTimesProgress.RegisterTime(completedDifficulty, completedTime, HardBosses);
 
-        UnlockCompletionRewardSkinForDifficulty(completedDifficulty);
-        UnlockTimeTargetRewardSkinIfNeeded(completedDifficulty, completedTime);
-        UnlockNightmareIfNeeded(completedDifficulty);
+        var achievement = new PersonalAchievementEvent { action = AchievementAction.BossRushClear,
+            difficulty = (int)completedDifficulty,
+            metTimeTarget = BossRushTimesProgress.MeetsUnlockTarget(completedDifficulty, completedTime) };
+        if (Assets.Scripts.Netcode.NetSync.IsOnline)
+        {
+            achievement.ApplyTo(SaveSystem.Data);
+            Assets.Scripts.Netcode.BombermanNetworkManager.ServerAwardParticipants(achievement);
+        }
+        else
+            achievement.RecordLocally();
 
         hasLastCompletedRun = true;
         lastCompletedDifficulty = completedDifficulty;
@@ -371,81 +378,6 @@ public static class BossRushSession
 
             state.Character = preservedCharacter;
             state.Skin = preservedSkin;
-        }
-    }
-
-    static void UnlockCompletionRewardSkinForDifficulty(BossRushDifficulty difficulty)
-    {
-        BomberSkin? rewardSkin = GetCompletionRewardSkinForDifficulty(difficulty);
-        if (!rewardSkin.HasValue)
-            return;
-
-        bool unlocked = UnlockProgress.Unlock(rewardSkin.Value);
-
-        if (unlocked)
-        {
-            for (int playerId = GameSession.MinPlayerId; playerId <= GameSession.MaxPlayerId; playerId++)
-                PlayerPersistentStats.ClampSelectedSkinIfLocked(playerId);
-        }
-    }
-
-    static void UnlockTimeTargetRewardSkinIfNeeded(BossRushDifficulty difficulty, float completedTime)
-    {
-        if (!BossRushTimesProgress.MeetsUnlockTarget(difficulty, completedTime))
-            return;
-
-        BomberSkin? rewardSkin = GetTimeTargetRewardSkinForDifficulty(difficulty);
-        if (!rewardSkin.HasValue)
-            return;
-
-        bool unlocked = UnlockProgress.Unlock(rewardSkin.Value);
-
-        if (unlocked)
-        {
-            for (int playerId = GameSession.MinPlayerId; playerId <= GameSession.MaxPlayerId; playerId++)
-                PlayerPersistentStats.ClampSelectedSkinIfLocked(playerId);
-        }
-    }
-
-    static void UnlockNightmareIfNeeded(BossRushDifficulty difficulty)
-    {
-        if (difficulty != BossRushDifficulty.HARD)
-            return;
-
-        bool unlockedNow = BossRushDifficultyUnlocks.UnlockNightmare();
-        if (!unlockedNow)
-            return;
-
-        UnlockToastPresenter.ShowNightmareUnlocked();
-    }
-
-    static BomberSkin? GetCompletionRewardSkinForDifficulty(BossRushDifficulty difficulty)
-    {
-        return difficulty switch
-        {
-            BossRushDifficulty.EASY => (BomberSkin?)BomberSkin.Palette18,
-            BossRushDifficulty.NORMAL => (BomberSkin?)BomberSkin.Palette14,
-            BossRushDifficulty.HARD => (BomberSkin?)BomberSkin.Palette10,
-            BossRushDifficulty.NIGHTMARE => (BomberSkin?)BomberSkin.Palette21,
-            _ => null,
-        };
-    }
-
-    static BomberSkin? GetTimeTargetRewardSkinForDifficulty(BossRushDifficulty difficulty)
-    {
-        switch (difficulty)
-        {
-            case BossRushDifficulty.EASY:
-                return BomberSkin.Palette11;
-
-            case BossRushDifficulty.NORMAL:
-                return BomberSkin.Palette12;
-
-            case BossRushDifficulty.HARD:
-                return BomberSkin.Palette8;
-
-            default:
-                return null;
         }
     }
 

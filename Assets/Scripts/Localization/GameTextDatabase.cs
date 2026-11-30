@@ -1095,6 +1095,7 @@ public static partial class GameTextDatabase
         AchievementBattleStage = "BATTLE STAGE {0}",
         AchievementGolden = "GOLDEN",
         HintCheatKode = "UNLOCKED BY A CHEAT \"KODE\"",
+        HintStage16Hard = "CLEAR STAGE 1-6 ON HARD",
         HintClearNormalAny = "CLEAR NORMAL GAME ON ANY DIFFICULTY",
         HintClearNormalNormal = "CLEAR NORMAL GAME ON NORMAL DIFFICULTY",
         HintClearNormalHard = "CLEAR NORMAL GAME ON HARD DIFFICULTY",
@@ -1118,7 +1119,7 @@ public static partial class GameTextDatabase
         RewardBattleStage = "Battle Mode Stage {0}",
         RewardSkin = "{0} Bomber",
         ToastNewCharacter = "New Character",
-        ToastSkinUnlocked = "{0} Bomber Unlocked",
+        ToastSkinUnlocked = "{0} Unlocked",
         ToastBossRushTitle = "It’s Time To Duel!",
         ToastBossRushSubtitle = "Boss Rush Unlocked",
         ToastNightmareTitle = "Are You Good Enough?",
@@ -1137,6 +1138,7 @@ public static partial class GameTextDatabase
         AchievementBattleStage = "バトルステージ {0}",
         AchievementGolden = "ゴールデン",
         HintCheatKode = "チート「KODE」で解放",
+        HintStage16Hard = "ハードでステージ1-6をクリア",
         HintClearNormalAny = "いずれかの難易度でノーマルゲームをクリア",
         HintClearNormalNormal = "ノーマル難易度でノーマルゲームをクリア",
         HintClearNormalHard = "ハード難易度でノーマルゲームをクリア",
@@ -1160,7 +1162,7 @@ public static partial class GameTextDatabase
         RewardBattleStage = "バトルモード ステージ {0}",
         RewardSkin = "{0} ボンバー",
         ToastNewCharacter = "新キャラクター",
-        ToastSkinUnlocked = "{0} ボンバー解放",
+        ToastSkinUnlocked = "{0} 解放",
         ToastBossRushTitle = "決闘の時間だ!",
         ToastBossRushSubtitle = "ボスラッシュ解放",
         ToastNightmareTitle = "君にできるか?",
@@ -1179,6 +1181,7 @@ public static partial class GameTextDatabase
         AchievementBattleStage = "ESCENARIO BATALLA {0}",
         AchievementGolden = "DORADO",
         HintCheatKode = "DESBLOQUEADO CON EL TRUCO \"KODE\"",
+        HintStage16Hard = "SUPERA LA FASE 1-6 EN DIFÍCIL",
         HintClearNormalAny = "COMPLETA EL JUEGO NORMAL EN CUALQUIER DIFICULTAD",
         HintClearNormalNormal = "COMPLETA EL JUEGO NORMAL EN NORMAL",
         HintClearNormalHard = "COMPLETA EL JUEGO NORMAL EN DIFÍCIL",
@@ -1202,7 +1205,7 @@ public static partial class GameTextDatabase
         RewardBattleStage = "Escenario {0} de Modo Batalla",
         RewardSkin = "Bomber {0}",
         ToastNewCharacter = "Nuevo personaje",
-        ToastSkinUnlocked = "Bomber {0} desbloqueado",
+        ToastSkinUnlocked = "{0} desbloqueado",
         ToastBossRushTitle = "¡Hora del duelo!",
         ToastBossRushSubtitle = "Jefe Rush desbloqueado",
         ToastNightmareTitle = "¿Eres lo bastante bueno?",
@@ -1221,6 +1224,7 @@ public static partial class GameTextDatabase
         AchievementBattleStage = "ESTÁGIO BATALHA {0}",
         AchievementGolden = "DOURADO",
         HintCheatKode = "LIBERADO POR UM \"KODIGO\"",
+        HintStage16Hard = "PASSE DA FASE 1-6 NO DIFÍCIL",
         HintClearNormalAny = "COMPLETE O JOGO NORMAL EM QUALQUER DIFICULDADE",
         HintClearNormalNormal = "COMPLETE O JOGO NORMAL NO NORMAL",
         HintClearNormalHard = "COMPLETE O JOGO NORMAL NO DIFÍCIL",
@@ -1244,7 +1248,7 @@ public static partial class GameTextDatabase
         RewardBattleStage = "Estágio {0} do Modo Batalha",
         RewardSkin = "Bomber {0}",
         ToastNewCharacter = "Novo personagem",
-        ToastSkinUnlocked = "Bomber {0} liberado",
+        ToastSkinUnlocked = "{0} liberado",
         ToastBossRushTitle = "Hora do duelo!",
         ToastBossRushSubtitle = "Corrida de Chefes liberada",
         ToastNightmareTitle = "Você é bom o bastante?",
@@ -1504,6 +1508,7 @@ public sealed class UnlockText
     public string AchievementBattleStage;
     public string AchievementGolden;
     public string HintCheatKode;
+    public string HintStage16Hard;
     public string HintClearNormalAny;
     public string HintClearNormalNormal;
     public string HintClearNormalHard;

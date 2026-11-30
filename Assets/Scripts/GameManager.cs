@@ -1881,6 +1881,10 @@ public class GameManager : MonoBehaviour
             endStageTriggered = true;
             BattleModeHud.CaptureDisplayedVictorySnapshot();
             bool complete = RegisterBattleVictory(survivingPlayer);
+            if (complete)
+                Assets.Scripts.Netcode.BombermanNetworkManager.ServerAwardParticipants(
+                    new PersonalAchievementEvent { action = AchievementAction.BattleMatchWin,
+                        stageIndex = SaveSystem.GetBattleModeStageIndex() }, survivingPlayer.PlayerId);
             var winnerIds = new List<int>();
             if (survivingPlayers != null)
                 foreach (var winner in survivingPlayers)

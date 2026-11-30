@@ -18,108 +18,12 @@ public static class UnlockToastCatalog
         }
     }
 
-    public static ToastInfo Get(BomberSkin skin)
+    public static ToastInfo Get(string character)
     {
         UnlockText text = GameTextDatabase.Unlocks;
-
-        switch (skin)
-        {
-            case BomberSkin.Palette9:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/GrayBomber"
-                );
-
-            case BomberSkin.Palette13:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/OrangeBomber"
-                );
-
-            case BomberSkin.Palette6:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/PurpleBomber"
-                );
-
-            case BomberSkin.Palette18:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/NeonGreenBomber"
-                );
-
-            case BomberSkin.Palette14:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/CyanBomber"
-                );
-
-            case BomberSkin.Palette10:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/BrownBomber"
-                );
-
-            case BomberSkin.Palette11:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/DarkGreenBomber"
-                );
-
-            case BomberSkin.Palette12:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/DarkBlueBomber"
-                );
-
-            case BomberSkin.Palette8:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/MagentaBomber"
-                );
-
-            case BomberSkin.Palette21:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/NightmareBomber"
-                );
-
-            case BomberSkin.Palette19:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/GoldBomber"
-                );
-
-            case BomberSkin.Palette20:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    "UI/Unlocks/Icons/GoldenBomber"
-                );
-
-            default:
-                return new ToastInfo(
-                    text.ToastNewCharacter,
-                    string.Format(text.ToastSkinUnlocked, GetSkinDisplayName(skin)),
-                    $"UI/Unlocks/Icons/{skin}"
-                );
-        }
-    }
-
-    private static string GetSkinDisplayName(BomberSkin skin)
-    {
-        return $"Palette {BomberSkinResourceCatalog.GetPaletteNumber(skin)}";
+        string icon = character == "Bookworm" ? "BookwormBomber" : character;
+        return new ToastInfo(text.ToastNewCharacter, string.Format(text.ToastSkinUnlocked, character),
+            $"UI/Unlocks/Icons/{icon}");
     }
 
     public static ToastInfo GetBossRush()
@@ -164,7 +68,7 @@ public static class UnlockToastCatalog
         return GetBattleModeStage(11);
     }
 
-    public static Sprite LoadIcon(BomberSkin skin)
+    public static Sprite LoadIcon(string skin)
     {
         ToastInfo info = Get(skin);
 

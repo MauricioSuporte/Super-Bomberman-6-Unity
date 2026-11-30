@@ -143,20 +143,26 @@ public class UnlockToastPresenter : MonoBehaviour
         SLog("EnsureInScene | created persistent presenter");
     }
 
-    public static void ShowSkinUnlocked(BomberSkin skin)
+    public static void ShowAchievement(AchievementCatalog.AchievementInfo entry)
+    {
+        EnsureInScene();
+        instanceInScene?.Enqueue(entry.Name, entry.RewardText, entry.LoadIcon?.Invoke());
+    }
+
+    public static void ShowCharacterUnlocked(string skin)
     {
         EnsureInScene();
 
         if (instanceInScene == null)
         {
-            SLog($"ShowSkinUnlocked aborted | instance null | skin={skin}");
+            SLog($"ShowCharacterUnlocked aborted | instance null | skin={skin}");
             return;
         }
 
         var info = UnlockToastCatalog.Get(skin);
         Sprite icon = UnlockToastCatalog.LoadIcon(skin);
 
-        SLog($"ShowSkinUnlocked | skin={skin} | title={info.Title} | subtitle={info.Subtitle} | iconLoaded={(icon != null)}");
+        SLog($"ShowCharacterUnlocked | skin={skin} | title={info.Title} | subtitle={info.Subtitle} | iconLoaded={(icon != null)}");
 
         instanceInScene.Enqueue(info.Title, info.Subtitle, icon);
     }
@@ -239,8 +245,8 @@ public class UnlockToastPresenter : MonoBehaviour
 
     void OnEnable()
     {
-        UnlockProgress.OnSkinUnlocked -= HandleSkinUnlocked;
-        UnlockProgress.OnSkinUnlocked += HandleSkinUnlocked;
+        UnlockProgress.OnCharacterUnlocked -= HandleCharacterUnlocked;
+        UnlockProgress.OnCharacterUnlocked += HandleCharacterUnlocked;
 
         UnlockProgress.OnBossRushUnlocked -= HandleBossRushUnlocked;
         UnlockProgress.OnBossRushUnlocked += HandleBossRushUnlocked;
@@ -269,7 +275,7 @@ public class UnlockToastPresenter : MonoBehaviour
 
     void OnDisable()
     {
-        UnlockProgress.OnSkinUnlocked -= HandleSkinUnlocked;
+        UnlockProgress.OnCharacterUnlocked -= HandleCharacterUnlocked;
         UnlockProgress.OnBossRushUnlocked -= HandleBossRushUnlocked;
         UnlockProgress.OnHardcoreUnlocked -= HandleHardcoreUnlocked;
         UnlockProgress.OnBattleModeStage11Unlocked -= HandleBattleModeStage11Unlocked;
@@ -311,10 +317,10 @@ public class UnlockToastPresenter : MonoBehaviour
         SLog($"OnSceneLoaded | scene={scene.name} | mode={mode}");
     }
 
-    void HandleSkinUnlocked(BomberSkin skin)
+    void HandleCharacterUnlocked(string skin)
     {
-        SLog($"HandleSkinUnlocked received | skin={skin}");
-        ShowSkinUnlocked(skin);
+        SLog($"HandleCharacterUnlocked received | skin={skin}");
+        ShowCharacterUnlocked(skin);
     }
 
     void HandleBossRushUnlocked()

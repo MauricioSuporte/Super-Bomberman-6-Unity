@@ -434,6 +434,9 @@ public class PlayerInputManager : MonoBehaviour
         return true;
     }
 
+    public bool GetLocalAchievementInput(PlayerAction action) =>
+        !Assets.Scripts.Netcode.OnlineChatOverlay.BlocksLocalInput && ReadDownRawCached(1, action);
+
     public bool GetDown(PlayerAction action, int playerId = 1)
     {
         playerId = Mathf.Clamp(playerId, MinSupportedPlayerId, MaxSupportedPlayerId);

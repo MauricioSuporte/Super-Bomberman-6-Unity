@@ -53,6 +53,8 @@ namespace Assets.Scripts.Netcode
         {
             if (!Debug.isDebugBuild || !Enabled) return;
             ValidateSaveIsolationGuard();
+            if (NormalCase == "credits" && Array.IndexOf(CommandLine, "-normal-credits-hard") >= 0)
+                UnlockProgress.OnCharacterUnlocked += name => Debug.Log("[NormalPlaytest] personal character unlocked=" + name);
             Application.runInBackground = true;
             ApplyPlaytestVideoOutput();
             var go = new GameObject("P0PredictionReproduction"); DontDestroyOnLoad(go);
@@ -670,7 +672,9 @@ namespace Assets.Scripts.Netcode
             {
                 var slot = global::SaveSystem.ActiveSlot;
                 if (slot == null) throw new InvalidOperationException("Credits inspection requires an isolated active slot");
-                slot.difficulty = (int)Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal;
+                slot.difficulty = (int)(Array.IndexOf(CommandLine, "-normal-credits-hard") >= 0
+                    ? Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard
+                    : Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal);
                 for (int world = 1; world <= 3; world++)
                     for (int stage = 1; stage <= (world == 3 ? 8 : 7); stage++)
                     {

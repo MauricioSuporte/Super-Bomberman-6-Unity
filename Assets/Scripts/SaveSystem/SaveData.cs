@@ -3,13 +3,13 @@ using System;
 using System.Collections.Generic;
 
 [Serializable]
-public sealed class SaveData
+public class PersonalAchievementData
 {
-    public SavedTouchControls touchControls = new();
-    public int activeSlotIndex = -1;
-    public int language = (int)GameLanguage.English;
-
+    public List<string> earnedAchievementIds = new();
     public List<string> unlockedSkins = new();
+
+    public List<string> unlockedCharacters = new();
+    public bool characterUnlocksMigrated;
 
     public bool bossRushUnlocked = false;
     public bool nightmareUnlocked = false;
@@ -19,6 +19,26 @@ public sealed class SaveData
     public bool battleModeStage13Unlocked = false;
     public bool battleModeStage14Unlocked = false;
     public bool battleModeStage15Unlocked = false;
+    public bool[] battleModeManStageWins = new bool[15];
+
+    // Only fields declared by the achievement model are kept when applying the owner's campaign save.
+    static readonly System.Reflection.FieldInfo[] fields = typeof(PersonalAchievementData).GetFields(
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+
+    public void CopyAchievementsTo(PersonalAchievementData destination)
+    {
+        foreach (var field in fields)
+            field.SetValue(destination, field.GetValue(this));
+    }
+}
+
+[Serializable]
+public sealed class SaveData : PersonalAchievementData
+{
+    public SavedTouchControls touchControls = new();
+    public int activeSlotIndex = -1;
+    public int language = (int)GameLanguage.English;
+
     public int battleModeMatchMode = (int)BattleModeRules.MatchMode.SingleMatch;
     public int battleModeComputerLevel = (int)BattleModeComputerLevel.Normal;
     public int battleModeBattlesToWin = 3;
@@ -46,7 +66,6 @@ public sealed class SaveData
         (int)BattleModeRules.TeamId.Red,
         (int)BattleModeRules.TeamId.Green
     };
-    public bool[] battleModeManStageWins = new bool[15];
 
     public int player1SelectedSkin = (int)BomberSkin.Palette1;
     public int player2SelectedSkin = (int)BomberSkin.Palette2;

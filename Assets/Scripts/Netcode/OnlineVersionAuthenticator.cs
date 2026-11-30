@@ -10,7 +10,7 @@ namespace Assets.Scripts.Netcode
     public sealed class OnlineVersionAuthenticator : NetworkAuthenticator
     {
         // Bump when wire messages, network prefabs or gameplay content become incompatible.
-        public const int ProtocolVersion = 74;
+        public const int ProtocolVersion = 76;
         public static string BuildIdentity
         {
             get
@@ -102,6 +102,7 @@ namespace Assets.Scripts.Netcode
             public string gameVersion;
             public string buildIdentity, password, playerName;
             public int protocol;
+            public byte characterUnlocks;
         }
 
         public struct Response : NetworkMessage { public bool compatible, passwordRejected, nameRejected; }
@@ -157,7 +158,11 @@ namespace Assets.Scripts.Netcode
             }
             bool nameRejected = compatible && !NameAvailable(request.playerName);
             compatible &= !nameRejected;
-            if (compatible) admittedNames[connection.connectionId] = NormalizePlayerName(request.playerName);
+            if (compatible)
+            {
+                admittedNames[connection.connectionId] = NormalizePlayerName(request.playerName);
+                connection.authenticationData = request.characterUnlocks;
+            }
             connection.Send(new Response { compatible = compatible, passwordRejected = passwordRejected, nameRejected = nameRejected });
             if (compatible) ServerAccept(connection);
             else StartCoroutine(Reject(connection));
@@ -186,7 +191,8 @@ namespace Assets.Scripts.Netcode
 #endif
             NetworkClient.Send(new Request
             {
-                gameVersion = Application.version, protocol = ProtocolVersion, buildIdentity = ConnectionBuildIdentity, password = RoomPassword, playerName = name
+                gameVersion = Application.version, protocol = ProtocolVersion, buildIdentity = ConnectionBuildIdentity, password = RoomPassword, playerName = name,
+                characterUnlocks = global::SaveSystem.PersonalCharacterUnlockMask
             });
         }
 

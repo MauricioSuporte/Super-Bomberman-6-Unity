@@ -58,15 +58,13 @@ public class GlobalUnlockController : MonoBehaviour
 
         UnlockProgress.ReloadFromDisk();
 
-        SLog($"Awake | SaveFileExists={UnlockProgress.SaveFileExists()} | GrayUnlocked={UnlockProgress.IsUnlocked(BomberSkin.Palette9)} | OrangeUnlocked={UnlockProgress.IsUnlocked(BomberSkin.Palette13)} | PurpleUnlocked={UnlockProgress.IsUnlocked(BomberSkin.Palette6)} | BossRushUnlocked={UnlockProgress.IsBossRushUnlocked()}");
-
         UnlockToastPresenter.EnsureInScene();
     }
 
     private void OnEnable()
     {
-        UnlockProgress.OnSkinUnlocked -= HandleSkinUnlocked;
-        UnlockProgress.OnSkinUnlocked += HandleSkinUnlocked;
+        UnlockProgress.OnCharacterUnlocked -= HandleCharacterUnlocked;
+        UnlockProgress.OnCharacterUnlocked += HandleCharacterUnlocked;
 
         UnlockProgress.OnBossRushUnlocked -= HandleBossRushUnlocked;
         UnlockProgress.OnBossRushUnlocked += HandleBossRushUnlocked;
@@ -84,7 +82,7 @@ public class GlobalUnlockController : MonoBehaviour
 
     private void OnDisable()
     {
-        UnlockProgress.OnSkinUnlocked -= HandleSkinUnlocked;
+        UnlockProgress.OnCharacterUnlocked -= HandleCharacterUnlocked;
         UnlockProgress.OnBossRushUnlocked -= HandleBossRushUnlocked;
         UnlockProgress.OnHardcoreUnlocked -= HandleHardcoreUnlocked;
         UnlockProgress.OnBattleModeStage11Unlocked -= HandleBattleModeStage11Unlocked;
@@ -95,12 +93,16 @@ public class GlobalUnlockController : MonoBehaviour
 
     private void Update()
     {
-        if (UnlockProgress.IsUnlocked(BomberSkin.Palette9))
+        bool online = Assets.Scripts.Netcode.NetSync.IsOnline;
+        if (online && !Mirror.NetworkClient.isConnected)
+            return;
+
+        if (SaveSystem.PersonalProfile.unlockedCharacters.Contains("TinyBomber"))
         {
             if (konamiStep != 0)
             {
                 konamiStep = 0;
-                SLog("Update | Gray already unlocked, konamiStep reset");
+                SLog("Update | TinyBomber already unlocked, konamiStep reset");
             }
 
             return;
@@ -117,14 +119,15 @@ public class GlobalUnlockController : MonoBehaviour
         bool bDown = false;
         bool aDown = false;
 
-        for (int playerId = 1; playerId <= 4; playerId++)
+        bool Pressed(int id, PlayerAction action) => online ? input.GetLocalAchievementInput(action) : input.GetDown(id, action);
+        for (int playerId = 1; playerId <= (online ? 1 : 4); playerId++)
         {
-            upDown |= input.GetDown(playerId, PlayerAction.MoveUp);
-            downDown |= input.GetDown(playerId, PlayerAction.MoveDown);
-            leftDown |= input.GetDown(playerId, PlayerAction.MoveLeft);
-            rightDown |= input.GetDown(playerId, PlayerAction.MoveRight);
-            bDown |= input.GetDown(playerId, PlayerAction.ActionB);
-            aDown |= input.GetDown(playerId, PlayerAction.ActionA);
+            upDown |= Pressed(playerId, PlayerAction.MoveUp);
+            downDown |= Pressed(playerId, PlayerAction.MoveDown);
+            leftDown |= Pressed(playerId, PlayerAction.MoveLeft);
+            rightDown |= Pressed(playerId, PlayerAction.MoveRight);
+            bDown |= Pressed(playerId, PlayerAction.ActionB);
+            aDown |= Pressed(playerId, PlayerAction.ActionA);
         }
 
         KonamiToken pressed = ReadKonamiTokenThisFrame(upDown, downDown, leftDown, rightDown, bDown, aDown);
@@ -135,27 +138,13 @@ public class GlobalUnlockController : MonoBehaviour
 
         if (AdvanceKonami(pressed))
         {
-            SLog("Konami sequence completed | attempting Gray Bomber unlock");
-
-            bool unlockedGray = UnlockProgress.Unlock(BomberSkin.Palette9);
-
-            SLog($"Gray unlock result | Gray={unlockedGray}");
-
-            if (unlockedGray)
-            {
-                for (int p = 1; p <= 4; p++)
-                    PlayerPersistentStats.ClampSelectedSkinIfLocked(p);
-            }
-            else
-            {
-                SLog("Gray Bomber already unlocked");
-            }
+            new PersonalAchievementEvent { action = AchievementAction.KonamiCode }.RecordLocally();
         }
     }
 
-    private void HandleSkinUnlocked(BomberSkin skin)
+    private void HandleCharacterUnlocked(string character)
     {
-        SLog($"HandleSkinUnlocked | skin={skin}");
+        SLog($"HandleCharacterUnlocked | character={character}");
     }
 
     private void HandleBossRushUnlocked()

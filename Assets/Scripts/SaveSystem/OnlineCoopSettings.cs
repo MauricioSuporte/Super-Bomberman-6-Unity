@@ -5,7 +5,7 @@ using UnityEngine;
 public static partial class SaveSystem
 {
     static SaveData coopOfflineData;
-    static bool receivedRoomProgress;
+    public static SaveData PersonalProfile => coopOfflineData ?? Data;
     public static bool HasOnlineCoopSettings => coopOfflineData != null;
 
     public static void BeginOnlineCoopSettings()
@@ -25,6 +25,8 @@ public static partial class SaveSystem
         copy.language = 0;
         return copy;
     }
+
+    public static byte PersonalCharacterUnlockMask => UnlockProgress.CharacterUnlockMask(coopOfflineData ?? Data);
 
     public static string CaptureRoomOwnerSave() => JsonUtility.ToJson(GameplayCopy(coopOfflineData ?? Data));
     public static string CaptureRoomProgress()
@@ -59,10 +61,7 @@ public static partial class SaveSystem
         BeginOnlineCoopSettings();
         incoming.controls = data.controls; incoming.touchControls = data.touchControls;
         incoming.videoSettings = data.videoSettings; incoming.language = data.language;
-        NormalizeData(incoming);
-        SaveData previous = data;
-        bool notifyUnlocks = receivedRoomProgress && Assets.Scripts.Netcode.NetSync.Mode == Assets.Scripts.Netcode.NetSync.NetMode.Client;
-        receivedRoomProgress = true;
+        NormalizeProfile(incoming, roomSelections: true);
         data = incoming;
         onlineBattleData = data;
         if (persistOwner)
@@ -70,6 +69,7 @@ public static partial class SaveSystem
             var saved = GameplayCopy(incoming);
             saved.controls = coopOfflineData.controls; saved.touchControls = coopOfflineData.touchControls;
             saved.videoSettings = coopOfflineData.videoSettings; saved.language = coopOfflineData.language;
+            coopOfflineData.CopyAchievementsTo(saved);
             coopOfflineData = saved;
             try
             {
@@ -78,13 +78,18 @@ public static partial class SaveSystem
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Debug.LogWarning("[SaveSystem] Online owner save failed: " + error.Message); }
         }
-        if (notifyUnlocks) UnlockProgress.NotifyRoomUnlocks(previous, incoming);
         return true;
+    }
+
+    public static void SavePersonalProfile()
+    {
+        if (coopOfflineData == null) { Save(); return; }
+        EnsureDirectoryExists();
+        File.WriteAllText(SaveFilePath, JsonUtility.ToJson(coopOfflineData, true), System.Text.Encoding.UTF8);
     }
 
     public static void EndOnlineCoopSettings()
     {
-        receivedRoomProgress = false;
         if (coopOfflineData == null) return;
         data = coopOfflineData;
         coopOfflineData = null;

@@ -50,3 +50,7 @@ O perfil quick do CI continua uma ferramenta de iteração que compila e roda Py
 ## Encerrar sem perder o conhecimento
 
 Atualizar o teste de regressão e a seção relevante das notas/skills quando houver aprendizado reutilizável. Evidências finais compactas e hashes ficam preservados antes de apagar builds, PNGs, capturas redundantes e tentativas temporárias. Registrar remoções e o novo local de arquivo, mantendo as referências históricas auditáveis. Não apagar código de predição, testes, skills, saves, recovery scenes, configuração de ferramentas, histórico global Codex/Claude ou cache ativo do runner para limpar artefatos deste trabalho.
+
+### Conquistas por participante
+
+O servidor envia o resultado ao participante elegível por conexão. Em Battle Mode, somente humanos vencedores recebem a vitória da partida, inclusive companheiros da equipe vencedora. Na campanha e no Boss Rush, o resultado é da equipe participante. O código secreto usa entrada física local. Para uma nova conquista, registrar um ID estável e um predicado sobre o perfil em `AchievementCatalog`. A comparação antes/depois, a persistência da primeira conquista e o aviso padrão são automáticos. Quando faltar uma estatística, atualizá-la em `PersonalAchievementEvent.ApplyTo` e guardá-la em `PersonalAchievementData`. Um novo tipo de ação individual deve identificar o participante no servidor. A lista de conquistas lê `SaveSystem.PersonalProfile`. Testar com históricos diferentes, palco repetido e snapshot do dono recebido depois da conquista.
