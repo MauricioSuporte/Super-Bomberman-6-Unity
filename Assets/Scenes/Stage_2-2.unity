@@ -2712,7 +2712,7 @@ MonoBehaviour:
   pullTilesUp: 1
   pullMoveSeconds: 0.08
   explodeAfterCapturedSeconds: 1
-  bombMoveSfxSource: {fileID: 1560934952}
+  bombMoveSfxSource: {fileID: 0}
   bombMoveClip: {fileID: 8300000, guid: 8638e4275dffdce44a7d45406064cca9, type: 3}
   bombMoveVolume: 1
   doorTilemapOverride: {fileID: 1033760699}
@@ -2854,7 +2854,7 @@ MonoBehaviour:
   stepDelaySeconds: 0.01
   restartEverySeconds: 5
   validateTileExistsOnGround: 0
-  sfxSource: {fileID: 1560934952}
+  sfxSource: {fileID: 0}
   preIgniteClip: {fileID: 8300000, guid: 5727632cb8a188e469e2c28df20f05a2, type: 3}
   preIgniteLeadSeconds: 1.3
   preIgniteVolume: 1
@@ -11854,7 +11854,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: -5987828832053630304, guid: 8b68e580779bfbc4aa34c0ba2ea0984b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -11947,7 +11947,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: -5987828832053630304, guid: 8b68e580779bfbc4aa34c0ba2ea0984b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -13037,7 +13037,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8388449595591689174, guid: ab961fcdaf5d5cb4e895ebaf8ce8c951, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 14.5
+      value: 16.5
       objectReference: {fileID: 0}
     - target: {fileID: 8388449595591689174, guid: ab961fcdaf5d5cb4e895ebaf8ce8c951, type: 3}
       propertyPath: m_LocalPosition.z
