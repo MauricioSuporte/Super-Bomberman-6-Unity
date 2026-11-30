@@ -349,7 +349,7 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
         if (winnerPlayerIds.Count <= 0)
             winnerPlayerIds.Add(winnerPlayerId);
 
-        RecordBattleModeManStageWinFromWinners();
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline) RecordBattleModeManStageWinFromWinners();
     }
 
     void RecordBattleModeManStageWinFromWinners()
@@ -364,8 +364,7 @@ public sealed class BattleWinMatchOverlay : MonoBehaviour
 
             if (SaveSystem.GetBattleModePlayerControlMode(playerId) == BattleModePlayerControlMode.Man)
             {
-                SaveSystem.RecordBattleModeManStageWin(stageIndex);
-                UnlockProgress.EvaluateBattleModeStageUnlocks();
+                new PersonalAchievementEvent { action = AchievementAction.BattleMatchWin, stageIndex = stageIndex }.RecordLocally();
                 return;
             }
         }

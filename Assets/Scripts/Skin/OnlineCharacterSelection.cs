@@ -27,6 +27,7 @@ public partial class BomberSkinSelectMenu
     sealed class OnlineCursorView
     {
         public int player;
+        public int inputPlayer;
         public int index;
         public int palette;
         public int character;
@@ -42,7 +43,7 @@ public partial class BomberSkinSelectMenu
         for (int i = 0; i < players.Count; i++)
         {
             var p = players[i];
-            views[i] = new OnlineCursorView { player = p.playerId, index = p.index, palette = p.selectedPaletteIndex,
+            views[i] = new OnlineCursorView { player = p.playerId, inputPlayer = GetCursorInputPlayerId(p), index = p.index, palette = p.selectedPaletteIndex,
                 character = (int)p.selectedCharacter, skin = (int)p.selected, confirmed = p.confirmed };
         }
         return JsonUtility.ToJson(new OnlineCharacterView { players = views, soundSequence = onlineSoundSequence, soundIndex = onlineSoundIndex, soundVolume = onlineSoundVolume, fade = fadeImage != null ? fadeImage.color.a : 0, fadeVisible = fadeImage != null && fadeImage.gameObject.activeSelf });
@@ -71,6 +72,7 @@ public partial class BomberSkinSelectMenu
             var p = players.Find(value => value.playerId == entry.player);
             if (p == null) continue;
             bool newlyConfirmed = entry.confirmed && !p.confirmed;
+            p.inputPlayerId = entry.inputPlayer;
             p.index = entry.index;
             p.selectedPaletteIndex = entry.palette;
             p.selectedCharacter = (BomberCharacter)entry.character;
@@ -88,6 +90,6 @@ public partial class BomberSkinSelectMenu
         UpdateSlotVisuals();
         UpdateSelectedSkinsListVisuals();
         UpdateAllCursorsToSelected();
-        UpdateFooterHintVisual();
+        UpdateUnlockHint();
     }
 }

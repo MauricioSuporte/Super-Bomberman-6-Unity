@@ -252,7 +252,7 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
-    public void RoomUnlockNotificationsIgnoreBaselineAndDuplicatesWithoutChangingOfflineSave()
+    public void RoomSnapshotsNeverAnnounceAnotherPlayersAchievements()
     {
         var offline = SaveSystem.Data;
         string original = JsonUtility.ToJson(offline);
@@ -270,9 +270,9 @@ public sealed partial class OnlineRoomEditModeTests
             incoming.bossRushUnlocked = true;
             string unlocked = JsonUtility.ToJson(incoming);
             Assert.IsTrue(SaveSystem.ApplyRoomProgress(unlocked, false));
-            Assert.AreEqual(1, notifications);
+            Assert.AreEqual(0, notifications);
             Assert.IsTrue(SaveSystem.ApplyRoomProgress(unlocked, false));
-            Assert.AreEqual(1, notifications);
+            Assert.AreEqual(0, notifications);
             Assert.AreEqual(original, JsonUtility.ToJson(offline));
         }
         finally

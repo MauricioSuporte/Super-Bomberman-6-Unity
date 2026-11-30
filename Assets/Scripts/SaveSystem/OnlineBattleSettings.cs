@@ -27,6 +27,7 @@ public static partial class SaveSystem
         var value = BattleConfigurationData;
         var snapshot = new BattleConfigurationSnapshot
         {
+            unlockedCharacters = value.unlockedCharacters,
             battleModeMatchMode = value.battleModeMatchMode,
             battleModeComputerLevel = value.battleModeComputerLevel,
             battleModeBattlesToWin = value.battleModeBattlesToWin,
@@ -64,6 +65,7 @@ public static partial class SaveSystem
     [Serializable]
     sealed class BattleConfigurationSnapshot
     {
+        public System.Collections.Generic.List<string> unlockedCharacters;
         public int battleModeMatchMode;
         public int battleModeComputerLevel;
         public int battleModeBattlesToWin;

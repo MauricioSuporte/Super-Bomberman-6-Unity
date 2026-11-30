@@ -340,7 +340,7 @@ public sealed class AchievementsMenu : MonoBehaviour
                 continue;
 
             AchievementCatalog.AchievementInfo entry = entries[entryIndex];
-            bool unlocked = entry.IsUnlocked != null && entry.IsUnlocked();
+            bool unlocked = entry.IsUnlocked(SaveSystem.PersonalProfile);
             bool selected = entryIndex == selectedIndex;
 
             row.CheckImage.sprite = unlocked ? checkboxCheckedSprite : checkboxUncheckedSprite;
@@ -395,7 +395,7 @@ public sealed class AchievementsMenu : MonoBehaviour
         int unlocked = 0;
         for (int i = 0; i < entries.Count; i++)
         {
-            if (entries[i].IsUnlocked != null && entries[i].IsUnlocked())
+            if (entries[i].IsUnlocked(SaveSystem.PersonalProfile))
                 unlocked++;
         }
 
@@ -427,7 +427,7 @@ public sealed class AchievementsMenu : MonoBehaviour
             return;
 
         AchievementCatalog.AchievementInfo entry = entries[selectedIndex];
-        bool unlocked = entry.IsUnlocked != null && entry.IsUnlocked();
+        bool unlocked = entry.IsUnlocked(SaveSystem.PersonalProfile);
 
         if (detailIcon != null)
         {

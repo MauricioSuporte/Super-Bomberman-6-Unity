@@ -1023,7 +1023,6 @@ MonoBehaviour:
   forceBackgroundStretchToRootPanel: 0
   root: {fileID: 861532794}
   backgroundImage: {fileID: 1806562754}
-  leftPanel: {fileID: 0}
   fadeImage: {fileID: 336813435}
   fadeDuration: 0.5
   fadeOutOnConfirmDuration: 1
@@ -1120,13 +1119,6 @@ MonoBehaviour:
   selectedSkinPendingCursorAlpha: 0.25
   selectedSkinPreviewAlpha: 0.55
   selectedSkinConfirmAnimationSeconds: 0.85
-  footerHintText: {fileID: 0}
-  footerHintFontAsset: {fileID: 0}
-  footerHintFontMaterialPreset: {fileID: 0}
-  footerHintBaseAnchoredPos: {x: 0, y: -55}
-  footerHintBaseSize: {x: 900, y: 48}
-  footerHintFontSize: 22
-  footerHintLineSpacing: 12
   selectableCharacters: 0000000001000000020000009b0503063dcbf51d0c5da61553fc2335i
   selectableSkins: 0100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f000000100000001100000012000000130000001400000015000000160000001700000018000000190000001a0000001b0000001c0000001d0000001e0000001f000000200000002100000022000000230000002400000025000000260000002700000028000000290000002a0000002b000000i
   changePaletteSfx: {fileID: 0}

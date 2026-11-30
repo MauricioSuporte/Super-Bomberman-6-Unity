@@ -5,31 +5,43 @@ public static class UnlockProgress
 {
     private static readonly bool EnableSurgicalLogs = false;
 
-    public static event Action<BomberSkin> OnSkinUnlocked;
+    public static event Action<string> OnCharacterUnlocked;
     public static event Action OnBossRushUnlocked;
     public static event Action OnHardcoreUnlocked;
     public static event Action OnBattleModeStage11Unlocked;
     public static event Action<int> OnBattleModeStageUnlocked;
 
-    // Presentation only: room progress is already approved and applied by SaveSystem.
-    // Do not call Unlock here: observers must never persist another owner's progress.
-    public static void NotifyRoomUnlocks(SaveData previous, SaveData current)
+    internal static void AnnounceCharacter(string name) => OnCharacterUnlocked?.Invoke(name);
+    internal static void AnnounceBossRush() => OnBossRushUnlocked?.Invoke();
+    internal static void AnnounceHardcore() => OnHardcoreUnlocked?.Invoke();
+    internal static void AnnounceStage(int stage)
     {
-        foreach (var name in current.unlockedSkins)
-            if (!previous.unlockedSkins.Contains(name) && Enum.TryParse<BomberSkin>(name, out var skin))
-                OnSkinUnlocked?.Invoke(skin);
-        if (!previous.bossRushUnlocked && current.bossRushUnlocked) OnBossRushUnlocked?.Invoke();
-        if (!previous.hardcoreUnlocked && current.hardcoreUnlocked) OnHardcoreUnlocked?.Invoke();
-        bool[] before = { previous.battleModeStage11Unlocked, previous.battleModeStage12Unlocked,
-            previous.battleModeStage13Unlocked, previous.battleModeStage14Unlocked, previous.battleModeStage15Unlocked };
-        bool[] after = { current.battleModeStage11Unlocked, current.battleModeStage12Unlocked,
-            current.battleModeStage13Unlocked, current.battleModeStage14Unlocked, current.battleModeStage15Unlocked };
-        for (int i = 0; i < after.Length; i++)
-            if (after[i] && !before[i])
-            {
-                if (i == 0) OnBattleModeStage11Unlocked?.Invoke();
-                OnBattleModeStageUnlocked?.Invoke(i + 11);
-            }
+        if (stage == 11) OnBattleModeStage11Unlocked?.Invoke();
+        OnBattleModeStageUnlocked?.Invoke(stage);
+    }
+
+    public static System.Collections.Generic.List<AchievementCatalog.AchievementInfo> NewlyEarned(
+        PersonalAchievementData previous, PersonalAchievementData current, AchievementCatalog.AchievementInfo[] catalog)
+    {
+        var result = new System.Collections.Generic.List<AchievementCatalog.AchievementInfo>();
+        current.earnedAchievementIds ??= new();
+        foreach (var entry in catalog)
+        {
+            if (current.earnedAchievementIds.Contains(entry.Id) || entry.IsUnlocked(previous) ||
+                !entry.MeetsRequirement(current)) continue;
+            current.earnedAchievementIds.Add(entry.Id);
+            result.Add(entry);
+        }
+        return result;
+    }
+
+    public static void AnnounceAchievements(System.Collections.Generic.List<AchievementCatalog.AchievementInfo> achievements)
+    {
+        foreach (var entry in achievements)
+        {
+            if (entry.Announce != null) entry.Announce();
+            else UnlockToastPresenter.ShowAchievement(entry);
+        }
     }
 
     public static string SaveDirectoryPath => SaveSystem.SaveDirectoryPath;
@@ -38,18 +50,45 @@ public static class UnlockProgress
     public static void ReloadFromDisk()
     {
         SaveSystem.Reload();
-        TryUnlockGoldenBomberIfEligible(raiseEvent: false);
         SLog("ReloadFromDisk called");
     }
 
     public static bool IsUnlocked(BomberSkin skin)
     {
-        int palette = BomberSkinResourceCatalog.GetPaletteNumber(skin);
-        if (palette > BomberSkinResourceCatalog.BombermanSkins.Length &&
-            palette <= BomberSkinResourceCatalog.CossackPalettesPerForm)
-            return true;
+        return (int)skin > 0 && (int)skin <= 2 * BomberSkinResourceCatalog.CossackPalettesPerForm;
+    }
 
-        return (int)skin > 0 && SaveSystem.Data.unlockedSkins.Contains(((BomberSkin)palette).ToString());
+    public static bool IsCharacterUnlocked(BomberCharacter character) => IsCharacterUnlocked(character, SaveSystem.BattleConfigurationData);
+
+    internal static bool IsCharacterUnlocked(BomberCharacter character, SaveData data)
+    {
+        return BomberSkinResourceCatalog.IsAvailableCharacter(character) &&
+            (character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber ||
+             data.unlockedCharacters.Contains(BomberSkinResourceCatalog.GetCharacterFolderName(character)));
+    }
+
+    // Stable bit positions shared by the client profile and the room roster.
+    static readonly string[] characterRewards =
+    {
+        "TinyBomber", "MechaBomber", "MinerBomber", "KamikazeBomber",
+        "BigBomber", "Bookworm", "CossackBomber"
+    };
+
+    public static byte CharacterUnlockMask(SaveData profile)
+    {
+        byte mask = 0;
+        for (int i = 0; i < characterRewards.Length; i++)
+            if (profile.unlockedCharacters.Contains(characterRewards[i]))
+                mask |= (byte)(1 << i);
+        return mask;
+    }
+
+    public static bool CanSelectWithMask(BomberCharacter character, byte mask)
+    {
+        if (character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber)
+            return true;
+        int bit = Array.IndexOf(characterRewards, BomberSkinResourceCatalog.GetCharacterFolderName(character));
+        return bit >= 0 && (mask & (1 << bit)) != 0;
     }
 
     public static bool IsBossRushUnlocked()
@@ -87,27 +126,14 @@ public static class UnlockProgress
         return SaveSystem.Data.battleModeStage15Unlocked;
     }
 
-    public static bool Unlock(BomberSkin skin)
+    public static bool UnlockCharacter(string name)
     {
-        string name = skin.ToString();
-
-        SLog($"Unlock requested | skin={skin} | alreadyUnlocked={SaveSystem.Data.unlockedSkins.Contains(name)} | listeners={(OnSkinUnlocked == null ? 0 : OnSkinUnlocked.GetInvocationList().Length)}");
-
-        if (SaveSystem.Data.unlockedSkins.Contains(name))
-        {
-            SLog($"Unlock skipped | skin={skin} already unlocked");
+        if (SaveSystem.Data.unlockedCharacters.Contains(name))
             return false;
-        }
 
-        SaveSystem.Data.unlockedSkins.Add(name);
+        SaveSystem.Data.unlockedCharacters.Add(name);
         SaveSystem.Save();
-
-        SLog($"Unlock persisted | skin={skin} | invoking event now");
-        OnSkinUnlocked?.Invoke(skin);
-        SLog($"Unlock event invocation finished | skin={skin}");
-
-        TryUnlockGoldenBomberIfEligible(raiseEvent: true);
-
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline) OnCharacterUnlocked?.Invoke(name);
         return true;
     }
 
@@ -125,10 +151,9 @@ public static class UnlockProgress
         SaveSystem.Save();
 
         SLog("UnlockBossRush persisted | invoking event now");
-        OnBossRushUnlocked?.Invoke();
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline) OnBossRushUnlocked?.Invoke();
         SLog("UnlockBossRush event invocation finished");
 
-        TryUnlockGoldenBomberIfEligible(raiseEvent: true);
 
         return true;
     }
@@ -147,10 +172,9 @@ public static class UnlockProgress
         SaveSystem.Save();
 
         SLog("UnlockHardcore persisted | invoking event now");
-        OnHardcoreUnlocked?.Invoke();
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline) OnHardcoreUnlocked?.Invoke();
         SLog("UnlockHardcore event invocation finished");
 
-        TryUnlockGoldenBomberIfEligible(raiseEvent: true);
 
         return true;
     }
@@ -180,7 +204,6 @@ public static class UnlockProgress
         OnBattleModeStageUnlocked?.Invoke(normalized);
         SLog($"UnlockBattleModeStage event invocation finished | stage={normalized}");
 
-        TryUnlockGoldenBomberIfEligible(raiseEvent: true);
 
         return true;
     }
@@ -201,11 +224,6 @@ public static class UnlockProgress
 
         if (SaveSystem.GetBattleModeManStageWinCount(14) >= 14)
             UnlockBattleModeStage(15);
-    }
-
-    public static bool TryUnlockGoldenBomberIfEligible()
-    {
-        return TryUnlockGoldenBomberIfEligible(raiseEvent: true);
     }
 
     public static BomberSkin GetFallbackUnlockedSkin(BomberSkin preferredFallback = BomberSkin.Palette1)
@@ -230,32 +248,6 @@ public static class UnlockProgress
     public static bool SaveFileExists()
     {
         return System.IO.File.Exists(SaveFilePath);
-    }
-
-    private static bool TryUnlockGoldenBomberIfEligible(bool raiseEvent)
-    {
-        if (IsUnlocked(BomberSkin.Palette20))
-        {
-            SLog("TryUnlockGoldenBomberIfEligible | Golden already unlocked");
-            return false;
-        }
-
-        if (!AchievementCatalog.AreAllRequiredForGoldenUnlocked())
-        {
-            SLog("TryUnlockGoldenBomberIfEligible | requirements not met");
-            return false;
-        }
-
-        string goldenName = BomberSkin.Palette20.ToString();
-        SaveSystem.Data.unlockedSkins.Add(goldenName);
-        SaveSystem.Save();
-
-        SLog($"TryUnlockGoldenBomberIfEligible | Golden unlocked | raiseEvent={raiseEvent}");
-
-        if (raiseEvent)
-            OnSkinUnlocked?.Invoke(BomberSkin.Palette20);
-
-        return true;
     }
 
     private static bool IsBattleModeStageUnlockedFlag(int stageIndex)

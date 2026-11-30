@@ -9,26 +9,29 @@ public static class AchievementCatalog
         public readonly string Name;
         public readonly string Hint;
         public readonly string RewardText;
-        public readonly Func<bool> IsUnlocked;
+        public readonly Func<PersonalAchievementData, bool> MeetsRequirement;
+        public readonly Action Announce;
         public readonly Func<Sprite> LoadIcon;
-        public readonly bool RequiredForGolden;
+
+        public bool IsUnlocked(PersonalAchievementData profile) =>
+            profile.earnedAchievementIds?.Contains(Id) == true || MeetsRequirement(profile);
 
         public AchievementInfo(
             string id,
             string name,
             string hint,
             string rewardText,
-            Func<bool> isUnlocked,
+            Func<PersonalAchievementData, bool> isUnlocked,
             Func<Sprite> loadIcon,
-            bool requiredForGolden = true)
+            Action announce = null)
         {
             Id = id;
             Name = name;
             Hint = hint;
             RewardText = rewardText;
-            IsUnlocked = isUnlocked;
+            MeetsRequirement = isUnlocked;
+            Announce = announce;
             LoadIcon = loadIcon;
-            RequiredForGolden = requiredForGolden;
         }
     }
 
@@ -40,83 +43,54 @@ public static class AchievementCatalog
 
         return new[]
         {
-            Skin(BomberSkin.Palette9, "PALETTE 9"),
-            Skin(BomberSkin.Palette13, "PALETTE 13"),
-            Skin(BomberSkin.Palette6, "PALETTE 6"),
-            Skin(BomberSkin.Palette14, "PALETTE 14"),
-            Skin(BomberSkin.Palette10, "PALETTE 10"),
-            Skin(BomberSkin.Palette11, "PALETTE 11"),
-            Skin(BomberSkin.Palette12, "PALETTE 12"),
-            Skin(BomberSkin.Palette8, "PALETTE 8"),
-            Skin(BomberSkin.Palette21, "PALETTE 21"),
-            Skin(BomberSkin.Palette19, "PALETTE 19"),
+            Character("TinyBomber"),
+            Character("MechaBomber"),
+            Character("MinerBomber"),
+            Character("KamikazeBomber"),
+            Character("BigBomber"),
+            Character("Bookworm"),
+            Character("CossackBomber"),
             new(
                 "BossRush",
                 text.AchievementBossRush,
                 text.HintClearNormalAny,
                 text.RewardBossRush,
-                () => SaveSystem.Data.bossRushUnlocked,
-                UnlockToastCatalog.LoadBossRushIcon
+                profile => profile.bossRushUnlocked,
+                UnlockToastCatalog.LoadBossRushIcon, UnlockProgress.AnnounceBossRush
             ),
             new(
                 "BossRushNightmare",
                 text.AchievementBossRushNightmare,
                 text.HintClearBossRushHard,
                 text.RewardBossRushNightmare,
-                SaveSystem.IsNightmareUnlocked,
-                UnlockToastCatalog.LoadNightmareIcon
+                profile => profile.nightmareUnlocked,
+                UnlockToastCatalog.LoadNightmareIcon, UnlockToastPresenter.ShowNightmareUnlocked
             ),
             new(
                 "Hardcore",
                 text.AchievementHardcore,
                 text.HintClearNormalHard,
                 text.RewardHardcore,
-                UnlockProgress.IsHardcoreUnlocked,
-                UnlockToastCatalog.LoadHardcoreIcon
+                profile => profile.hardcoreUnlocked,
+                UnlockToastCatalog.LoadHardcoreIcon, UnlockProgress.AnnounceHardcore
             ),
-            BattleStage(11, text.HintWinBattleStage10, UnlockProgress.IsBattleModeStage11Unlocked),
-            BattleStage(12, text.HintWinBattleStages7And9, UnlockProgress.IsBattleModeStage12Unlocked),
-            BattleStage(13, text.HintWinAnyBattleStage, UnlockProgress.IsBattleModeStage13Unlocked),
-            BattleStage(14, text.HintWin7BattleStages, UnlockProgress.IsBattleModeStage14Unlocked),
-            BattleStage(15, text.HintWinAllOtherBattleStages, UnlockProgress.IsBattleModeStage15Unlocked),
-            Skin(BomberSkin.Palette20, "PALETTE 20", requiredForGolden: false)
+            BattleStage(11, text.HintWinBattleStage10, profile => profile.battleModeStage11Unlocked),
+            BattleStage(12, text.HintWinBattleStages7And9, profile => profile.battleModeStage12Unlocked),
+            BattleStage(13, text.HintWinAnyBattleStage, profile => profile.battleModeStage13Unlocked),
+            BattleStage(14, text.HintWin7BattleStages, profile => profile.battleModeStage14Unlocked),
+            BattleStage(15, text.HintWinAllOtherBattleStages, profile => profile.battleModeStage15Unlocked),
         };
     }
 
-    public static bool AreAllRequiredForGoldenUnlocked()
+    private static AchievementInfo Character(string name)
     {
-        for (int i = 0; i < All.Length; i++)
-        {
-            AchievementInfo achievement = All[i];
-            if (!achievement.RequiredForGolden)
-                continue;
-
-            if (achievement.IsUnlocked == null || !achievement.IsUnlocked())
-                return false;
-        }
-
-        return true;
-    }
-
-    private static AchievementInfo Skin(
-        BomberSkin skin,
-        string name,
-        bool requiredForGolden = true)
-    {
-        UnlockText text = GameTextDatabase.Unlocks;
-
         return new AchievementInfo(
-            skin.ToString(),
-            name,
-            SkinUnlockHintCatalog.GetHint(skin),
-            string.Format(text.RewardSkin, name),
-            () => SaveSystem.Data.unlockedSkins.Contains(skin.ToString()),
-            () => UnlockToastCatalog.LoadIcon(skin),
-            requiredForGolden
-        );
+            name, name, SkinUnlockHintCatalog.GetHint(name), name,
+            profile => profile.unlockedCharacters.Contains(name),
+            () => UnlockToastCatalog.LoadIcon(name), () => UnlockProgress.AnnounceCharacter(name));
     }
 
-    private static AchievementInfo BattleStage(int stageIndex, string hint, Func<bool> isUnlocked)
+    private static AchievementInfo BattleStage(int stageIndex, string hint, Func<PersonalAchievementData, bool> isUnlocked)
     {
         UnlockText text = GameTextDatabase.Unlocks;
 
@@ -126,7 +100,7 @@ public static class AchievementCatalog
             hint,
             string.Format(text.RewardBattleStage, stageIndex),
             isUnlocked,
-            () => UnlockToastCatalog.LoadBattleModeStageIcon(stageIndex)
+            () => UnlockToastCatalog.LoadBattleModeStageIcon(stageIndex), () => UnlockProgress.AnnounceStage(stageIndex)
         );
     }
 }

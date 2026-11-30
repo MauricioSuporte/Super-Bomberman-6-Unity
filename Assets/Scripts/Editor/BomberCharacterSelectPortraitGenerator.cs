@@ -320,7 +320,7 @@ public static class BomberCharacterSelectPortraitGenerator
                 return;
             }
 
-            string[] names = { "1", "2", "3", "4", "5", "6", "P", "TopLeft", "TopRight", "BottomLeft", "BottomRight", "L", "R", "Plus", "Frame" };
+            string[] names = { "1", "2", "3", "4", "5", "6", "P", "TopLeft", "TopRight", "BottomLeft", "BottomRight", "L", "R", "Slash", "Frame" };
             Vector2Int[] cells = { new(0, 0), new(1, 0), new(2, 0), new(0, 1), new(1, 1), new(2, 1), new(0, 2), new(3, 0), new(4, 0), new(3, 1), new(4, 1), new(1, 2), new(2, 2), new(3, 2), new(0, 3) };
             Directory.CreateDirectory(OutputRoot + "/Cursor");
 

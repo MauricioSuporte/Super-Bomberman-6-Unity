@@ -14,6 +14,69 @@ using UnityEngine.TestTools;
 
 public sealed class OnlineLobbyInputEditModeTests
 {
+    [TestCase(NetSync.NetMode.Host)]
+    [TestCase(NetSync.NetMode.Client)]
+    public void BigBomberAvailabilityFollowsTheActivePlayer(NetSync.NetMode mode)
+    {
+        var big = System.Array.Find(BomberSkinResourceCatalog.GetAvailableCharacters(),
+            candidate => BomberSkinResourceCatalog.GetCharacterFolderName(candidate) == "BigBomber");
+        Assert.AreEqual("BigBomber", BomberSkinResourceCatalog.GetCharacterFolderName(big));
+        var p2 = new SaveData();
+        p2.unlockedCharacters.Add("BigBomber");
+        var roster = typeof(BombermanNetworkManager).GetProperty("RoomPlayers");
+        var masks = typeof(BombermanNetworkManager).GetField("roomCharacterUnlocks",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        var previousRoster = roster.GetValue(null);
+        var previousMasks = masks.GetValue(null);
+        var previousMode = NetSync.Mode;
+        var root = new GameObject("Personal roster test");
+        root.SetActive(false);
+        try
+        {
+            NetSync.Mode = mode;
+            roster.SetValue(null, new[] { 1, 2, 3 });
+            masks.SetValue(null, new byte[] { 0, UnlockProgress.CharacterUnlockMask(p2), 0 });
+            var menu = root.AddComponent<BomberSkinSelectMenu>();
+            Call(menu, "EnsureSelectableCharacters");
+            var cursors = (IList)Field(menu, "players");
+            var cursorType = cursors.GetType().GetGenericArguments()[0];
+            for (int id = 1; id <= 3; id++)
+            {
+                var cursor = System.Activator.CreateInstance(cursorType, true);
+                cursorType.GetField("playerId").SetValue(cursor, id);
+                cursors.Add(cursor);
+            }
+            var available = typeof(BomberSkinSelectMenu).GetMethod("IsSelectionAvailable", Private);
+            for (int i = 0; i < cursors.Count; i++)
+            {
+                Assert.AreEqual(i + 1, menu.ActiveOnlineSelectionPlayerId);
+                Assert.AreEqual(i == 1, available.Invoke(menu, new object[] { big, BomberSkin.Palette1, null }));
+                Assert.IsTrue(BombermanNetworkManager.CanChooseCharacter(i + 1, BomberCharacter.LadyBomber));
+                cursorType.GetField("confirmed").SetValue(cursors[i], true);
+            }
+        }
+        finally
+        {
+            roster.SetValue(null, previousRoster);
+            masks.SetValue(null, previousMasks);
+            NetSync.Mode = previousMode;
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void CharacterUnlockMigrationUsesStageRecordsWhenEveryPaletteWasGranted()
+    {
+        var save = new SaveData();
+        foreach (var palette in BomberSkinResourceCatalog.BombermanSkins)
+            save.unlockedSkins.Add(palette.ToString());
+        save.slots[0].hardClearedStages.Add("Stage_1-6");
+        var normalize = typeof(SaveSystem).GetMethod("NormalizeData", BindingFlags.Static | BindingFlags.NonPublic);
+        normalize.Invoke(null, new object[] { save });
+        normalize.Invoke(null, new object[] { save });
+        CollectionAssert.AreEquivalent(new[] { "MechaBomber" }, save.unlockedCharacters);
+    }
+
     [TestCase(BomberCharacter.Bomberman, BomberSkin.Palette2)]
     [TestCase(BomberCharacter.LadyBomber, BomberSkin.Palette1)]
     public void BattleResultUsesSelectionExpressionsAndGameplayFrames(BomberCharacter character, BomberSkin skin)

@@ -438,6 +438,15 @@ public static class StageUnlockProgress
         return true;
     }
 
+    internal static bool IsCampaignStage(string name) => System.Array.IndexOf(CampaignStageOrder, name) >= 0;
+
+    internal static bool IsFinalCampaignStage(string name) => name == CampaignStageOrder[CampaignStageOrder.Length - 1];
+
+    internal static bool HasCompletedCampaign(List<string> clearedStages)
+    {
+        return clearedStages != null && System.Array.TrueForAll(CampaignStageOrder, clearedStages.Contains);
+    }
+
     private static bool TryUnlockAllClearRewards()
     {
         bool changed = false;
@@ -445,15 +454,11 @@ public static class StageUnlockProgress
         if (HasClearedAllRegisteredStages())
         {
             Assets.Scripts.SaveSystem.NormalGameDifficulty difficulty = SaveSystem.GetActiveNormalGameDifficulty();
-            BomberSkin skinReward = difficulty switch
-            {
-                Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard => BomberSkin.Palette6,
-                Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore => BomberSkin.Palette19,
-                _ => BomberSkin.Palette13
-            };
-
-            if (UnlockProgress.Unlock(skinReward))
-                changed = true;
+            changed |= UnlockProgress.UnlockCharacter("MinerBomber");
+            if (HasCompletedCampaign(SaveSystem.ActiveSlot.hardClearedStages))
+                changed |= UnlockProgress.UnlockCharacter("KamikazeBomber");
+            if (HasCompletedCampaign(SaveSystem.ActiveSlot.hardcoreClearedStages))
+                changed |= UnlockProgress.UnlockCharacter("CossackBomber");
 
             if (difficulty == Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard &&
                 UnlockProgress.UnlockHardcore())
@@ -484,6 +489,10 @@ public static class StageUnlockProgress
         if (slot == null || string.IsNullOrEmpty(sceneName))
             return false;
 
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline)
+            new PersonalAchievementEvent { action = AchievementAction.CampaignStageClear,
+                stage = sceneName, difficulty = (int)SaveSystem.GetActiveNormalGameDifficulty() }.RecordLocally();
+
         List<string> target = SaveSystem.GetActiveNormalGameDifficulty() switch
         {
             Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard => slot.hardClearedStages,
@@ -495,6 +504,8 @@ public static class StageUnlockProgress
             return false;
 
         target.Add(sceneName);
+        if (sceneName == "Stage_1-6" && target == slot.hardClearedStages)
+            UnlockProgress.UnlockCharacter("MechaBomber");
         return true;
     }
 

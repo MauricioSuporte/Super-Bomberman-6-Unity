@@ -197,6 +197,7 @@ namespace Assets.Scripts.Netcode
         public override void OnStartClient()
         {
             base.OnStartClient();
+            NetworkClient.RegisterHandler<PersonalAchievementEvent>(result => result.RecordLocally());
             InitializeChatClient();
             InitializeBattleStartClient();
             if (NetworkServer.active) InitializeCoopClient();

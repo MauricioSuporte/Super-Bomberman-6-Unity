@@ -7,10 +7,6 @@
 
     public static bool UnlockNightmare()
     {
-        bool unlocked = SaveSystem.UnlockNightmare();
-        if (unlocked)
-            UnlockProgress.TryUnlockGoldenBomberIfEligible();
-
-        return unlocked;
+        return SaveSystem.UnlockNightmare();
     }
 }

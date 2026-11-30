@@ -15,7 +15,6 @@ public static partial class SaveSystem
     private static bool loaded;
     private static SaveData data;
 
-    private static readonly BomberSkin[] defaultUnlockedSkins = BomberSkinResourceCatalog.BombermanSkins;
 
     private static readonly PlayerAction[] controlActions =
     {
@@ -939,7 +938,9 @@ public static partial class SaveSystem
         return d;
     }
 
-    private static void NormalizeData(SaveData d)
+    private static void NormalizeData(SaveData d) => NormalizeProfile(d, roomSelections: false);
+
+    private static void NormalizeProfile(SaveData d, bool roomSelections)
     {
         if (d == null)
             return;
@@ -997,22 +998,16 @@ public static partial class SaveSystem
         EnsureControlProfiles(d);
         EnsureBossRushTimes(d);
 
-        for (int i = 0; i < defaultUnlockedSkins.Length; i++)
-        {
-            string skinName = defaultUnlockedSkins[i].ToString();
-            if (!d.unlockedSkins.Contains(skinName))
-                d.unlockedSkins.Add(skinName);
-        }
+        d.unlockedCharacters ??= new List<string>();
+        if (!d.characterUnlocksMigrated)
+            MigrateCharacterUnlocks(d);
 
-        if (d.unlockedSkins.Contains(BomberSkin.Palette6.ToString()))
-            d.hardcoreUnlocked = true;
-
-        NormalizeSelectedCharacter(ref d.player1SelectedCharacter);
-        NormalizeSelectedCharacter(ref d.player2SelectedCharacter);
-        NormalizeSelectedCharacter(ref d.player3SelectedCharacter);
-        NormalizeSelectedCharacter(ref d.player4SelectedCharacter);
-        NormalizeSelectedCharacter(ref d.player5SelectedCharacter);
-        NormalizeSelectedCharacter(ref d.player6SelectedCharacter);
+        NormalizeSelectedCharacter(d, roomSelections, ref d.player1SelectedCharacter);
+        NormalizeSelectedCharacter(d, roomSelections, ref d.player2SelectedCharacter);
+        NormalizeSelectedCharacter(d, roomSelections, ref d.player3SelectedCharacter);
+        NormalizeSelectedCharacter(d, roomSelections, ref d.player4SelectedCharacter);
+        NormalizeSelectedCharacter(d, roomSelections, ref d.player5SelectedCharacter);
+        NormalizeSelectedCharacter(d, roomSelections, ref d.player6SelectedCharacter);
 
         if (migrateLegacySkinIds)
         {
@@ -1072,9 +1067,57 @@ public static partial class SaveSystem
             : GameLanguage.English;
     }
 
-    private static void NormalizeSelectedCharacter(ref int character)
+    private static void MigrateCharacterUnlocks(SaveData d)
     {
-        if (!BomberSkinResourceCatalog.IsAvailableCharacter((BomberCharacter)character))
+        void Grant(string name)
+        {
+            if (!d.unlockedCharacters.Contains(name))
+                d.unlockedCharacters.Add(name);
+        }
+
+        // Some demo versions granted every palette on load, including reward colors.
+        bool allPalettesGranted = Array.TrueForAll(BomberSkinResourceCatalog.BombermanSkins,
+            skin => d.unlockedSkins.Contains(skin.ToString()));
+        if (!allPalettesGranted)
+        {
+            if (d.unlockedSkins.Contains("Palette9")) Grant("TinyBomber");
+            if (d.unlockedSkins.Contains("Palette6")) { Grant("KamikazeBomber"); d.hardcoreUnlocked = true; }
+            if (d.unlockedSkins.Contains("Palette19")) Grant("CossackBomber");
+            if (d.unlockedSkins.Contains("Palette21")) Grant("BigBomber");
+            if (d.unlockedSkins.Contains("Palette8")) Grant("Bookworm");
+            if (d.unlockedSkins.Contains("Palette13") || d.unlockedCharacters.Contains("KamikazeBomber") ||
+                d.unlockedCharacters.Contains("CossackBomber")) Grant("MinerBomber");
+        }
+
+        if (d.bossRushUnlocked) Grant("MinerBomber");
+        foreach (var slot in d.slots)
+        {
+            if (slot.hardClearedStages.Contains("Stage_1-6")) Grant("MechaBomber");
+            if (StageUnlockProgress.HasCompletedCampaign(slot.hardClearedStages))
+            {
+                Grant("KamikazeBomber");
+                Grant("MinerBomber");
+            }
+            if (StageUnlockProgress.HasCompletedCampaign(slot.hardcoreClearedStages))
+            {
+                Grant("CossackBomber");
+                Grant("MinerBomber");
+            }
+        }
+        foreach (var entry in d.bossRushTimes)
+        {
+            if (entry?.topTimes == null || entry.topTimes.Count == 0) continue;
+            if (entry.difficulty == (int)BossRushDifficulty.NIGHTMARE) Grant("BigBomber");
+            if (entry.difficulty == (int)BossRushDifficulty.HARD && entry.topTimes[0] <= entry.targetUnlockTime)
+                Grant("Bookworm");
+        }
+        d.characterUnlocksMigrated = true;
+    }
+
+    private static void NormalizeSelectedCharacter(SaveData d, bool roomSelections, ref int character)
+    {
+        if (!BomberSkinResourceCatalog.IsAvailableCharacter((BomberCharacter)character) ||
+            (!roomSelections && !UnlockProgress.IsCharacterUnlocked((BomberCharacter)character, d)))
             character = (int)BomberCharacter.Bomberman;
     }
 

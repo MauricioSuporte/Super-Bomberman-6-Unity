@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Animated 8x8 selection corners around the fixed portrait frame, with L + R and player id.
+// Animated 8x8 selection corners around the fixed portrait frame, with L / R and player id.
 public sealed class BomberPortraitSelectionCursor : MonoBehaviour
 {
     const string ResourcesRoot = "Sprites/CharacterSelect/";
@@ -27,7 +27,7 @@ public sealed class BomberPortraitSelectionCursor : MonoBehaviour
         number = CreatePart(Mathf.Clamp(playerId, 1, GameSession.MaxPlayerId).ToString());
         suffix = CreatePart("P");
         controls[0] = CreatePart("L");
-        controls[1] = CreatePart("Plus");
+        controls[1] = CreatePart("Slash");
         controls[2] = CreatePart("R");
         cossackPalette = Resources.Load<Texture2D>("Sprites/Bombers/CossackBomber/CossackBomberPallete");
         palette = Resources.Load<Texture2D>(ResourcesRoot + "SelectionPalette");

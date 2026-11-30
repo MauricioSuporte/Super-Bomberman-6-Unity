@@ -18,6 +18,7 @@ namespace Assets.Scripts.Netcode
         public float timeoutSeconds;
         public int[] players;
         public string[] names;
+        public byte[] characterUnlocks;
         public OnlineRoomMode mode;
         public string settings;
         public string menu;
@@ -48,7 +49,8 @@ namespace Assets.Scripts.Netcode
             a.dedicated == b.dedicated && a.completed == b.completed && a.completedTime == b.completedTime &&
             a.maxPlayers == b.maxPlayers && a.mode == b.mode && a.bossDifficulty == b.bossDifficulty && a.ownerModeLocked == b.ownerModeLocked &&
             a.settings == b.settings && a.menu == b.menu && a.characters == b.characters &&
-            a.progress == b.progress && a.flowView == b.flowView && SameValues(a.players, b.players) && SameValues(a.names, b.names);
+            a.progress == b.progress && a.flowView == b.flowView && SameValues(a.players, b.players) && SameValues(a.names, b.names) &&
+            SameValues(a.characterUnlocks, b.characterUnlocks);
 
         public bool Prepare(ref OnlineRoomMessage message, float now)
         {
@@ -78,6 +80,7 @@ namespace Assets.Scripts.Netcode
     }
 
     public struct OnlineConfigureRoomMessage : NetworkMessage { public string ownerSave; public int bossDifficulty; }
+    public struct PersonalRosterChanged : NetworkMessage { public byte mask; }
     public struct OnlineLeaveRoomMessage : NetworkMessage { }
 
     public struct OnlinePauseMessage : NetworkMessage
@@ -99,6 +102,14 @@ namespace Assets.Scripts.Netcode
             SceneManager.GetActiveScene().name == NetworkLobby.SceneName && NetworkServer.connections.Count < RoomCapacity;
         static int roomPlayerLimit;
         public static int RoomCapacity => roomPlayerLimit >= 2 ? Mathf.Min(roomPlayerLimit, OnlineRoomRules.Capacity(RoomMode)) : OnlineRoomRules.Capacity(RoomMode);
+        static byte[] roomCharacterUnlocks = Array.Empty<byte>();
+        public static bool CanChooseCharacter(int playerId, BomberCharacter character)
+        {
+            int index = Array.IndexOf(RoomPlayers, playerId);
+            byte mask = index >= 0 && index < roomCharacterUnlocks.Length ? roomCharacterUnlocks[index] : (byte)0;
+            return UnlockProgress.CanSelectWithMask(character, mask);
+        }
+
         public static string[] RoomPlayerNames { get; private set; } = Array.Empty<string>();
         public static string RoomPlayerName(int id)
         {
@@ -206,7 +217,35 @@ namespace Assets.Scripts.Netcode
                     ServerBeginConfiguration();
                 }
             });
+            NetworkServer.RegisterHandler<PersonalRosterChanged>((peer, update) => peer.authenticationData = update.mask);
             NetworkServer.RegisterHandler<OnlineSelectionInputMessage>(ReceiveSelectionInput);
+        }
+
+        public static void ServerAwardParticipants(PersonalAchievementEvent result, int battleWinner = 0)
+        {
+            if (!NetworkServer.active || singleton is not BombermanNetworkManager manager) return;
+            foreach (var entry in manager.playerIdByConnection)
+            {
+                int player = entry.Value;
+                if (GameSession.Instance == null || !GameSession.Instance.IsPlayerActive(player)) continue;
+                if (result.action == AchievementAction.BattleMatchWin)
+                {
+                    var rules = BattleModeRules.Instance;
+                    bool teammate = rules != null && rules.UsesTeams && GameSession.IsValidPlayerId(battleWinner) &&
+                        rules.GetTeamForPlayer(player) == rules.GetTeamForPlayer(battleWinner);
+                    if (!IsWinningHuman(player, battleWinner, teammate, global::SaveSystem.GetBattleModePlayerControlMode(player))) continue;
+                    if (player == RoomAdminPlayerId && global::SaveSystem.HasOnlineCoopSettings)
+                        result.ApplyTo(global::SaveSystem.Data);
+                }
+                if (NetworkServer.connections.TryGetValue(entry.Key, out var peer) && peer.isAuthenticated)
+                    peer.Send(result);
+            }
+        }
+
+        public static bool IsWinningHuman(int player, int winner, bool winningTeammate, BattleModePlayerControlMode mode)
+        {
+            return GameSession.IsValidPlayerId(winner) && mode == BattleModePlayerControlMode.Man &&
+                (player == winner || winningTeammate);
         }
 
         void InitializeRoomClient()
@@ -238,6 +277,7 @@ namespace Assets.Scripts.Netcode
             bool presenceChanged = RoomPlayers.Length != (message.players?.Length ?? 0) ||
                 RoomAdminPlayerId != message.adminPlayerId || RoomMode != message.mode;
             RoomPlayers = message.players ?? Array.Empty<int>();
+            roomCharacterUnlocks = message.characterUnlocks ?? Array.Empty<byte>();
             RoomPlayerNames = message.names ?? Array.Empty<string>();
             RoomCompleted = message.completed; CompletedRunTime = message.completedTime;
             RoomMode = message.mode;
@@ -431,11 +471,16 @@ namespace Assets.Scripts.Netcode
             RoomPlayers = new List<int>(playerIdByConnection.Values).ToArray();
             Array.Sort(RoomPlayers);
             RoomPlayerNames = new string[RoomPlayers.Length];
+            roomCharacterUnlocks = new byte[RoomPlayers.Length];
             if (authenticator is OnlineVersionAuthenticator names)
                 foreach (var connection in playerIdByConnection)
                 {
                     int index = Array.IndexOf(RoomPlayers, connection.Value);
-                    if (index >= 0) RoomPlayerNames[index] = names.NameForConnection(connection.Key);
+                    if (index < 0) continue;
+                    RoomPlayerNames[index] = names.NameForConnection(connection.Key);
+                    if (NetworkServer.connections.TryGetValue(connection.Key, out var peer) &&
+                        peer.authenticationData is byte mask)
+                        roomCharacterUnlocks[index] = mask;
                 }
             var menu = InConfiguration ? FindAnyObjectByType<BattleModeMenu>(FindObjectsInactive.Include) : null;
             MenuView = menu != null ? menu.CaptureOnlineView() : "";
@@ -454,7 +499,7 @@ namespace Assets.Scripts.Netcode
                     roomPresentationByConnection[connection.connectionId] = cache = new OnlineRoomPresentationCache();
                 var message = new OnlineRoomMessage { playerId = id, adminPlayerId = RoomAdminPlayerId,
                     dedicated = dedicatedServer, completed = RoomCompleted, completedTime = CompletedRunTime,
-                    players = RoomPlayers, names = RoomPlayerNames, mode = RoomMode, maxPlayers = RoomCapacity, timeoutSeconds = RoomTimeoutSeconds,
+                    players = RoomPlayers, names = RoomPlayerNames, characterUnlocks = roomCharacterUnlocks, mode = RoomMode, maxPlayers = RoomCapacity, timeoutSeconds = RoomTimeoutSeconds,
                     settings = settings, menu = MenuView, characters = CharacterView, progress = progress, flowView = flow, bossDifficulty = (int)BossRushProgress.GetSelectedDifficulty(), ownerModeLocked = OwnerModeLocked };
                 if (cache.Prepare(ref message, Time.unscaledTime)) connection.Send(message);
             }
@@ -575,6 +620,7 @@ namespace Assets.Scripts.Netcode
             RoomCompleted = false; CompletedRunTime = 0;
             RoomAdminPlayerId = 0;
             DedicatedRoom = false;
+            roomCharacterUnlocks = Array.Empty<byte>();
             RoomPlayers = Array.Empty<int>(); RoomPlayerNames = Array.Empty<string>();
             roomPlayerLimit = 0;
             MenuView = CharacterView = FlowView = "";

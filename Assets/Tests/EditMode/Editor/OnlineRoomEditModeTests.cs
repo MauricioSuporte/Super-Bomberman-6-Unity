@@ -4027,6 +4027,105 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.AreEqual(original, JsonUtility.ToJson(SaveSystem.Data));
     }
 
+    [TestCase(1, 2, false, BattleModePlayerControlMode.Man, false)]
+    [TestCase(2, 2, false, BattleModePlayerControlMode.Man, true)]
+    [TestCase(3, 2, true, BattleModePlayerControlMode.Man, true)]
+    [TestCase(3, 2, true, BattleModePlayerControlMode.Com, false)]
+    [TestCase(1, -1, true, BattleModePlayerControlMode.Man, false)]
+    public void BattleMatchAwardsOnlyWinningHumans(int player, int winner, bool teammate,
+        BattleModePlayerControlMode mode, bool expected)
+    {
+        Assert.AreEqual(expected, BombermanNetworkManager.IsWinningHuman(player, winner, teammate, mode));
+    }
+
+    [Test]
+    public void SameWinEvaluatesEachWinnersOwnHistory()
+    {
+        var first = new SaveData();
+        var second = new SaveData();
+        var result = new PersonalAchievementEvent { action = AchievementAction.BattleMatchWin, stageIndex = 7 };
+        result.ApplyTo(first);
+        result.stageIndex = 9;
+        result.ApplyTo(first);
+        result.ApplyTo(second);
+        Assert.IsTrue(first.battleModeStage12Unlocked);
+        Assert.IsFalse(second.battleModeStage12Unlocked);
+        Assert.IsTrue(second.battleModeStage13Unlocked);
+    }
+
+    [Test]
+    public void ReplayingFinalStageOnHardNotifiesOnlyParticipantsWithNewUnlocks()
+    {
+        var owner = new SaveData();
+        var guest = new SaveData();
+        var clear = new PersonalAchievementEvent { action = AchievementAction.CampaignStageClear,
+            stage = "Stage_3-8", difficulty = (int)Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard };
+        clear.ApplyTo(owner);
+        var notifications = new System.Collections.Generic.List<string>();
+        UnlockProgress.OnCharacterUnlocked += notifications.Add;
+        try
+        {
+            void Finish(SaveData participant)
+            {
+                var previous = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(participant));
+                clear.ApplyTo(participant);
+                UnlockProgress.AnnounceAchievements(UnlockProgress.NewlyEarned(previous, participant, AchievementCatalog.All));
+            }
+            Finish(owner);
+            CollectionAssert.IsEmpty(notifications);
+            Finish(guest);
+            CollectionAssert.AreEquivalent(new[] { "MinerBomber", "KamikazeBomber" }, notifications);
+            Assert.IsTrue(guest.bossRushUnlocked && guest.hardcoreUnlocked);
+            notifications.Clear();
+            Finish(guest);
+            CollectionAssert.IsEmpty(notifications);
+        }
+        finally { UnlockProgress.OnCharacterUnlocked -= notifications.Add; }
+    }
+
+    [Test]
+    public void NewlyRegisteredAchievementUsesPersonalHistoryAndAnnouncesOnce()
+    {
+        int notifications = 0;
+        var future = new AchievementCatalog.AchievementInfo("TestWinTwo", "Test", "", "",
+            p => p.battleModeManStageWins[1], null, () => notifications++);
+        var catalog = new[] { future };
+        var owner = new SaveData();
+        var guest = new SaveData();
+        owner.battleModeManStageWins[1] = true;
+        var result = new PersonalAchievementEvent { action = AchievementAction.BattleMatchWin, stageIndex = 2 };
+        foreach (var participant in new[] { owner, guest, guest })
+        {
+            var previous = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(participant));
+            result.ApplyTo(participant);
+            UnlockProgress.AnnounceAchievements(UnlockProgress.NewlyEarned(previous, participant, catalog));
+        }
+        Assert.AreEqual(1, notifications);
+        CollectionAssert.Contains(guest.earnedAchievementIds, future.Id);
+        guest.battleModeManStageWins[1] = false;
+        Assert.IsTrue(future.IsUnlocked(guest));
+    }
+
+    [Test]
+    public void CoopRewardsArePersonalAndRepeatClearsAreIdempotent()
+    {
+        var participant = new SaveData();
+        var outsider = new SaveData();
+        var stage = new PersonalAchievementEvent { action = AchievementAction.CampaignStageClear,
+            stage = "Stage_1-6", difficulty = (int)Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard };
+        stage.ApplyTo(participant);
+        stage.ApplyTo(participant);
+        new PersonalAchievementEvent { action = AchievementAction.BossRushClear,
+            difficulty = (int)BossRushDifficulty.HARD, metTimeTarget = true }.ApplyTo(participant);
+        CollectionAssert.AreEquivalent(new[] { "MechaBomber", "Bookworm" }, participant.unlockedCharacters);
+        Assert.IsTrue(participant.nightmareUnlocked);
+        CollectionAssert.IsEmpty(outsider.unlockedCharacters);
+        var incomingOwnerSave = new SaveData();
+        incomingOwnerSave.unlockedCharacters.Add("BigBomber");
+        participant.CopyAchievementsTo(incomingOwnerSave);
+        CollectionAssert.DoesNotContain(incomingOwnerSave.unlockedCharacters, "BigBomber");
+    }
+
     [Test]
     public void OwnerProgressRetainsCampaignAndNeverImportsHardwarePreferences()
     {
@@ -4041,9 +4140,16 @@ public sealed partial class OnlineRoomEditModeTests
             incoming.slots[1].started = true;
             incoming.slots[1].difficulty = (int)Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard;
             incoming.slots[1].unlockedStages.Add("Stage_2-5");
+            var big = System.Array.Find(BomberSkinResourceCatalog.GetAvailableCharacters(),
+                candidate => BomberSkinResourceCatalog.GetCharacterFolderName(candidate) == "BigBomber");
+            Assert.AreEqual("BigBomber", BomberSkinResourceCatalog.GetCharacterFolderName(big));
+            incoming.unlockedCharacters.Remove("BigBomber");
+            incoming.player2SelectedCharacter = (int)big;
             incoming.controls.Clear(); incoming.language = 123;
             incoming.bossRushUnlocked = true;
             Assert.IsTrue(SaveSystem.ApplyRoomProgress(JsonUtility.ToJson(incoming), false));
+            Assert.AreEqual((int)big, SaveSystem.BattleConfigurationData.player2SelectedCharacter);
+            CollectionAssert.DoesNotContain(SaveSystem.Data.unlockedCharacters, "BigBomber");
             Assert.AreEqual(1, SaveSystem.Data.activeSlotIndex);
             Assert.Contains("Stage_2-5", SaveSystem.ActiveSlot.unlockedStages);
             Assert.AreEqual(Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard, SaveSystem.GetActiveNormalGameDifficulty());

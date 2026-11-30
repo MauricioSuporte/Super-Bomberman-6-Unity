@@ -526,7 +526,7 @@ public class EndingScreenController : MonoBehaviour
         for (int i = 0; i < AchievementCatalog.All.Length; i++)
         {
             var achievement = AchievementCatalog.All[i];
-            if (achievement.IsUnlocked != null && achievement.IsUnlocked())
+            if (achievement.IsUnlocked(SaveSystem.PersonalProfile))
                 count++;
         }
 

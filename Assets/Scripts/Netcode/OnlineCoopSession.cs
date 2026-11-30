@@ -119,6 +119,8 @@ namespace Assets.Scripts.Netcode
             {
                 string current = string.IsNullOrEmpty(completedStage) ? SceneManager.GetActiveScene().name : completedStage;
                 bool cleared = StageUnlockProgress.IsCleared(current);
+                ServerAwardParticipants(new PersonalAchievementEvent { action = AchievementAction.CampaignStageClear,
+                    stage = current, difficulty = (int)global::SaveSystem.GetActiveNormalGameDifficulty() });
                 StageUnlockProgress.UnlockCurrentAndNext(current);
                 SaveFileMenu.SaveCurrentProgressToActiveSlot();
                 if (global::StageAssets.World3HallChipAssemblyController.IsChipStage(current))
