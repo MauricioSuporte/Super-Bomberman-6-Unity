@@ -278,19 +278,19 @@ public static partial class SaveSystem
         LoadControlActivePlayersIntoGameSession();
     }
 
-    public static List<float> GetBossRushTopTimes(BossRushDifficulty difficulty)
+    public static List<float> GetBossRushTopTimes(BossRushDifficulty difficulty, bool hardBosses = false)
     {
         EnsureLoaded();
 
-        BossRushDifficultyTimesSave entry = GetOrCreateBossRushTimesEntry(difficulty);
+        BossRushDifficultyTimesSave entry = GetOrCreateBossRushTimesEntry(difficulty, hardBosses);
         return new List<float>(entry.topTimes);
     }
 
-    public static void SetBossRushTopTimes(BossRushDifficulty difficulty, List<float> times)
+    public static void SetBossRushTopTimes(BossRushDifficulty difficulty, List<float> times, bool hardBosses = false)
     {
         EnsureLoaded();
 
-        BossRushDifficultyTimesSave entry = GetOrCreateBossRushTimesEntry(difficulty);
+        BossRushDifficultyTimesSave entry = GetOrCreateBossRushTimesEntry(difficulty, hardBosses);
 
         if (entry.topTimes == null)
             entry.topTimes = new List<float>();
@@ -862,7 +862,7 @@ public static partial class SaveSystem
         Save();
     }
 
-    private static BossRushDifficultyTimesSave GetOrCreateBossRushTimesEntry(BossRushDifficulty difficulty)
+    private static BossRushDifficultyTimesSave GetOrCreateBossRushTimesEntry(BossRushDifficulty difficulty, bool hardBosses = false)
     {
         EnsureLoaded();
 
@@ -875,7 +875,7 @@ public static partial class SaveSystem
             if (current == null)
                 continue;
 
-            if (current.difficulty == (int)difficulty)
+            if (current.difficulty == (int)difficulty && current.hardBosses == hardBosses)
             {
                 if (current.topTimes == null)
                     current.topTimes = new List<float>();
@@ -889,6 +889,7 @@ public static partial class SaveSystem
         BossRushDifficultyTimesSave created = new BossRushDifficultyTimesSave
         {
             difficulty = (int)difficulty,
+            hardBosses = hardBosses,
             topTimes = new List<float>(),
             targetUnlockTime = GetDefaultBossRushUnlockTargetTime(difficulty)
         };
@@ -1428,7 +1429,7 @@ public static partial class SaveSystem
 
             for (int i = 0; i < d.bossRushTimes.Count; i++)
             {
-                if (d.bossRushTimes[i].difficulty == (int)difficulty)
+                if (!d.bossRushTimes[i].hardBosses && d.bossRushTimes[i].difficulty == (int)difficulty)
                 {
                     entry = d.bossRushTimes[i];
                     break;
@@ -1475,10 +1476,14 @@ public static partial class SaveSystem
 
     private static float NormalizeBossRushUnlockTargetTime(float currentValue, BossRushDifficulty difficulty)
     {
+        float target = GetDefaultBossRushUnlockTargetTime(difficulty);
+        if (target > 0f)
+            return target;
+
         if (!float.IsNaN(currentValue) && !float.IsInfinity(currentValue) && currentValue > 0f)
             return currentValue;
 
-        return GetDefaultBossRushUnlockTargetTime(difficulty);
+        return target;
     }
 
     private static float GetDefaultBossRushUnlockTargetTime(BossRushDifficulty difficulty)
@@ -1486,13 +1491,11 @@ public static partial class SaveSystem
         switch (difficulty)
         {
             case BossRushDifficulty.EASY:
-                return 4f * 60f;
-
             case BossRushDifficulty.NORMAL:
-                return 4f * 60f;
+                return 8f * 60f;
 
             case BossRushDifficulty.HARD:
-                return 5f * 60f;
+                return 10f * 60f;
 
             default:
                 return -1f;

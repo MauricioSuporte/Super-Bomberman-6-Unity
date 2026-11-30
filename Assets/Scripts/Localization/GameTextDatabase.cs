@@ -881,6 +881,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText EnglishBossRushMenu = new()
     {
+        ClassicBosses = "Classic",
+        HardBosses = "Hard",
         Target = "TARGET {0}",
         NewRecord = "NEW RECORD!",
         NightmareLocked = "UNLOCKED BY CLEARING HARD"
@@ -888,6 +890,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText JapaneseBossRushMenu = new()
     {
+        ClassicBosses = "クラシック",
+        HardBosses = "ハード",
         Target = "目標 {0}",
         NewRecord = "新記録!",
         NightmareLocked = "ハードクリアで解放"
@@ -895,6 +899,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText SpanishBossRushMenu = new()
     {
+        ClassicBosses = "Clásico",
+        HardBosses = "Difícil",
         Target = "META {0}",
         NewRecord = "¡NUEVO RÉCORD!",
         NightmareLocked = "SE DESBLOQUEA AL COMPLETAR DIFÍCIL"
@@ -902,6 +908,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText PortugueseBrBossRushMenu = new()
     {
+        ClassicBosses = "Clássico",
+        HardBosses = "Difícil",
         Target = "META {0}",
         NewRecord = "NOVO RECORDE!",
         NightmareLocked = "LIBERADO AO COMPLETAR NO DIFÍCIL"
@@ -1094,9 +1102,9 @@ public static partial class GameTextDatabase
         HintClearBossRushEasy = "CLEAR BOSS RUSH ON EASY",
         HintClearBossRushNormal = "CLEAR BOSS RUSH ON NORMAL",
         HintClearBossRushHard = "CLEAR BOSS RUSH ON HARD",
-        HintClearBossRushEasyUnder4 = "CLEAR BOSS RUSH ON EASY UNDER 4:00",
-        HintClearBossRushNormalUnder4 = "CLEAR BOSS RUSH ON NORMAL UNDER 4:00",
-        HintClearBossRushHardUnder5 = "CLEAR BOSS RUSH ON HARD UNDER 5:00",
+        HintClearBossRushEasyUnder8 = "CLEAR BOSS RUSH ON EASY UNDER 8:00",
+        HintClearBossRushNormalUnder8 = "CLEAR BOSS RUSH ON NORMAL UNDER 8:00",
+        HintClearBossRushHardUnder10 = "CLEAR BOSS RUSH ON HARD UNDER 10:00",
         HintClearBossRushNightmare = "CLEAR BOSS RUSH ON NIGHTMARE",
         HintWinBattleStage10 = "WIN STAGE 10 IN BATTLE MODE",
         HintWinBattleStages7And9 = "WIN STAGES 7 AND 9 IN BATTLE MODE",
@@ -1136,9 +1144,9 @@ public static partial class GameTextDatabase
         HintClearBossRushEasy = "イージーでボスラッシュをクリア",
         HintClearBossRushNormal = "ノーマルでボスラッシュをクリア",
         HintClearBossRushHard = "ハードでボスラッシュをクリア",
-        HintClearBossRushEasyUnder4 = "イージーのボスラッシュを4:00以内にクリア",
-        HintClearBossRushNormalUnder4 = "ノーマルのボスラッシュを4:00以内にクリア",
-        HintClearBossRushHardUnder5 = "ハードのボスラッシュを5:00以内にクリア",
+        HintClearBossRushEasyUnder8 = "イージーのボスラッシュを8:00以内にクリア",
+        HintClearBossRushNormalUnder8 = "ノーマルのボスラッシュを8:00以内にクリア",
+        HintClearBossRushHardUnder10 = "ハードのボスラッシュを10:00以内にクリア",
         HintClearBossRushNightmare = "ナイトメアでボスラッシュをクリア",
         HintWinBattleStage10 = "バトルモードのステージ10で勝利",
         HintWinBattleStages7And9 = "バトルモードのステージ7と9で勝利",
@@ -1178,9 +1186,9 @@ public static partial class GameTextDatabase
         HintClearBossRushEasy = "COMPLETA JEFE RUSH EN FÁCIL",
         HintClearBossRushNormal = "COMPLETA JEFE RUSH EN NORMAL",
         HintClearBossRushHard = "COMPLETA JEFE RUSH EN DIFÍCIL",
-        HintClearBossRushEasyUnder4 = "COMPLETA JEFE RUSH FÁCIL EN MENOS DE 4:00",
-        HintClearBossRushNormalUnder4 = "COMPLETA JEFE RUSH NORMAL EN MENOS DE 4:00",
-        HintClearBossRushHardUnder5 = "COMPLETA JEFE RUSH DIFÍCIL EN MENOS DE 5:00",
+        HintClearBossRushEasyUnder8 = "COMPLETA JEFE RUSH FÁCIL EN MENOS DE 8:00",
+        HintClearBossRushNormalUnder8 = "COMPLETA JEFE RUSH NORMAL EN MENOS DE 8:00",
+        HintClearBossRushHardUnder10 = "COMPLETA JEFE RUSH DIFÍCIL EN MENOS DE 10:00",
         HintClearBossRushNightmare = "COMPLETA JEFE RUSH EN PESADILLA",
         HintWinBattleStage10 = "GANA EL ESCENARIO 10 EN MODO BATALLA",
         HintWinBattleStages7And9 = "GANA LOS ESCENARIOS 7 Y 9 EN MODO BATALLA",
@@ -1220,9 +1228,9 @@ public static partial class GameTextDatabase
         HintClearBossRushEasy = "COMPLETE A CORRIDA DE CHEFES NO FÁCIL",
         HintClearBossRushNormal = "COMPLETE A CORRIDA DE CHEFES NO NORMAL",
         HintClearBossRushHard = "COMPLETE A CORRIDA DE CHEFES NO DIFÍCIL",
-        HintClearBossRushEasyUnder4 = "COMPLETE A CORRIDA DE CHEFES FÁCIL EM MENOS DE 4:00",
-        HintClearBossRushNormalUnder4 = "COMPLETE A CORRIDA DE CHEFES NORMAL EM MENOS DE 4:00",
-        HintClearBossRushHardUnder5 = "COMPLETE A CORRIDA DE CHEFES DIFÍCIL EM MENOS DE 5:00",
+        HintClearBossRushEasyUnder8 = "COMPLETE A CORRIDA DE CHEFES FÁCIL EM MENOS DE 8:00",
+        HintClearBossRushNormalUnder8 = "COMPLETE A CORRIDA DE CHEFES NORMAL EM MENOS DE 8:00",
+        HintClearBossRushHardUnder10 = "COMPLETE A CORRIDA DE CHEFES DIFÍCIL EM MENOS DE 10:00",
         HintClearBossRushNightmare = "COMPLETE A CORRIDA DE CHEFES NO PESADELO",
         HintWinBattleStage10 = "VENÇA O ESTÁGIO 10 NO MODO BATALHA",
         HintWinBattleStages7And9 = "VENÇA OS ESTÁGIOS 7 E 9 NO MODO BATALHA",
@@ -1438,6 +1446,8 @@ public sealed class WorldMapText
 
 public sealed class BossRushMenuText
 {
+    public string ClassicBosses;
+    public string HardBosses;
     public string Target;
     public string NewRecord;
     public string NightmareLocked;
@@ -1501,9 +1511,9 @@ public sealed class UnlockText
     public string HintClearBossRushEasy;
     public string HintClearBossRushNormal;
     public string HintClearBossRushHard;
-    public string HintClearBossRushEasyUnder4;
-    public string HintClearBossRushNormalUnder4;
-    public string HintClearBossRushHardUnder5;
+    public string HintClearBossRushEasyUnder8;
+    public string HintClearBossRushNormalUnder8;
+    public string HintClearBossRushHardUnder10;
     public string HintClearBossRushNightmare;
     public string HintWinBattleStage10;
     public string HintWinBattleStages7And9;

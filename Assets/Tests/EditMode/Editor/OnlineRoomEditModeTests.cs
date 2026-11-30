@@ -10,6 +10,47 @@ using Mirror;
 
 public sealed partial class OnlineRoomEditModeTests
 {
+    [Test]
+    public void LegacyBossRushTimesStayClassicWhenOpeningHardRankings()
+    {
+        var data = SaveSystem.Data;
+        var previous = data.bossRushTimes;
+        try
+        {
+            var legacy = JsonUtility.FromJson<Assets.Scripts.SaveSystem.BossRushDifficultyTimesSave>(
+                "{\"difficulty\":0,\"topTimes\":[42.0]}");
+            data.bossRushTimes = new() { legacy };
+            var difficulty = (BossRushDifficulty)legacy.difficulty;
+            Assert.IsEmpty(BossRushTimesProgress.GetTopTimes(difficulty, true));
+            CollectionAssert.AreEqual(new[] { 42f }, BossRushTimesProgress.GetTopTimes(difficulty));
+            Assert.AreEqual(2, data.bossRushTimes.Count);
+        }
+        finally
+        {
+            data.bossRushTimes = previous;
+        }
+    }
+
+    [TestCase(BossRushDifficulty.EASY, 240f, 480f)]
+    [TestCase(BossRushDifficulty.NORMAL, 240f, 480f)]
+    [TestCase(BossRushDifficulty.HARD, 300f, 600f)]
+    public void BossRushUsesNewTargetsForExistingRecords(BossRushDifficulty difficulty, float oldTarget, float target)
+    {
+        var data = SaveSystem.Data;
+        var previous = data.bossRushTimes;
+        try
+        {
+            data.bossRushTimes = new() { new() { difficulty = (int)difficulty, targetUnlockTime = oldTarget } };
+            Assert.AreEqual(target, BossRushTimesProgress.GetUnlockTargetTime(difficulty));
+            Assert.IsTrue(BossRushTimesProgress.MeetsUnlockTarget(difficulty, target));
+            Assert.IsFalse(BossRushTimesProgress.MeetsUnlockTarget(difficulty, target + 1f));
+        }
+        finally
+        {
+            data.bossRushTimes = previous;
+        }
+    }
+
     [TestCase(7, 7f)]
     [TestCase(1, 4f)]
     public void NormalGameRetryWaitsForBothDeathMusicAndStageDelay(int clipSeconds, float expectedDelay)

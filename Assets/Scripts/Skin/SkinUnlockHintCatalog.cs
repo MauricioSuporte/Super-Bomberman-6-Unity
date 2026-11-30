@@ -25,13 +25,13 @@ public static class SkinUnlockHintCatalog
                 return text.HintClearBossRushHard;
 
             case BomberSkin.Palette11:
-                return text.HintClearBossRushEasyUnder4;
+                return text.HintClearBossRushEasyUnder8;
 
             case BomberSkin.Palette12:
-                return text.HintClearBossRushNormalUnder4;
+                return text.HintClearBossRushNormalUnder8;
 
             case BomberSkin.Palette8:
-                return text.HintClearBossRushHardUnder5;
+                return text.HintClearBossRushHardUnder10;
 
             case BomberSkin.Palette21:
                 return text.HintClearBossRushNightmare;

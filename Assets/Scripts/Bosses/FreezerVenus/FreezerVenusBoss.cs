@@ -96,11 +96,13 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
 
     private void ApplyCampaignDifficultyModifiers()
     {
-        if (BossRushSession.IsActive ||
+        if (!BossRushSession.IsActive &&
             !string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
                 "Stage_World3Hall", System.StringComparison.Ordinal)) return;
 
-        var difficulty = SaveSystem.GetActiveNormalGameDifficulty();
+        var difficulty = BossRushSession.IsActive
+            ? (BossRushSession.HardBosses ? Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore : Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
+            : SaveSystem.GetActiveNormalGameDifficulty();
         if (difficulty != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard &&
             difficulty != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore) return;
 

@@ -146,6 +146,7 @@ public class BossRushLeftPanel : MonoBehaviour
 
     void Update()
     {
+        RefreshVersionLabel();
         if (dumpDifficultyLayoutEveryUpdate)
             DumpDifficultyState("Update");
     }
@@ -164,6 +165,13 @@ public class BossRushLeftPanel : MonoBehaviour
         _currentUiScale = uiScale;
         ApplyCursorScale();
         ApplyDifficultyListLayoutSettings();
+
+        if (versionLabel != null)
+        {
+            ApplyDifficultyTextStyle(versionLabel, GetUnselectedStyle());
+            var row = versionLabel.GetComponent<LayoutElement>();
+            row.minHeight = row.preferredHeight = ScaledFloat(difficultyItemHeight);
+        }
 
         if (difficultyTexts.Count > 0)
         {
@@ -196,6 +204,32 @@ public class BossRushLeftPanel : MonoBehaviour
             if (difficultyListRoot != null)
                 LayoutRebuilder.ForceRebuildLayoutImmediate(difficultyListRoot);
         }
+    }
+
+    TextMeshProUGUI versionLabel;
+    bool hardVersion;
+    string displayedVersion;
+    bool arrowsVisible;
+
+    public void SetBossVersion(bool hardBosses)
+    {
+        hardVersion = hardBosses;
+        RefreshVersionLabel();
+    }
+
+    void RefreshVersionLabel()
+    {
+        if (versionLabel == null) return;
+        bool showArrows = Time.unscaledTime % 0.8f < 0.5f;
+        var labels = GameTextDatabase.BossRushMenu;
+        string name = hardVersion ? labels.HardBosses : labels.ClassicBosses;
+        if (name == displayedVersion && showArrows == arrowsVisible) return;
+
+        displayedVersion = name;
+        arrowsVisible = showArrows;
+        versionLabel.text = showArrows
+            ? $"< {name} >"
+            : $"<alpha=#00><noparse><</noparse><alpha=#FF> {name} <alpha=#00>>";
     }
 
     public void BuildDifficultyList()
@@ -236,12 +270,13 @@ public class BossRushLeftPanel : MonoBehaviour
 
         difficultyItemPrefab.gameObject.SetActive(false);
 
-        for (int i = 0; i < difficulties.Count; i++)
+        for (int i = -1; i < difficulties.Count; i++)
         {
             TextMeshProUGUI txt = Instantiate(difficultyItemPrefab, difficultyListRoot);
             txt.gameObject.SetActive(true);
             txt.enabled = true;
-            txt.text = GetDifficultyDisplayName(difficulties[i]);
+            if (i >= 0)
+                txt.text = GetDifficultyDisplayName(difficulties[i]);
             txt.transform.SetAsLastSibling();
 
             ApplyDifficultyTextStyle(txt, GetUnselectedStyle());
@@ -266,6 +301,14 @@ public class BossRushLeftPanel : MonoBehaviour
             le.minWidth = 0f;
             le.preferredWidth = 0f;
             le.flexibleWidth = 1f;
+
+            if (i < 0)
+            {
+                versionLabel = txt;
+                displayedVersion = null;
+                SetBossVersion(false);
+                continue;
+            }
 
             difficultyTexts.Add(txt);
 

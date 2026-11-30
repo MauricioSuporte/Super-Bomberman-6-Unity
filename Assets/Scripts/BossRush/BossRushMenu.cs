@@ -125,6 +125,16 @@ public class BossRushMenu : MonoBehaviour
     float menuCelebrationTime = -1f;
 
     int selectedIndex;
+    bool hardBosses;
+
+    void SetBossVersion(bool hard)
+    {
+        hardBosses = hard;
+        if (leftPanel != null) leftPanel.SetBossVersion(hard);
+        if (backgroundImage != null)
+            backgroundImage.color = hard ? new Color32(222, 222, 222, 255) : Color.white;
+    }
+
     bool confirmed;
     bool menuActive;
 
@@ -218,7 +228,7 @@ public class BossRushMenu : MonoBehaviour
             leftPanel.UpdateDifficultyVisuals(selectedIndex, confirmed);
 
         if (rightPanel != null)
-            rightPanel.SetDifficulty(SelectedDifficulty);
+            rightPanel.SetDifficulty(SelectedDifficulty, hardBosses);
 
         if (topPanel != null)
         {
@@ -285,6 +295,7 @@ public class BossRushMenu : MonoBehaviour
 
         if (leftPanel != null)
             leftPanel.BuildDifficultyList();
+        SetBossVersion(BossRushSession.HasLastCompletedRun ? BossRushSession.HardBosses : hardBosses);
 
         RefreshDifficultyLocks();
 
@@ -343,7 +354,13 @@ public class BossRushMenu : MonoBehaviour
 
             bool moved = false;
 
-            if (input.GetDown(1, PlayerAction.MoveUp))
+            if (input.GetDown(1, PlayerAction.MoveLeft) || input.GetDown(1, PlayerAction.MoveRight) ||
+                input.GetDown(1, PlayerAction.ActionL) || input.GetDown(1, PlayerAction.ActionR))
+            {
+                SetBossVersion(!hardBosses);
+                moved = true;
+            }
+            else if (input.GetDown(1, PlayerAction.MoveUp))
             {
                 selectedIndex--;
                 if (selectedIndex < 0)
@@ -407,7 +424,7 @@ public class BossRushMenu : MonoBehaviour
                 BossRushProgress.SetSelectedDifficulty(SelectedDifficulty);
 
                 var preset = GetLoadoutPreset(SelectedDifficulty);
-                BossRushSession.StartRun(SelectedDifficulty, preset);
+                BossRushSession.StartRun(SelectedDifficulty, preset, hardBosses);
 
                 confirmed = true;
                 SLog($"Input Confirm | saved difficulty={SelectedDifficulty} startScene={BossRushSession.GetCurrentStageSceneName()}");
@@ -482,7 +499,7 @@ public class BossRushMenu : MonoBehaviour
     void UpdateBestTimes()
     {
         if (rightPanel != null)
-            rightPanel.SetDifficulty(SelectedDifficulty);
+            rightPanel.SetDifficulty(SelectedDifficulty, hardBosses);
     }
 
     void PlaySfx(AudioClip clip, float volume)
@@ -1231,15 +1248,16 @@ public class BossRushMenu : MonoBehaviour
     }
 
     [System.Serializable]
-    sealed class OnlineView { public int index; public bool confirmed; public float fade; }
+    sealed class OnlineView { public int index; public bool hardBosses; public bool confirmed; public float fade; }
     public string CaptureOnlineView() => JsonUtility.ToJson(new OnlineView
-    { index = selectedIndex, confirmed = confirmed, fade = fadeImage != null ? fadeImage.color.a : 0 });
+    { index = selectedIndex, hardBosses = hardBosses, confirmed = confirmed, fade = fadeImage != null ? fadeImage.color.a : 0 });
     void ApplyOnlineView()
     {
         string json = Assets.Scripts.Netcode.BombermanNetworkManager.FlowView;
         if (string.IsNullOrEmpty(json)) return;
         var view = JsonUtility.FromJson<OnlineView>(json);
-        if (selectedIndex != view.index) PlaySfx(moveCursorSfx, moveCursorSfxVolume);
+        if (selectedIndex != view.index || hardBosses != view.hardBosses) PlaySfx(moveCursorSfx, moveCursorSfxVolume);
+        SetBossVersion(view.hardBosses);
         selectedIndex = Mathf.Clamp(view.index, 0, leftPanel != null ? Mathf.Max(0, leftPanel.Count - 1) : 0);
         UpdateDifficultyVisuals(); UpdateTopItems(); UpdateBestTimes();
         if (fadeImage != null) SetFadeAlpha(view.fade);

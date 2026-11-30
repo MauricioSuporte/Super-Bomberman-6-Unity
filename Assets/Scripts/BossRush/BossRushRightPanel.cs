@@ -228,7 +228,7 @@ public class BossRushRightPanel : MonoBehaviour
         }
     }
 
-    public void SetDifficulty(BossRushDifficulty difficulty)
+    public void SetDifficulty(BossRushDifficulty difficulty, bool hardBosses = false)
     {
         ResolveMissingReferences();
 
@@ -246,16 +246,16 @@ public class BossRushRightPanel : MonoBehaviour
         if (secondRankText != null) secondRankText.text = secondLabel;
         if (thirdRankText != null) thirdRankText.text = thirdLabel;
 
-        List<float> times = BossRushTimesProgress.GetTopTimes(difficulty);
+        List<float> times = BossRushTimesProgress.GetTopTimes(difficulty, hardBosses);
 
         SetTimeText(firstTimeText, GetFormattedTime(times, 0));
         SetTimeText(secondTimeText, GetFormattedTime(times, 1));
         SetTimeText(thirdTimeText, GetFormattedTime(times, 2));
 
-        RefreshTargetTimeText(difficulty);
+        RefreshTargetTimeText(difficulty, hardBosses);
 
         RefreshRankBackgroundPositions();
-        ApplyBlinkState(difficulty);
+        ApplyBlinkState(difficulty, hardBosses);
     }
 
     void OnDestroy()
@@ -1316,12 +1316,12 @@ public class BossRushRightPanel : MonoBehaviour
         SLog("ClearNewTopTimeBlink");
     }
 
-    void ApplyBlinkState(BossRushDifficulty currentDifficulty)
+    void ApplyBlinkState(BossRushDifficulty currentDifficulty, bool hardBosses)
     {
         bool blinkActive =
             _blinkRank >= 0 &&
             _blinkRank <= 2 &&
-            currentDifficulty == _blinkDifficulty &&
+            currentDifficulty == _blinkDifficulty && hardBosses == BossRushSession.HardBosses &&
             Time.unscaledTime < _blinkEndTime;
 
         bool showNewRecordThisDifficulty = blinkActive && _blinkRank == 0;
@@ -1441,12 +1441,12 @@ public class BossRushRightPanel : MonoBehaviour
         target.SetVerticesDirty();
     }
 
-    void RefreshTargetTimeText(BossRushDifficulty difficulty)
+    void RefreshTargetTimeText(BossRushDifficulty difficulty, bool hardBosses)
     {
         if (targetTimeText == null)
             return;
 
-        if (BossRushTimesProgress.HasMetUnlockTarget(difficulty))
+        if (BossRushTimesProgress.HasMetUnlockTarget(difficulty, hardBosses))
         {
             targetTimeText.text = noTargetTimeText;
             targetTimeText.gameObject.SetActive(false);

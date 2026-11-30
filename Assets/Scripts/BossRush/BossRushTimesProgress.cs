@@ -5,17 +5,17 @@ public static class BossRushTimesProgress
 {
     private const int MaxTopTimes = 3;
 
-    public static List<float> GetTopTimes(BossRushDifficulty difficulty)
+    public static List<float> GetTopTimes(BossRushDifficulty difficulty, bool hardBosses = false)
     {
-        return SaveSystem.GetBossRushTopTimes(difficulty);
+        return SaveSystem.GetBossRushTopTimes(difficulty, hardBosses);
     }
 
-    public static int RegisterTime(BossRushDifficulty difficulty, float seconds)
+    public static int RegisterTime(BossRushDifficulty difficulty, float seconds, bool hardBosses = false)
     {
         if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0f)
             return -1;
 
-        var times = SaveSystem.GetBossRushTopTimes(difficulty);
+        var times = SaveSystem.GetBossRushTopTimes(difficulty, hardBosses);
 
         int insertIndex = 0;
         while (insertIndex < times.Count && times[insertIndex] <= seconds)
@@ -30,7 +30,7 @@ public static class BossRushTimesProgress
         if (times.Count > MaxTopTimes)
             times.RemoveRange(MaxTopTimes, times.Count - MaxTopTimes);
 
-        SaveSystem.SetBossRushTopTimes(difficulty, times);
+        SaveSystem.SetBossRushTopTimes(difficulty, times, hardBosses);
 
         return insertIndex;
     }
@@ -57,13 +57,13 @@ public static class BossRushTimesProgress
         return seconds <= target;
     }
 
-    public static bool HasMetUnlockTarget(BossRushDifficulty difficulty)
+    public static bool HasMetUnlockTarget(BossRushDifficulty difficulty, bool hardBosses = false)
     {
         float target = GetUnlockTargetTime(difficulty);
         if (target <= 0f)
             return true;
 
-        List<float> times = GetTopTimes(difficulty);
+        List<float> times = GetTopTimes(difficulty, hardBosses);
         if (times == null || times.Count == 0)
             return false;
 
