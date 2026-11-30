@@ -119,9 +119,10 @@ public sealed class HudLifePreviewLayout : MonoBehaviour
 
     void ApplyVisualState()
     {
-        NormalGameDifficulty difficulty = SaveSystem.GetActiveNormalGameDifficulty();
-        bool visible = !BossRushSession.IsActive &&
-            (difficulty == NormalGameDifficulty.Hard || difficulty == NormalGameDifficulty.Hardcore);
+        NormalGameDifficulty difficulty = BossRushSession.IsActive
+            ? (BossRushSession.HardBosses ? NormalGameDifficulty.Hardcore : NormalGameDifficulty.Normal)
+            : SaveSystem.GetActiveNormalGameDifficulty();
+        bool visible = difficulty == NormalGameDifficulty.Hard || difficulty == NormalGameDifficulty.Hardcore;
 
         frameImage.sprite = counterFrameSprite;
         frameImage.enabled = visible && counterFrameSprite != null;

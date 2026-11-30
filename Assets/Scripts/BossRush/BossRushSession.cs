@@ -31,7 +31,7 @@ public static class BossRushSession
     [Serializable]
     sealed class OnlineState
     {
-        public bool active, paused;
+        public bool active, paused, hardBosses;
         public int stage, difficulty, players, eliminated;
         public float elapsed;
     }
@@ -39,13 +39,14 @@ public static class BossRushSession
     {
         int eliminated = 0;
         for (int i = 1; i < eliminatedPlayers.Length; i++) if (eliminatedPlayers[i]) eliminated |= (1 << (i - 1));
-        return JsonUtility.ToJson(new OnlineState { active = active, paused = timerPaused, stage = currentStageIndex,
+        return JsonUtility.ToJson(new OnlineState { active = active, paused = timerPaused, hardBosses = HardBosses, stage = currentStageIndex,
             difficulty = (int)selectedDifficulty, players = runPlayerMask, eliminated = eliminated, elapsed = elapsedSeconds });
     }
     public static void ApplyOnlineState(string json)
     {
         if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsCoopRoom || Assets.Scripts.Netcode.NetSync.IsServer || string.IsNullOrEmpty(json)) return;
         var state = JsonUtility.FromJson<OnlineState>(json);
+        HardBosses = state.hardBosses;
         active = state.active; timerPaused = state.paused;
         currentStageIndex = Mathf.Clamp(state.stage, 0, stageOrder.Length - 1);
         selectedDifficulty = (BossRushDifficulty)Mathf.Clamp(state.difficulty, 0, 3);
@@ -54,6 +55,7 @@ public static class BossRushSession
         for (int i = 1; i < eliminatedPlayers.Length; i++) eliminatedPlayers[i] = (state.eliminated & (1 << (i - 1))) != 0;
     }
 
+    public static bool HardBosses { get; private set; }
     public static bool IsActive => active;
     public static bool IsWorld3HallEncounter => active &&
         (GetCurrentStageSceneName() == "Stage_3-7" || GetCurrentStageSceneName() == "Stage_3-8");
@@ -65,9 +67,10 @@ public static class BossRushSession
     public static int RunPlayerCount => GameSession.CountPlayersInMask(runPlayerMask);
     public static int RunPlayerMask => runPlayerMask;
 
-    public static void StartRun(BossRushDifficulty difficulty, BossRushLoadoutPreset preset)
+    public static void StartRun(BossRushDifficulty difficulty, BossRushLoadoutPreset preset, bool hardBosses = false)
     {
         PlayerPersistentStats.EnsureSessionBooted();
+        HardBosses = hardBosses;
 
         active = true;
         timerPaused = false;
@@ -110,7 +113,7 @@ public static class BossRushSession
 
         BossRushDifficulty completedDifficulty = selectedDifficulty;
         float completedTime = elapsedSeconds;
-        int rank = BossRushTimesProgress.RegisterTime(completedDifficulty, completedTime);
+        int rank = BossRushTimesProgress.RegisterTime(completedDifficulty, completedTime, HardBosses);
 
         UnlockCompletionRewardSkinForDifficulty(completedDifficulty);
         UnlockTimeTargetRewardSkinIfNeeded(completedDifficulty, completedTime);

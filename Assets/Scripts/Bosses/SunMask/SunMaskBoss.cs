@@ -341,8 +341,10 @@ public class SunMaskBoss : MonoBehaviour, IKillable
 
     static bool UsesHardCampaignModifiers()
     {
-        if (BossRushSession.IsActive ||
-            !string.Equals(
+        if (BossRushSession.IsActive)
+            return BossRushSession.HardBosses;
+
+        if (!string.Equals(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
                 "Stage_2-7",
                 System.StringComparison.Ordinal))

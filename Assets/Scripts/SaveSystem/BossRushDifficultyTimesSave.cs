@@ -7,6 +7,7 @@ namespace Assets.Scripts.SaveSystem
     public sealed class BossRushDifficultyTimesSave
     {
         public int difficulty;
+        public bool hardBosses;
         public List<float> topTimes = new();
 
         public float targetUnlockTime = -1f;
