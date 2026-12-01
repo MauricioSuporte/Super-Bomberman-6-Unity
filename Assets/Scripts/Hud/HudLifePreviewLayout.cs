@@ -121,7 +121,9 @@ public sealed class HudLifePreviewLayout : MonoBehaviour
     {
         NormalGameDifficulty difficulty = BossRushSession.IsActive
             ? (BossRushSession.HardBosses ? NormalGameDifficulty.Hardcore : NormalGameDifficulty.Normal)
-            : SaveSystem.GetActiveNormalGameDifficulty();
+            : Assets.Scripts.Netcode.BombermanNetworkManager.IsCoopStage && GameSession.Instance != null
+                ? GameSession.Instance.LifeCounterDifficulty
+                : SaveSystem.GetActiveNormalGameDifficulty();
         bool visible = difficulty == NormalGameDifficulty.Hard || difficulty == NormalGameDifficulty.Hardcore;
 
         frameImage.sprite = counterFrameSprite;

@@ -1,4 +1,5 @@
 using System.Collections;
+using Assets.Scripts.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -65,7 +66,43 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
     Image cursorImage;
     CanvasGroup canvasGroup;
     RectMask2D viewportMask;
+    static NormalGameOverOverlay current;
+    bool remoteView;
     bool inputEnabled;
+
+    internal static bool Showing => current != null;
+    internal static bool EndSelected => Showing && current.selectedOption == 1;
+    internal static bool Confirmed => Showing && current.selectionCommitted;
+    internal static float Opacity => Showing && current.canvasGroup != null ? current.canvasGroup.alpha : 0f;
+
+    internal static void ApplyOnlineView(bool showing, bool endSelected, bool confirmed, float opacity)
+    {
+        if (!showing) return;
+        if (current == null)
+        {
+            current = CreateOverlay();
+            if (current == null) return;
+            IsTransitionActive = true;
+            current.remoteView = true;
+            current.PrepareView(endSelected);
+        }
+        if (!current.remoteView || current.selectionCommitted) return;
+        if (current.selectedOption != (endSelected ? 1 : 0))
+        {
+            current.selectedOption = endSelected ? 1 : 0;
+            current.PositionCursor();
+            PlaySfx(current.moveCursorSfx, current.moveCursorSfxVolume);
+        }
+        current.canvasGroup.alpha = Mathf.Clamp01(opacity);
+        if (confirmed) current.StartCoroutine(current.ConfirmSelectionRoutine());
+    }
+
+    void OnDestroy()
+    {
+        if (current != this) return;
+        current = null;
+        IsTransitionActive = false;
+    }
     bool selectionCommitted;
     int selectedOption;
     float characterFrameTimer;
@@ -180,21 +217,8 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
         bool shouldAutoConfirmEnd = autoConfirmEndOnShow;
         autoConfirmEndOnShow = false;
 
-        canvasGroup = GetComponent<CanvasGroup>();
-        RectTransform parentRect = transform.parent as RectTransform;
-        ConfigureRoot(parentRect);
-        BuildUi();
-        if (shouldAutoConfirmEnd)
-        {
-            selectedOption = 1;
-            RestartCharacterLoop();
-            PositionCursor();
-        }
-        HideNormalGameHudInCurrentScene();
-
-        canvasGroup.alpha = 0f;
-        canvasGroup.interactable = false;
-        canvasGroup.blocksRaycasts = false;
+        current = this;
+        PrepareView(shouldAutoConfirmEnd);
 
         if (waitBeforeFadeInSeconds > 0f)
             yield return new WaitForSecondsRealtime(waitBeforeFadeInSeconds);
@@ -220,6 +244,25 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
         inputEnabled = true;
     }
 
+    void PrepareView(bool shouldAutoConfirmEnd)
+    {
+        canvasGroup = GetComponent<CanvasGroup>();
+        RectTransform parentRect = transform.parent as RectTransform;
+        ConfigureRoot(parentRect);
+        BuildUi();
+        if (shouldAutoConfirmEnd)
+        {
+            selectedOption = 1;
+            RestartCharacterLoop();
+            PositionCursor();
+        }
+        HideNormalGameHudInCurrentScene();
+
+        canvasGroup.alpha = 0f;
+        canvasGroup.interactable = false;
+        canvasGroup.blocksRaycasts = false;
+    }
+
     void Update()
     {
         if (!gameObject.activeInHierarchy)
@@ -235,14 +278,16 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
         if (input == null)
             return;
 
-        if (input.AnyGetDown(PlayerAction.MoveUp) || input.AnyGetDown(PlayerAction.MoveDown))
+        bool Pressed(PlayerAction action) => BombermanNetworkManager.IsCoopStage
+            ? input.GetDown(1, action) : input.AnyGetDown(action);
+        if (Pressed(PlayerAction.MoveUp) || Pressed(PlayerAction.MoveDown))
         {
             selectedOption = 1 - selectedOption;
             PositionCursor();
             PlaySfx(moveCursorSfx, moveCursorSfxVolume);
         }
 
-        if (input.AnyGetDown(PlayerAction.ActionA) || input.AnyGetDown(PlayerAction.Start))
+        if (Pressed(PlayerAction.ActionA) || Pressed(PlayerAction.Start))
             StartCoroutine(ConfirmSelectionRoutine());
     }
 
@@ -396,7 +441,7 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
             yield return PlayEndSelectionRoutine();
 
         yield return FadeOutRoutine();
-        LoadSelectedScene();
+        if (!remoteView) LoadSelectedScene();
     }
 
     IEnumerator PlayContinueSelectionRoutine()
@@ -574,7 +619,7 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
         {
             returnToSaveFileMenuOnEnd = false;
             PlayerPersistentStats.ResetGameplayPersistenceToBaseValues();
-            SceneManager.LoadScene(WorldMapSceneName);
+            if (!BombermanNetworkManager.RouteOnlineMenuScene(WorldMapSceneName)) SceneManager.LoadScene(WorldMapSceneName);
             return;
         }
 
@@ -583,12 +628,12 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
         {
             returnToSaveFileMenuOnEnd = false;
             SaveFileMenu.SelectNewGameOnNextOpen = true;
-            SceneManager.LoadScene(SaveFileMenuSceneName);
+            if (!BombermanNetworkManager.RouteOnlineMenuScene(SaveFileMenuSceneName)) SceneManager.LoadScene(SaveFileMenuSceneName);
             return;
         }
 
         TitleScreenSkip.SkipNextIntro = true;
-        SceneManager.LoadScene(TitleScreenSceneName);
+        if (!BombermanNetworkManager.RouteOnlineMenuScene(TitleScreenSceneName)) SceneManager.LoadScene(TitleScreenSceneName);
     }
 
     static void HideNormalGameHudInCurrentScene()

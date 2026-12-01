@@ -3921,6 +3921,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (cachedHealth != null && invulnerabilitySeconds > 0f)
             cachedHealth.StartSpawnInvulnerability(invulnerabilitySeconds, blinkInterval);
 
+        PortraitStates = 0;
         NotifyHudPortraitRespawnIfPlayer();
         if (Assets.Scripts.Netcode.NetSync.IsServer && TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerState>(out var networkState) && networkState.isServer)
             networkState.ServerFinishRevengeReturn();
@@ -4074,7 +4075,9 @@ public partial class MovementController : MonoBehaviour, IKillable
         }
     }
 
-    private void NotifyHudPortraitDeathIfPlayer()
+    internal byte PortraitStates { get; set; }
+
+    internal void NotifyHudPortraitDeathIfPlayer()
     {
         if (!IsPlayer())
             return;
@@ -4137,7 +4140,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         resultPoseActive = true;
         SetSuppressInactivityAnimation(true);
         if (IsPlayer())
-            HudPortraitStateNotifier.SetVictory(PlayerId, true);
+            HudPortraitStateNotifier.Set(this, HudPortraitState.Victory, true);
 
         if (cachedCompanion == null)
             TryGetComponent(out cachedCompanion);
@@ -4249,7 +4252,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         resultPoseActive = true;
         SetSuppressInactivityAnimation(true);
         if (IsPlayer())
-            HudPortraitStateNotifier.SetTimeUp(PlayerId, true);
+            HudPortraitStateNotifier.Set(this, HudPortraitState.TimeUp, true);
 
         if (cachedCompanion == null)
             TryGetComponent(out cachedCompanion);

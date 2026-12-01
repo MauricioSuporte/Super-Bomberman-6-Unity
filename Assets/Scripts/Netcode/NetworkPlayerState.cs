@@ -21,6 +21,9 @@ namespace Assets.Scripts.Netcode
     public partial class NetworkPlayerState : NetworkBehaviour
     {
         [SyncVar] byte life = 1;
+        [SyncVar] byte portraitStates;
+        byte appliedPortraitStates;
+        [SyncVar(hook = nameof(OnDeathStateChanged))] bool playerDead;
         [SyncVar] byte bombAmount = 1;
         [SyncVar] byte explosionRadius = 2;
         [SyncVar] int speedInternal;
@@ -154,15 +157,23 @@ namespace Assets.Scripts.Netcode
         {
             base.OnStartClient();
             RefreshConfirmedSkin();
+            if (!isServer && (playerDead || eliminated)) move?.NotifyHudPortraitDeathIfPlayer();
             if (revengeReturning) ActivateConfirmedReturn();
             if (eliminated && !revengeReturning && !isServer && gameObject.activeSelf)
                 gameObject.SetActive(false);
+        }
+
+        void OnDeathStateChanged(bool _, bool now)
+        {
+            if (now && isClient && !isServer)
+                move?.NotifyHudPortraitDeathIfPlayer();
         }
 
         void OnEliminatedChanged(bool _, bool now)
         {
             if (now && !revengeReturning && !isServer)
             {
+                move?.NotifyHudPortraitDeathIfPlayer();
                 // Predição (Etapa 1): segurança extra — garante que a predição para
                 // e o input sintético é limpo ao eliminar.
                 if (move != null)
@@ -194,6 +205,8 @@ namespace Assets.Scripts.Netcode
         [Server]
         void ServerSample()
         {
+            playerDead = move != null && move.isDead;
+            portraitStates = move != null ? move.PortraitStates : (byte)0;
             if (health != null)
             {
                 byte l = (byte)Mathf.Clamp(health.life, 0, 255);
@@ -283,6 +296,17 @@ namespace Assets.Scripts.Netcode
                 return;
 
             int playerId = setup != null ? setup.PlayerId : GameSession.MinPlayerId;
+
+            if (portraitStates != appliedPortraitStates)
+            {
+                for (int index = 0; index <= (int)HudPortraitState.Victory; index++)
+                {
+                    int bit = 1 << index;
+                    if (((portraitStates ^ appliedPortraitStates) & bit) != 0)
+                        HudPortraitStateNotifier.Apply(playerId, (HudPortraitState)index, (portraitStates & bit) != 0);
+                }
+                appliedPortraitStates = portraitStates;
+            }
 
             // CharacterHealth local: o HUD lê a vida daqui.
             if (health != null)
