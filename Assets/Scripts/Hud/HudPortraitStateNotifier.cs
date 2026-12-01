@@ -2,12 +2,15 @@ using UnityEngine;
 
 public static class HudPortraitStateNotifier
 {
-    public static void SetCornered(int playerId, bool active) => Notify(playerId, HudPortraitState.Cornered, active);
-    public static void SetInactive(int playerId, bool active) => Notify(playerId, HudPortraitState.Inactive, active);
-    public static void SetTimeUp(int playerId, bool active) => Notify(playerId, HudPortraitState.TimeUp, active);
-    public static void SetVictory(int playerId, bool active) => Notify(playerId, HudPortraitState.Victory, active);
+    public static void Set(MovementController player, HudPortraitState state, bool active)
+    {
+        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+        int bit = 1 << (int)state;
+        player.PortraitStates = (byte)(active ? player.PortraitStates | bit : player.PortraitStates & ~bit);
+        Apply(player.PlayerId, state, active);
+    }
 
-    static void Notify(int playerId, HudPortraitState state, bool active)
+    internal static void Apply(int playerId, HudPortraitState state, bool active)
     {
         HudPortraitInGridLayout normalHud = Object.FindAnyObjectByType<HudPortraitInGridLayout>();
         normalHud?.SetPlayerPortraitState(playerId, state, active);

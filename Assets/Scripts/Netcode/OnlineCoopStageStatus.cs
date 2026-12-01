@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Assets.Scripts.SaveSystem;
 using Mirror;
 using UnityEngine;
 
@@ -12,6 +13,10 @@ namespace Assets.Scripts.Netcode
         public float cameraSize;
         public bool cameraScripted, cameraFollows;
         public int enemies;
+        public bool gameOverShowing, gameOverEnd, gameOverConfirmed;
+        public float gameOverOpacity;
+        public NormalGameDifficulty lifeCounterDifficulty;
+        public byte remainingLives, hardcoreEliminatedMask;
         public bool ending, fadeVisible, introLabel, credits, creditsSkipped, creditsFinal;
         public int world, stage;
         public Color fade;
@@ -49,6 +54,11 @@ namespace Assets.Scripts.Netcode
                     StageIntroTransition.Instance.stageLabel.gameObject.activeInHierarchy,
                 world = StageIntroTransition.Instance != null ? StageIntroTransition.Instance.world : 1,
                 stage = StageIntroTransition.Instance != null ? StageIntroTransition.Instance.stageNumber : 1,
+                gameOverShowing = NormalGameOverOverlay.Showing, gameOverEnd = NormalGameOverOverlay.EndSelected,
+                gameOverConfirmed = NormalGameOverOverlay.Confirmed, gameOverOpacity = NormalGameOverOverlay.Opacity,
+                lifeCounterDifficulty = GameSession.Instance?.LifeCounterDifficulty ?? NormalGameDifficulty.Normal,
+                remainingLives = (byte)(GameSession.Instance != null ? GameSession.Instance.HardNormalGameRemainingLives : GameSession.HardNormalGameStartingLives),
+                hardcoreEliminatedMask = (byte)(GameSession.Instance?.HardcoreEliminatedPlayerMask ?? 0),
                 enemies = game != null ? game.EnemiesAlive : 0,
                 ending = game != null && game.OnlineRoundPresentationActive,
                 credits = StageIntroTransition.Instance != null && StageIntroTransition.Instance.EndingRunning,
@@ -65,6 +75,8 @@ namespace Assets.Scripts.Netcode
                 StageIntroTransition.Instance.StartEndingScreenSequence();
             if (message.credits) EndingScreenController.Instance?.ApplyOnlineCreditsPhase(message.creditsSkipped, message.creditsFinal);
             GameManager.Instance?.ApplyOnlineCoopStage(message.enemies, message.ending);
+            GameSession.Instance?.ApplyOnlineNormalGameLives(message.lifeCounterDifficulty, message.remainingLives, message.hardcoreEliminatedMask);
+            NormalGameOverOverlay.ApplyOnlineView(message.gameOverShowing, message.gameOverEnd, message.gameOverConfirmed, message.gameOverOpacity);
             ApplyCoopCinematics(message.cinematics);
             ApplyCoopCameraSelection(message.camera);
             ApplyCoopCameraPose(message.camera, message.cameraPosition, message.cameraSize, message.cameraScripted, message.cameraFollows);

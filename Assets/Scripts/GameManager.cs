@@ -1009,9 +1009,19 @@ public class GameManager : MonoBehaviour
             ? NormalGameDeathFadeDuration
             : Mathf.Max(restartAfterDeathSeconds, NormalGameDeathFadeDuration);
         var music = GameMusicController.Instance;
-        if (!BossRushSession.IsActive && music != null && music.deathMusic != null)
-            restartDelay = Mathf.Max(restartDelay, music.deathMusic.length);
+        if (!BossRushSession.IsActive && music != null && music.deathMusic != null && music.deathMusic.length > 0f)
+            restartDelay = music.deathMusic.length;
         yield return new WaitForSecondsRealtime(restartDelay);
+
+        if (!BossRushSession.IsActive &&
+            SaveSystem.GetActiveNormalGameDifficulty() == NormalGameDifficulty.Hard)
+        {
+            if (GameSession.Instance == null ||
+                !GameSession.Instance.TryConsumeHardNormalGameLife(out _))
+            {
+                yield break;
+            }
+        }
 
         if (cooperative)
         {
@@ -1019,16 +1029,6 @@ public class GameManager : MonoBehaviour
             if (BossRushSession.IsActive) Assets.Scripts.Netcode.BombermanNetworkManager.ServerReturnToLobby();
             else Assets.Scripts.Netcode.BombermanNetworkManager.ServerStartNextRound();
             yield break;
-        }
-
-        if (!BossRushSession.IsActive &&
-            SaveSystem.GetActiveNormalGameDifficulty() == NormalGameDifficulty.Hard)
-        {
-            if (GameSession.Instance == null ||
-                !GameSession.Instance.TryConsumeHardNormalGameLife(out int remainingLives))
-            {
-                yield break;
-            }
         }
 
         GamePauseController.ClearPauseFlag();

@@ -30,6 +30,7 @@ public sealed class InactivityAnimation : MonoBehaviour
     private bool externalPoseActive;
     private bool manualTriggerHeld;
     private bool manualPoseActive;
+    private HudPortraitState manualPortraitState;
     private PlayerAction? consumedDirection;
     private StunReceiver stunReceiver;
     private EmoteTarget currentTarget;
@@ -322,7 +323,7 @@ public sealed class InactivityAnimation : MonoBehaviour
 
         isPlaying = true;
         currentTarget = target;
-        HudPortraitStateNotifier.SetInactive(movement.PlayerId, true);
+        HudPortraitStateNotifier.Set(movement, HudPortraitState.Inactive, true);
 
         if (target == EmoteTarget.Mount)
         {
@@ -367,6 +368,8 @@ public sealed class InactivityAnimation : MonoBehaviour
         bool wasPlaying = isPlaying;
         if (manualPoseActive && activeRenderer != null)
             ToggleRenderer(activeRenderer, false);
+        if (manualPoseActive && movement != null)
+            HudPortraitStateNotifier.Set(movement, manualPortraitState, false);
         manualPoseActive = false;
         manualTriggerHeld = false;
         consumedDirection = null;
@@ -407,7 +410,7 @@ public sealed class InactivityAnimation : MonoBehaviour
         activeRenderer = null;
 
         if (wasPlaying && movement != null)
-            HudPortraitStateNotifier.SetInactive(movement.PlayerId, false);
+            HudPortraitStateNotifier.Set(movement, HudPortraitState.Inactive, false);
     }
 
     public bool CanUseManualEmoteDirection()
@@ -456,6 +459,9 @@ public sealed class InactivityAnimation : MonoBehaviour
         }
 
         manualPoseActive = true;
+        manualPortraitState = pressed == PlayerAction.MoveLeft ? HudPortraitState.TimeUp :
+            pressed == PlayerAction.MoveRight ? HudPortraitState.Victory : HudPortraitState.Cornered;
+        HudPortraitStateNotifier.Set(movement, manualPortraitState, true);
         isPlaying = true;
         currentTarget = movement.IsMounted ? EmoteTarget.Mount : EmoteTarget.Player;
         if (currentTarget == EmoteTarget.Mount)

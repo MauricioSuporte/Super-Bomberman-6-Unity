@@ -479,7 +479,7 @@ public sealed class CorneredAnimation : MonoBehaviour
         activeCorneredRenderer = GetCorneredRenderer();
 
         isPlaying = true;
-        HudPortraitStateNotifier.SetCornered(movement.PlayerId, true);
+        HudPortraitStateNotifier.Set(movement, HudPortraitState.Cornered, true);
 
         movement.SetSuppressInactivityAnimation(true);
 
@@ -531,7 +531,7 @@ public sealed class CorneredAnimation : MonoBehaviour
         activeCorneredRenderer = null;
 
         if (wasPlaying && movement != null)
-            HudPortraitStateNotifier.SetCornered(movement.PlayerId, false);
+            HudPortraitStateNotifier.Set(movement, HudPortraitState.Cornered, false);
     }
 
     private void SetCorneredEnabled(bool on)

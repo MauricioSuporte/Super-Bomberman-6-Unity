@@ -449,7 +449,7 @@ namespace Assets.Scripts.Netcode
             {
                 var action = (PlayerAction)i;
                 // During gameplay only Start can open pause; gameplay input keeps its owner path.
-                bool allowed = configuring || GamePauseController.IsPaused || action == PlayerAction.Start ||
+                bool allowed = configuring || (IsCoopStage && NormalGameOverOverlay.IsTransitionActive) || GamePauseController.IsPaused || action == PlayerAction.Start ||
                     (IsCoopStage && SceneManager.GetActiveScene().name == global::StageAssets.World3HallPortalSelectionController.SceneName);
                 if (allowed) input.SetSyntheticHeld(1, action, (held & (1 << i)) != 0);
                 if (allowed && (pressed & (1 << i)) != 0) input.TapSynthetic(1, action);

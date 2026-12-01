@@ -33,6 +33,19 @@ public sealed class GameSession : MonoBehaviour
     public int ActivePlayerMask => GetEffectiveActivePlayerMask();
     public int HardNormalGameRemainingLives => Mathf.Clamp(hardNormalGameRemainingLives, 0, 9);
 
+    public int HardcoreEliminatedPlayerMask => hardcoreEliminatedPlayerMask;
+
+    public NormalGameDifficulty LifeCounterDifficulty => hardcoreNormalGameRunInProgress
+        ? NormalGameDifficulty.Hardcore : hardNormalGameRunInProgress ? NormalGameDifficulty.Hard : NormalGameDifficulty.Normal;
+
+    public void ApplyOnlineNormalGameLives(NormalGameDifficulty difficulty, int remainingLives, int eliminatedMask)
+    {
+        hardNormalGameRunInProgress = difficulty == NormalGameDifficulty.Hard;
+        hardcoreNormalGameRunInProgress = difficulty == NormalGameDifficulty.Hardcore;
+        hardNormalGameRemainingLives = Mathf.Clamp(remainingLives, 0, 9);
+        hardcoreEliminatedPlayerMask = eliminatedMask & AllPlayersMask;
+    }
+
     void Awake()
     {
         if (Instance != null && Instance != this)
