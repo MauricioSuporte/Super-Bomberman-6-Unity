@@ -147,6 +147,7 @@ namespace Assets.Scripts.Netcode
         readonly List<CoopSpriteFrame> coopChangedSprites = new();
         readonly List<int> coopRemovedSprites = new();
         readonly HashSet<int> coopCurrentSprites = new();
+        readonly HashSet<Transform> coopRidingRoots = new();
         readonly List<CoopTileFrame> coopChangedTiles = new();
         readonly HashSet<int> coopInitializedPeers = new();
         readonly HashSet<string> coopMissingAssets = new();
@@ -465,6 +466,18 @@ namespace Assets.Scripts.Netcode
             var changed = coopChangedSprites;
             var current = coopCurrentSprites;
             changed.Clear(); current.Clear();
+            // The egg hatches at a world root. NetworkMountAnimation already presents
+            // that Louie during the arc, before it becomes a child of the player.
+            coopRidingRoots.Clear();
+            foreach (var connection in NetworkServer.connections.Values)
+            {
+                var player = connection?.identity;
+                if (player == null || !player.TryGetComponent<PlayerMountCompanion>(out var companion)) continue;
+                var mount = companion.GetMountPresentationObject();
+                if (mount == null) continue;
+                if (mount.transform.parent == null) coopRidingRoots.Add(mount.transform);
+                else if (player.transform.parent == null) coopRidingRoots.Add(player.transform);
+            }
             foreach (var renderer in coopRenderers) CaptureCoopRenderer(renderer, shapeDiagnostics);
             FlushCoopPresentationMetrics();
             var removed = coopRemovedSprites;
@@ -488,7 +501,7 @@ namespace Assets.Scripts.Netcode
 
         void CaptureCoopRenderer(SpriteRenderer renderer, bool shapeDiagnostics)
         {
-            if (renderer == null) return;
+            if (renderer == null || (coopRidingRoots.Count > 0 && coopRidingRoots.Contains(renderer.transform.root))) return;
             int id = renderer.GetEntityId().GetHashCode();
             coopCurrentSprites.Add(id);
             bool visible = renderer.enabled && renderer.gameObject.activeInHierarchy && !renderer.forceRenderingOff;
