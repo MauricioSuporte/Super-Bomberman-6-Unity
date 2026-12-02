@@ -162,13 +162,21 @@ namespace Assets.Scripts.Netcode
                 ownerVisual.PresentNetworkLocomotion();
                 TraceVisual(); return;
             }
-            for (int i = 0; i < renderers.Length && i < frames.Count; i++)
+            bool buffered = !isLocalPlayer || GetComponent<NetworkPlayerInput>()?.OwnerUsesAuthorityPresentation == true;
+            double timeline = GetComponent<NetworkPlayerInput>()?.AuthorityPresentationTime ?? NetworkTime.time;
+            var type = companion.GetMountedLouieType();
+            for (int i = 0; i < renderers.Length; i++)
             {
                 var animation = renderers[i];
                 var sprite = sprites[i];
-                var frame = frames[i];
-                bool buffered = !isLocalPlayer || GetComponent<NetworkPlayerInput>()?.OwnerUsesAuthorityPresentation == true;
-                if (buffered && visualHistory.Count > 0 && !TrySampleMountFrame(GetComponent<NetworkPlayerInput>()?.AuthorityPresentationTime ?? NetworkTime.time, companion.GetMountedLouieType(), i, out frame)) continue;
+                NetworkWorldMount.MountFrame frame;
+                if (frameType != type || i >= frames.Count)
+                {
+                    if (sprite != null) sprite.enabled = false;
+                    continue;
+                }
+                if (!buffered || !TrySampleMountFrame(timeline, type, i, out frame))
+                    frame = frames[i];
                 if (frame.visible)
                     for (var branch = animation.transform; branch != null && branch != trackedMount.transform; branch = branch.parent)
                         if (!branch.gameObject.activeSelf) branch.gameObject.SetActive(true);

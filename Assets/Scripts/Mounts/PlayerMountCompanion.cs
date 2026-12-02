@@ -203,6 +203,7 @@ public class PlayerMountCompanion : MonoBehaviour
     {
         if (currentLouie != null)
         {
+            currentLouie.SetActive(false);
             Destroy(currentLouie);
             currentLouie = null;
         }
