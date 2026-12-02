@@ -13,6 +13,12 @@ namespace Assets.Scripts.Netcode
         public bool GreenDashActive => greenDashActive;
         public bool ClientPlayerMotionActive => RidingArcActive || PlayerBounceActive || GreenDashActive || PinkJumpActive || BlackDashActive;
 
+        public void InterruptDashForAuthorityMotion()
+        {
+            ClearGreenDash("authority_motion");
+            ClearBlackDash("authority_motion");
+        }
+
         public bool TryPredictGreenDash(int held, uint tick)
         {
             if (NetSync.Mode != NetSync.NetMode.Client || !NetworkClient.active || !isLocalPlayer || isServer) return false;
@@ -32,7 +38,8 @@ namespace Assets.Scripts.Netcode
             if (NetSync.Mode != NetSync.NetMode.Client || !NetworkClient.active || !isLocalPlayer || isServer ||
                 greenDashActive || PlayerBounceActive || PinkJumpActive || BlackDashActive || GamePauseController.IsPaused || BombermanNetworkManager.BattleStartPending ||
                 movement == null || movement.isDead || movement.IsEndingStage || direction == Vector2.zero || speed <= 0 ||
-                (!confirmed && (!movement.CanPredictNetworkMovement || AbilityPredictionLocksMovement))) return false;
+                (!confirmed && (!movement.CanPredictNetworkMovement || AbilityPredictionLocksMovement ||
+                    (TryGetComponent<NetworkPlayerInput>(out var input) && !input.ServerAllowsMovementPrediction)))) return false;
             var ability = GetComponent<GreenLouieDashAbility>() ?? gameObject.AddComponent<GreenLouieDashAbility>();
             if (confirmed) ClearRidingPresentation("green_dash");
             if (!confirmed && !ability.TryPreviewNetworkDashStep(position, direction, speed * Time.fixedDeltaTime, out _)) return false;

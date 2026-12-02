@@ -29,7 +29,7 @@ public static class LocalOnlineServerTools
     {
         if (IsRunning()) { UseLocal(); return; }
         string root = Directory.GetParent(Application.dataPath).FullName;
-        string binary = Path.Combine(root, "Build/OnlineClient/Windows/SB6.exe");
+        string binary = Path.Combine(root, OnlineClientBuild.WindowsClientPath);
         if (!File.Exists(binary))
             throw new FileNotFoundException("Use Build and Start Local Server first.", binary);
         string logs = Path.Combine(root, "Build/LocalServerLogs");

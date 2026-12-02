@@ -8,6 +8,25 @@ namespace Assets.Scripts.Netcode
         uint authorityMotionSequence, authorityMotionToken;
         float authorityVisualOffsetLimit = 4f;
         bool ownerAuthorityPresentation;
+        readonly System.Collections.Generic.SortedList<double, TransformSnapshot> ownerMotionSamples = new(32);
+
+        void RecordOwnerMotion(MovementController.NetworkMovementState state, Vector2 displayed)
+        {
+            if (!state.continuousPresentation || !ownerAuthorityPresentation || ApprovedLaunchActive || ApprovedCartActive)
+            {
+                ownerMotionSamples.Clear();
+                return;
+            }
+
+            // Begin at the visible motor position. Transform replication also contains
+            // buffered walking samples from before the current or geyser took control.
+            double timeline = NetworkTime.time;
+            if (ownerMotionSamples.Count == 0 && timeline < state.serverTime)
+                ownerMotionSamples.Add(timeline, new TransformSnapshot { remoteTime = timeline, position = displayed });
+
+            ownerMotionSamples[state.serverTime] = new TransformSnapshot { remoteTime = state.serverTime, position = state.position };
+            if (ownerMotionSamples.Count > 32) ownerMotionSamples.RemoveAt(0);
+        }
         NetworkTransformReliable authorityPositionSync;
         public bool OwnerUsesAuthorityPresentation => ownerAuthorityPresentation;
         public float AuthorityVisualOffsetLimit => authorityMotionToken != 0 ? authorityVisualOffsetLimit : 4f;
@@ -107,7 +126,11 @@ namespace Assets.Scripts.Netcode
         {
             if (ownerAuthorityPresentation == value) return;
             ownerAuthorityPresentation = value;
-            if (!value) launchOwnerTimeline = false;
+            if (!value)
+            {
+                launchOwnerTimeline = false;
+                ownerMotionSamples.Clear();
+            }
             GetComponent<NetworkPlayerAnimation>()?.ClearOwnerVisualHistory();
             GetComponent<NetworkMountAnimation>()?.OwnerAuthorityPresentationChanged(value);
             if (GameplayLatencyDiagnostics.Enabled)
@@ -126,17 +149,17 @@ namespace Assets.Scripts.Netcode
 
         void UpdateOwnerAuthorityPresentation()
         {
-            if (!ownerAuthorityPresentation || ApprovedCartActive) return;
+            if (!ownerAuthorityPresentation || ApprovedCartActive || ApprovedLaunchActive) return;
             if (NetSync.Mode != NetSync.NetMode.Client || !NetworkClient.active || isServer || !isLocalPlayer ||
                 movement == null || movement.Rigidbody == null || movement.isDead || movement.IsEndingStage ||
                 GetComponent<NetworkBombFx>()?.ClientPlayerMotionActive == true)
             { SetOwnerAuthorityPresentation(false); return; }
             if (GamePauseController.IsPaused || Blocked) return;
-            authorityPositionSync = authorityPositionSync != null ? authorityPositionSync : GetComponent<NetworkTransformReliable>();
-            if (authorityPositionSync == null || authorityPositionSync.clientSnapshots.Count == 0) return;
-            SnapshotInterpolation.StepInterpolation(authorityPositionSync.clientSnapshots, NetworkTime.time,
+            if (ownerMotionSamples.Count == 0) return;
+            SnapshotInterpolation.StepInterpolation(ownerMotionSamples, NetworkTime.time,
                 out TransformSnapshot from, out TransformSnapshot to, out double t);
             Vector3 position = SampleApprovedAuthoritySegment(from, to, t, movement.tileSize * 1.5f);
+            position.z = transform.position.z;
             movement.Rigidbody.position = position;
             transform.position = position;
         }

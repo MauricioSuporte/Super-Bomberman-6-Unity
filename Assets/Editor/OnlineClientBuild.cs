@@ -1,4 +1,6 @@
+using System.IO;
 using System.Linq;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -15,6 +17,7 @@ using UnityEngine;
 /// </summary>
 public static class OnlineClientBuild
 {
+    internal const string WindowsClientPath = "Build/OnlineClient/Windows/Super Bomberman 6.exe";
     const string EntryScene = "Assets/Scenes/TitleScreen.unity";
 
     [MenuItem("Build/Online Client (Linux)")]
@@ -26,7 +29,10 @@ public static class OnlineClientBuild
     [MenuItem("Build/Online Client (Windows)")]
     public static void BuildWindows()
     {
-        Build(BuildTarget.StandaloneWindows64, "Build/OnlineClient/Windows/Super Bomberman 6.exe");
+        Build(BuildTarget.StandaloneWindows64, WindowsClientPath);
+        string stamp = File.ReadAllText("Assets/Resources/OnlineBuildIdentity.txt", Encoding.UTF8).Trim();
+        string manifest = Path.Combine(Path.GetDirectoryName(WindowsClientPath), "build-info.json");
+        File.WriteAllText(manifest, "{\"sourceCommit\":\"" + stamp + "\"}", new UTF8Encoding(false));
     }
 
     [MenuItem("Tools/Super Bomberman 6/Online/Build Performance Test Player")]

@@ -425,6 +425,8 @@ namespace Assets.Scripts.Netcode
             serverAllowsPrediction = state.canPredict;
             pending.DiscardThrough(acknowledgedTick);
             var kickFx = GetComponent<NetworkBombFx>();
+            if (state.continuousPresentation && !state.canPredict)
+                kickFx?.InterruptDashForAuthorityMotion();
             kickFx?.ReconcilePredictedKicks(acknowledgedTick);
             kickFx?.ReconcilePlacement(acknowledgedTick, placement);
             kickFx?.ReconcilePurpleLineCast(acknowledgedTick, state);
@@ -447,6 +449,7 @@ namespace Assets.Scripts.Netcode
             ReconcileApprovedLaunch(state);
             SetOwnerAuthorityPresentation((state.continuousPresentation && !state.canPredict || ApprovedLaunchActive || ApprovedCartActive) &&
                 !movement.isDead && !movement.IsEndingStage && kickFx?.ClientPlayerMotionActive != true);
+            RecordOwnerMotion(state, before);
             // If an outage exceeded history, wait until the server catches up rather
             // than replaying a partial history as if no inputs had been lost.
             bool completeHistory = pending.Count == 0 || pending[0].tick == unchecked(acknowledgedTick + 1);
@@ -456,14 +459,10 @@ namespace Assets.Scripts.Netcode
             if (predict) ReplayMovementHistory();
             kickFx?.RestoreClientKickPositions();
             kickFx?.RestoreRidingPosition();
-            if (ownerAuthorityPresentation)
+            if (ownerAuthorityPresentation && (ownerMotionSamples.Count > 0 || ApprovedLaunchActive || ApprovedCartActive))
             {
-                authorityPositionSync = authorityPositionSync != null ? authorityPositionSync : GetComponent<NetworkTransformReliable>();
-                if (authorityPositionSync != null && authorityPositionSync.clientSnapshots.Count > 0)
-                {
-                    movement.Rigidbody.position = before;
-                    transform.position = new Vector3(before.x, before.y, transform.position.z);
-                }
+                movement.Rigidbody.position = before;
+                transform.position = new Vector3(before.x, before.y, transform.position.z);
             }
             RestoreApprovedLaunchPosition();
             kickFx?.RestorePausedBoatPosition(before);
