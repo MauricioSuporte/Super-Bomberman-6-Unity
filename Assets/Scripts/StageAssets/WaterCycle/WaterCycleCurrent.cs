@@ -140,12 +140,13 @@ public sealed class WaterCycleCurrent : MonoBehaviour
         if (IsBlockedAhead(current, currentDirection, size, player.gameObject, out _, out _))
             yield break;
 
+        // Release the dash lock before saving the state to restore after the current.
+        CancelActiveMountMovementAbilities(player);
         activePushes[player] = new PushState { inputLocked = player.InputLocked,
             externalMotion = player.ExternalMovementOverride, hazardDamage = player.ExternalMovementAllowsHazardDamage,
             presentation = NetworkPlayerInput.PresentAuthorityMotion(player) };
         try
         {
-            CancelActiveMountMovementAbilities(player);
             player.SetInputLocked(true, forceIdle: true, idleFacing: currentDirection);
             player.SetExternalMovementOverride(true);
             player.SetExternalMovementAllowsHazardDamage(true);
