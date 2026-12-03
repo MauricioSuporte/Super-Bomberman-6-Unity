@@ -130,23 +130,6 @@ MonoBehaviour:
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1
   disableOffsetsIfStandaloneRoot: 1
---- !u!114 &3495859062884477151
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6871244334814668704}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 0
-  _assetId: 2415705847
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!1 &6871244334814668704
 GameObject:
   m_ObjectHideFlags: 0
@@ -335,7 +318,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemPickup
   collectSfx: {fileID: 8300000, guid: 9fbf9eaeca42e304495130d4b2f83633, type: 3}
   collectVolume: 1
-  playerExtraSfx: {fileID: 8300000, guid: c4ed858182e4a38448d0e59f96539991, type: 3}
+  playerExtraSfx: {fileID: 8300000, guid: e38da706938bded47a4a2a303ba92248, type: 3}
   playerExtraVolume: 1
   playPlayerExtraSfxForTypes: 1b000000i
   idleRenderer: {fileID: 7535927048605856034}
@@ -347,6 +330,23 @@ MonoBehaviour:
   behavior: {fileID: 0}
   type: 27
   debugSkullBounce: 0
+--- !u!114 &3495859062884477151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6871244334814668704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
+  sceneId: 0
+  _assetId: 2415705847
+  serverOnly: 0
+  visibility: 0
+  hasSpawned: 0
 --- !u!1 &7346617694783156290
 GameObject:
   m_ObjectHideFlags: 0
