@@ -110,7 +110,11 @@ namespace Assets.Scripts.Netcode
             coopPoseCamera = camera; coopCameraScripted = scripted;
             if (camera.TryGetComponent<CameraFollowClamp2D>(out var follow)) follow.enabled = follows && !scripted;
             camera.orthographicSize = size;
-            if (changed || wasScripted && !scripted) camera.transform.position = position;
+            if (changed || wasScripted && !scripted)
+            {
+                if (follows && !scripted && follow != null) follow.ForceSnapNow(refreshPlayersNow: true);
+                else camera.transform.position = position;
+            }
             coopCameraFrom = camera.transform.position; coopCameraTo = position; coopCameraStarted = Time.unscaledTime;
         }
 

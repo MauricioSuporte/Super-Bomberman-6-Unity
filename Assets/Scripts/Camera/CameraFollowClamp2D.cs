@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.U2D;
 #endif
 
+[DefaultExecutionOrder(1150)] // Follow the cart after its order-1100 presentation.
 [RequireComponent(typeof(Camera))]
 [RequireComponent(typeof(PixelPerfectCamera))]
 public sealed class CameraFollowClamp2D : MonoBehaviour
@@ -157,6 +158,8 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
 
     bool IsMinecartRider(Transform player)
     {
+        if (player.TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerInput>(out var input) && input.ApprovedCartActive)
+            return true;
         if (minecarts == null)
             return false;
 
@@ -194,6 +197,16 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
     {
         position = default;
         trackingMinecartRider = false;
+
+        var localPlayer = Mirror.NetworkClient.localPlayer;
+        if (localPlayer != null && localPlayer.gameObject.activeInHierarchy &&
+            localPlayer.TryGetComponent<MovementController>(out var localMovement) && !localMovement.isDead)
+        {
+            trackingMinecartRider = IsMinecartRider(localPlayer.transform);
+            position = localPlayer.transform.position;
+            followTarget.position = position;
+            return true;
+        }
 
         if (cachedPlayers.Count == 0)
             return false;
