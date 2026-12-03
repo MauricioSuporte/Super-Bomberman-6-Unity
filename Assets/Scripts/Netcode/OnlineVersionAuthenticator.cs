@@ -10,7 +10,7 @@ namespace Assets.Scripts.Netcode
     public sealed class OnlineVersionAuthenticator : NetworkAuthenticator
     {
         // Bump when wire messages, network prefabs or gameplay content become incompatible.
-        public const int ProtocolVersion = 80;
+        public const int ProtocolVersion = 83;
         public static string BuildIdentity
         {
             get
@@ -52,6 +52,25 @@ namespace Assets.Scripts.Netcode
         }
         public static bool NameRejected { get; private set; }
         public static void ClearNameRejection() => NameRejected = false;
+        public static bool RequestSpectator;
+        readonly Dictionary<int, int> spectators = new();
+        public bool IsSpectator(int id) => spectators.ContainsKey(id);
+        internal bool TakeSpectatorSlot(int connectionId, int slot)
+        {
+            if (slot < 1 || slot > SpectatorLimit || spectators.ContainsValue(slot)) return false;
+            spectators[connectionId] = slot;
+            return true;
+        }
+        internal void LeaveSpectatorSlot(int connectionId) => spectators.Remove(connectionId);
+        public int SpectatorCount => spectators.Count;
+        public int ParticipantCount => admittedNames.Count - spectators.Count;
+        public string[] SpectatorNames()
+        {
+            var names = new string[SpectatorLimit];
+            foreach (var entry in spectators) names[entry.Value - 1] = NameForConnection(entry.Key);
+            return names;
+        }
+        public static int SpectatorLimit => Environment.GetEnvironmentVariable("SB6_SPECTATORS") == "2" ? 2 : 0;
         readonly Dictionary<int, string> admittedNames = new();
         public static string NormalizePlayerName(string name)
         {
@@ -76,7 +95,7 @@ namespace Assets.Scripts.Netcode
             return true;
         }
         public string NameForConnection(int id) => admittedNames.TryGetValue(id, out var name) ? name : "";
-        public void ReleaseName(int id) => admittedNames.Remove(id);
+        public void ReleaseName(int id) { admittedNames.Remove(id); spectators.Remove(id); }
 
         public static bool PasswordRejected { get; private set; }
         readonly Dictionary<string, (float until, int failures)> passwordFailures = new();
@@ -103,9 +122,10 @@ namespace Assets.Scripts.Netcode
             public string buildIdentity, password, playerName;
             public int protocol;
             public byte characterUnlocks;
+            public bool spectator;
         }
 
-        public struct Response : NetworkMessage { public bool compatible, passwordRejected, nameRejected; }
+        public struct Response : NetworkMessage { public bool compatible, passwordRejected, nameRejected, spectator; }
 
         public static bool Compatible(string localVersion, string remoteVersion, int remoteProtocol) =>
             !string.IsNullOrEmpty(remoteVersion) && remoteVersion.Length <= 64 &&
@@ -124,7 +144,7 @@ namespace Assets.Scripts.Netcode
         {
             NetworkServer.UnregisterHandler<Request>();
             StopAllCoroutines();
-            pending.Clear(); admittedNames.Clear();
+            pending.Clear(); admittedNames.Clear(); spectators.Clear();
         }
 
         public override void OnServerAuthenticate(NetworkConnectionToClient connection)
@@ -160,10 +180,14 @@ namespace Assets.Scripts.Netcode
             compatible &= !nameRejected;
             if (compatible)
             {
+                request.spectator |= !BombermanNetworkManager.AcceptingRoomPlayers || ParticipantCount >= BombermanNetworkManager.RoomCapacity;
+                if (request.spectator && spectators.Count >= SpectatorLimit)
+                { ServerReject(connection); return; }
+                if (request.spectator) TakeSpectatorSlot(connection.connectionId, spectators.ContainsValue(1) ? 2 : 1);
                 admittedNames[connection.connectionId] = NormalizePlayerName(request.playerName);
                 connection.authenticationData = request.characterUnlocks;
             }
-            connection.Send(new Response { compatible = compatible, passwordRejected = passwordRejected, nameRejected = nameRejected });
+            connection.Send(new Response { spectator = request.spectator, compatible = compatible, passwordRejected = passwordRejected, nameRejected = nameRejected });
             if (compatible) ServerAccept(connection);
             else StartCoroutine(Reject(connection));
         }
@@ -191,7 +215,7 @@ namespace Assets.Scripts.Netcode
 #endif
             NetworkClient.Send(new Request
             {
-                gameVersion = Application.version, protocol = ProtocolVersion, buildIdentity = ConnectionBuildIdentity, password = RoomPassword, playerName = name,
+                spectator = RequestSpectator, gameVersion = Application.version, protocol = ProtocolVersion, buildIdentity = ConnectionBuildIdentity, password = RoomPassword, playerName = name,
                 characterUnlocks = global::SaveSystem.PersonalCharacterUnlockMask
             });
         }
@@ -209,7 +233,7 @@ namespace Assets.Scripts.Netcode
 
         void OnResponse(Response response)
         {
-            if (response.compatible) ClientAccept();
+            if (response.compatible) { RequestSpectator = response.spectator; ClientAccept(); }
             else { PasswordRejected = response.passwordRejected; NameRejected = response.nameRejected; VersionRejected = !PasswordRejected && !NameRejected; ClientReject(); }
         }
     }

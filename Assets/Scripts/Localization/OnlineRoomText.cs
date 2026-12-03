@@ -28,6 +28,12 @@ public sealed class OnlineRoomText
         : string.Format(joined ? LanguageText("{0} JOINED THE ROOM.", "{0}が参加しました。", "{0} HA ENTRADO EN LA SALA.", "{0} ENTROU NA SALA.")
             : LanguageText("{0} LEFT THE ROOM.", "{0}が退出しました。", "{0} HA SALIDO DE LA SALA.", "{0} SAIU DA SALA."), name);
     public string ChatUnavailable => LanguageText("MESSAGE NOT SENT. CHECK CONNECTION.", "送信できません。接続を確認してください", "MENSAJE NO ENVIADO. REVISA LA CONEXIÓN.", "MENSAGEM NÃO ENVIADA. VERIFIQUE A CONEXÃO.");
+    public string Spectators => LanguageText("SPECTATORS", "観戦者", "ESPECTADORES", "ESPECTADORES");
+    public string Watch => LanguageText("WATCH", "観戦", "OBSERVAR", "ASSISTIR");
+    public string PlayRoom => LanguageText("PLAY", "プレイ", "JUGAR", "JOGAR");
+    public string InviteUnavailable => LanguageText("ROOM CLOSED OR FULL", "ルーム終了または満員", "SALA CERRADA O LLENA", "SALA ENCERRADA OU LOTADA");
+    public string CopyInvite => LanguageText("COPY INVITE", "招待をコピー", "COPIAR INVITACIÓN", "COPIAR CONVITE");
+    public string Copied => LanguageText("COPIED", "コピー済み", "COPIADO", "COPIADO");
     public string NewRoom => LanguageText("NEW ROOM", "新しいルーム", "NUEVA SALA", "NOVA SALA");
     public string RoomName => LanguageText("ROOM NAME", "ルーム名", "NOMBRE DE SALA", "NOME DA SALA");
     public string RoomType => LanguageText("TYPE", "種類", "TIPO", "TIPO");
@@ -89,6 +95,7 @@ public sealed class OnlineRoomText
     public string RoomAdmin => LanguageText("ROOM ADMIN: P{0}", "ルーム管理者: P{0}", "ADMINISTRADOR: P{0}", "ADMINISTRADOR: P{0}");
 
     public string RunCompleted => LanguageText("RUN COMPLETE!", "クリア！", "¡PARTIDA COMPLETADA!", "PARTIDA CONCLUÍDA!");
+    public string NeedTwoPlayers => LanguageText("NEED 2 PLAYERS", "2人必要", "FALTAN JUGADORES", "MÍNIMO 2 JOG.");
     public string StartGame => LanguageText("START ONLINE GAME", "オンラインゲーム開始", "INICIAR PARTIDA ONLINE", "INICIAR PARTIDA ONLINE");
     public string LobbyTimeout => LanguageText("START WITHIN {0} OR THE ROOM CLOSES", "{0}以内に開始しないと終了します", "INICIA EN {0} O SE CIERRA LA SALA", "INICIE EM {0} OU A SALA SERÁ ENCERRADA");
     public string IdleTimeout => LanguageText("NO INPUT: ROOM CLOSES IN {0}", "操作なし: あと{0}で終了", "SIN ACTIVIDAD: CIERRE EN {0}", "SEM INPUTS: SALA ENCERRA EM {0}");

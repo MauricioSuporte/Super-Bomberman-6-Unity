@@ -56,7 +56,7 @@ namespace Assets.Scripts.Netcode
         public static bool HasAllBattlePlayerViews()
         {
             if (!IsBattleArena) return true;
-            if (!NetworkClient.ready || NetworkClient.localPlayer == null) return false;
+            if (!NetworkClient.ready || (NetworkClient.localPlayer == null && !OnlineVersionAuthenticator.RequestSpectator)) return false;
             var modes = global::SaveSystem.GetBattleModePlayerControlModes();
             var found = new HashSet<int>();
             foreach (var identity in NetworkClient.spawned.Values)
@@ -80,7 +80,7 @@ namespace Assets.Scripts.Netcode
             int humans = 0;
             foreach (var peer in peers)
             {
-                if (peer == null || !peer.isAuthenticated) continue;
+                if (peer == null || !peer.isAuthenticated || (singleton is BombermanNetworkManager manager && manager.IsSpectatorConnection(peer))) continue;
                 humans++;
                 if (!peer.isReady || !presented.Contains(peer.connectionId)) return false;
             }

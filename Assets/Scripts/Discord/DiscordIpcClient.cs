@@ -47,6 +47,9 @@ public sealed class DiscordIpcClient : IDisposable
 
                 pipe.Connect(100);
                 WriteFrame(HandshakeOpcode, "{\"v\":1,\"client_id\":\"" + Escape(clientId) + "\"}");
+                var connectedPipe = pipe;
+                new System.Threading.Thread(() => ReadEvents(connectedPipe)) { IsBackground = true }.Start();
+                WriteFrame(FrameOpcode, "{\"cmd\":\"SUBSCRIBE\",\"evt\":\"ACTIVITY_JOIN\",\"nonce\":\"" + Guid.NewGuid().ToString("N") + "\"}");
                 return true;
             }
             catch (Exception ex)
@@ -63,6 +66,31 @@ public sealed class DiscordIpcClient : IDisposable
 #endif
 
         return false;
+    }
+
+    [Serializable] sealed class Dispatch { public string evt = ""; public JoinData data = null; }
+    [Serializable] sealed class JoinData { public string secret = ""; }
+    static void ReadEvents(Stream stream)
+    {
+        try
+        {
+            using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+            while (true)
+            {
+                int opcode = reader.ReadInt32();
+                int length = reader.ReadInt32();
+                if (opcode == CloseOpcode || length < 0 || length > 65536) return;
+                var bytes = reader.ReadBytes(length);
+                if (bytes.Length != length) return;
+                if (opcode != FrameOpcode) continue;
+                var message = JsonUtility.FromJson<Dispatch>(Encoding.UTF8.GetString(bytes));
+                if (message?.evt == "ACTIVITY_JOIN" && message.data?.secret != null)
+                    System.Threading.Interlocked.Exchange(ref DiscordRichPresenceController.IncomingInvite, message.data.secret);
+            }
+        }
+        catch (IOException) { }
+        catch (ObjectDisposedException) { }
+        catch (ArgumentException) { }
     }
 
     static bool PipeExists(string pipeName)
@@ -218,6 +246,12 @@ public sealed class DiscordIpcClient : IDisposable
             json.Append("}");
         }
 
+        if (!string.IsNullOrEmpty(activity.JoinSecret))
+        {
+            AppendCommaIfNeeded(json, ref firstProperty);
+            json.Append("\"secrets\":{\"join\":\"").Append(Escape(activity.JoinSecret)).Append("\"}");
+        }
+
         if (activity.PartySize > 0 && activity.PartyMax > 0)
         {
             AppendCommaIfNeeded(json, ref firstProperty);
@@ -315,6 +349,7 @@ public sealed class DiscordRichPresenceActivity
     public string LargeImageText;
     public string SmallImageKey;
     public string SmallImageText;
+    public string JoinSecret;
     public string PartyId;
     public int PartySize;
     public int PartyMax;

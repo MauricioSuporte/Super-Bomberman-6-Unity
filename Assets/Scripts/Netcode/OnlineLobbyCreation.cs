@@ -8,7 +8,9 @@ namespace Assets.Scripts.Netcode
     {
         bool creationOpen, editingRoomName;
         string createdRoomName = "";
-        bool customRoomName;
+        bool customRoomName, allowSpectators;
+        Button spectatorSetting, inviteButton;
+        float copiedUntil;
         const int MaxRoomNameLength = 32;
         string DefaultRoomName => OnlineVersionAuthenticator.PlayerName + "'s Room";
         string CurrentRoomName => customRoomName ? createdRoomName : DefaultRoomName;
@@ -37,10 +39,11 @@ namespace Assets.Scripts.Netcode
             for (int i = 0; i < fields.Length; i++)
             {
                 fields[i].transform.SetParent(creationForm.transform, false);
-                Position(fields[i].GetComponent<RectTransform>(), 0, 46 - i * 26, 196, 16);
-                creationCaptions[i] = Label(creationForm.transform, "FieldCaption" + i, 0, 58 - i * 26, 212, 8, 4);
+                Position(fields[i].GetComponent<RectTransform>(), 0, 46 - i * 22, 196, 16);
+                creationCaptions[i] = Label(creationForm.transform, "FieldCaption" + i, 0, 57 - i * 22, 212, 8, 4);
                 creationCaptions[i].color = Gold;
             }
+            spectatorSetting = MakeButton(creationForm.transform, "Spectators", 0, -42, () => allowSpectators = !allowSpectators);
             browseCreateButton = MakeButton(browserRoot.transform, "NewRoom", 0, -61, () =>
             {
                 if (!HasPlayerName()) { OpenName(); return; }
@@ -56,6 +59,8 @@ namespace Assets.Scripts.Netcode
                 selectedMode = OnlineRoomMode.BattleMode;
             creationForm.SetActive(idle && creationOpen);
             var text = GameTextDatabase.Online;
+            spectatorSetting.GetComponentInChildren<TextMeshProUGUI>(true).text = text.Spectators + "  " + (allowSpectators ? text.Yes : text.No);
+            Position(browseCreateButton.GetComponent<RectTransform>(), 0, -61, 196, 16);
             creationTitle.text = browser != null && browser.Creating ? ConnectingText(text) : text.NewRoom;
             browseCreateButton.gameObject.SetActive(idle);
             foreach (var heading in tableHeaders) heading.gameObject.SetActive(idle);
@@ -119,7 +124,8 @@ namespace Assets.Scripts.Netcode
             var state = button.transform.Find("RoomState");
             var stateLabel = state != null ? state.GetComponent<TextMeshProUGUI>() : Label(button.transform, "RoomState", 0, -8, 198, 8, 4);
             stateLabel.text = room.inMatch ? text.MatchInProgress : room.players >= room.maxPlayers ? text.RoomFull : !room.available ? text.Connecting : text.Join;
-            stateLabel.color = room.Joinable ? Gold : Muted;
+            stateLabel.text += " · " + text.Spectators + " " + room.spectators + "/" + room.spectatorLimit;
+            stateLabel.color = room.Enterable ? Gold : Muted;
         }
     }
 }

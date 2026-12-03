@@ -19,7 +19,7 @@ from urllib.parse import urlsplit, parse_qs
 from collections import deque
 import unicodedata
 
-PROTOCOL = 80
+PROTOCOL = 83
 MODES = {"BattleMode": ("Battle Mode", 6), "NormalGame": ("Normal Game", 4), "BossRush": ("Boss Rush", 4)}
 log = logging.getLogger("rooms")
 
@@ -55,7 +55,9 @@ class RoomPool:
                 log.info(json.dumps(dict(event="room_exit", room=key, exit_code=code)))
                 del self.rooms[key]
 
-    def create(self, ip, mode="BattleMode", password="", name="", creator="", max_players=None):
+    def create(self, ip, mode="BattleMode", password="", name="", creator="", max_players=None, allow_spectators=False):
+        if type(allow_spectators) is not bool:
+            raise ValueError("invalid spectator setting")
         if not isinstance(mode, str) or mode not in MODES:
             raise ValueError("invalid room mode")
         if not isinstance(password, str) or (password and not re.fullmatch(r"[0-9]{6}", password)):
@@ -80,7 +82,7 @@ class RoomPool:
             port = next(p for p in range(self.first_port, self.first_port + self.capacity) if p not in used)
             directory = self.logs / key
             directory.mkdir()
-            env = dict(os.environ, SB6_ROOM_ID=key, SB6_ROOM_TOKEN=token,
+            env = dict(os.environ, SB6_ROOM_ID=key, SB6_SPECTATORS="2" if allow_spectators else "0", SB6_ROOM_TOKEN=token,
                        SB6_ROOM_STATUS=str(directory / "status.json"))
             salt = secrets.token_hex(16) if password else ""
             digest = hashlib.sha256((salt + password).encode("utf-8")).hexdigest() if password else ""
@@ -88,13 +90,13 @@ class RoomPool:
             env["SB6_ROOM_PASSWORD_HASH"] = digest
             # Preserve loader/native failures that happen before Unity opens its log.
             with (directory / "launcher.log").open("ab") as launch_log:
-                process = self.spawn([self.binary, "-batchmode", "-nographics", "-server",
+                process = self.spawn([self.binary, "-batchmode", "-nographics", "-noaudio", "-server",
                                       "-room-mode", mode, "-room-max-players", str(max_players), "-port", str(port), "-server-idle-seconds", "60",
                                       "-logFile", str(directory / "unity.log")],
                                      cwd=str(Path(self.binary).parent), env=env,
                                      stdout=launch_log, stderr=subprocess.STDOUT)
             room = dict(id=key, mode=mode, maxPlayers=max_players, creator=creator.strip(), name=name.strip() or (creator.strip() + "'s Room" if creator.strip() else MODES[mode][0] + " " + key[:6]), uri=f"kcp://{self.host}:{port}",
-                        players=0, available=False, inMatch=False, requiresPassword=bool(password), process=process, port=port, token=token,
+                        spectatorLimit=2 if allow_spectators else 0, spectators=0, players=0, available=False, inMatch=False, requiresPassword=bool(password), process=process, port=port, token=token,
                         heartbeat=now, status=directory / "status.json", last_status=0)
             self.rooms[key] = room
             self.last_create[ip] = now
@@ -103,7 +105,7 @@ class RoomPool:
 
     @staticmethod
     def public(room):
-        return {k: room[k] for k in ("id", "creator", "name", "uri", "players", "available", "inMatch", "mode", "maxPlayers", "requiresPassword")}
+        return {k: room[k] for k in ("id", "creator", "name", "uri", "players", "spectators", "spectatorLimit", "available", "inMatch", "mode", "maxPlayers", "requiresPassword")}
 
     def refresh(self):
         with self.lock:
@@ -115,7 +117,7 @@ class RoomPool:
                     data = json.loads(room["status"].read_text(encoding="utf-8-sig"))
                     if not hmac.compare_digest(data.get("token", ""), room["token"]):
                         continue
-                    room.update(players=int(data["players"]), available=bool(data["available"]), inMatch=bool(data.get("inMatch", False)),
+                    room.update(spectators=int(data.get("spectators", 0)), players=int(data["players"]), available=bool(data["available"]), inMatch=bool(data.get("inMatch", False)),
                                 heartbeat=time.monotonic(), last_status=modified)
                 except (OSError, ValueError, KeyError, TypeError):
                     pass  # Atomic status replacement can race the first read.
@@ -286,6 +288,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/rooms":
                 rooms = [self.server.pool.public(r) for r in self.server.pool.rooms.values()]
                 return self.reply(200, {"rooms": rooms})
+            if re.fullmatch(r"/invite/[0-9a-f]{32}", path) and path[8:] in self.server.pool.rooms:
+                self.send_response(302)
+                local = self.server.pool.host in ("127.0.0.1", "localhost", "::1")
+                secret = path[8:] + (":" + str(self.server.server_port) if local else "")
+                self.send_header("Location", "sb6://join/" + secret)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
             if path.startswith("/rooms/"):
                 room = self.server.pool.rooms.get(path.split("/")[-1])
                 if room:
@@ -310,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
             password = data.get("password", "") if private else ""
             if not isinstance(private, bool) or (private and not re.fullmatch(r"[0-9]{6}", password if isinstance(password, str) else "")):
                 raise ValueError("private room passwords require six digits")
-            room = self.server.pool.create(self.client_address[0], data.get("mode", "BattleMode"), password, data.get("name", ""), data.get("creator", ""), data.get("maxPlayers"))
+            room = self.server.pool.create(self.client_address[0], data.get("mode", "BattleMode"), password, data.get("name", ""), data.get("creator", ""), data.get("maxPlayers"), data.get("allowSpectators", False))
             self.reply(202, room)
         except PermissionError:
             self.reply(401, {"error": "chat session expired"})

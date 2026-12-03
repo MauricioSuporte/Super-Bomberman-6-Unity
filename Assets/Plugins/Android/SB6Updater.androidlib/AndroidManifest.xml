@@ -2,6 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mauriciosuporte.sb6update">
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <application>
+    <activity android:name="com.unity3d.player.UnityPlayerActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="sb6" android:host="join" android:pathPrefix="/" />
+      </intent-filter>
+    </activity>
     <activity android:name="com.mauriciosuporte.sb6update.UpdateActivity" android:process=":updater" android:exported="false" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
   </application>
 </manifest>

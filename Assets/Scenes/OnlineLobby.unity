@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6bffc50ad51012e4fae8c6d7e54061e1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameMusicController
-  defaultMusic: {fileID: 8300000, guid: bda3e00c5ababa24dbfce539035871ea, type: 3}
+  defaultMusic: {fileID: 8300000, guid: e4c38e02c55a4284ab2b5678b839b24f, type: 3}
   defaultMusicLoop: {fileID: 0}
   deathMusic: {fileID: 0}
   roomMusics: []
@@ -157,7 +157,7 @@ MonoBehaviour:
   roomMusicLoudnessReference: {fileID: 8300000, guid: 0696fdf7e29eb574a8a21b9cccbee800, type: 3}
   roomMusicLoudnessReferenceVolume: 0.4
   stageMusicLoudnessCalibrated: 1
-  defaultMusicVolume: 0.5040848
+  defaultMusicVolume: 0.6
 --- !u!82 &1107426208
 AudioSource:
   m_ObjectHideFlags: 0

@@ -47,7 +47,7 @@ namespace Assets.Scripts.Netcode
         sealed class DedicatedStatus
         {
             public string token;
-            public int players;
+            public int players, spectators;
             public bool available, inMatch;
         }
 
@@ -139,7 +139,7 @@ namespace Assets.Scripts.Netcode
             dedicatedMaxFrame = Mathf.Max(dedicatedMaxFrame, Time.unscaledDeltaTime);
             for (int i = 0; i < dedicatedRecorders.Length; i++)
                 if (dedicatedRecorders[i].Valid) dedicatedMarkerTotals[i] += dedicatedRecorders[i].LastValue / 1000000d;
-            if (playerIdByConnection.Count > 0) dedicatedLastOccupied = Time.realtimeSinceStartup;
+            if (playerIdByConnection.Count > 0 || authenticator is OnlineVersionAuthenticator names && names.SpectatorCount > 0) dedicatedLastOccupied = Time.realtimeSinceStartup;
             if (Time.realtimeSinceStartup >= dedicatedNextStatus)
             {
                 dedicatedNextStatus = Time.realtimeSinceStartup + 2;
@@ -151,6 +151,7 @@ namespace Assets.Scripts.Netcode
                         File.WriteAllText(temporary, JsonUtility.ToJson(new DedicatedStatus
                         {
                             token = dedicatedToken, players = playerIdByConnection.Count,
+                            spectators = authenticator is OnlineVersionAuthenticator auth ? auth.SpectatorCount : 0,
                             available = !leavingRoom && AcceptingRoomPlayers,
                             inMatch = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != NetworkLobby.SceneName
                         }), new System.Text.UTF8Encoding(false));

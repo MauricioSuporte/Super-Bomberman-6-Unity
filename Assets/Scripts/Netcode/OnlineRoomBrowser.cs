@@ -14,7 +14,9 @@ namespace Assets.Scripts.Netcode
     {
         public string id, name, creator, uri, mode;
         public int maxPlayers;
-        public int players;
+        public int players, spectators, spectatorLimit;
+        public bool Enterable => Joinable || Watchable;
+        public bool Watchable => (players > 0 || spectators > 0) && spectators < spectatorLimit;
         public bool available, requiresPassword, inMatch;
         public bool Joinable => available && !inMatch && players < maxPlayers;
         public OnlineRoomMode Mode => Enum.TryParse(mode, out OnlineRoomMode parsed) && OnlineRoomRules.IsValid(parsed)
@@ -28,7 +30,7 @@ namespace Assets.Scripts.Netcode
         public int protocol;
         public string mode, buildIdentity, password, name, creator;
         public int maxPlayers;
-        public bool isPrivate;
+        public bool isPrivate, allowSpectators;
     }
 
     // Clients discover and allocate rooms here; gameplay lives in dedicated processes.
@@ -38,6 +40,7 @@ namespace Assets.Scripts.Netcode
         public string DirectoryUrl => directoryUrl;
         string directoryUrl;
         public bool DirectoryConfigured => !string.IsNullOrEmpty(directoryUrl);
+        public bool ListingLoaded { get; private set; }
         public bool DirectoryFailed { get; private set; }
         public bool BuildRejected { get; private set; }
         public bool VersionBlocked => BuildRejected || OnlineVersionAuthenticator.VersionRejected;
@@ -48,10 +51,32 @@ namespace Assets.Scripts.Netcode
         public int RoomCapacity { get; private set; } = 3;
         public bool AtCapacity => Rooms.Count >= RoomCapacity;
 
+        public static string CurrentRoomId { get; private set; }
+        public string InviteLink => DirectoryConfigured && !string.IsNullOrEmpty(CurrentRoomId) ? directoryUrl + "/invite/" + CurrentRoomId : "";
+        public static string PendingInvite;
+        public static bool ValidInvite(string value) => value != null && System.Text.RegularExpressions.Regex.IsMatch(value, @"\A[0-9a-f]{32}\z");
+        static int inviteDirectoryPort;
+        public static string CurrentJoinSecret { get; private set; }
+        public static bool QueueInvite(string secret)
+        {
+            if (string.IsNullOrEmpty(secret) || secret.Length > 38) return false;
+            var parts = secret.Split(':');
+            if (!ValidInvite(parts[0]) || parts.Length > 2) return false;
+            ushort port = 0;
+            if (parts.Length == 2 && (!ushort.TryParse(parts[1], out port) || port == 0)) return false;
+            PendingInvite = parts[0];
+            inviteDirectoryPort = port;
+            return true;
+        }
+        internal static void ClearJoinedRoom()
+        {
+            CurrentRoomId = CurrentJoinSecret = null;
+            OnlineVersionAuthenticator.RequestSpectator = false;
+        }
         static bool initialJoinUsed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetJoin() => initialJoinUsed = false;
+        static void ResetJoin() { initialJoinUsed = false; PendingInvite = null; inviteDirectoryPort = 0; ClearJoinedRoom(); }
 
         void Start()
         {
@@ -96,6 +121,15 @@ namespace Assets.Scripts.Netcode
             float next = 0;
             while (Application.isEditor || !VersionBlocked)
             {
+                if (PendingInvite != null && inviteDirectoryPort > 0 && Browsing)
+                {
+                    directoryUrl = "http://127.0.0.1:" + inviteDirectoryPort;
+                    inviteDirectoryPort = 0;
+                    RefreshRequested = true;
+                    Rooms.Clear();
+                    CompatibilityChecked = false;
+                    ListingLoaded = false;
+                }
                 if (DirectoryConfigured && Browsing && !Creating && (RefreshRequested || Time.unscaledTime >= next))
                 {
                     RefreshRequested = false;
@@ -136,7 +170,8 @@ namespace Assets.Scripts.Netcode
                         OnlineRoomListing listing = null;
                         try { listing = JsonUtility.FromJson<OnlineRoomListing>(request.downloadHandler.text); }
                         catch (ArgumentException) { DirectoryFailed = true; }
-                        if (listing?.rooms != null)
+                        ListingLoaded = listing?.rooms != null;
+                        if (ListingLoaded)
                             foreach (var room in listing.rooms)
                                 if (Valid(room)) Rooms.Add(room);
                     }
@@ -180,14 +215,14 @@ namespace Assets.Scripts.Netcode
             room.maxPlayers >= 2 && room.maxPlayers <= OnlineRoomRules.Capacity(mode) && Uri.TryCreate(room.uri, UriKind.Absolute, out var uri) &&
             uri.Scheme == "kcp" && uri.Port > 0;
 
-        public void CreateRoom(OnlineRoomMode mode = OnlineRoomMode.BattleMode, string password = "", string roomName = "", int maxPlayers = 0)
+        public void CreateRoom(OnlineRoomMode mode = OnlineRoomMode.BattleMode, string password = "", string roomName = "", int maxPlayers = 0, bool allowSpectators = false)
         {
             if (!CanUseOnline || !DirectoryConfigured || !Browsing || Creating || AtCapacity || !OnlineRoomRules.IsValid(mode) ||
                 !OnlineVersionAuthenticator.ValidPlayerName(OnlineVersionAuthenticator.PlayerName)) return;
-            StartCoroutine(Allocate(mode, password, roomName, maxPlayers));
+            StartCoroutine(Allocate(mode, password, roomName, maxPlayers, allowSpectators));
         }
 
-        IEnumerator Allocate(OnlineRoomMode mode, string password, string roomName, int maxPlayers)
+        IEnumerator Allocate(OnlineRoomMode mode, string password, string roomName, int maxPlayers, bool allowSpectators)
         {
             if (!CanUseOnline) yield break;
             Creating = true;
@@ -195,7 +230,7 @@ namespace Assets.Scripts.Netcode
             using var request = new UnityWebRequest(directoryUrl + "/rooms", "POST");
             request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(
                 JsonUtility.ToJson(new OnlineRoomAllocation { protocol = OnlineVersionAuthenticator.ProtocolVersion,
-                    mode = mode.ToString(), name = roomName, creator = OnlineVersionAuthenticator.PlayerName,
+                    allowSpectators = allowSpectators, mode = mode.ToString(), name = roomName, creator = OnlineVersionAuthenticator.PlayerName,
                     maxPlayers = maxPlayers == 0 ? OnlineRoomRules.Capacity(mode) : Mathf.Clamp(maxPlayers, 2, OnlineRoomRules.Capacity(mode)), buildIdentity = OnlineVersionAuthenticator.ConnectionBuildIdentity, password = password, isPrivate = !string.IsNullOrEmpty(password) })));
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
@@ -233,9 +268,14 @@ namespace Assets.Scripts.Netcode
             Creating = false;
         }
 
-        public void JoinRoom(OnlineListedRoom room, string password = "")
+        public void JoinRoom(OnlineListedRoom room, string password = "", bool spectator = false)
         {
-            if (!CanUseOnline || !Browsing || Creating || !Valid(room) || !room.Joinable || !OnlineVersionAuthenticator.ValidPlayerName(OnlineVersionAuthenticator.PlayerName)) return;
+            if (!CanUseOnline || !Browsing || Creating || !Valid(room) || !(spectator ? room.Watchable : room.Joinable) || !OnlineVersionAuthenticator.ValidPlayerName(OnlineVersionAuthenticator.PlayerName)) return;
+            CurrentRoomId = room.id;
+            var directory = new Uri(directoryUrl);
+            CurrentJoinSecret = directory.IsLoopback ? room.id + ":" + directory.Port : room.id;
+            BombermanNetworkManager.PrepareClientRoom(room.Mode);
+            OnlineVersionAuthenticator.RequestSpectator = spectator;
             OnlineVersionAuthenticator.RoomPassword = password;
             NetworkManager.singleton.StartClient(new Uri(room.uri));
         }

@@ -65,6 +65,18 @@ class RoomsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.pool.create("bad-name", name=name)
 
+    def test_optional_spectators_have_separate_capacity(self):
+        closed = self.pool.create("a")
+        self.assertEqual(closed["spectatorLimit"], 0)
+        room = self.pool.create("b", max_players=2, allow_spectators=True)
+        self.assertEqual(self.calls[-1][1]["env"]["SB6_SPECTATORS"], "2")
+        live = self.pool.rooms[room["id"]]
+        live["status"].write_text(json.dumps(dict(token=live["token"], players=2,
+            spectators=1, available=False, inMatch=True)), encoding="utf-8")
+        self.pool.refresh()
+        listing = self.pool.public(live)
+        self.assertEqual((listing["maxPlayers"], listing["spectators"], listing["spectatorLimit"]), (2, 1, 2))
+
     def test_deployed_manifest_controls_directory_build_identity(self):
         binary = Path(self.temp.name) / "SB6.x86_64"
         manifest = binary.parent / "deployment.json"

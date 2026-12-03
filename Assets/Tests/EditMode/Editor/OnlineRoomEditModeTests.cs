@@ -11,6 +11,18 @@ using Mirror;
 public sealed partial class OnlineRoomEditModeTests
 {
     [Test]
+    public void SpectatorCapacityIsIndependentFromPlayerCapacityDuringMatch()
+    {
+        var room = new OnlineListedRoom { players = 4, maxPlayers = 4, inMatch = true, spectatorLimit = 2 };
+        Assert.IsFalse(room.Joinable);
+        Assert.IsTrue(room.Watchable);
+        room.spectators = 2;
+        Assert.IsFalse(room.Watchable);
+        room.spectators = room.spectatorLimit = 0;
+        Assert.IsFalse(room.Watchable);
+    }
+
+    [Test]
     public void LegacyBossRushTimesStayClassicWhenOpeningHardRankings()
     {
         var data = SaveSystem.Data;

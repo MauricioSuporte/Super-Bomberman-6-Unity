@@ -45,6 +45,16 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
         DontDestroyOnLoad(go);
     }
 
+    internal static string IncomingInvite;
+
+    void Update()
+    {
+        string id = Interlocked.Exchange(ref IncomingInvite, null);
+        if (Mirror.NetworkClient.active || Mirror.NetworkServer.active || !OnlineRoomBrowser.QueueInvite(id)) return;
+        if (SceneManager.GetActiveScene().name != NetworkLobby.SceneName)
+            SceneManager.LoadScene(NetworkLobby.SceneName);
+    }
+
     void Awake()
     {
         if (instance != null && instance != this)
@@ -57,6 +67,24 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
         startedAtUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         client = new DiscordIpcClient(ApplicationId);
 
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR && !UNITY_SERVER
+        if (!Application.isBatchMode)
+        {
+            try
+            {
+                string executable = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+                foreach (string scheme in new[] { "sb6", "discord-" + ApplicationId })
+                {
+                    using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + scheme);
+                    key.SetValue("", "URL:Super Bomberman 6");
+                    key.SetValue("URL Protocol", "");
+                    using var command = key.CreateSubKey(@"shell\open\command");
+                    command.SetValue("", "\"" + executable + "\" \"%1\"");
+                }
+            }
+            catch (Exception ex) { Debug.LogWarning("Room invite registration: " + ex.Message); }
+        }
+#endif
         StartWorker();
     }
 
@@ -235,7 +263,8 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
                     _ => "Battle Mode"
                 };
                 activity.State = mode + " - Waiting for players";
-                activity.PartyId = "online-room";
+                activity.PartyId = OnlineRoomBrowser.CurrentRoomId;
+                activity.JoinSecret = OnlineRoomBrowser.CurrentJoinSecret;
                 activity.PartySize = Mathf.Max(1, BombermanNetworkManager.RoomPlayers.Length);
                 activity.PartyMax = BombermanNetworkManager.RoomCapacity;
             }

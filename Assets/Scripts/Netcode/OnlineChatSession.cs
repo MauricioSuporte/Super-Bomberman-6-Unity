@@ -97,7 +97,7 @@ namespace Assets.Scripts.Netcode
 
         void BroadcastChatPresence(NetworkConnectionToClient connection, bool joined)
         {
-            if (connection == null || !playerIdByConnection.TryGetValue(connection.connectionId, out int id)) return;
+            if (connection == null || !playerIdByConnection.TryGetValue(connection.connectionId, out int id) && !IsSpectatorConnection(connection)) return;
             if (!joined && !chatDepartedConnections.Add(connection.connectionId)) return;
             string name = authenticator is OnlineVersionAuthenticator names ? names.NameForConnection(connection.connectionId) : "";
             if (!OnlineVersionAuthenticator.ValidPlayerName(name)) return;
@@ -113,7 +113,7 @@ namespace Assets.Scripts.Netcode
             chatDepartedConnections.Clear();
             NetworkServer.RegisterHandler<OnlineChatSendMessage>((connection, message) =>
             {
-                if (!connection.isAuthenticated || !playerIdByConnection.TryGetValue(connection.connectionId, out int playerId)) return;
+                if (!connection.isAuthenticated || !playerIdByConnection.TryGetValue(connection.connectionId, out int playerId) && !IsSpectatorConnection(connection)) return;
                 if (!Guid.TryParseExact(message.nonce, "N", out _)) return;
                 if (!nextChatByConnection.TryGetValue(connection.connectionId, out var budget))
                     nextChatByConnection[connection.connectionId] = budget = new OnlineChatSendBudget();
@@ -121,7 +121,7 @@ namespace Assets.Scripts.Netcode
                 string text = OnlineChatRules.Normalize(message.text);
                 string sender = authenticator is OnlineVersionAuthenticator names ? names.NameForConnection(connection.connectionId) : "";
                 if (text.Length == 0 || !OnlineVersionAuthenticator.ValidPlayerName(sender)) return;
-                RegisterRoomActivity();
+                if (playerId > 0) RegisterRoomActivity();
                 var line = new OnlineChatLineMessage { sender = sender, text = text, nonce = message.nonce, playerId = playerId };
                 // Chat is independent of gameplay readiness and survives coordinated scene loads.
                 foreach (var peer in NetworkServer.connections.Values)
