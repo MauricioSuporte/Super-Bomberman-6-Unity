@@ -1429,7 +1429,7 @@ namespace Mirror
                 SpawnObserversForConnection(conn);
         }
 
-        static void SpawnObserversForConnection(NetworkConnectionToClient conn)
+        public static void SpawnObserversForConnection(NetworkConnectionToClient conn)
         {
             //Debug.Log($"Spawning {spawned.Count} objects for conn {conn}");
 

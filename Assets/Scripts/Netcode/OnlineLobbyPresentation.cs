@@ -7,11 +7,12 @@ namespace Assets.Scripts.Netcode
     public partial class OnlineLobbyMenu
     {
         readonly System.Collections.Generic.List<Button> styledButtons = new();
-        readonly Image[] slotPanels = new Image[6];
-        readonly TextMeshProUGUI[] slotNames = new TextMeshProUGUI[6];
-        readonly TextMeshProUGUI[] slotBadges = new TextMeshProUGUI[6];
-        readonly bool[] occupiedSlots = new bool[6];
-        readonly float[] arrivalUntil = new float[6];
+        readonly Image[] slotPanels = new Image[8];
+        readonly TextMeshProUGUI[] slotNames = new TextMeshProUGUI[8];
+        readonly TextMeshProUGUI[] slotBadges = new TextMeshProUGUI[8];
+        readonly bool[] occupiedSlots = new bool[8];
+        readonly float[] arrivalUntil = new float[8];
+        readonly Button[] slotButtons = new Button[8];
         GameObject rosterRoot;
         TextMeshProUGUI rosterStatus, arrivalNotice;
         bool rosterInitialized;
@@ -47,19 +48,25 @@ namespace Assets.Scripts.Netcode
             for (int i = 0; i < slotPanels.Length; i++)
             {
                 float x = i % 2 == 0 ? -54 : 54;
-                float y = 34 - i / 2 * 26;
-                slotPanels[i] = PixelPanel(rosterRoot.transform, "SlotP" + (i + 1), x, y, 102, 22);
+                float y = 38 - i / 2 * 19;
+                int slot = i < 6 ? i + 1 : -(i - 5);
+                slotPanels[i] = PixelPanel(rosterRoot.transform, (i < 6 ? "SlotP" : "Spectator") + Mathf.Abs(slot), x, y, 102, 17);
+                slotPanels[i].raycastTarget = true;
+                var button = slotPanels[i].gameObject.AddComponent<Button>();
+                slotButtons[i] = button;
+                button.transition = Selectable.Transition.None;
+                button.onClick.AddListener(() => BombermanNetworkManager.SelectLobbySlot(slot));
                 var number = Label(slotPanels[i].transform, "PlayerId", -39, 0, 20, 18, 7);
-                number.text = "P" + (i + 1);
+                number.text = (i < 6 ? "P" : "S") + Mathf.Abs(slot);
                 number.color = Gold;
                 slotNames[i] = Label(slotPanels[i].transform, "Name", 10, 3, 76, 10, 5);
                 slotNames[i].richText = false;
                 slotNames[i].overflowMode = TextOverflowModes.Ellipsis;
                 slotNames[i].alignment = TextAlignmentOptions.Left;
-                slotBadges[i] = Label(slotPanels[i].transform, "State", 10, -6, 76, 8, 4);
+                slotBadges[i] = Label(slotPanels[i].transform, "State", 10, -4, 76, 8, 4);
                 slotBadges[i].alignment = TextAlignmentOptions.Left;
             }
-            rosterStatus = Label(rosterRoot.transform, "PlayerCount", 0, -33, 212, 8, 5);
+            rosterStatus = Label(rosterRoot.transform, "PlayerCount", 0, -32, 212, 8, 5);
             var notice = PixelPanel(rosterRoot.transform, "Arrival", 0, -43, 212, 10);
             arrivalNotice = Label(notice.transform, "Message", 0, 0, 204, 10, 5);
             arrivalNotice.richText = false;
@@ -82,7 +89,7 @@ namespace Assets.Scripts.Netcode
             }
             if (!rosterInitialized) cursorButton = BombermanNetworkManager.CanConfigure ? configureButton : leaveButton;
             int localId = BombermanNetworkManager.LocalRoomPlayerId;
-            if (localId <= 0) return; // Wait for the roster that identifies this connection.
+            if (localId <= 0 && !OnlineVersionAuthenticator.RequestSpectator) return; // Wait for the roster that identifies this connection.
             if (presentedLocalId != localId)
             {
                 presentedLocalId = localId;
@@ -95,15 +102,21 @@ namespace Assets.Scripts.Netcode
             for (int i = 0; i < slotPanels.Length; i++)
             {
                 int id = i + 1;
-                bool available = id <= BombermanNetworkManager.RoomCapacity;
+                bool spectator = i >= 6;
+                int position = i - 6;
+                bool available = spectator ? position < BombermanNetworkManager.RoomSpectatorLimit : id <= BombermanNetworkManager.RoomCapacity;
                 slotPanels[i].gameObject.SetActive(available);
-                bool occupied = available && BombermanNetworkManager.IsConnectedSlot(id);
-                if (occupied) count++;
+                if (!available) continue;
+                var spectators = BombermanNetworkManager.RoomSpectators;
+                string name = spectator ? (position < spectators.Length ? spectators[position] : "") : BombermanNetworkManager.RoomPlayerName(id);
+                bool occupied = spectator ? !string.IsNullOrEmpty(name) : BombermanNetworkManager.IsConnectedSlot(id);
+                slotButtons[i].interactable = !occupied;
+                if (occupied && !spectator) count++;
                 if (rosterInitialized && occupied && !occupiedSlots[i] && id != BombermanNetworkManager.LocalRoomPlayerId)
                 {
                     arrivalUntil[i] = Time.unscaledTime + 5f;
                     noticeUntil = Time.unscaledTime + 5f;
-                    arrivalName = BombermanNetworkManager.RoomPlayerName(id);
+                    arrivalName = name;
                     ownArrival = false;
                     joined = true;
                 }
@@ -112,10 +125,10 @@ namespace Assets.Scripts.Netcode
                 slotPanels[i].color = recent ? new Color32(64, 51, 103, 255) : Ink;
                 var edge = slotPanels[i].GetComponent<Outline>();
                 edge.effectColor = recent ? Gold : new Color32(105, 87, 151, 255);
-                slotNames[i].text = occupied ? BombermanNetworkManager.RoomPlayerName(id) : text.Empty;
+                slotNames[i].text = occupied ? name : text.Empty;
                 slotNames[i].color = occupied ? Paper : Muted;
                 slotBadges[i].color = recent ? Gold : Muted;
-                slotBadges[i].text = recent ? "+ " + text.NewPlayer :
+                slotBadges[i].text = spectator ? text.Spectators : recent ? "+ " + text.NewPlayer :
                     occupied && id == BombermanNetworkManager.RoomAdminPlayerId ? string.Format(text.RoomAdmin, id) :
                     occupied && id == BombermanNetworkManager.LocalRoomPlayerId ? string.Format(text.You, id) : "";
             }
@@ -130,6 +143,15 @@ namespace Assets.Scripts.Netcode
 
         void RefreshButtonPresentation()
         {
+            for (int i = 0; i < slotButtons.Length; i++)
+            {
+                if (slotButtons[i] == cursorButton && slotButtons[i].interactable)
+                {
+                    slotPanels[i].color = new Color32(64, 51, 103, 255);
+                    slotPanels[i].GetComponent<Outline>().effectColor = Gold;
+                    slotNames[i].color = Paper;
+                }
+            }
             foreach (var button in styledButtons)
             {
                 bool focused = button == cursorButton && button.interactable;

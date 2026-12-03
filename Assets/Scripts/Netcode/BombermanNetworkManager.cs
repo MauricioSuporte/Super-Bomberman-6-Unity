@@ -114,7 +114,8 @@ namespace Assets.Scripts.Netcode
         {
             if (!NetworkServer.active || singleton == null)
                 return;
-            if (string.IsNullOrWhiteSpace(battleSceneName))
+            if (string.IsNullOrWhiteSpace(battleSceneName) ||
+                singleton is not BombermanNetworkManager manager || manager.playerIdByConnection.Count < 2)
                 return;
 
             singleton.ServerChangeScene(battleSceneName);
@@ -144,7 +145,7 @@ namespace Assets.Scripts.Netcode
         {
             if (!dedicatedServer || !HasArg("-server-autostart") || !InLobbyScene())
                 return;
-            if (NetworkServer.connections.Count < minPlayersToAutoStart)
+            if (playerIdByConnection.Count < minPlayersToAutoStart)
                 return;
 
             CancelInvoke(nameof(DedicatedStartMatch));
@@ -154,9 +155,9 @@ namespace Assets.Scripts.Netcode
         void DedicatedStartMatch()
         {
             if (dedicatedServer && InLobbyScene() &&
-                NetworkServer.connections.Count >= minPlayersToAutoStart)
+                playerIdByConnection.Count >= Mathf.Max(2, minPlayersToAutoStart))
             {
-                Debug.Log("[Net] servidor dedicado: " + NetworkServer.connections.Count +
+                Debug.Log("[Net] servidor dedicado: " + playerIdByConnection.Count +
                           " jogadores — iniciando partida (" + dedicatedBattleScene + ")");
                 ServerStartMatch(dedicatedBattleScene);
             }
@@ -345,6 +346,7 @@ namespace Assets.Scripts.Netcode
 
         public override void OnServerAddPlayer(NetworkConnectionToClient conn)
         {
+            if (IsSpectatorConnection(conn)) return;
             int playerId = AllocatePlayerId(conn);
             if (playerId == 0) { conn.Disconnect(); return; }
             global::SaveSystem.SetBattleModePlayerControlMode(playerId, BattleModePlayerControlMode.Man);
@@ -399,6 +401,7 @@ namespace Assets.Scripts.Netcode
             if (departedId > 0) PlayerInputManager.Instance?.ClearSyntheticPlayer(departedId);
             Debug.Log($"[Room] disconnect connection={conn.connectionId} player={departedId} owner={ownerLeft}");
             base.OnServerDisconnect(conn); // destrói os objetos do player
+            if (departedId == 0) { if (!leavingRoom) BroadcastRoom(); return; }
             SyncActivePlayersToSession();
             selectionHeld.Clear();
             selectionPressed.Clear();

@@ -238,7 +238,7 @@ namespace Assets.Scripts.Netcode
                     Fail(line);
             if (sending || outgoing.Count == 0 || !Available || Time.unscaledTime < nextSend) return;
             if (!roomContext && (!directoryReady || token.Length == 0)) return;
-            if (roomContext && BombermanNetworkManager.LocalRoomPlayerId <= 0) return;
+            if (roomContext && BombermanNetworkManager.LocalRoomPlayerId <= 0 && !OnlineVersionAuthenticator.RequestSpectator) return;
             var pending = outgoing.Dequeue();
             if (!pending.pending || pending.room != roomContext) { Fail(pending); return; }
             pending.colorIndex = roomContext ? BombermanNetworkManager.LocalRoomPlayerId : publicColorIndex;
@@ -256,7 +256,7 @@ namespace Assets.Scripts.Netcode
 
         public void ReceivePresence(string sender, int playerId, bool joined, bool you)
         {
-            if (!OnlineVersionAuthenticator.ValidPlayerName(sender) || playerId < 1 || playerId > 6) return;
+            if (!OnlineVersionAuthenticator.ValidPlayerName(sender) || playerId < 0 || playerId > 6) return;
             if (you && joined)
             {
                 ownPlayerId = playerId;
@@ -313,7 +313,7 @@ namespace Assets.Scripts.Netcode
 
         string Format(Line line, bool contrastOnly = false)
         {
-            if (line.presence == 0) return OnlineChatRules.FormatLine(line.sender, line.text, line.colorIndex, contrastOnly);
+            if (line.presence == 0) return OnlineChatRules.FormatLine(roomContext && line.colorIndex == 0 ? "[" + GameTextDatabase.Online.Watch + "] " + line.sender : line.sender, line.text, line.colorIndex, contrastOnly);
             string color = contrastOnly ? "FFFFFF00" : line.presence == 1 ? "69FF73" : "FFBB78";
             string nameColor = OnlineChatRules.NameColor(line.colorIndex, line.sender);
             if (contrastOnly) nameColor += line.colorIndex is 2 or 4 ? "FF" : "00";

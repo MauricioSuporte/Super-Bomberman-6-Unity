@@ -261,7 +261,17 @@ public sealed class OnlineLobbyInputEditModeTests
         Assert.IsFalse(buttons[1].interactable);
         Assert.IsTrue(buttons[1].gameObject.activeInHierarchy);
         Assert.IsFalse(((UnityEngine.UI.Button)Field(menu, "browseCreateButton")).interactable);
-        Assert.AreEqual(GameTextDatabase.Online.MatchInProgress, buttons[1].transform.Find("RoomState").GetComponent<TextMeshProUGUI>().text);
+        var state = buttons[1].transform.Find("RoomState").GetComponent<TextMeshProUGUI>();
+        StringAssert.Contains(GameTextDatabase.Online.MatchInProgress, state.text);
+        StringAssert.Contains("0/0", state.text);
+        browser.Rooms[1].spectatorLimit = 2;
+        browser.Rooms[1].spectators = 1;
+        Call(menu, "Update");
+        Assert.IsTrue(buttons[1].interactable);
+        StringAssert.Contains("1/2", state.text);
+        browser.Rooms[1].spectators = 2;
+        Call(menu, "Update");
+        Assert.IsFalse(buttons[1].interactable);
         browser.JoinRoom(browser.Rooms[1]);
         Assert.IsFalse(NetworkClient.active, "Match in progress must never start a client connection.");
         browser.CreateRoom();

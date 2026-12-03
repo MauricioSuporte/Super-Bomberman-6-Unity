@@ -75,7 +75,7 @@ namespace Assets.Scripts.Netcode
             if (scene.name == NetworkLobby.SceneName)
             {
                 roomSceneTransition = false;
-                if (GameMusicController.Instance != null)
+                if (!Application.isBatchMode && GameMusicController.Instance != null)
                     GameMusicController.Instance.PlayDefaultMusic(false);
             }
         }
@@ -87,7 +87,11 @@ namespace Assets.Scripts.Netcode
             browser = GetComponent<OnlineRoomBrowser>();
             if (manager is BombermanNetworkManager dedicated && dedicated.IsDedicatedServer)
             {
-                if (!NetworkServer.active) manager.StartServer();
+                if (!NetworkServer.active)
+                {
+                    manager.maxConnections += OnlineVersionAuthenticator.SpectatorLimit;
+                    manager.StartServer();
+                }
                 return;
             }
             CreateRoomCanvas();
@@ -144,16 +148,19 @@ namespace Assets.Scripts.Netcode
             capacityLeft.gameObject.SetActive(arrowsVisible); capacityRight.gameObject.SetActive(arrowsVisible);
             passwordLeft.gameObject.SetActive(arrowsVisible); passwordRight.gameObject.SetActive(arrowsVisible);
             configureButton.gameObject.SetActive(lobby && BombermanNetworkManager.CanConfigure);
-            configureButton.interactable = BombermanNetworkManager.RoomPlayers.Length >= 1;
+            configureButton.interactable = BombermanNetworkManager.RoomPlayers.Length >= 2;
             hostButton.GetComponentInChildren<TextMeshProUGUI>(true).text = text.Host;
-            configureButton.GetComponentInChildren<TextMeshProUGUI>(true).text = text.StartGame;
+            configureButton.GetComponentInChildren<TextMeshProUGUI>(true).text = configureButton.interactable ? text.StartGame : text.NeedTwoPlayers;
+            bool inviteVisible = connected && lobby && browser != null && browser.InviteLink.Length > 0;
+            inviteButton.gameObject.SetActive(inviteVisible);
+            inviteButton.GetComponentInChildren<TextMeshProUGUI>(true).text = Time.unscaledTime < copiedUntil ? text.Copied : text.CopyInvite;
             leaveButton.GetComponentInChildren<TextMeshProUGUI>(true).text = idle ? text.Back : text.Leave;
-            Position(leaveButton.GetComponent<RectTransform>(), idle && !creationOpen ? -72 : 0, -80, idle && !creationOpen ? 62 : 196, 16);
+            Position(leaveButton.GetComponent<RectTransform>(), idle && !creationOpen ? -72 : inviteVisible ? -52 : 0, -80, idle && !creationOpen ? 62 : inviteVisible ? 98 : 196, 16);
             Position(leaveButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, idle && !creationOpen ? 58 : 188, 14);
             var lines = new StringBuilder();
             if (connected)
             {
-                lines.AppendLine(string.Format(text.You, BombermanNetworkManager.LocalRoomPlayerId));
+                lines.AppendLine(OnlineVersionAuthenticator.RequestSpectator ? text.Watch : string.Format(text.You, BombermanNetworkManager.LocalRoomPlayerId));
                 if (BombermanNetworkManager.RoomAdminPlayerId > 0)
                     lines.AppendLine(string.Format(text.RoomAdmin, BombermanNetworkManager.RoomAdminPlayerId));
             }
@@ -216,6 +223,12 @@ namespace Assets.Scripts.Netcode
             details.textWrappingMode = TextWrappingModes.Normal;
             details.overflowMode = TextOverflowModes.Truncate;
             hostButton = MakeButton(panel.transform, "Create", 0, -62, CreateSelectedRoom);
+            inviteButton = MakeButton(panel.transform, "Invite", 52, -80, () =>
+            {
+                GUIUtility.systemCopyBuffer = browser.InviteLink;
+                copiedUntil = Time.unscaledTime + 2;
+            });
+            Position(inviteButton.GetComponent<RectTransform>(), 52, -80, 98, 16);
             configureButton = MakeButton(panel.transform, "Configure", 0, -61, BombermanNetworkManager.ServerBeginConfiguration);
             leaveButton = MakeButton(panel.transform, "Leave", 0, -78, LeaveLobby);
             modeButton = MakeButton(panel.transform, "RoomType", 0, -8, () => ChangeMode(1));
@@ -333,14 +346,16 @@ namespace Assets.Scripts.Netcode
             updateButton.gameObject.SetActive(false);
         }
 
+        bool inviteUnavailable;
+
         void JoinListedRoom(int index)
         {
             if (browser == null || !browser.CanUseOnline || index < 0 || index >= visibleRooms.Count) return;
             var room = visibleRooms[index];
-            if (room == null || !room.Joinable || NetworkClient.active || NetworkServer.active || !browser.Rooms.Contains(room)) return;
+            if (room == null || !room.Enterable || NetworkClient.active || NetworkServer.active || !browser.Rooms.Contains(room)) return;
             if (!HasPlayerName()) return;
             if (room.requiresPassword) OpenPassword(room, false);
-            else browser.JoinRoom(room);
+            else browser.JoinRoom(room, spectator: !room.Joinable);
         }
 
         void UpdateBrowser(bool visible)
@@ -385,10 +400,24 @@ namespace Assets.Scripts.Netcode
                 roomButtons[i].gameObject.SetActive(visibleRooms[i] != null);
                 if (visibleRooms[i] == null) continue;
                 var room = visibleRooms[i];
-                roomButtons[i].interactable = room.Joinable;
+                roomButtons[i].interactable = room.Enterable;
                 UpdateRoomTableRow(roomButtons[i], room, text);
+                if (OnlineRoomBrowser.PendingInvite == room.id && browser.CanUseOnline && !nameRoot.activeSelf && !passwordOpen)
+                {
+                    if (!HasPlayerName()) { OpenName(); return; }
+                    OnlineRoomBrowser.PendingInvite = null;
+                    inviteUnavailable = !room.Joinable && !room.Watchable;
+                    if (inviteUnavailable) break;
+                    JoinListedRoom(i);
+                }
             }
-
+            if (OnlineRoomBrowser.PendingInvite != null && browser.ListingLoaded && !browser.DirectoryFailed &&
+                !browser.Rooms.Exists(room => room.id == OnlineRoomBrowser.PendingInvite))
+            {
+                OnlineRoomBrowser.PendingInvite = null;
+                inviteUnavailable = true;
+            }
+            if (inviteUnavailable) browserStatus.text = text.InviteUnavailable;
         }
 
         void UpdateNavigation()
@@ -398,6 +427,9 @@ namespace Assets.Scripts.Netcode
             AddNavigationButton(modeButton);
             AddNavigationButton(passwordButton);
             AddNavigationButton(capacityButton);
+            AddNavigationButton(spectatorSetting);
+            foreach (var slot in slotButtons) AddNavigationButton(slot);
+            AddNavigationButton(inviteButton);
             foreach (var button in roomButtons) AddNavigationButton(button);
             AddNavigationButton(browseCreateButton);
             AddNavigationButton(hostButton);
@@ -426,7 +458,15 @@ namespace Assets.Scripts.Netcode
                 cursorButton = navigationButtons[index];
                 if (input.GetDown(1, PlayerAction.MoveLeft) || input.GetDown(1, PlayerAction.MoveRight))
                 {
-                    if (cursorButton == leaveButton || cursorButton == nameButton || cursorButton == discordButton)
+                    int seat = System.Array.IndexOf(slotButtons, cursorButton);
+                    if (seat >= 0)
+                    {
+                        var adjacent = slotButtons[seat ^ 1];
+                        if (adjacent.gameObject.activeInHierarchy && adjacent.interactable) cursorButton = adjacent;
+                    }
+                    else if (inviteButton.gameObject.activeInHierarchy && (cursorButton == inviteButton || cursorButton == leaveButton))
+                        cursorButton = cursorButton == inviteButton ? leaveButton : inviteButton;
+                    else if (browserRoot.activeInHierarchy && (cursorButton == leaveButton || cursorButton == nameButton || cursorButton == discordButton))
                     {
                         Button[] footer = { leaveButton, nameButton, discordButton };
                         int selected = System.Array.IndexOf(footer, cursorButton);
@@ -488,7 +528,7 @@ namespace Assets.Scripts.Netcode
             if (!ValidRoomName(CurrentRoomName)) { OpenRoomName(); return; }
             if (!HasPlayerName()) { OpenName(); return; }
             if (privateRoom && string.IsNullOrEmpty(creationPassword)) { OpenPassword(null, true); return; }
-            browser.CreateRoom(selectedMode, privateRoom ? creationPassword : "", CurrentRoomName, selectedMaxPlayers);
+            browser.CreateRoom(selectedMode, privateRoom ? creationPassword : "", CurrentRoomName, selectedMaxPlayers, allowSpectators);
         }
 
         bool HasPlayerName()
@@ -612,7 +652,7 @@ namespace Assets.Scripts.Netcode
             PlayLobbySound(confirmSfx);
             string password = string.Concat(passwordDigits);
             passwordOpen = false; passwordRoot.SetActive(false);
-            if (passwordRoom != null) browser.JoinRoom(passwordRoom, password);
+            if (passwordRoom != null) browser.JoinRoom(passwordRoom, password, !passwordRoom.Joinable);
             else { creationPassword = password; privateRoom = true; if (createAfterPassword) CreateSelectedRoom(); }
             System.Array.Clear(passwordDigits, 0, passwordDigits.Length);
         }

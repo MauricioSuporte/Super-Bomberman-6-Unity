@@ -8,6 +8,8 @@ namespace Assets.Scripts.Netcode
 {
     public enum OnlineRoomMode { BattleMode, NormalGame, BossRush }
 
+    public struct OnlineLobbySlotRequest : NetworkMessage { public int slot; }
+
     public struct OnlineRoomMessage : NetworkMessage
     {
         public int playerId;
@@ -17,7 +19,8 @@ namespace Assets.Scripts.Netcode
         public float completedTime;
         public float timeoutSeconds;
         public int[] players;
-        public string[] names;
+        public string[] names, spectatorNames;
+        public int spectatorLimit;
         public byte[] characterUnlocks;
         public OnlineRoomMode mode;
         public string settings;
@@ -50,7 +53,7 @@ namespace Assets.Scripts.Netcode
             a.maxPlayers == b.maxPlayers && a.mode == b.mode && a.bossDifficulty == b.bossDifficulty && a.ownerModeLocked == b.ownerModeLocked &&
             a.settings == b.settings && a.menu == b.menu && a.characters == b.characters &&
             a.progress == b.progress && a.flowView == b.flowView && SameValues(a.players, b.players) && SameValues(a.names, b.names) &&
-            SameValues(a.characterUnlocks, b.characterUnlocks);
+            a.spectatorLimit == b.spectatorLimit && SameValues(a.spectatorNames, b.spectatorNames) && SameValues(a.characterUnlocks, b.characterUnlocks);
 
         public bool Prepare(ref OnlineRoomMessage message, float now)
         {
@@ -99,7 +102,11 @@ namespace Assets.Scripts.Netcode
         public static int[] RoomPlayers { get; private set; } = Array.Empty<int>();
         public static OnlineRoomMode RoomMode { get; private set; } = OnlineRoomMode.BattleMode;
         public static bool AcceptingRoomPlayers => NetworkServer.active && !NetworkServer.isLoadingScene &&
-            SceneManager.GetActiveScene().name == NetworkLobby.SceneName && NetworkServer.connections.Count < RoomCapacity;
+            SceneManager.GetActiveScene().name == NetworkLobby.SceneName && singleton is BombermanNetworkManager manager && manager.playerIdByConnection.Count < RoomCapacity;
+        bool IsSpectatorConnection(NetworkConnectionToClient connection) => authenticator is OnlineVersionAuthenticator auth && auth.IsSpectator(connection.connectionId);
+        public static string[] RoomSpectators { get; private set; } = Array.Empty<string>();
+        public static int RoomSpectatorLimit { get; private set; }
+        internal static void PrepareClientRoom(OnlineRoomMode mode) => RoomMode = mode;
         static int roomPlayerLimit;
         public static int RoomCapacity => roomPlayerLimit >= 2 ? Mathf.Min(roomPlayerLimit, OnlineRoomRules.Capacity(RoomMode)) : OnlineRoomRules.Capacity(RoomMode);
         static byte[] roomCharacterUnlocks = Array.Empty<byte>();
@@ -163,7 +170,7 @@ namespace Assets.Scripts.Netcode
             {
                 bool ready = !NetworkServer.isLoadingScene;
                 foreach (var peer in NetworkServer.connections.Values)
-                    if (peer != null && peer.isAuthenticated && !peer.isReady) ready = false;
+                    if (peer != null && peer.isAuthenticated && !peer.isReady && !(singleton is BombermanNetworkManager manager && manager.IsSpectatorConnection(peer))) ready = false;
                 if (ready) yield break;
                 yield return null;
             }
@@ -186,7 +193,7 @@ namespace Assets.Scripts.Netcode
             if (GameSession.Instance == null) new GameObject("GameSession").AddComponent<GameSession>();
             NetworkServer.RegisterHandler<OnlineRoundPresentationFinishedMessage>((connection, message) =>
             {
-                if (message.scene == SceneManager.GetActiveScene().name)
+                if (!IsSpectatorConnection(connection) && message.scene == SceneManager.GetActiveScene().name)
                     finishedRoundPeers.Add(connection.connectionId);
             });
             global::SaveSystem.BeginOnlineBattleSettings();
@@ -204,9 +211,10 @@ namespace Assets.Scripts.Netcode
                 if (connection.isAuthenticated && playerIdByConnection.ContainsKey(connection.connectionId))
                 { BroadcastChatPresence(connection, false); CloseRoomForEveryone(); }
             });
+            NetworkServer.RegisterHandler<OnlineLobbySlotRequest>(ChangeLobbySlot);
             NetworkServer.RegisterHandler<OnlineConfigureRoomMessage>((connection, message) =>
             {
-                if (dedicatedServer && InLobbyScene() && connection.isAuthenticated &&
+                if (dedicatedServer && InLobbyScene() && playerIdByConnection.Count >= 2 && connection.isAuthenticated &&
                     playerIdByConnection.TryGetValue(connection.connectionId, out int id) && id == RoomAdminPlayerId)
                 {
                     if (!global::SaveSystem.ApplyRoomProgress(message.ownerSave, false)) return;
@@ -274,10 +282,13 @@ namespace Assets.Scripts.Netcode
                 manager.receivedTimeoutAt = Time.unscaledTime;
             }
             LocalRoomPlayerId = message.playerId;
+            OnlineVersionAuthenticator.RequestSpectator = message.playerId == 0;
             bool presenceChanged = RoomPlayers.Length != (message.players?.Length ?? 0) ||
                 RoomAdminPlayerId != message.adminPlayerId || RoomMode != message.mode;
             RoomPlayers = message.players ?? Array.Empty<int>();
             roomCharacterUnlocks = message.characterUnlocks ?? Array.Empty<byte>();
+            RoomSpectators = message.spectatorNames ?? Array.Empty<string>();
+            RoomSpectatorLimit = message.spectatorLimit;
             RoomPlayerNames = message.names ?? Array.Empty<string>();
             RoomCompleted = message.completed; CompletedRunTime = message.completedTime;
             RoomMode = message.mode;
@@ -468,6 +479,8 @@ namespace Assets.Scripts.Netcode
         void BroadcastRoom()
         {
             RoomAdminPlayerId = FindRoomAdmin(playerIdByConnection.Values, RoomAdminPlayerId);
+            RoomSpectators = authenticator is OnlineVersionAuthenticator auth ? auth.SpectatorNames() : Array.Empty<string>();
+            RoomSpectatorLimit = OnlineVersionAuthenticator.SpectatorLimit;
             RoomPlayers = new List<int>(playerIdByConnection.Values).ToArray();
             Array.Sort(RoomPlayers);
             RoomPlayerNames = new string[RoomPlayers.Length];
@@ -493,20 +506,59 @@ namespace Assets.Scripts.Netcode
             foreach (var connection in NetworkServer.connections.Values)
             {
                 if (connection == null || !connection.isAuthenticated || !connection.isReady ||
-                    !playerIdByConnection.TryGetValue(connection.connectionId, out int id)) continue;
-                if (connection == NetworkServer.localConnection) { LocalRoomPlayerId = id; continue; }
+                    !playerIdByConnection.TryGetValue(connection.connectionId, out int id) && !IsSpectatorConnection(connection)) continue;
+                if (connection == NetworkServer.localConnection)
+                {
+                    LocalRoomPlayerId = id;
+                    OnlineVersionAuthenticator.RequestSpectator = IsSpectatorConnection(connection);
+                    continue;
+                }
                 if (!roomPresentationByConnection.TryGetValue(connection.connectionId, out var cache))
                     roomPresentationByConnection[connection.connectionId] = cache = new OnlineRoomPresentationCache();
                 var message = new OnlineRoomMessage { playerId = id, adminPlayerId = RoomAdminPlayerId,
                     dedicated = dedicatedServer, completed = RoomCompleted, completedTime = CompletedRunTime,
-                    players = RoomPlayers, names = RoomPlayerNames, characterUnlocks = roomCharacterUnlocks, mode = RoomMode, maxPlayers = RoomCapacity, timeoutSeconds = RoomTimeoutSeconds,
+                    spectatorNames = RoomSpectators, spectatorLimit = RoomSpectatorLimit, players = RoomPlayers, names = RoomPlayerNames, characterUnlocks = roomCharacterUnlocks, mode = RoomMode, maxPlayers = RoomCapacity, timeoutSeconds = RoomTimeoutSeconds,
                     settings = settings, menu = MenuView, characters = CharacterView, progress = progress, flowView = flow, bossDifficulty = (int)BossRushProgress.GetSelectedDifficulty(), ownerModeLocked = OwnerModeLocked };
                 if (cache.Prepare(ref message, Time.unscaledTime)) connection.Send(message);
             }
         }
 
+        public static void SelectLobbySlot(int slot)
+        {
+            if (NetworkClient.isConnected && InLobbyScene())
+                NetworkClient.Send(new OnlineLobbySlotRequest { slot = slot });
+        }
+
+        void ChangeLobbySlot(NetworkConnectionToClient peer, OnlineLobbySlotRequest request)
+        {
+            if (leavingRoom || ownerFlowConfigured || NetworkServer.isLoadingScene || !InLobbyScene() ||
+                !peer.isReady || authenticator is not OnlineVersionAuthenticator auth) return;
+            int connection = peer.connectionId;
+            playerIdByConnection.TryGetValue(connection, out int previous);
+            if (previous == 0 && !auth.IsSpectator(connection)) return;
+            int slot = request.slot;
+            if (slot < 0)
+            {
+                if (!auth.TakeSpectatorSlot(connection, -slot)) return;
+                playerIdByConnection.Remove(connection);
+            }
+            else
+            {
+                if (slot == 0 || slot > RoomCapacity || playerIdByConnection.ContainsValue(slot) ||
+                    (previous == 0 && auth.ParticipantCount >= RoomCapacity)) return;
+                auth.LeaveSpectatorSlot(connection);
+                playerIdByConnection[connection] = slot;
+                global::SaveSystem.SetBattleModePlayerControlMode(slot, BattleModePlayerControlMode.Man);
+                if (previous > 0 && previous == RoomAdminPlayerId) RoomAdminPlayerId = slot;
+            }
+            if (previous > 0) global::SaveSystem.SetBattleModePlayerControlMode(previous, BattleModePlayerControlMode.Off);
+            SyncActivePlayersToSession();
+            BroadcastRoom();
+        }
+
         public static void ServerBeginConfiguration()
         {
+            if (RoomPlayers.Length < 2) return;
             if (!NetworkServer.active)
             {
                 if (DedicatedRoom && IsRoomAdmin && NetworkClient.isConnected && InLobbyScene())
@@ -518,7 +570,7 @@ namespace Assets.Scripts.Netcode
                 if (singleton is BombermanNetworkManager coop && CanConfigure) coop.ServerBeginOwnerCoopFlow();
                 return;
             }
-            if (!CanConfigure || RoomPlayers.Length < 1 || singleton is not BombermanNetworkManager manager) return;
+            if (!CanConfigure || singleton is not BombermanNetworkManager manager) return;
             var modes = global::SaveSystem.GetBattleModePlayerControlModes();
             for (int i = 0; i < modes.Length; i++)
                 modes[i] = IsConnectedSlot(i + 1) ? BattleModePlayerControlMode.Man :
@@ -530,7 +582,7 @@ namespace Assets.Scripts.Netcode
 
         public static void ServerLaunchConfiguredBattle(string scene)
         {
-            if (!CanConfigure || singleton is not BombermanNetworkManager manager || RoomPlayers.Length < 1) return;
+            if (!CanConfigure || singleton is not BombermanNetworkManager manager || RoomPlayers.Length < 2) return;
             PlayerPersistentStats.ApplyOnlineSelections(global::SaveSystem.BattleConfigurationData);
             manager.BroadcastRoom();
             singleton.ServerChangeScene(scene);
@@ -576,7 +628,7 @@ namespace Assets.Scripts.Netcode
             {
                 bool ready = true;
                 foreach (var peer in NetworkServer.connections.Values)
-                    if (peer != null && peer != NetworkServer.localConnection && !manager.finishedRoundPeers.Contains(peer.connectionId))
+                    if (peer != null && peer != NetworkServer.localConnection && !manager.IsSpectatorConnection(peer) && !manager.finishedRoundPeers.Contains(peer.connectionId))
                         ready = false;
                 if (ready) break;
                 yield return null;
@@ -614,6 +666,7 @@ namespace Assets.Scripts.Netcode
 
         static void ClearRoom()
         {
+            OnlineRoomBrowser.ClearJoinedRoom();
             LocalRoomPlayerId = 0;
             OwnerModeLocked = false;
             BossRushProgress.ClearOnlineSelection();
@@ -623,6 +676,7 @@ namespace Assets.Scripts.Netcode
             roomCharacterUnlocks = Array.Empty<byte>();
             RoomPlayers = Array.Empty<int>(); RoomPlayerNames = Array.Empty<string>();
             roomPlayerLimit = 0;
+            RoomSpectators = Array.Empty<string>(); RoomSpectatorLimit = 0;
             MenuView = CharacterView = FlowView = "";
             BossRushSession.CancelRun();
             global::SaveSystem.EndOnlineBattleSettings();
@@ -635,14 +689,27 @@ namespace Assets.Scripts.Netcode
             NetSync.IsNetworkedScene = false;
         }
 
+        public override void OnServerReady(NetworkConnectionToClient connection)
+        {
+            bool newlyReady = !connection.isReady;
+            base.OnServerReady(connection);
+            if (!newlyReady || !IsSpectatorConnection(connection)) return;
+            NetworkServer.SpawnObserversForConnection(connection);
+            if (IsCoopRoom) connection.Send(new CoopSessionState { bossRush = BossRushSession.CaptureOnlineState() });
+            BroadcastRoom();
+            if (battleReleaseTime > 0 && IsBattleArena)
+                connection.Send(new BattleStartSchedule { scene = battleStartScene, releaseTime = battleReleaseTime });
+        }
+
         public override void OnServerConnect(NetworkConnectionToClient connection)
         {
-            if (leavingRoom || !InLobbyScene() || playerIdByConnection.Count >= RoomCapacity)
+            if (leavingRoom || (!IsSpectatorConnection(connection) && (!InLobbyScene() || playerIdByConnection.Count >= RoomCapacity)))
             {
                 Debug.Log($"[Room] rejected connection={connection.connectionId} lobby={InLobbyScene()} players={playerIdByConnection.Count}");
                 connection.Disconnect(); return;
             }
             base.OnServerConnect(connection);
+            if (IsSpectatorConnection(connection)) BroadcastChatPresence(connection, true);
         }
 
         public override void OnClientDisconnect()
@@ -729,7 +796,7 @@ namespace Assets.Scripts.Netcode
 
         void ServerBeginOwnerCoopFlow()
         {
-            if (!NetworkServer.active || !InLobbyScene() || RoomPlayers.Length < 1 || !ownerFlowConfigured) return;
+            if (!NetworkServer.active || !InLobbyScene() || RoomPlayers.Length < 2 || !ownerFlowConfigured) return;
             RoomCompleted = false; CompletedRunTime = 0;
             PlayerPersistentStats.EnsureSessionBooted();
             PlayerPersistentStats.ApplyOnlineSelections(global::SaveSystem.BattleConfigurationData);
