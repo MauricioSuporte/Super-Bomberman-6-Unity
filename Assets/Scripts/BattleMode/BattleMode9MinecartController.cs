@@ -542,7 +542,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             PlayOneShot(enterSfx);
             PublishNetworkCart(force: true);
 
-            yield return PlayEnterExitVisualRoutine(mover, state, stationWorld, stationWorld, enterFacing, enterAnimationSeconds, enterHopHeightTiles, "Enter");
+            yield return PlayEnterExitVisualRoutine(mover, state, mover.Rigidbody.position, stationWorld, enterFacing, enterAnimationSeconds, enterHopHeightTiles, "Enter");
             rideEnterAnimationActive = false;
             if (mover == null || mover.isDead || mover.IsEndingStage)
                 yield break;
@@ -2287,6 +2287,12 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         Vector3Int cell = destructibleTilemap.WorldToCell(position);
         if (destructibleTilemap.GetTile(cell) == null)
             return;
+
+        if (Assets.Scripts.Netcode.BombermanNetworkManager.IsCoopStage)
+        {
+            PublishNetworkCart(force: true);
+            Assets.Scripts.Netcode.BombermanNetworkManager.RecordCartTileContact(destructibleTilemap, cell, lastCartSent.carrier);
+        }
 
         if (destructibleClearer == null)
             destructibleClearer = FindAnyObjectByType<BombController>();

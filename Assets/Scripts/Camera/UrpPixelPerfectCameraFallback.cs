@@ -16,6 +16,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
     Camera targetCamera;
     PixelPerfectCamera legacyPixelPerfectCamera;
     CommandBuffer blackBars;
+    bool alignedView;
 
     void Awake()
     {
@@ -36,12 +37,17 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void OnEnable()
     {
+        RenderPipelineManager.beginCameraRendering += AlignViewToOutputPixels;
+        RenderPipelineManager.endCameraRendering += RestoreView;
         RenderPipelineManager.beginCameraRendering += ClearBlackBars;
         ApplyViewport();
     }
 
     void OnDisable()
     {
+        RenderPipelineManager.beginCameraRendering -= AlignViewToOutputPixels;
+        RenderPipelineManager.endCameraRendering -= RestoreView;
+        RestoreView(default, targetCamera);
         RenderPipelineManager.beginCameraRendering -= ClearBlackBars;
     }
 
@@ -100,6 +106,29 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
             Screen.width / Mathf.RoundToInt(referenceWidth),
             Screen.height / Mathf.RoundToInt(referenceHeight)));
         return outputRect.height * 0.5f / (zoom * ppu);
+    }
+
+    void AlignViewToOutputPixels(ScriptableRenderContext context, Camera camera)
+    {
+        if (camera != targetCamera || !camera.orthographic || camera.targetTexture != null ||
+            legacyPixelPerfectCamera == null || SaveSystem.GetVideoSettings().displayMode == 0) return;
+
+        // Snap the projected world origin to a physical pixel edge independently on
+        // both axes. A stretched viewport can have different horizontal and vertical pitch.
+        Vector3 origin = camera.WorldToScreenPoint(Vector3.zero);
+        float height = 2f * camera.orthographicSize;
+        Vector3 correction = new(
+            (Mathf.Round(origin.x) - origin.x) * height * camera.aspect / Mathf.Max(1, camera.pixelWidth),
+            (Mathf.Round(origin.y) - origin.y) * height / Mathf.Max(1, camera.pixelHeight), 0f);
+        camera.worldToCameraMatrix = Matrix4x4.Translate(correction) * camera.worldToCameraMatrix;
+        alignedView = true;
+    }
+
+    void RestoreView(ScriptableRenderContext context, Camera camera)
+    {
+        if (!alignedView || camera != targetCamera) return;
+        camera.ResetWorldToCameraMatrix();
+        alignedView = false;
     }
 
     // A second camera only to clear the bars costs a complete URP pass (culling, render

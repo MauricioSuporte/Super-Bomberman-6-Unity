@@ -75,6 +75,8 @@ namespace Assets.Scripts.Netcode
     public struct CoopTileFrame
     {
         public Vector3Int cell; public int tile; public Color color; public Matrix4x4 matrix;
+        public int cartCarrier;
+        public double cartContactTime;
         public byte collisionType;
         public int collisionSprite;
         public bool animated;
@@ -349,6 +351,7 @@ namespace Assets.Scripts.Netcode
             ClearCoopSprites();
             ClearCoopTileAnimation();
             ClearCoopMotion();
+            cartTileContacts.Clear(); pendingCartRemovals.Clear();
             coopLastSprites.Clear(); coopViews.Clear(); coopMaps.Clear(); coopLastTiles.Clear();
             coopTileScratch.Clear(); coopPeerBuffer.Clear(); coopChangedSprites.Clear();
             coopRemovedSprites.Clear(); coopCurrentSprites.Clear(); coopChangedTiles.Clear();
@@ -603,6 +606,15 @@ namespace Assets.Scripts.Netcode
             }
         }
 
+        readonly Dictionary<(Tilemap, Vector3Int), (int carrier, double time)> cartTileContacts = new();
+        readonly Dictionary<(Tilemap, Vector3Int), double> pendingCartRemovals = new();
+
+        public static void RecordCartTileContact(Tilemap map, Vector3Int cell, int carrier)
+        {
+            if (NetworkServer.active && carrier != 0 && singleton is BombermanNetworkManager manager)
+                manager.cartTileContacts[(map, cell)] = (carrier, NetworkTime.localTime);
+        }
+
         void CaptureCoopTiles(string path, Tilemap map, List<NetworkConnectionToClient> peers)
         {
             bool first = !coopLastTiles.TryGetValue(path, out var previous);
@@ -618,6 +630,7 @@ namespace Assets.Scripts.Netcode
                 var tile = map.GetTile(cell);
                 if (tile == null) continue;
                 var frame = ReadCoopTileFrame(map, cell);
+                if (cartTileContacts.Count != 0) cartTileContacts.Remove((map, cell));
                 current[cell] = frame;
                 if (frame.animated) animatedCells.Add(cell);
                 if (!previous.TryGetValue(cell, out var old)) changed.Add(frame);
@@ -629,7 +642,16 @@ namespace Assets.Scripts.Netcode
                 }
             }
             foreach (var cell in previous.Keys)
-                if (!current.ContainsKey(cell)) changed.Add(new CoopTileFrame { cell = cell, tile = -1 });
+                if (!current.ContainsKey(cell))
+                {
+                    var removal = new CoopTileFrame { cell = cell, tile = -1 };
+                    if (cartTileContacts.Remove((map, cell), out var contact))
+                    {
+                        removal.cartCarrier = contact.carrier;
+                        removal.cartContactTime = contact.time;
+                    }
+                    changed.Add(removal);
+                }
             coopLastTiles[path] = current;
             coopTileScratch[path] = previous;
             var pose = CaptureMapCollisionPose(map); coopMapCollisionPoses[path] = pose;
@@ -805,10 +827,34 @@ namespace Assets.Scripts.Netcode
             if (map.size != size) map.size = size;
         }
 
+        System.Collections.IEnumerator RemoveTileAtCartContact(Tilemap map, CoopTileFrame removal)
+        {
+            var key = (map, removal.cell);
+            while (map != null && pendingCartRemovals.TryGetValue(key, out var time) && time == removal.cartContactTime)
+            {
+                if (CoopCarrierClock(removal.cartCarrier, CoopVisualClock) >= time)
+                {
+                    map.SetTile(removal.cell, null);
+                    pendingCartRemovals.Remove(key);
+                    yield break;
+                }
+                yield return null;
+            }
+        }
+
         void ApplyCoopTileCells(Tilemap map, CoopTileFrame[] cells)
         {
             foreach (var cell in cells)
-                map.SetTile(cell.cell, CoopSafeVisualTile(At(coopCatalog.tiles, cell.tile)));
+            {
+                var key = (map, cell.cell);
+                if (pendingCartRemovals.Count != 0) pendingCartRemovals.Remove(key);
+                if (cell.tile < 0 && cell.cartCarrier != 0 && CoopCarrierClock(cell.cartCarrier, CoopVisualClock) < cell.cartContactTime)
+                {
+                    pendingCartRemovals[key] = cell.cartContactTime;
+                    StartCoroutine(RemoveTileAtCartContact(map, cell));
+                }
+                else map.SetTile(cell.cell, CoopSafeVisualTile(At(coopCatalog.tiles, cell.tile)));
+            }
             foreach (var conveyor in coopConveyorSources)
                 if (conveyor != null) conveyor.RefreshNetworkTileVisuals(map);
             // Replacing a catalog tile with its animated variant must not erase

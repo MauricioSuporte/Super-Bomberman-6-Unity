@@ -3,8 +3,7 @@
 [Serializable]
 public sealed class SavedVideoSettings
 {
-    // Zero preserves the existing safe frame for older saves.
-    public int displayMode;
+    public int displayMode = 1; // Proportional scaling for new profiles.
     public int background;
     public const int ScreenFilterCount = 5;
     public int screenFilter;

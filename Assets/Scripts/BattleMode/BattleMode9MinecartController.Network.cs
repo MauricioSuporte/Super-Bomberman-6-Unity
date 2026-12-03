@@ -175,7 +175,8 @@ public sealed partial class BattleMode9MinecartController
     {
         if (!NetSync.IsServer || !NetworkServer.active || NetworkServer.isLoadingScene || !IsSupportedSceneActive()) return;
         if (!hidden && !force && Time.unscaledTime < nextCartSample) return;
-        nextCartSample = Time.unscaledTime + 0.05f;
+        nextCartSample = Time.unscaledTime + (networkRidePhase is MinecartPhase.Enter or MinecartPhase.Exit
+            ? Time.fixedDeltaTime : 0.05f);
         var view = new MinecartView { scene = gameObject.scene.name, path = NetworkCartPath,
             position = transform.position, scale = Vector3.one, direction = currentCartDirection, renderer = 255,
             generation = networkRideGeneration, phase = networkRidePhase, segment = networkRideSegment, paused = GamePauseController.IsPaused,
@@ -260,7 +261,11 @@ public sealed partial class BattleMode9MinecartController
         while (networkCartHistory.Count > 1 && networkCartHistory[1].time <= timeline) networkCartHistory.RemoveAt(0);
         var sample = networkCartHistory[0];
         if (sample.time > timeline) return;
-        PresentApprovedRider(sample, timeline);
+        // An idle heartbeat can still be at the front of the buffer after the
+        // entry message has claimed the local rider. Keep that claim until entry.
+        if (sample.phase != MinecartPhase.Idle || presentedCartRider == null ||
+            !networkCartHistory.Exists(view => view.phase == MinecartPhase.Enter && view.rider == presentedCartRider.netId))
+            PresentApprovedRider(sample, timeline);
         if (sample.phase == MinecartPhase.Idle) cartPlaybackActive = false;
         if (BombermanNetworkManager.IsCoopStage)
         {
@@ -341,8 +346,8 @@ public sealed partial class BattleMode9MinecartController
         if (BombermanNetworkManager.IsCoopStage)
         {
             var ground = networkCartHistory.Count > 1 ? SampleNetworkCartPosition(sample, networkCartHistory[1], timeline, 1) : sample.position;
-            if (!BombermanNetworkManager.TryPresentCoopCarrier(sample.carrier, ground + visualOffset, out var carrier)) return;
-            position = carrier + carrierOffset;
+            position = BombermanNetworkManager.TryPresentCoopCarrier(sample.carrier, ground + visualOffset, out var carrier)
+                ? carrier + carrierOffset : ground + offset;
         }
         else position = (networkCartHistory.Count > 1 ? SampleNetworkCartPosition(sample, networkCartHistory[1], timeline, 1) : sample.position) + offset;
         if (!rider.PresentApprovedCart(this, position)) return;

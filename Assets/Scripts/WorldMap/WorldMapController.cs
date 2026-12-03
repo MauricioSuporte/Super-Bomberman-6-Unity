@@ -171,6 +171,7 @@ public class WorldMapController : MonoBehaviour
     float lastPlayedWorldMusicVolume;
     bool lastPlayedWorldMusicLoop;
 
+    int lastDisplayMode = -1;
     int lastScreenW = -1;
     int lastScreenH = -1;
     float lastCanvasScaleFactor = -1f;
@@ -559,7 +560,7 @@ public class WorldMapController : MonoBehaviour
 
         int bestIndex = -1;
         float bestDist = float.MaxValue;
-        float detectRadius = GetScaledStageDetectRadius();
+        Vector2 scale = scaleStageDetectRadiusWithSafeFrame ? GetStageAnchorScale() : Vector2.one;
 
         for (int i = 0; i < world.nodes.Count; i++)
         {
@@ -568,7 +569,8 @@ public class WorldMapController : MonoBehaviour
                 continue;
 
             Vector2 nodePos = GetAnchorPositionInMovementArea(node.anchor);
-            float d = Vector2.Distance(cursorPos, nodePos);
+            Vector2 delta = cursorPos - nodePos;
+            float d = new Vector2(delta.x / Mathf.Max(0.0001f, scale.x), delta.y / Mathf.Max(0.0001f, scale.y)).magnitude;
 
             if (d < bestDist)
             {
@@ -577,7 +579,7 @@ public class WorldMapController : MonoBehaviour
             }
         }
 
-        if (requireStageInRangeToConfirm && bestDist > detectRadius)
+        if (requireStageInRangeToConfirm && bestDist > stageDetectRadius)
             return -1;
 
         return bestIndex;
@@ -1077,7 +1079,7 @@ public class WorldMapController : MonoBehaviour
 
         CaptureAuthoredStageAnchorPositionsOnce();
 
-        float anchorScale = GetStageAnchorScale();
+        Vector2 anchorScale = GetStageAnchorScale();
 
         for (int w = 0; w < worlds.Count; w++)
         {
@@ -1095,43 +1097,28 @@ public class WorldMapController : MonoBehaviour
                 if (!authoredStageAnchorPositions.TryGetValue(key, out Vector2 authoredLogical))
                     continue;
 
-                node.anchor.anchoredPosition = authoredLogical * anchorScale;
+                node.anchor.anchoredPosition = Vector2.Scale(authoredLogical, anchorScale);
             }
         }
     }
 
-    float GetStageAnchorScale()
+    Vector2 GetStageAnchorScale()
     {
-        if (cursorMovementArea == null)
-            return 1f;
-
-        var canvas = GetRootCanvas();
-        if (canvas == null)
-            return 1f;
-
-        Rect safePx = RectTransformUtility.PixelAdjustRect(cursorMovementArea, canvas);
-
-        float sx = safePx.width / Mathf.Max(1f, stageAnchorReferenceWidth);
-        float sy = safePx.height / Mathf.Max(1f, stageAnchorReferenceHeight);
-
-        float rawScale = Mathf.Min(sx, sy);
-        float usedScale = useIntegerUpscaleForStageAnchors ? Mathf.Floor(rawScale) : rawScale;
-
-        if (usedScale < 1f)
-            usedScale = 1f;
-
-        usedScale *= Mathf.Max(0.01f, extraStageAnchorScaleMultiplier);
-        usedScale = Mathf.Clamp(usedScale, minStageAnchorScale, maxStageAnchorScale);
-
-        return usedScale;
-    }
-
-    float GetScaledStageDetectRadius()
-    {
-        if (!scaleStageDetectRadiusWithSafeFrame)
-            return stageDetectRadius;
-
-        return stageDetectRadius * GetStageAnchorScale();
+        if (cursorMovementArea == null) return Vector2.one;
+        Rect area = cursorMovementArea.rect;
+        float sx = area.width / Mathf.Max(1f, stageAnchorReferenceWidth);
+        float sy = area.height / Mathf.Max(1f, stageAnchorReferenceHeight);
+        int mode = SaveSystem.GetVideoSettings().displayMode;
+        float multiplier = Mathf.Max(0.01f, extraStageAnchorScaleMultiplier);
+        if (mode == 2) return new Vector2(sx, sy) * multiplier;
+        float scale = Mathf.Min(sx, sy);
+        if (mode == 0)
+        {
+            if (useIntegerUpscaleForStageAnchors) scale = Mathf.Floor(scale);
+            scale = Mathf.Clamp(Mathf.Max(1f, scale) * multiplier, minStageAnchorScale, maxStageAnchorScale);
+        }
+        else scale *= multiplier;
+        return Vector2.one * scale;
     }
 
     string GetAnchorKey(int worldIndex, int nodeIndex)
@@ -1148,7 +1135,9 @@ public class WorldMapController : MonoBehaviour
             : default;
         Rect movementAreaLocal = cursorMovementArea != null ? cursorMovementArea.rect : default;
 
+        int displayMode = SaveSystem.GetVideoSettings().displayMode;
         bool changed =
+            displayMode != lastDisplayMode ||
             Screen.width != lastScreenW ||
             Screen.height != lastScreenH ||
             !Mathf.Approximately(scaleFactor, lastCanvasScaleFactor) ||
@@ -1164,6 +1153,7 @@ public class WorldMapController : MonoBehaviour
         if (!changed)
             return;
 
+        lastDisplayMode = displayMode;
         lastScreenW = Screen.width;
         lastScreenH = Screen.height;
         lastCanvasScaleFactor = scaleFactor;
