@@ -43,7 +43,8 @@ namespace Assets.Scripts.Netcode
         OnlineRoomMode selectedMode = OnlineRoomMode.BattleMode;
         OnlineRoomBrowser browser;
         GameObject browserRoot;
-        TextMeshProUGUI browserName, browserStatus, emptyRoomList;
+        TextMeshProUGUI browserName, browserStatus, browserCount, emptyRoomList;
+        Image browserBanner;
         Button nameButton, updateButton, discordButton;
         bool nameRequired;
         int NameLength => editingRoomName ? MaxRoomNameLength : OnlineVersionAuthenticator.MaxPlayerNameLength;
@@ -107,9 +108,10 @@ namespace Assets.Scripts.Netcode
             bool inRoom = NetworkServer.active || NetworkClient.isConnected;
             float remaining = BombermanNetworkManager.RoomTimeoutSeconds;
             bool inLobby = SceneManager.GetActiveScene().name == NetworkLobby.SceneName;
-            timeoutRoot.SetActive(inRoom && (inLobby || remaining <= 60));
-            timeoutLabel.fontSize = inLobby ? 6 : 7;
-            timeoutLabel.text = string.Format(inLobby ? GameTextDatabase.Online.LobbyTimeout : GameTextDatabase.Online.IdleTimeout,
+            // In the lobby the countdown lives in the room header; elsewhere only the idle warning overlays gameplay.
+            timeoutRoot.SetActive(inRoom && !inLobby && remaining <= 60);
+            timeoutLabel.fontSize = 7;
+            timeoutLabel.text = string.Format(GameTextDatabase.Online.IdleTimeout,
                 System.TimeSpan.FromSeconds(Mathf.CeilToInt(remaining)).ToString(@"mm\:ss"));
 
             bool lobby = !roomSceneTransition && SceneManager.GetActiveScene().name == NetworkLobby.SceneName;
@@ -137,40 +139,27 @@ namespace Assets.Scripts.Netcode
             hostButton.gameObject.SetActive(idle && lobby && creationOpen && !incompatible);
             hostButton.interactable = browser != null && browser.DirectoryConfigured && browser.CanUseOnline && !browser.Creating && !browser.AtCapacity;
             passwordButton.gameObject.SetActive(idle && creationOpen && !incompatible);
-            passwordButton.GetComponentInChildren<TextMeshProUGUI>(true).text = privateRoom ? "******" : text.NoPassword;
             modeButton.gameObject.SetActive(idle && creationOpen && !incompatible);
             capacityButton.gameObject.SetActive(idle && creationOpen && !incompatible);
             modeButton.interactable = capacityButton.interactable = browser != null && !browser.Creating;
-            modeButton.GetComponentInChildren<TextMeshProUGUI>(true).text = text.ModeName(selectedMode);
-            capacityButton.GetComponentInChildren<TextMeshProUGUI>(true).text = selectedMaxPlayers.ToString();
-            bool arrowsVisible = idle && creationOpen && !incompatible && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.5f;
-            modeLeft.gameObject.SetActive(arrowsVisible); modeRight.gameObject.SetActive(arrowsVisible);
-            capacityLeft.gameObject.SetActive(arrowsVisible); capacityRight.gameObject.SetActive(arrowsVisible);
-            passwordLeft.gameObject.SetActive(arrowsVisible); passwordRight.gameObject.SetActive(arrowsVisible);
             configureButton.gameObject.SetActive(lobby && BombermanNetworkManager.CanConfigure);
             configureButton.interactable = BombermanNetworkManager.RoomPlayers.Length >= 2;
             hostButton.GetComponentInChildren<TextMeshProUGUI>(true).text = text.Host;
             configureButton.GetComponentInChildren<TextMeshProUGUI>(true).text = configureButton.interactable ? text.StartGame : text.NeedTwoPlayers;
             bool inviteVisible = connected && lobby && browser != null && browser.InviteLink.Length > 0;
             inviteButton.gameObject.SetActive(inviteVisible);
-            inviteButton.GetComponentInChildren<TextMeshProUGUI>(true).text = Time.unscaledTime < copiedUntil ? text.Copied : text.CopyInvite;
+            inviteButton.GetComponentInChildren<TextMeshProUGUI>(true).text = Time.unscaledTime < copiedUntil ? text.Copied : text.Invite;
             leaveButton.GetComponentInChildren<TextMeshProUGUI>(true).text = idle ? text.Back : text.Leave;
-            Position(leaveButton.GetComponent<RectTransform>(), idle && !creationOpen ? -72 : inviteVisible ? -52 : 0, -80, idle && !creationOpen ? 62 : inviteVisible ? 98 : 196, 16);
-            Position(leaveButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, idle && !creationOpen ? 58 : 188, 14);
-            var lines = new StringBuilder();
-            if (connected)
-            {
-                lines.AppendLine(OnlineVersionAuthenticator.RequestSpectator ? text.Watch : string.Format(text.You, BombermanNetworkManager.LocalRoomPlayerId));
-                if (BombermanNetworkManager.RoomAdminPlayerId > 0)
-                    lines.AppendLine(string.Format(text.RoomAdmin, BombermanNetworkManager.RoomAdminPlayerId));
-            }
-            else if (NetworkClient.active || (browser != null && browser.Creating)) lines.AppendLine(ConnectingText(text));
-            else if (OnlineVersionAuthenticator.VersionRejected) lines.AppendLine(text.VersionMismatch);
+            LayoutLeaveButton(idle, connected, inviteVisible);
+            string status = "";
+            if (!connected && (NetworkClient.active || (browser != null && browser.Creating && !creationOpen))) status = ConnectingText(text);
+            else if (!connected && !idle && OnlineVersionAuthenticator.VersionRejected) status = text.VersionMismatch;
             UpdateRoomPresentation(connected, text);
-            details.text = lines.ToString();
-            details.gameObject.SetActive(!idle);
+            details.text = status;
+            details.gameObject.SetActive(!idle && !connected);
             UpdateBrowser(idle && lobby && !creationOpen);
             UpdateCreationForm(idle && !incompatible);
+            UpdateHintBar(idle, connected, incompatible, text);
             if (!OnlineVersionAuthenticator.NameRejected) nameRejectionShown = false;
             if (idle && !incompatible && OnlineVersionAuthenticator.NameRejected && !nameRejectionShown)
             {
@@ -218,61 +207,85 @@ namespace Assets.Scripts.Netcode
             timeoutLabel.textWrappingMode = TextWrappingModes.Normal;
             timeoutRoot.SetActive(false);
             CreatePixelPanels(panel.transform);
-            details = Label(panel.transform, "Players", 0, 64, 212, 24, 6);
-            details.alignment = TextAlignmentOptions.TopLeft;
+            details = Label(panel.transform, "Connecting", 0, 8, 212, 24, 8);
+            details.color = Gold;
             details.textWrappingMode = TextWrappingModes.Normal;
             details.overflowMode = TextOverflowModes.Truncate;
-            hostButton = MakeButton(panel.transform, "Create", 0, -62, CreateSelectedRoom);
-            inviteButton = MakeButton(panel.transform, "Invite", 52, -80, () =>
+            hostButton = MakeButton(panel.transform, "Create", 0, -50, CreateSelectedRoom);
+            Position(hostButton.GetComponent<RectTransform>(), 0, -50, 212, 16);
+            SetStyle(hostButton, ButtonStyle.Primary);
+            inviteButton = MakeButton(panel.transform, "Invite", 54, -70, () =>
             {
                 GUIUtility.systemCopyBuffer = browser.InviteLink;
                 copiedUntil = Time.unscaledTime + 2;
             });
-            Position(inviteButton.GetComponent<RectTransform>(), 52, -80, 98, 16);
-            configureButton = MakeButton(panel.transform, "Configure", 0, -61, BombermanNetworkManager.ServerBeginConfiguration);
-            leaveButton = MakeButton(panel.transform, "Leave", 0, -78, LeaveLobby);
-            modeButton = MakeButton(panel.transform, "RoomType", 0, -8, () => ChangeMode(1));
-            capacityButton = MakeButton(panel.transform, "Capacity", 0, -28, () => ChangeCapacity(1));
-            passwordButton = MakeButton(panel.transform, "EditPassword", 0, -46, () => OpenPassword(null, false));
+            Position(inviteButton.GetComponent<RectTransform>(), 54, -70, 104, 14);
+            configureButton = MakeButton(panel.transform, "Configure", 0, -52, BombermanNetworkManager.ServerBeginConfiguration);
+            Position(configureButton.GetComponent<RectTransform>(), 0, -52, 212, 16);
+            SetStyle(configureButton, ButtonStyle.Primary);
+            leaveButton = MakeButton(panel.transform, "Leave", 0, -70, LeaveLobby);
+            modeButton = MakeButton(panel.transform, "RoomType", 0, 33, () => ChangeMode(1));
+            capacityButton = MakeButton(panel.transform, "Capacity", 0, -5, () => ChangeCapacity(1));
+            passwordButton = MakeButton(panel.transform, "EditPassword", 0, 14, () => OpenPassword(null, false));
             cursorButton = modeButton;
-            modeLeft = Label(modeButton.transform, "PreviousType", -108, 0, 10, 16, 8); modeLeft.text = "<";
-            modeRight = Label(modeButton.transform, "NextType", 108, 0, 10, 16, 8); modeRight.text = ">";
-            capacityLeft = Label(capacityButton.transform, "PreviousVisibility", -108, 0, 10, 16, 8); capacityLeft.text = "<";
-            capacityRight = Label(capacityButton.transform, "NextVisibility", 108, 0, 10, 16, 8); capacityRight.text = ">";
-            passwordRoot = new GameObject("Password", typeof(RectTransform), typeof(Image), typeof(Outline));
-            passwordRoot.transform.SetParent(panel.transform, false);
-            Position(passwordRoot.GetComponent<RectTransform>(), 0, 0, 244, 160);
-            passwordRoot.GetComponent<Image>().color = new Color32(30, 22, 61, 255);
-            passwordRoot.GetComponent<Outline>().effectColor = new Color32(173, 133, 231, 255);
-            passwordRoot.GetComponent<Outline>().effectDistance = new Vector2(1, -1);
-            passwordTitle = Label(passwordRoot.transform, "PasswordTitle", 0, 56, 232, 18, 8);
+            modeLeft = Label(modeButton.transform, "PreviousType", 0, 0, 8, 14, 6); modeLeft.text = "<";
+            modeRight = Label(modeButton.transform, "NextType", 0, 0, 8, 14, 6); modeRight.text = ">";
+            capacityLeft = Label(capacityButton.transform, "PreviousVisibility", 0, 0, 8, 14, 6); capacityLeft.text = "<";
+            capacityRight = Label(capacityButton.transform, "NextVisibility", 0, 0, 8, 14, 6); capacityRight.text = ">";
+            passwordRoot = Dialog(panel.transform, "Password", out passwordTitle, out passwordHints);
             var entry = new GameObject("PasswordEntry", typeof(RectTransform), typeof(Image), typeof(Outline));
             entry.transform.SetParent(passwordRoot.transform, false);
-            Position(entry.GetComponent<RectTransform>(), 0, 22, 200, 26);
-            entry.GetComponent<Image>().color = new Color32(12, 9, 29, 255);
-            entry.GetComponent<Outline>().effectColor = new Color32(173, 133, 231, 255);
+            Position(entry.GetComponent<RectTransform>(), 0, 18, 200, 26);
+            entry.GetComponent<Image>().color = Ink;
+            entry.GetComponent<Outline>().effectColor = Gold;
             entry.GetComponent<Outline>().effectDistance = Vector2.one;
             passwordText = Label(entry.transform, "PasswordText", 0, 0, 194, 22, 8);
-            passwordHints = Label(passwordRoot.transform, "PasswordHints", 0, -40, 232, 64, 6);
-            passwordHints.alignment = TextAlignmentOptions.Bottom;
             passwordRoot.SetActive(false);
-            nameRoot = new GameObject("PlayerName", typeof(RectTransform), typeof(Image), typeof(Outline));
-            nameRoot.transform.SetParent(panel.transform, false);
-            Position(nameRoot.GetComponent<RectTransform>(), 0, 0, 244, 160);
-            nameRoot.GetComponent<Image>().color = new Color32(30, 22, 61, 255);
-            nameRoot.GetComponent<Outline>().effectColor = new Color32(173, 133, 231, 255);
-            nameRoot.GetComponent<Outline>().effectDistance = new Vector2(1, -1);
-            nameTitle = Label(nameRoot.transform, "Title", 0, 55, 232, 20, 7);
-            nameText = Label(nameRoot.transform, "Name", 0, 20, 232, 25, 8);
-            nameHints = Label(nameRoot.transform, "Hints", 0, -38, 232, 66, 6);
-            nameHints.alignment = TextAlignmentOptions.Bottom;
+            nameRoot = Dialog(panel.transform, "PlayerName", out nameTitle, out nameHints);
+            var nameEntry = new GameObject("NameEntry", typeof(RectTransform), typeof(Image), typeof(Outline));
+            nameEntry.transform.SetParent(nameRoot.transform, false);
+            Position(nameEntry.GetComponent<RectTransform>(), 0, 18, 216, 26);
+            nameEntry.GetComponent<Image>().color = Ink;
+            nameEntry.GetComponent<Outline>().effectColor = Gold;
+            nameEntry.GetComponent<Outline>().effectDistance = Vector2.one;
+            nameText = Label(nameEntry.transform, "Name", 0, 0, 212, 24, 8);
             CloseTouchKeyboard();
             nameRoot.SetActive(false);
             CreateBrowser(panel.transform);
             CreateCreationForm(panel.transform);
+            CreateHintBar(panel.transform);
             passwordRoot.transform.SetAsLastSibling();
             nameRoot.transform.SetAsLastSibling();
             EnsureRoomEventSystem();
+        }
+
+        // Modal used by the name and password editors: title, entry box (added by the caller) and hints.
+        GameObject Dialog(Transform parent, string name, out TextMeshProUGUI title, out TextMeshProUGUI hints)
+        {
+            var root = new GameObject(name, typeof(RectTransform), typeof(Image));
+            root.transform.SetParent(parent, false);
+            Position(root.GetComponent<RectTransform>(), 0, 0, 256, 224);
+            root.GetComponent<Image>().color = new Color32(8, 6, 20, 200);
+            var box = PixelPanel(root.transform, "Box", 0, 0, 232, 120);
+            box.color = CardFill;
+            box.GetComponent<Outline>().effectColor = Gold;
+            title = Label(root.transform, "Title", 0, 44, 220, 20, 6);
+            title.color = Gold;
+            title.textWrappingMode = TextWrappingModes.Normal;
+            hints = Label(root.transform, "Hints", 0, -30, 220, 44, 6);
+            hints.color = Muted;
+            hints.alignment = TextAlignmentOptions.Center;
+            return root;
+        }
+
+        void LayoutLeaveButton(bool idle, bool connected, bool inviteVisible)
+        {
+            var rect = leaveButton.GetComponent<RectTransform>();
+            if (idle && !creationOpen) Position(rect, -78, -69, 60, 14);       // Browser footer: BACK | NAME | DISCORD
+            else if (idle) Position(rect, 0, -68, 212, 14);                    // New room: below CREATE
+            else if (connected) Position(rect, inviteVisible ? -54 : 0, -70, inviteVisible ? 104 : 212, 14);
+            else Position(rect, 0, -40, 212, 16);                              // Connecting: cancel
+            Position(leaveButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, rect.sizeDelta.x - 4, 12);
         }
 
         void LateUpdate()
@@ -284,11 +297,8 @@ namespace Assets.Scripts.Netcode
             Vector3 warningScale = PixelPerfectViewport.ResolveUiScale(warningSafe.rect.size, displayMode);
             timeoutLabel.rectTransform.localScale = warningScale;
             timeoutLabel.rectTransform.anchorMin = timeoutLabel.rectTransform.anchorMax = new Vector2(0.5f, 0);
-            bool lobby = SceneManager.GetActiveScene().name == NetworkLobby.SceneName;
-            timeoutLabel.rectTransform.sizeDelta = lobby ? new Vector2(100, 24) : new Vector2(246, 20);
-            timeoutLabel.rectTransform.anchoredPosition = lobby
-                ? new Vector2(54 * warningScale.x, 176 * warningScale.y)
-                : new Vector2(0, 22 * warningScale.y);
+            timeoutLabel.rectTransform.sizeDelta = new Vector2(246, 20);
+            timeoutLabel.rectTransform.anchoredPosition = new Vector2(0, 22 * warningScale.y);
             // Keep keyboard/controller selection inside the scrolling room list.
             var selected = cursorButton != null ? cursorButton.gameObject : null;
             if (selected == null || roomContent == null || selected.transform.parent != roomContent) return;
@@ -305,19 +315,23 @@ namespace Assets.Scripts.Netcode
             browserRoot = new GameObject("RoomBrowser", typeof(RectTransform));
             browserRoot.transform.SetParent(parent, false);
             Position(browserRoot.GetComponent<RectTransform>(), 0, 0, 256, 224);
-            browserName = Label(browserRoot.transform, "PlayerName", 0, 78, 212, 12, 6);
-            browserName.richText = false;
-            browserStatus = Label(browserRoot.transform, "BrowserStatus", 0, 62, 212, 18, 6);
-            browserStatus.textWrappingMode = TextWrappingModes.Normal;
+            // Profile bar: who I am (left) and how full the directory is (right).
+            browserName = LabelLeft(browserRoot.transform, "PlayerName", -108, 71, 150, 10, 6);
+            browserName.richText = true;
+            browserCount = LabelRight(browserRoot.transform, "RoomCount", 108, 71, 62, 10, 6);
+            browserCount.color = Muted;
+            // Status banner: only shown when something needs the player's attention.
+            browserBanner = Fill(browserRoot.transform, "StatusBanner", 0, 59, 216, 11, new Color32(74, 24, 40, 255));
+            browserStatus = Label(browserBanner.transform, "BrowserStatus", 0, 0, 212, 11, 6);
+            browserStatus.overflowMode = TextOverflowModes.Ellipsis;
             var viewport = new GameObject("RoomList", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
             viewport.transform.SetParent(browserRoot.transform, false);
-            Position(viewport.GetComponent<RectTransform>(), 0, -4, 212, 86);
-            viewport.GetComponent<Image>().color = Ink;
+            Position(viewport.GetComponent<RectTransform>(), 0, 5, 216, 92);
+            viewport.GetComponent<Image>().color = new Color32(12, 9, 29, 255);
             var listEdge = viewport.AddComponent<Outline>();
-            listEdge.effectColor = new Color32(105, 87, 151, 255);
+            listEdge.effectColor = EdgeDim;
             listEdge.effectDistance = new Vector2(1, -1);
-            emptyRoomList = Label(viewport.transform, "EmptyRooms", 0, 0, 204, 84, 5);
-            emptyRoomList.color = Muted;
+            emptyRoomList = Label(viewport.transform, "EmptyRooms", 0, 0, 204, 40, 6);
             emptyRoomList.textWrappingMode = TextWrappingModes.Normal;
             roomScroll = viewport.GetComponent<ScrollRect>();
             roomScroll.viewport = viewport.GetComponent<RectTransform>();
@@ -330,19 +344,18 @@ namespace Assets.Scripts.Netcode
             roomContent = content.GetComponent<RectTransform>();
             roomContent.anchorMin = roomContent.anchorMax = new Vector2(0.5f, 1);
             roomContent.pivot = new Vector2(0.5f, 1);
-            roomContent.sizeDelta = new Vector2(212, 92);
+            roomContent.sizeDelta = new Vector2(216, 92);
             roomScroll.content = roomContent;
-            CreateRoomTableHeader(browserRoot.transform);
-            nameButton = MakeButton(browserRoot.transform, "EditName", 0, -80, OpenName);
-            Position(nameButton.GetComponent<RectTransform>(), 0, -80, 74, 16);
-            nameButton.GetComponentInChildren<TextMeshProUGUI>(true).fontSize = 6;
-            Position(nameButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, 94, 14);
-            discordButton = MakeButton(browserRoot.transform, "Discord", 76, -80, GameUpdateController.OpenDiscord);
-            Position(discordButton.GetComponent<RectTransform>(), 76, -80, 54, 16);
-            Position(discordButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, 50, 14);
-            discordButton.GetComponentInChildren<TextMeshProUGUI>(true).fontSize = 6;
+            nameButton = MakeButton(browserRoot.transform, "EditName", 0, -69, OpenName);
+            Position(nameButton.GetComponent<RectTransform>(), 0, -69, 88, 14);
+            Position(nameButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, 84, 12);
+            discordButton = MakeButton(browserRoot.transform, "Discord", 78, -69, GameUpdateController.OpenDiscord);
+            Position(discordButton.GetComponent<RectTransform>(), 78, -69, 60, 14);
+            Position(discordButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, 56, 12);
             discordButton.GetComponentInChildren<TextMeshProUGUI>(true).text = "DISCORD";
             updateButton = MakeButton(browserRoot.transform, "UpdateGame", 0, 28, RunUpdater);
+            Position(updateButton.GetComponent<RectTransform>(), 0, 28, 212, 16);
+            SetStyle(updateButton, ButtonStyle.Primary);
             updateButton.gameObject.SetActive(false);
         }
 
@@ -354,6 +367,7 @@ namespace Assets.Scripts.Netcode
             var room = visibleRooms[index];
             if (room == null || !room.Enterable || NetworkClient.active || NetworkServer.active || !browser.Rooms.Contains(room)) return;
             if (!HasPlayerName()) return;
+            RememberJoinedRoom(room.name, room.requiresPassword);
             if (room.requiresPassword) OpenPassword(room, false);
             else browser.JoinRoom(room, spectator: !room.Joinable);
         }
@@ -363,19 +377,37 @@ namespace Assets.Scripts.Netcode
             browserRoot.SetActive(visible);
             if (!visible || browser == null) return;
             var text = GameTextDatabase.Online;
-            RefreshRoomTableHeader(text);
             string savedName = OnlineVersionAuthenticator.PlayerName;
-            browserName.text = text.CurrentName + ": " + (string.IsNullOrEmpty(savedName) ? text.Empty : savedName);
+            bool hasName = !string.IsNullOrEmpty(savedName);
+            browserName.text = "<color=#" + Hex(Muted) + ">" + text.PlayerLabel + ":</color> " +
+                (hasName ? "<noparse>" + savedName + "</noparse>" : "<color=#" + Hex(Bad) + ">" + text.Empty + "</color>");
+            browserName.color = Paper;
+            browserCount.text = string.Format(text.RoomsCount, browser.Rooms.Count, browser.RoomCapacity);
+            browserCount.color = browser.AtCapacity ? Warn : Muted;
+            bool searching = !browser.ListingLoaded && !browser.DirectoryFailed;
             emptyRoomList.gameObject.SetActive(browser.Rooms.Count == 0 && !browser.VersionBlocked);
-            emptyRoomList.text = text.NoRooms;
+            emptyRoomList.text = searching
+                ? "<color=#" + Hex(Muted) + ">" + text.SearchingRooms + new string('.', (int)(Time.unscaledTime * 3f) % 4) + "</color>"
+                : "<color=#" + Hex(Paper) + ">" + text.EmptyRoomsTitle + "</color>\n\n<color=#" + Hex(Gold) + ">" + text.EmptyRoomsHint + "</color>";
+            string status;
+            bool problem = true;
+            if (browser.VersionBlocked) status = text.VersionMismatch;
+            else if (!browser.DirectoryConfigured) status = text.PublicNotConfigured;
+            else if (OnlineVersionAuthenticator.NameRejected) status = text.NameInUse.Replace('\n', ' ');
+            else if (nameRequired) status = text.ChangeNameRequired;
+            else if (OnlineVersionAuthenticator.PasswordRejected) status = text.WrongPassword;
+            else if (browser.BuildRejected || OnlineVersionAuthenticator.VersionRejected) status = text.VersionMismatch;
+            else if (browser.DirectoryFailed) status = text.PublicUnavailable;
+            else if (inviteUnavailable) status = text.InviteUnavailable;
+            else if (browser.Creating) { status = ConnectingText(text); problem = false; }
+            else if (browser.AtCapacity) status = text.RoomLimitReached;
+            else status = "";
+            UpdateBrowserBanner(status, problem);
             if (browser.VersionBlocked)
             {
-                browserStatus.text = text.VersionMismatch;
                 foreach (var button in roomButtons) button.gameObject.SetActive(false);
                 return;
             }
-            browserStatus.text = (!browser.DirectoryConfigured ? text.PublicNotConfigured : OnlineVersionAuthenticator.NameRejected ? text.NameInUse : nameRequired ? text.ChangeNameRequired : OnlineVersionAuthenticator.PasswordRejected ? text.WrongPassword : browser.BuildRejected || OnlineVersionAuthenticator.VersionRejected ? text.VersionMismatch : browser.DirectoryFailed ? text.PublicUnavailable :
-                    browser.Creating ? ConnectingText(text) : browser.AtCapacity ? text.RoomLimitReached : browser.Rooms.Count == 0 ? "" : text.SelectRoom);
             while (roomButtons.Count < browser.Rooms.Count)
             {
                 int index = roomButtons.Count;
@@ -384,15 +416,11 @@ namespace Assets.Scripts.Netcode
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1);
                 rect.anchoredPosition = new Vector2(0, -16 - index * 30);
                 rect.sizeDelta = new Vector2(208, 24);
-                var label = button.GetComponentInChildren<TextMeshProUGUI>(true);
-                label.richText = false;
-                label.overflowMode = TextOverflowModes.Ellipsis;
-                label.fontSize = 6;
-                label.textWrappingMode = TextWrappingModes.Normal;
+                SetStyle(button, ButtonStyle.Card);
                 roomButtons.Add(button);
                 visibleRooms.Add(null);
             }
-            roomContent.sizeDelta = new Vector2(212, Mathf.Max(92, browser.Rooms.Count * 30 + 2));
+            roomContent.sizeDelta = new Vector2(216, Mathf.Max(92, browser.Rooms.Count * 30 + 2));
             for (int i = 0; i < roomButtons.Count; i++)
             {
                 int index = i;
@@ -417,7 +445,15 @@ namespace Assets.Scripts.Netcode
                 OnlineRoomBrowser.PendingInvite = null;
                 inviteUnavailable = true;
             }
-            if (inviteUnavailable) browserStatus.text = text.InviteUnavailable;
+            if (inviteUnavailable) UpdateBrowserBanner(text.InviteUnavailable, true);
+        }
+
+        void UpdateBrowserBanner(string status, bool problem)
+        {
+            browserBanner.gameObject.SetActive(!string.IsNullOrEmpty(status));
+            browserStatus.text = status;
+            browserStatus.color = problem ? Bad : Gold;
+            browserBanner.color = problem ? new Color32(74, 24, 40, 255) : CardFill;
         }
 
         void UpdateNavigation()
@@ -429,19 +465,17 @@ namespace Assets.Scripts.Netcode
             AddNavigationButton(capacityButton);
             AddNavigationButton(spectatorSetting);
             foreach (var slot in slotButtons) AddNavigationButton(slot);
-            AddNavigationButton(inviteButton);
             foreach (var button in roomButtons) AddNavigationButton(button);
             AddNavigationButton(browseCreateButton);
             AddNavigationButton(hostButton);
             AddNavigationButton(configureButton);
             AddNavigationButton(leaveButton);
+            AddNavigationButton(inviteButton);
             AddNavigationButton(nameButton);
             AddNavigationButton(discordButton);
-
             AddNavigationButton(updateButton);
             if (navigationButtons.Count == 0) return;
-            int index = navigationButtons.IndexOf(cursorButton);
-            if (index < 0) index = 0;
+            if (!navigationButtons.Contains(cursorButton)) cursorButton = navigationButtons[0];
             var input = PlayerInputManager.Instance;
             if (input != null)
             {
@@ -450,32 +484,19 @@ namespace Assets.Scripts.Netcode
                 if (!previous && !next) nextNavigation = 0;
                 else if (Time.unscaledTime >= nextNavigation)
                 {
-                    cursorButton = null;
-                    index = (index + (previous ? -1 : 1) + navigationButtons.Count) % navigationButtons.Count;
-                    nextNavigation = Time.unscaledTime + 0.18f;
-                    GameMusicController.Instance?.PlaySfx(moveCursorSfx, 0.5f);
+                    // First step is immediate, holding repeats after a short pause.
+                    nextNavigation = Time.unscaledTime + (nextNavigation == 0 ? 0.3f : 0.12f);
+                    MoveCursor(Neighbour(cursorButton, 0, previous ? 1 : -1));
                 }
-                cursorButton = navigationButtons[index];
-                if (input.GetDown(1, PlayerAction.MoveLeft) || input.GetDown(1, PlayerAction.MoveRight))
+                bool left = input.GetDown(1, PlayerAction.MoveLeft);
+                if (left || input.GetDown(1, PlayerAction.MoveRight))
                 {
-                    int seat = System.Array.IndexOf(slotButtons, cursorButton);
-                    if (seat >= 0)
-                    {
-                        var adjacent = slotButtons[seat ^ 1];
-                        if (adjacent.gameObject.activeInHierarchy && adjacent.interactable) cursorButton = adjacent;
-                    }
-                    else if (inviteButton.gameObject.activeInHierarchy && (cursorButton == inviteButton || cursorButton == leaveButton))
-                        cursorButton = cursorButton == inviteButton ? leaveButton : inviteButton;
-                    else if (browserRoot.activeInHierarchy && (cursorButton == leaveButton || cursorButton == nameButton || cursorButton == discordButton))
-                    {
-                        Button[] footer = { leaveButton, nameButton, discordButton };
-                        int selected = System.Array.IndexOf(footer, cursorButton);
-                        cursorButton = footer[(selected + (input.GetDown(1, PlayerAction.MoveLeft) ? 2 : 1)) % 3];
-                        PlayLobbySound(moveCursorSfx);
-                    }
-                    else if (cursorButton == modeButton) ChangeMode(input.GetDown(1, PlayerAction.MoveLeft) ? -1 : 1);
-                    else if (cursorButton == capacityButton) ChangeCapacity(input.GetDown(1, PlayerAction.MoveLeft) ? -1 : 1);
+                    int direction = left ? -1 : 1;
+                    if (cursorButton == modeButton) ChangeMode(direction);
+                    else if (cursorButton == capacityButton) ChangeCapacity(direction);
                     else if (cursorButton == passwordButton) TogglePrivacy();
+                    else if (cursorButton == spectatorSetting) ToggleSpectators();
+                    else MoveCursor(Neighbour(cursorButton, direction, 0));
                 }
                 if (input.GetDown(1, PlayerAction.ActionA) || input.GetDown(1, PlayerAction.Start))
                 {
@@ -485,6 +506,51 @@ namespace Assets.Scripts.Netcode
                 else if (input.GetDown(1, PlayerAction.ActionB)) LeaveLobby();
             }
             RefreshButtonPresentation();
+        }
+
+        void MoveCursor(Button target)
+        {
+            if (target == null || target == cursorButton) return;
+            cursorButton = target;
+            PlayLobbySound(moveCursorSfx);
+        }
+
+        Vector2 PanelPoint(Button button) => panelRect.InverseTransformPoint(button.transform.position);
+
+        // Spatial navigation: pick the closest control in the pressed direction (grids, footers and
+        // lists all behave the same); wrap to the opposite edge when nothing lies that way.
+        Button Neighbour(Button from, int dx, int dy)
+        {
+            if (from == null) return navigationButtons.Count > 0 ? navigationButtons[0] : null;
+            Vector2 origin = PanelPoint(from);
+            Button best = null, wrap = null;
+            float bestScore = float.MaxValue, wrapScore = float.MaxValue;
+            foreach (var button in navigationButtons)
+            {
+                if (button == from) continue;
+                Vector2 delta = PanelPoint(button) - origin;
+                if (dy != 0)
+                {
+                    float along = delta.y * dy;
+                    if (along > 3)
+                    {
+                        float score = along + Mathf.Abs(delta.x) * 0.6f;
+                        if (score < bestScore) { bestScore = score; best = button; }
+                    }
+                    else if (along < -3)
+                    {
+                        float score = along + Mathf.Abs(delta.x) * 0.6f;
+                        if (score < wrapScore) { wrapScore = score; wrap = button; }
+                    }
+                }
+                else if (Mathf.Abs(delta.y) <= 6)
+                {
+                    float along = delta.x * dx;
+                    if (along > 3 && along < bestScore) { bestScore = along; best = button; }
+                    else if (along < -3 && along < wrapScore) { wrapScore = along; wrap = button; }
+                }
+            }
+            return best != null ? best : wrap;
         }
 
         void PlayLobbySound(AudioClip clip) => GameMusicController.Instance?.PlaySfx(clip, 0.5f);
@@ -528,6 +594,7 @@ namespace Assets.Scripts.Netcode
             if (!ValidRoomName(CurrentRoomName)) { OpenRoomName(); return; }
             if (!HasPlayerName()) { OpenName(); return; }
             if (privateRoom && string.IsNullOrEmpty(creationPassword)) { OpenPassword(null, true); return; }
+            RememberJoinedRoom(CurrentRoomName, privateRoom);
             browser.CreateRoom(selectedMode, privateRoom ? creationPassword : "", CurrentRoomName, selectedMaxPlayers, allowSpectators);
         }
 
@@ -718,11 +785,16 @@ namespace Assets.Scripts.Netcode
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             Position(go.GetComponent<RectTransform>(), x, y, 196, 16);
-            go.GetComponent<Image>().color = new Color32(30, 22, 61, 255);
+            go.GetComponent<Image>().color = Ink;
             var border = go.AddComponent<Outline>();
-            border.effectColor = new Color32(202, 161, 54, 255);
+            border.effectColor = Edge;
             border.effectDistance = new Vector2(1, -1);
-            Label(go.transform, "Label", 0, 0, 188, 14, 6);
+            var label = Label(go.transform, "Label", 0, 0, 188, 14, 6);
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(2, 1);
+            label.rectTransform.offsetMax = new Vector2(-2, -1);
+            label.overflowMode = TextOverflowModes.Ellipsis;
             var button = go.GetComponent<Button>();
             var colors = button.colors;
             button.transition = Selectable.Transition.None;
@@ -733,6 +805,7 @@ namespace Assets.Scripts.Netcode
             colors.fadeDuration = 0;
             button.colors = colors;
             styledButtons.Add(button);
+            AddPointerFocus(button);
             button.onClick.AddListener(action);
             return button;
         }
