@@ -296,8 +296,19 @@ public partial class BombController : MonoBehaviour
         return Vector2.down;
     }
 
+    private bool resumingFromPortal;
+
+    internal void ResumeAfterPortal()
+    {
+        // Unity invokes OnEnable synchronously. This is the same life and the same planted bombs.
+        resumingFromPortal = true;
+        try { enabled = true; }
+        finally { resumingFromPortal = false; }
+    }
+
     private void OnEnable()
     {
+        if (resumingFromPortal) return;
         CacheRuntimeReferences();
         EnsureQueryCaches();
         ResolveExplosionPrefab();
@@ -1035,6 +1046,9 @@ public partial class BombController : MonoBehaviour
 
     private bool CanPlaceBombAt(Vector2 worldPos)
     {
+        if (BattleMode7PortalController.BlocksBombPlanting(worldPos))
+            return false;
+
         if (!HasGroundAt(worldPos))
             return false;
 
@@ -1156,7 +1170,7 @@ public partial class BombController : MonoBehaviour
     public GameObject GetNetworkPlacementContinuationPrefab() =>
         ResolvePlacementPrefab(out _, out _, out _, out _, out _, out _, assumeActiveBomb: true);
 
-    public bool NetworkPlacementAllowed => bombsRemaining > 0 && !IsSkullBombPlacementBlocked() && !IsRidingTransitionActive() &&
+    public bool NetworkPlacementAllowed => isActiveAndEnabled && bombsRemaining > 0 && !IsSkullBombPlacementBlocked() && !IsRidingTransitionActive() &&
         !GamePauseController.IsPaused && !ClownMaskBoss.BossIntroRunning &&
         !(StageIntroTransition.Instance != null && (StageIntroTransition.Instance.IntroRunning || StageIntroTransition.Instance.EndingRunning)) &&
         GetMovement() != null && !GetMovement().isDead && !GetMovement().IsEndingStage && (!GetMovement().InputLocked || IsDashActive());
