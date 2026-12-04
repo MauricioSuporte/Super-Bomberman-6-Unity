@@ -56,6 +56,12 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     }
     public bool IsVisible => visible && isActiveAndEnabled && roomBounds != null;
 
+    private static bool HasVisibleSprite(AnimatedSpriteRenderer animation)
+    {
+        return animation != null && animation.gameObject.activeInHierarchy &&
+            animation.TryGetComponent<SpriteRenderer>(out var sprite) && sprite.enabled && sprite.sprite != null;
+    }
+
     private bool RoomContains(Vector2 position)
     {
         if (roomBounds == null) return false;
@@ -139,7 +145,9 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         {
             if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally && !approvedRoomActive) continue;
             if (player == null || !player.CompareTag("Player")) continue;
-            if (!player.TryGetComponent<MovementController>(out var movement) || movement.isDead) continue;
+            if (!player.TryGetComponent<MovementController>(out var movement)) continue;
+            if (movement.isDead && !HasVisibleSprite(movement.spriteRendererDeath) &&
+                !HasVisibleSprite(movement.spriteRendererDeathByExplosion) && !HasVisibleSprite(movement.spriteRendererFall)) continue;
             Vector2 position = BattleMode7PortalController.GetRoomPresencePosition(movement);
             if (!RoomContains(position)) continue;
             float tileSize = Mathf.Max(0.01f, movement.tileSize);

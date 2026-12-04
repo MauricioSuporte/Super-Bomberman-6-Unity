@@ -13,7 +13,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
 {
     const int HardExtraLife = 1;
     const float HardSpeedMultiplier = 1.5f;
-    const float MinimumEnemyHitInvulnerabilitySeconds = 1f;
+    const float EnemyHitBlinkSeconds = 1f;
 
     [Header("Stats")]
     public float speed = 2f;
@@ -76,12 +76,6 @@ public class EnemyMovementController : MonoBehaviour, IKillable
             enemyLayerMask = LayerMask.GetMask("Enemy");
 
         health = GetComponent<CharacterHealth>();
-        if (health != null)
-        {
-            health.hitInvulnerableDuration = Mathf.Max(
-                MinimumEnemyHitInvulnerabilitySeconds,
-                health.hitInvulnerableDuration);
-        }
 
         ApplyCampaignDifficultyModifiers(health);
 
@@ -89,6 +83,10 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         {
             if (health.playDamagedLoopInsteadOfBlink && spriteDamaged == null)
                 health.playDamagedLoopAndBlink = true;
+
+            bool blinksOnHit = !health.playDamagedLoopInsteadOfBlink || health.playDamagedLoopAndBlink;
+            health.hitInvulnerableDuration = blinksOnHit ? EnemyHitBlinkSeconds :
+                Mathf.Max(EnemyHitBlinkSeconds, health.hitInvulnerableDuration);
 
             health.HitInvulnerabilityStarted += OnHitInvulnerabilityStarted;
             health.HitInvulnerabilityEnded += OnHitInvulnerabilityEnded;
