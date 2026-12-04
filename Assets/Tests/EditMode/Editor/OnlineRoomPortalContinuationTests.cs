@@ -72,10 +72,13 @@ public sealed partial class OnlineRoomEditModeTests
                     typeof(BattleMode7PortalController).GetField("teleportSeconds", flags).SetValue(portal, 10f);
                     typeof(BattleMode7PortalController).GetField("portalEntrySeconds", flags).SetValue(portal, 10f);
                     var method = typeof(BattleMode7PortalController).GetMethod("TeleportRoutine", flags);
+                    var inventory = actor.GetComponent<BombController>();
+                    typeof(BombController).GetField("bombsRemaining", flags).SetValue(inventory, 0);
                     portal.StartCoroutine((IEnumerator)method.Invoke(portal, new object[] { mover, 0, 1 }));
                     yield return null;
                     Assert.IsTrue(mover.InputLocked);
                     host.SetActive(false);
+                    Assert.AreEqual(0, inventory.BombsRemaining, "Leaving a portal must not refund a planted bomb.");
                     Assert.IsFalse(mover.InputLocked); Assert.AreEqual(sink, mover.ExternalMovementOverride); Assert.AreEqual(sink, mover.VisualOverrideActive);
                     Assert.AreEqual(!sink, health.HasExternalInvulnerability, "Portal cleanup must restore exactly the prior protection.");
                     Assert.IsTrue(actor.GetComponent<Collider2D>().enabled);

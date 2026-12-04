@@ -462,6 +462,15 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
             destination.Add(portalCells[i]);
     }
 
+    public static bool BlocksBombPlanting(Vector2 position)
+    {
+        foreach (var portal in ComSceneObjects<BattleMode7PortalController>.Get())
+            if (portal != null && portal.isActiveAndEnabled && portal.portalCells != null &&
+                portal.portalCells.Length >= 2 && portal.GetPortalIndex(portal.WorldToCell(position)) >= 0)
+                return true;
+        return false;
+    }
+
     public bool IsPortalCell(Vector2Int cell)
         => GetPortalIndex(ToCell(cell)) >= 0;
 
@@ -908,8 +917,8 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
         if (restoreGameplayState && state.mountMovement != null)
             state.mountMovement.SetExplosionInvulnerable(state.prevMountExplosionInvulnerable);
 
-        if (restoreGameplayState && state.bombController != null)
-            state.bombController.enabled = state.prevBombEnabled;
+        if (restoreGameplayState && state.prevBombEnabled && state.bombController != null)
+            state.bombController.ResumeAfterPortal();
 
         if (restoreGameplayState && state.playerCollider != null)
             state.playerCollider.enabled = state.prevColliderEnabled;
