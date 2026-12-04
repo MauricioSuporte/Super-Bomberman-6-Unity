@@ -119,7 +119,7 @@ public class GlobalUnlockController : MonoBehaviour
         bool bDown = false;
         bool aDown = false;
 
-        bool Pressed(int id, PlayerAction action) => online ? input.GetLocalAchievementInput(action) : input.GetDown(id, action);
+        bool Pressed(int id, PlayerAction action) => online ? input.GetLocalInputDown(action) : input.GetDown(id, action);
         for (int playerId = 1; playerId <= (online ? 1 : 4); playerId++)
         {
             upDown |= Pressed(playerId, PlayerAction.MoveUp);

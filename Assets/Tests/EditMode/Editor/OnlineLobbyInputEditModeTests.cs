@@ -263,7 +263,6 @@ public sealed class OnlineLobbyInputEditModeTests
         Assert.IsFalse(((UnityEngine.UI.Button)Field(menu, "browseCreateButton")).interactable);
         var state = buttons[1].transform.Find("RoomState").GetComponent<TextMeshProUGUI>();
         StringAssert.Contains(GameTextDatabase.Online.MatchInProgress, state.text);
-        StringAssert.Contains("0/0", state.text);
         browser.Rooms[1].spectatorLimit = 2;
         browser.Rooms[1].spectators = 1;
         Call(menu, "Update");
@@ -277,10 +276,108 @@ public sealed class OnlineLobbyInputEditModeTests
         browser.CreateRoom();
         Assert.IsFalse(browser.Creating, "A full directory must not allocate a fourth room.");
         yield return null;
-        if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) Capture(menu);
+        if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) Capture(menu, "three-rooms-discord");
     }
 
-    static void Capture(OnlineLobbyMenu menu)
+    [UnityTest]
+    public IEnumerator LobbyScreensKeepRegionsHintsAndSpatialNavigation()
+    {
+        yield return new EnterPlayMode();
+        yield return SceneManager.LoadSceneAsync(NetworkLobby.SceneName);
+        yield return null;
+        yield return null;
+        PrepareLobby();
+        int savedLanguage = SaveSystem.Data.language;
+        var browser = Object.FindAnyObjectByType<OnlineRoomBrowser>();
+        var menu = Object.FindAnyObjectByType<OnlineLobbyMenu>();
+        bool capture = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+        try
+        {
+            foreach (var language in new[] { GameLanguage.PortugueseBr, GameLanguage.English })
+            {
+                SaveSystem.Data.language = (int)language;
+                string suffix = "-" + language.ToString().ToLowerInvariant();
+                browser.Rooms.Clear();
+                Call(menu, "Update");
+                var hint = (TextMeshProUGUI)Field(menu, "hintLabel");
+                Assert.IsTrue(hint.gameObject.activeInHierarchy, "Every lobby screen explains its controls.");
+                Assert.AreEqual(GameTextDatabase.Online.HintBrowse, hint.text);
+                StringAssert.Contains("Mauricio", ((TextMeshProUGUI)Field(menu, "browserName")).text);
+                if (capture) Capture(menu, "redesign-browser-empty" + suffix);
+
+                browser.Rooms.Add(new OnlineListedRoom { id = "a", creator = "Mauricio", name = "Mauricio's Room", mode = "BattleMode", players = 2, maxPlayers = 6, available = true, uri = "kcp://127.0.0.1:7777" });
+                browser.Rooms.Add(new OnlineListedRoom { id = "b", creator = "Mene", name = "Sala dos Amigos de Sexta", mode = "NormalGame", players = 4, maxPlayers = 4, inMatch = true, spectators = 1, spectatorLimit = 2, uri = "kcp://127.0.0.1:7778" });
+                browser.Rooms.Add(new OnlineListedRoom { id = "c", creator = "Suporte", name = "Suporte's Room", mode = "BossRush", players = 3, maxPlayers = 4, requiresPassword = true, available = true, uri = "kcp://127.0.0.1:7779" });
+                Call(menu, "Update");
+                var rooms = (System.Collections.Generic.List<UnityEngine.UI.Button>)Field(menu, "roomButtons");
+                SetCursor(menu, rooms[0]);
+                Call(menu, "Update");
+                Assert.AreSame(rooms[1], Neighbour(menu, rooms[0], 0, -1), "Down moves to the next room card.");
+                Assert.AreSame(Field(menu, "leaveButton"), Neighbour(menu, (UnityEngine.UI.Button)Field(menu, "nameButton"), -1, 0), "Footer buttons share a row.");
+                StringAssert.Contains("1/2", rooms[1].transform.Find("RoomState").GetComponent<TextMeshProUGUI>().text);
+                Assert.IsTrue(rooms[2].transform.Find("Lock").gameObject.activeSelf, "Password rooms show a lock tag.");
+                if (capture) Capture(menu, "redesign-browser-rooms" + suffix);
+
+                browser.Rooms.RemoveAt(2);
+                menu.GetType().GetField("creationOpen", Private).SetValue(menu, true);
+                SetCursor(menu, (UnityEngine.UI.Button)Field(menu, "modeButton"));
+                Call(menu, "Update");
+                Assert.AreEqual(GameTextDatabase.Online.HintForm, hint.text);
+                Assert.AreEqual(GameTextDatabase.Online.DescMode(OnlineRoomMode.BattleMode), ((TextMeshProUGUI)Field(menu, "creationDescription")).text);
+                Assert.AreSame(Field(menu, "passwordButton"), Neighbour(menu, (UnityEngine.UI.Button)Field(menu, "modeButton"), 0, -1));
+                if (capture) Capture(menu, "redesign-create" + suffix);
+                Call(menu, "BeginNameEdit", "Mauricio");
+                Call(menu, "UpdateName");
+                if (capture) Capture(menu, "redesign-name" + suffix);
+                Call(menu, "CloseName");
+                menu.GetType().GetField("creationOpen", Private).SetValue(menu, false);
+            }
+
+            SaveSystem.Data.language = (int)GameLanguage.PortugueseBr;
+            var manager = Object.FindAnyObjectByType<BombermanNetworkManager>();
+            if (manager.transport is kcp2k.KcpTransport transport) transport.Port = 0;
+            manager.StartHost();
+            float timeout = Time.realtimeSinceStartup + 3f;
+            while (BombermanNetworkManager.LocalRoomPlayerId == 0 && Time.realtimeSinceStartup < timeout) yield return null;
+            Assert.AreEqual(1, BombermanNetworkManager.LocalRoomPlayerId);
+            yield return null;
+            Call(menu, "Update");
+            Call(menu, "Update");
+            var slots = (UnityEngine.UI.Button[])Field(menu, "slotButtons");
+            Assert.AreSame(slots[3], Neighbour(menu, slots[1], 0, -1), "Down keeps the column in the player grid.");
+            Assert.AreSame(slots[1], Neighbour(menu, slots[0], 1, 0), "Right moves across the grid row.");
+            Assert.AreEqual(GameTextDatabase.Online.HintRoom, ((TextMeshProUGUI)Field(menu, "hintLabel")).text);
+            string status = ((TextMeshProUGUI)Field(menu, "arrivalNotice")).text;
+            Assert.IsTrue(status == GameTextDatabase.Online.YouJoined || status == GameTextDatabase.Online.NeedMorePlayers, status);
+            StringAssert.Contains(GameTextDatabase.Online.AdminTag, ((TextMeshProUGUI[])Field(menu, "slotBadges"))[0].text);
+            StringAssert.Contains(GameTextDatabase.Online.YouTag, ((TextMeshProUGUI[])Field(menu, "slotBadges"))[0].text);
+            Assert.IsFalse(((GameObject)Field(menu, "timeoutRoot")).activeSelf, "The lobby countdown lives in the room header.");
+            StringAssert.Contains(":", ((TextMeshProUGUI)Field(menu, "roomTimer")).text);
+            SetCursor(menu, slots[3]);
+            Call(menu, "Update");
+            if (capture) Capture(menu, "redesign-room-portuguesebr");
+        }
+        finally
+        {
+            SaveSystem.Data.language = savedLanguage;
+            if (NetworkServer.active || NetworkClient.active) BombermanNetworkManager.LeaveRoom();
+        }
+        yield return null;
+    }
+
+    static void SetCursor(OnlineLobbyMenu menu, UnityEngine.UI.Button button) =>
+        menu.GetType().GetField("cursorButton", Private).SetValue(menu, button);
+
+    static UnityEngine.UI.Button Neighbour(OnlineLobbyMenu menu, UnityEngine.UI.Button from, int dx, int dy)
+    {
+        var buttons = (System.Collections.Generic.List<UnityEngine.UI.Button>)Field(menu, "navigationButtons");
+        buttons.Clear();
+        foreach (var button in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude))
+            if (button.interactable && button.transform.IsChildOf(((GameObject)Field(menu, "canvasRoot")).transform)) buttons.Add(button);
+        return (UnityEngine.UI.Button)menu.GetType().GetMethod("Neighbour", Private).Invoke(menu, new object[] { from, dx, dy });
+    }
+
+    static void Capture(OnlineLobbyMenu menu, string name)
     {
         // Render the actual runtime uGUI with representative local data, without publishing test rooms.
         var canvas = ((GameObject)Field(menu, "canvasRoot")).GetComponent<Canvas>();
@@ -303,7 +400,7 @@ public sealed class OnlineLobbyInputEditModeTests
         var image = new Texture2D(1280, 1120, TextureFormat.RGB24, false);
         image.ReadPixels(new Rect(0, 0, 1280, 1120), 0, 0); image.Apply();
         Directory.CreateDirectory("Captures/OnlineLobby");
-        File.WriteAllBytes(Path.GetFullPath("Captures/OnlineLobby/three-rooms-discord.png"), image.EncodeToPNG());
+        File.WriteAllBytes(Path.GetFullPath("Captures/OnlineLobby/" + name + ".png"), image.EncodeToPNG());
         RenderTexture.active = previous;
         camera.targetTexture = null;
         Object.Destroy(image); Object.Destroy(render); Object.Destroy(actor);

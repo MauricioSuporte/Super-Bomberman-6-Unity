@@ -87,6 +87,17 @@ change skins, pickup effects, HUD values, mounts, death or round outcomes.
   serves the existing disconnection/reconfiguration path.
 - Deaths during spawn protection or Revenge swaps remain pending. Reevaluate
   when ready, reset readiness each round and retain cumulative match wins.
+- The OnlineLobby UI (`OnlineLobbyMenu` partials) is built in code on the
+  256x224 frame with PressStart2P at 6px (~36 chars per line). Its screens
+  share fixed regions: info bar/header at the top, content, primary action,
+  secondary row and a controls hint bar at y=-85. Focus is one gold treatment;
+  navigation is spatial (`Neighbour`), so new controls only need a position and
+  `AddNavigationButton`. Room name/privacy in the waiting room are a client-side
+  cache from the listing (`RememberJoinedRoom`), not wire state. New strings go
+  in `OnlineRoomText` for all four languages; check them in the
+  `LobbyScreensKeepRegionsHintsAndSpatialNavigation` captures
+  (`Captures/OnlineLobby/redesign-*.png`). PressStart2P squashes accented
+  capitals (Ú, Ê, Í); that is the font, not a fallback bug.
 
 Trace changes through sender, authority validation, receiver, runtime cache,
 presenter and scene/prefab wiring. Extend current owners instead of adding a

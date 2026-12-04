@@ -28,6 +28,7 @@ public sealed class OnlineRoomText
         : string.Format(joined ? LanguageText("{0} JOINED THE ROOM.", "{0}が参加しました。", "{0} HA ENTRADO EN LA SALA.", "{0} ENTROU NA SALA.")
             : LanguageText("{0} LEFT THE ROOM.", "{0}が退出しました。", "{0} HA SALIDO DE LA SALA.", "{0} SAIU DA SALA."), name);
     public string ChatUnavailable => LanguageText("MESSAGE NOT SENT. CHECK CONNECTION.", "送信できません。接続を確認してください", "MENSAJE NO ENVIADO. REVISA LA CONEXIÓN.", "MENSAGEM NÃO ENVIADA. VERIFIQUE A CONEXÃO.");
+    public string Spectator => LanguageText("Spectator", "観戦者", "Espectador", "Espectador");
     public string Spectators => LanguageText("SPECTATORS", "観戦者", "ESPECTADORES", "ESPECTADORES");
     public string Watch => LanguageText("WATCH", "観戦", "OBSERVAR", "ASSISTIR");
     public string PlayRoom => LanguageText("PLAY", "プレイ", "JUGAR", "JOGAR");
@@ -93,6 +94,45 @@ public sealed class OnlineRoomText
     public string PlayersCount => LanguageText("PLAYERS {0}/{1}", "プレイヤー {0}/{1}", "JUGADORES {0}/{1}", "JOGADORES {0}/{1}");
     public string NewPlayer => LanguageText("NEW", "新規", "NUEVO", "NOVO");
     public string RoomAdmin => LanguageText("ROOM ADMIN: P{0}", "ルーム管理者: P{0}", "ADMINISTRADOR: P{0}", "ADMINISTRADOR: P{0}");
+
+    // Lobby redesign: short labels sized for the 256x224 frame (6px glyphs, ~36 characters per line).
+    public string PlayerLabel => LanguageText("PLAYER", "プレイヤー", "JUGADOR", "JOGADOR");
+    public string RoomsCount => LanguageText("ROOMS {0}/{1}", "ルーム {0}/{1}", "SALAS {0}/{1}", "SALAS {0}/{1}");
+    public string ByCreator => LanguageText("BY {0}", "{0}", "DE {0}", "DE {0}");
+    public string LockedTag => LanguageText("LOCKED", "鍵", "CLAVE", "SENHA");
+    public string WatchCount => LanguageText("WATCH {0}/{1}", "観戦 {0}/{1}", "OBSERVAR {0}/{1}", "ASSISTIR {0}/{1}");
+    public string EmptyRoomsTitle => LanguageText("NO OPEN ROOMS", "開いているルームはありません", "NO HAY SALAS ABIERTAS", "NENHUMA SALA ABERTA");
+    public string EmptyRoomsHint => LanguageText("CREATE ONE AND INVITE FRIENDS!", "ルームを作って友達を招待しよう！", "¡CREA UNA E INVITA AMIGOS!", "CRIE UMA E CHAME OS AMIGOS!");
+    public string SearchingRooms => LanguageText("SEARCHING ROOMS", "ルームを検索中", "BUSCANDO SALAS", "BUSCANDO SALAS");
+    public string AccessCaption => LanguageText("ACCESS", "公開設定", "ACCESO", "ACESSO");
+    public string PlayersCaption => LanguageText("PLAYERS", "人数", "JUGADORES", "JOGADORES");
+    public string ModeCaption => LanguageText("MODE", "モード", "MODO", "MODO");
+    public string DescName => LanguageText("A: EDIT THE ROOM NAME", "A: ルーム名を編集", "A: EDITAR EL NOMBRE DE LA SALA", "A: EDITAR O NOME DA SALA");
+    public string DescMode(Assets.Scripts.Netcode.OnlineRoomMode mode) => mode switch
+    {
+        Assets.Scripts.Netcode.OnlineRoomMode.NormalGame => LanguageText("CO-OP STORY: CLEAR STAGES TOGETHER", "協力プレイでステージを進もう", "COOP: SUPEREN LAS FASES JUNTOS", "COOP: AVANCEM JUNTOS NAS FASES"),
+        Assets.Scripts.Netcode.OnlineRoomMode.BossRush => LanguageText("CO-OP: DEFEAT THE BOSSES IN A ROW", "協力してボスを連続撃破", "COOP: DERROTEN A LOS JEFES SEGUIDOS", "COOP: DERROTEM OS CHEFES EM SEQUÊNCIA"),
+        _ => LanguageText("LAST BOMBER STANDING WINS", "最後まで残った人の勝ち", "GANA EL ÚLTIMO BOMBER EN PIE", "VENCE O ÚLTIMO BOMBER DE PÉ")
+    };
+    public string DescPublic => LanguageText("ANYONE CAN JOIN FROM THE LIST", "誰でもリストから参加できます", "CUALQUIERA ENTRA DESDE LA LISTA", "QUALQUER UM ENTRA PELA LISTA");
+    public string DescPrivate => LanguageText("ONLY WITH THE PASSWORD. A: EDIT", "パスワードが必要。A: 編集", "SOLO CON LA CLAVE. A: EDITAR", "SÓ ENTRA COM A SENHA. A: EDITAR");
+    public string DescPlayers => LanguageText("MAXIMUM PLAYERS IN THE ROOM (2-{0})", "最大プレイヤー数 (2-{0})", "MÁXIMO DE JUGADORES (2-{0})", "MÁXIMO DE JOGADORES NA SALA (2-{0})");
+    public string DescSpectators => LanguageText("LET OTHERS WATCH THE MATCH", "観戦を許可します", "PERMITE QUE OTROS OBSERVEN", "PERMITE QUE OUTROS ASSISTAM");
+    public string DescCreate => LanguageText("OPEN THE ROOM AND WAIT FOR PLAYERS", "ルームを作って参加者を待つ", "ABRE LA SALA Y ESPERA JUGADORES", "ABRE A SALA E AGUARDA JOGADORES");
+    public string HintBrowse => LanguageText("A: SELECT   B: BACK", "A: 決定   B: 戻る", "A: ELEGIR   B: VOLVER", "A: SELECIONAR   B: VOLTAR");
+    public string HintForm => LanguageText("LEFT/RIGHT: CHANGE  A: OK  B: BACK", "左右: 変更  A: 決定  B: 戻る", "IZQ/DER: CAMBIAR  A: OK  B: VOLVER", "ESQ/DIR: MUDAR  A: OK  B: VOLTAR");
+    public string HintRoom => LanguageText("A: SELECT   B: LEAVE ROOM", "A: 決定   B: 退出", "A: ELEGIR   B: SALIR DE LA SALA", "A: SELECIONAR   B: SAIR DA SALA");
+    public string Closes => LanguageText("CLOSES {0}", "残り {0}", "CIERRA {0}", "FECHA {0}");
+    public string AdminTag => LanguageText("ADMIN", "管理者", "ADMIN", "ADM");
+    public string YouTag => LanguageText("YOU", "あなた", "TÚ", "VOCÊ");
+    public string NewTag => LanguageText("NEW!", "新規！", "¡NUEVO!", "NOVO!");
+    public string FreeSlot => LanguageText("OPEN SLOT", "空き", "LIBRE", "VAGA LIVRE");
+    public string MoveHere => LanguageText("A: MOVE HERE", "A: ここへ移動", "A: IR AQUÍ", "A: IR PARA CÁ");
+    public string WaitingHost => LanguageText("WAITING FOR {0} TO START", "{0}の開始を待っています", "ESPERANDO QUE {0} INICIE", "AGUARDANDO {0} INICIAR");
+    public string NeedMorePlayers => LanguageText("WAITING FOR PLAYERS (MIN. 2)", "プレイヤー待ち（2人以上）", "ESPERANDO JUGADORES (MÍN. 2)", "AGUARDANDO JOGADORES (MÍN. 2)");
+    public string ReadyToStart => LanguageText("READY! START WHENEVER YOU WANT", "準備完了！いつでも開始できます", "¡LISTO! INICIA CUANDO QUIERAS", "TUDO PRONTO! INICIE QUANDO QUISER");
+    public string WatchingRoom => LanguageText("WATCHING · WAITING FOR START", "観戦中 · 開始待ち", "OBSERVANDO · ESPERANDO INICIO", "ASSISTINDO · AGUARDANDO INÍCIO");
+    public string Invite => LanguageText("INVITE", "招待", "INVITAR", "CONVIDAR");
 
     public string RunCompleted => LanguageText("RUN COMPLETE!", "クリア！", "¡PARTIDA COMPLETADA!", "PARTIDA CONCLUÍDA!");
     public string NeedTwoPlayers => LanguageText("NEED 2 PLAYERS", "2人必要", "FALTAN JUGADORES", "MÍNIMO 2 JOG.");

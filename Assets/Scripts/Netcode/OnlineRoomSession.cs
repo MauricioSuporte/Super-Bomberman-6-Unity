@@ -380,6 +380,13 @@ namespace Assets.Scripts.Netcode
         public override void Update()
         {
             base.Update();
+            if (!leavingRoom && !NetworkServer.active && OnlineVersionAuthenticator.RequestSpectator &&
+                NetworkClient.isConnected && NetworkClient.connection.isAuthenticated && !InLobbyScene() &&
+                PlayerInputManager.Instance != null && PlayerInputManager.Instance.GetLocalInputDown(PlayerAction.Start))
+            {
+                LeaveRoomToBrowser();
+                return;
+            }
             TickBattleStart();
             TickRevengeUpdate();
             TickDedicatedProcess();
@@ -650,7 +657,8 @@ namespace Assets.Scripts.Netcode
         {
             if (singleton is not BombermanNetworkManager manager || manager.leavingRoom) return;
             manager.GetComponent<OnlineChatOverlay>()?.PrepareLocalDeparture();
-            if (NetworkClient.isConnected && NetworkClient.connection.isAuthenticated) NetworkClient.Send(new OnlineLeaveRoomMessage());
+            if (!OnlineVersionAuthenticator.RequestSpectator && NetworkClient.isConnected && NetworkClient.connection.isAuthenticated)
+                NetworkClient.Send(new OnlineLeaveRoomMessage());
             manager.leavingRoom = true;
             if (NetworkServer.active && NetworkClient.active) manager.StopHost();
             else if (NetworkServer.active) manager.StopServer();
