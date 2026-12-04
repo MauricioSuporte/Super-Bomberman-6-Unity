@@ -1961,3 +1961,9 @@ O [checkpoint NG01–NG39](correcoes-playtest-normal-game-2026-11-12.md) preserv
 - NG08/10: tiles ocupados não definem sozinhos a apresentação do Tilemap Chunk. O cliente encolhia origin/size após ClearAllTiles; isso mudava renderer.bounds.center e a ordenação CustomAxisY, cobrindo barcos/molas mesmo com sprite/alpha/pose corretos. CoopTiles preserva origin/size aprovados; B09 mostrou os objetos nos2 clientes, com bounds iguais offline. Guardar limites também em deltas e snapshots tardios; evitar setters redundantes.
 - NG02: ao passar de fade simples para holofote com material inicializado, retirar a amostra de fade anterior. Caso contrário PresentCoopFades desativa/zera alpha a cada frame após a atualização correta do spotlight. Regressão cobre essa borda; PNGs B09 dos2 papéis mostram o foco; reload/pausa do fixture ainda em revisão no checkpoint.
 - Fonte atual usa protocolo74 para os limites novos de CoopTiles; cliente/supervisor alinhados. Builds antigos72/73 são apenas evidência anterior, não misturar. Estado/limites completos permanecem no checkpoint NG01–NG39.
+
+## Plantio remoto e cadeia com o traje invencível
+
+Desde o protocolo 84, o toque de A transporta a posição observada pelo dono. Quando a fila combina toques, o primeiro mantém seu tick e sua posição. O servidor verifica a proximidade antes de simular o movimento do tick, resolve o tile na grade da fase e verifica obstáculos e estoque antes de plantar. Uma posição recusada cancela esse plantio.
+
+Para a cadeia com Invincible Suit, o servidor guarda por 100 ms as células em que uma chama do próprio jogador terminou. Um plantio remoto válido nessa célula pode detonar imediatamente enquanto o traje estiver ativo. A tolerância se aplica à detonação da bomba e preserva a duração do dano da chama.

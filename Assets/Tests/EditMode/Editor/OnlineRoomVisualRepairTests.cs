@@ -251,8 +251,9 @@ public sealed partial class OnlineRoomEditModeTests
 
         // Capacity 1 has no next queued frame: the incoming frame takes the edge and its tick.
         var single = new System.Collections.Generic.Queue<NetworkPlayerInput.QueuedInput>();
-        NetworkPlayerInput.EnqueueBounded(single, new NetworkInputFrame { tick = 5, pressed = 16 }, 0, 1, out _);
-        Assert.IsTrue(NetworkPlayerInput.EnqueueBounded(single, new NetworkInputFrame { tick = 6 }, 0, 1, out dropped));
+        NetworkPlayerInput.EnqueueBounded(single, new NetworkInputFrame { tick = 5, pressed = 16, bombPressPosition = Vector2.left }, 0, 1, out _);
+        Assert.IsTrue(NetworkPlayerInput.EnqueueBounded(single, new NetworkInputFrame { tick = 6, pressed = 16, bombPressPosition = Vector2.right }, 0, 1, out dropped));
+        Assert.AreEqual(Vector2.left, single.Peek().frame.bombPressPosition);
         Assert.AreEqual(5u, dropped); Assert.AreEqual(16, single.Peek().frame.pressed); Assert.AreEqual(5u, single.Peek().EdgeTick(16));
     }
 

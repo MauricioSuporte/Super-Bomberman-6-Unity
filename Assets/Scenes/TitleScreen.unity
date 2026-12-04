@@ -1713,7 +1713,7 @@ MonoBehaviour:
   hudsonBackgroundImage: {fileID: 676188641}
   showHudsonBackground: 1
   titleScreen: {fileID: 1724740267}
-  skinSelectSceneName: SkinSelect
+  saveFileMenuSceneName: SaveFileMenu
   bossRushSceneName: BossRush
   battleModeMenuSceneName: BattleModeMenu
   achievementsSceneName: Achievements

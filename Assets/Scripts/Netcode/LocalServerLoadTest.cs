@@ -1712,7 +1712,7 @@ namespace Assets.Scripts.Netcode
     public sealed class LocalOnlineFlowSmoke : MonoBehaviour
     {
         float nextInput, stageAt;
-        bool configured, left, observedStage;
+        bool configured, left, observedStage, requestedCharacterReturn;
         string lastScene = "";
         string originalControls;
         [Serializable] sealed class View { public int state = 0, index = 0; }
@@ -1779,10 +1779,21 @@ namespace Assets.Scripts.Netcode
                 fixture.slots[1].unlockedStages.Add("Stage_2-5");
                 NetworkClient.Send(new OnlineConfigureRoomMessage { ownerSave = JsonUtility.ToJson(fixture) });
             }
-            else if (scene == "SkinSelect")
+            else if (BomberSkinSelectMenu.Embedded != null || scene == "SkinSelect")
             {
                 var characters = FindAnyObjectByType<BomberSkinSelectMenu>();
-                if (characters != null && characters.ActiveOnlineSelectionPlayerId == BombermanNetworkManager.LocalRoomPlayerId) Press(PlayerAction.ActionA, scene);
+                if (characters != null && characters.ActiveOnlineSelectionPlayerId == BombermanNetworkManager.LocalRoomPlayerId)
+                {
+                    Debug.Log("[OwnerFlowSmoke] character input scene=" + scene);
+                    Press(PlayerAction.ActionA, scene);
+                }
+            }
+            else if (!requestedCharacterReturn && BombermanNetworkManager.IsRoomAdmin &&
+                (scene == "SaveFileMenu" || scene == "BossRush") &&
+                BombermanNetworkManager.FlowView.Contains("\"modeScene\":\"" + scene + "\""))
+            {
+                requestedCharacterReturn = true;
+                Press(PlayerAction.ActionB, scene);
             }
             else if (BombermanNetworkManager.IsRoomAdmin && scene == "SaveFileMenu" && !string.IsNullOrEmpty(BombermanNetworkManager.FlowView))
             {
@@ -1807,7 +1818,7 @@ namespace Assets.Scripts.Netcode
 
         static void Press(PlayerAction action, string scene)
         {
-            NetworkClient.Send(new OnlineSelectionInputMessage { pressed = 1 << (int)action, scene = scene });
+            NetworkClient.Send(new OnlineSelectionInputMessage { pressed = 1 << (int)action, scene = BombermanNetworkManager.SelectionInputContext(scene) });
             Debug.Log("[OwnerFlowSmoke] input=" + action + " scene=" + scene);
         }
     }

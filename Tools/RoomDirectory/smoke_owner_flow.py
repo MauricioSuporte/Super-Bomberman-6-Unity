@@ -43,7 +43,8 @@ def run(binary, mode, output, port):
         for i in range(2):
             if host_memory()["availableMiB"] < 1536:
                 raise RuntimeError("RAM reserve reached before launching client")
-            launch("client-" + str(i + 1), ["-online-join", f"kcp://127.0.0.1:{port}", "-load-test-owner-flow"])
+            launch("client-" + str(i + 1), ["-online-join", f"kcp://127.0.0.1:{port}",
+                   "-local-diagnostic-name", f"Player{i + 1}", "-load-test-owner-flow"])
             # Ensure client 1 is the room owner, not a racing second process.
             if i == 0:
                 for _ in range(60):
@@ -59,7 +60,8 @@ def run(binary, mode, output, port):
             for i in (1, 2):
                 path = output / f"client-{i}.log"
                 logs.append(path.read_text(encoding="utf-8-sig", errors="replace") if path.exists() else "")
-            if all("[OwnerFlowSmoke] returned to title disconnected=True" in text for text in logs):
+            if all(f"[OwnerFlowSmoke] native return destination={destination} disconnected=True" in text
+                   for text, destination in zip(logs, ("OnlineLobby", "TitleScreen"))):
                 break
             if any(process.poll() is not None for process in processes[1:]):
                 raise RuntimeError("client exited unexpectedly")
@@ -67,7 +69,10 @@ def run(binary, mode, output, port):
         else:
             raise RuntimeError("native owner flow did not finish")
         server_log = (output / "server.log").read_text(encoding="utf-8-sig", errors="replace")
-        required = ["scene=SkinSelect", "scene=SaveFileMenu", "scene=WorldMap"] if mode == "NormalGame" else ["scene=SkinSelect", "scene=BossRush"]
+        menu = "SaveFileMenu" if mode == "NormalGame" else "BossRush"
+        if not all(f"[OwnerFlowSmoke] character input scene={menu}" in text for text in logs):
+            raise RuntimeError("a client did not select its character in the mode menu")
+        required = ["scene=SaveFileMenu", "scene=WorldMap"] if mode == "NormalGame" else ["scene=BossRush"]
         if not all(marker in server_log for marker in required):
             raise RuntimeError("native menu scene checkpoint missing")
         if mode == "NormalGame" and not all("gameplay slot=1 difficulty=Hard players=2" in text for text in logs):
@@ -90,7 +95,7 @@ def run(binary, mode, output, port):
             raise RuntimeError("owner progress leaked into the guest save")
         result = dict(mode=mode, actualClients=2, rendered=False, isolatedSaveDirectories=True, ownerFixturePersistedToDisk=True,
                       guestSaveUnchanged=True,
-                      nativeMenus=True, nonOwnerClosedRoom=True, bothReturnedToTitle=True,
+                      nativeMenus=True, nonOwnerClosedRoom=True, bothDisconnected=True,
                       errors=errors, warnings=[e["message"] for e in events if e.get("level") == "Warning"])
         (output / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         if errors:

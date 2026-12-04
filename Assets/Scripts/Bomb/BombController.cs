@@ -375,11 +375,13 @@ public partial class BombController : MonoBehaviour
 
             if (input.GetDown(playerId, PlayerAction.ActionA))
             {
-                // Resolve before placement: the first press must not also create a line.
-                bool handled = TryGetComponent<LineBombAbility>(out var line) &&
-                    line.TryUseOnExistingBomb();
-                if (!handled && bombsRemaining > 0)
-                    PlaceBomb();
+                if (TryConsumePlacementOrigin(out var requestedOrigin))
+                {
+                    bool handled = TryGetComponent<LineBombAbility>(out var line) &&
+                        line.TryUseOnExistingBomb(requestedOrigin);
+                    if (!handled && bombsRemaining > 0)
+                        PlaceBomb(requestedOrigin);
+                }
             }
 
             if (!greenLouieDashActive && IsControlEnabled() && input.GetDown(playerId, PlayerAction.ActionB))
@@ -1111,19 +1113,25 @@ public partial class BombController : MonoBehaviour
         return skullExplosionRadiusOverride;
     }
 
-    // Rede (client-auth): a colocação de bomba é host-autoritativa, mas o movimento
-    // é client-auth → a transform do host para um player-cliente está ATRASADA
-    // (NetworkTransform + buffer). Sem isto a bomba nasce um tile ATRÁS de onde o
-    // dono está (perigoso em canto de mapa). O dono reporta a própria posição no
-    // Command de bomba (NetworkPlayerInput.CmdBombTap) e o host coloca nesse tile.
-    // Só afeta a COLOCAÇÃO; o pickup da luva usa a posição da bomba (inalterado).
     private Vector2 _netPlacementOverridePos;
-    private int _netPlacementOverrideFrame = -1000;
+    private bool _netPlacementPending;
 
     public void SetNetworkedPlacementOverride(Vector2 worldPos)
     {
         _netPlacementOverridePos = worldPos;
-        _netPlacementOverrideFrame = Time.frameCount;
+        _netPlacementPending = (worldPos - (Vector2)transform.position).sqrMagnitude <= 1f;
+    }
+
+    bool TryConsumePlacementOrigin(out Vector2? origin)
+    {
+        origin = null;
+        if (!TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerInput>(out var remote) || !remote.isServer ||
+            remote.connectionToClient == null || remote.connectionToClient == Mirror.NetworkServer.localConnection) return true;
+        if (!_netPlacementPending) return false;
+        _netPlacementPending = false;
+        ResolveTilemaps();
+        origin = SnapToTileCenter(GetSnapTilemapForGround(), _netPlacementOverridePos);
+        return true;
     }
 
     private void CaptureExplosionRadiusAtPlanting(Bomb bombComponent)
@@ -1178,7 +1186,10 @@ public partial class BombController : MonoBehaviour
     // Read-only geometry for a visual proxy. No fuse, stock or world mutation.
     public bool TryGetNetworkPlacementPosition(out Vector2 position)
     {
-        return TryPreviewNetworkPlacementAt(transform.position, out position);
+        ResolveTilemaps();
+        position = SnapToTileCenter(GetSnapTilemapForGround(), transform.position);
+        return CanPlaceBombAt(position) && !HasDestructibleAt(position) &&
+            (!TileHasBomb(position) || HasActiveExplosionAt(position));
     }
 
     public bool TryPreviewNetworkPlacementAt(Vector2 worldPosition, out Vector2 position)
@@ -1188,7 +1199,32 @@ public partial class BombController : MonoBehaviour
         return CanPlaceBombAt(position) && !TileHasBomb(position) && !HasDestructibleAt(position) && !HasActiveExplosionAt(position);
     }
 
-    private void PlaceBomb()
+    // A dedicated client sees flame expiry after the server. Keep a short history of
+    // this owner's flame cells for suit chains, without extending their damage colliders.
+    readonly Queue<(Vector2 cell, float end)> recentFlames = new();
+
+    public void RecordExpiredSuitFlame(Vector2 cell)
+    {
+        if (!Assets.Scripts.Netcode.NetSync.IsServer || !TryGetComponent<InvincibleSuitAbility>(out var suit) || !suit.IsEnabled) return;
+        TrimExpiredFlames();
+        recentFlames.Enqueue((cell, Time.time));
+    }
+
+    void TrimExpiredFlames()
+    {
+        while (recentFlames.Count > 0 && Time.time - recentFlames.Peek().end > 0.10f) recentFlames.Dequeue();
+    }
+
+    bool HasRecentSuitFlame(Vector2 position)
+    {
+        TrimExpiredFlames();
+        if (recentFlames.Count == 0 || !TryGetComponent<InvincibleSuitAbility>(out var suit) || !suit.IsEnabled) return false;
+        foreach (var flame in recentFlames)
+            if ((flame.cell - position).sqrMagnitude < 0.01f) return true;
+        return false;
+    }
+
+    private void PlaceBomb(Vector2? requestedOrigin = null)
     {
         using var frameTiming = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.BombPlacement);
         if (ClownMaskBoss.BossIntroRunning)
@@ -1215,17 +1251,12 @@ public partial class BombController : MonoBehaviour
         ResolveTilemaps();
 
         Tilemap snapTm = GetSnapTilemapForGround();
-        // Rede: usa a posição reportada pelo dono (client-auth) se fresca; senão a
-        // transform local (host/offline, ou player do próprio host — sem atraso).
-        Vector2 basePos = (Time.frameCount - _netPlacementOverrideFrame) <= 2
-            ? _netPlacementOverridePos
-            : (Vector2)transform.position;
-        Vector2 position = SnapToTileCenter(snapTm, basePos, out _, out _);
+        Vector2 position = requestedOrigin ?? SnapToTileCenter(snapTm, transform.position);
 
         if (!CanPlaceBombAt(position))
             return;
 
-        bool explosionAlreadyHere = HasActiveExplosionAt(position);
+        bool explosionAlreadyHere = HasActiveExplosionAt(position) || (requestedOrigin.HasValue && HasRecentSuitFlame(position));
 
         if (TileHasBomb(position))
         {

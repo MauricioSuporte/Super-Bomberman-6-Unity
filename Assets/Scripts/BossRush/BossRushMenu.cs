@@ -266,6 +266,30 @@ public class BossRushMenu : MonoBehaviour
 
     public IEnumerator SelectDifficultyRoutine()
     {
+        bool musicStarted = false;
+        do
+        {
+            reopenCharacters = false;
+            bool fromCharacters = false;
+            yield return BomberSkinSelectMenu.OpenModeSelection("BossRush", referenceRect, fadeImage, backgroundSprites, () =>
+            {
+                if (!musicStarted) StartSelectMusic();
+                musicStarted = true;
+                fromCharacters = true;
+            }, Hide);
+            yield return ShowModeMenu(fromCharacters);
+            musicStarted = true;
+            if (reopenCharacters)
+            {
+                BomberSkinSelectMenu.PendingModeScene = "BossRush";
+            }
+        } while (reopenCharacters);
+    }
+
+    bool reopenCharacters;
+
+    IEnumerator ShowModeMenu(bool fromCharacters)
+    {
         if (root == null)
             root = gameObject;
 
@@ -274,7 +298,7 @@ public class BossRushMenu : MonoBehaviour
 
         SLog($"SelectDifficultyRoutine | root activated={root.activeInHierarchy}");
 
-        if (fadeImage != null)
+        if (!fromCharacters && fadeImage != null)
         {
             fadeImage.gameObject.SetActive(true);
             fadeImage.transform.SetAsLastSibling();
@@ -319,7 +343,7 @@ public class BossRushMenu : MonoBehaviour
 
         ConsumeLastCompletedRunResult();
         ApplyCompletedRunVisualFeedback();
-        StartMenuMusicFlow();
+        if (!fromCharacters) StartMenuMusicFlow();
 
         var input = PlayerInputManager.Instance;
 
@@ -341,11 +365,20 @@ public class BossRushMenu : MonoBehaviour
         if (fadeInCoroutine != null)
             StopCoroutine(fadeInCoroutine);
 
-        fadeInCoroutine = StartCoroutine(FadeInRoutine());
+        if (!fromCharacters) fadeInCoroutine = StartCoroutine(FadeInRoutine());
 
         while (!confirmed)
         {
-            if (Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver) { yield return null; continue; }
+            if (Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver)
+            {
+                if (Assets.Scripts.Netcode.BombermanNetworkManager.FlowView == BomberSkinSelectMenu.SelectionView("BossRush"))
+                {
+                    reopenCharacters = true;
+                    yield break;
+                }
+                yield return null;
+                continue;
+            }
             if (input == null)
             {
                 yield return null;
@@ -391,12 +424,11 @@ public class BossRushMenu : MonoBehaviour
 
             if (input.GetDown(1, PlayerAction.ActionB))
             {
-                ReturnRequested = true;
-                confirmed = true;
+                reopenCharacters = true;
                 BossRushSession.CancelRun();
                 SLog("Input Back | ReturnToTitleRequested=true");
                 PlaySfx(returnSfx, returnSfxVolume);
-                break;
+                yield break;
             }
 
             if (input.GetDown(1, PlayerAction.ActionA) || input.GetDown(1, PlayerAction.Start))
@@ -1248,13 +1280,13 @@ public class BossRushMenu : MonoBehaviour
     }
 
     [System.Serializable]
-    sealed class OnlineView { public int index; public bool hardBosses; public bool confirmed; public float fade; }
+    sealed class OnlineView { public string modeScene = "BossRush"; public int index; public bool hardBosses; public bool confirmed; public float fade; }
     public string CaptureOnlineView() => JsonUtility.ToJson(new OnlineView
     { index = selectedIndex, hardBosses = hardBosses, confirmed = confirmed, fade = fadeImage != null ? fadeImage.color.a : 0 });
     void ApplyOnlineView()
     {
         string json = Assets.Scripts.Netcode.BombermanNetworkManager.FlowView;
-        if (string.IsNullOrEmpty(json)) return;
+        if (BomberSkinSelectMenu.Embedded != null || string.IsNullOrEmpty(json) || !json.Contains("\"modeScene\":\"" + gameObject.scene.name + "\"")) return;
         var view = JsonUtility.FromJson<OnlineView>(json);
         if (selectedIndex != view.index || hardBosses != view.hardBosses) PlaySfx(moveCursorSfx, moveCursorSfxVolume);
         SetBossVersion(view.hardBosses);

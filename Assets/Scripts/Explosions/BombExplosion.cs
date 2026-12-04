@@ -184,6 +184,7 @@ public class BombExplosion : MonoBehaviour
         if (isReleased)
             return;
 
+        if (Owner != null) Owner.RecordExpiredSuitFlame(transform.position);
         isReleased = true;
         playRoutine = null;
         ResetRenderers();
