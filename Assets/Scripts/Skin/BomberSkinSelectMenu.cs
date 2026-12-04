@@ -285,6 +285,66 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     int SelectableSlotCount => selectableCharacters != null ? selectableCharacters.Count : 0;
     int VisibleColumnCount => Mathf.Max(1, Mathf.Min(columns, Mathf.Max(1, SelectableSlotCount)));
 
+    public static string PendingModeScene { get; set; }
+    public static BomberSkinSelectMenu Embedded { get; private set; }
+
+    public static IEnumerator OpenModeSelection(string scene, RectTransform frame, Image fade, Sprite[] backgrounds,
+        System.Action startMusic, System.Action selectionReady)
+    {
+        bool requested = PendingModeScene == scene;
+        PendingModeScene = null;
+        if (Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver)
+        {
+            while (true)
+            {
+                string view = Assets.Scripts.Netcode.BombermanNetworkManager.FlowView;
+                if (view == SelectionView(scene)) break;
+                if (!string.IsNullOrEmpty(view) && view.Contains("\"modeScene\":\"" + scene + "\"")) yield break;
+                yield return null;
+            }
+        }
+        else if (!requested) yield break;
+
+        var panel = Instantiate(Resources.Load<GameObject>("ModeSkinSelect"), frame, false).GetComponent<BomberSkinSelectMenu>();
+        Embedded = panel;
+        panel.referenceRect = frame;
+        if (fade != null) fade.gameObject.SetActive(false);
+        panel.useFadeTransitions = false;
+        panel.fadeImage = fade;
+        panel.backgroundSprites = backgrounds;
+        panel.ApplyCurrentBackgroundSprite();
+        startMusic();
+        yield return panel.SelectSkinRoutineWhenReady(selectionReady);
+        if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver)
+        {
+            if (panel.ReturnToTitleRequested)
+            {
+                TitleScreenSkip.SkipNextIntro = true;
+                if (!Assets.Scripts.Netcode.BombermanNetworkManager.RouteOnlineMenuScene("TitleScreen"))
+                    UnityEngine.SceneManagement.SceneManager.LoadScene("TitleScreen");
+            }
+            else
+            {
+                var ids = new System.Collections.Generic.List<int>();
+                GameSession.Instance?.GetActivePlayerIds(ids);
+                if (ids.Count == 0) ids.Add(GameSession.MinPlayerId);
+                foreach (int id in ids)
+                {
+                    PlayerPersistentStats.Get(id).Character = panel.GetSelectedCharacter(id);
+                    PlayerPersistentStats.Get(id).Skin = panel.GetSelectedSkin(id);
+                    PlayerPersistentStats.SaveSelectedSkin(id);
+                }
+                if (Assets.Scripts.Netcode.NetSync.IsOnline)
+                    PlayerPersistentStats.ApplyOnlineSelections(SaveSystem.BattleConfigurationData);
+            }
+        }
+        Assets.Scripts.Netcode.BombermanNetworkManager.EndEmbeddedSelectionInput();
+        Embedded = null;
+        Destroy(panel.gameObject);
+    }
+
+    public static string SelectionView(string scene) => "{\"selectSkins\":\"" + scene + "\"}";
+
     void Awake()
     {
         if (changePaletteSfx == null)
@@ -382,7 +442,9 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         else gameObject.SetActive(false);
     }
 
-    public IEnumerator SelectSkinRoutine()
+    public IEnumerator SelectSkinRoutine() => SelectSkinRoutineWhenReady(null);
+
+    IEnumerator SelectSkinRoutineWhenReady(System.Action selectionReady)
     {
         appliedOnlineCharacterJson = null;
         bool resumeFromSavedSkins = ResumeBattleModeSelectionFromSavedSkins;
@@ -395,7 +457,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         if (root == null)
             root = gameObject;
 
-        if (resumeFromSavedSkins && root != null)
+        if ((resumeFromSavedSkins || selectionReady != null) && root != null)
         {
             temporaryHiddenCanvasGroup = root.GetComponent<CanvasGroup>();
             if (temporaryHiddenCanvasGroup == null)
@@ -531,6 +593,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         Canvas.ForceUpdateCanvases();
 #endif
 
+        selectionReady?.Invoke();
         if (shouldRestoreCanvasGroupAlpha && temporaryHiddenCanvasGroup != null)
             temporaryHiddenCanvasGroup.alpha = previousCanvasGroupAlpha;
 
@@ -556,6 +619,8 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
             if (Assets.Scripts.Netcode.BombermanNetworkManager.InCharacterConfiguration && !Assets.Scripts.Netcode.NetSync.IsServer)
             {
                 ApplyOnlineCursorView();
+                if (Embedded == this && Assets.Scripts.Netcode.BombermanNetworkManager.FlowView != SelectionView(gameObject.scene.name))
+                    done = true;
                 var onlineView = BattleModeMenu.ReadOnlineView();
                 if (Assets.Scripts.Netcode.BombermanNetworkManager.InConfiguration && onlineView != null && !onlineView.characters) done = true;
                 yield return null;
@@ -704,7 +769,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
             fadeInCoroutine = null;
         }
 
-        if (useFadeTransitions)
+        if (useFadeTransitions || (Embedded == this && ReturnToTitleRequested))
             yield return FadeOutRoutine();
 
         if (manageSelectMusic)

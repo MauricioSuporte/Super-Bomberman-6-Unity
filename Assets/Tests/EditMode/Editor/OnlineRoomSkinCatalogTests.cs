@@ -6,6 +6,77 @@ using UnityEngine;
 
 public sealed partial class OnlineRoomEditModeTests
 {
+    [UnityEngine.TestTools.UnityTest]
+    public System.Collections.IEnumerator ModeMenusKeepPreviousPanelUntilReadyAndFadeBeforeTitle()
+    {
+        yield return new UnityEngine.TestTools.EnterPlayMode();
+        foreach (var scene in new[] { "SaveFileMenu", "BossRush" })
+        {
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
+            MonoBehaviour menu = null;
+            yield return WaitForMenuCondition(() =>
+            {
+                menu = scene == "SaveFileMenu"
+                    ? UnityEngine.Object.FindAnyObjectByType<SaveFileMenu>(FindObjectsInactive.Include)
+                    : UnityEngine.Object.FindAnyObjectByType<BossRushMenu>(FindObjectsInactive.Include);
+                return menu != null && menu.gameObject.scene.name == scene;
+            });
+            var fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            var root = (GameObject)menu.GetType().GetField("root", fields).GetValue(menu);
+            var fade = (UnityEngine.UI.Image)menu.GetType().GetField("fadeImage", fields).GetValue(menu);
+            var active = menu.GetType().GetField("menuActive", fields);
+            yield return WaitForMenuCondition(() => (bool)active.GetValue(menu) && !fade.gameObject.activeSelf);
+            var input = PlayerInputManager.Instance;
+            input.SetSyntheticHeld(1, PlayerAction.ActionB, true, explicitEdges: true);
+            void TapBack() => input.TapSynthetic(1, PlayerAction.ActionB);
+            try
+            {
+                UnityEngine.InputSystem.InputSystem.onAfterUpdate += TapBack;
+                yield return WaitForMenuCondition(() => BomberSkinSelectMenu.Embedded != null &&
+                    BomberSkinSelectMenu.Embedded.GetComponentInChildren<CanvasGroup>(true) != null);
+                UnityEngine.InputSystem.InputSystem.onAfterUpdate -= TapBack;
+                var group = BomberSkinSelectMenu.Embedded.GetComponentInChildren<CanvasGroup>(true);
+                Assert.AreEqual(0f, group.alpha);
+                Assert.IsTrue(root.activeInHierarchy);
+                Assert.IsFalse(fade.gameObject.activeSelf);
+                input.SetSyntheticHeld(1, PlayerAction.ActionB, false, explicitEdges: true);
+                yield return WaitForMenuCondition(() => group.alpha == 1f && !root.activeInHierarchy);
+                yield return null;
+                yield return null;
+                UnityEngine.InputSystem.InputSystem.onAfterUpdate += TapBack;
+                yield return WaitForMenuCondition(() => fade.gameObject.activeInHierarchy && fade.color.a > 0f);
+                UnityEngine.InputSystem.InputSystem.onAfterUpdate -= TapBack;
+                if (scene == "SaveFileMenu")
+                {
+                    Canvas.ForceUpdateCanvases();
+                    var selector = BomberSkinSelectMenu.Embedded;
+                    Assert.IsNotNull(selector);
+                    Assert.IsTrue(selector.ReturnToTitleRequested);
+                    Assert.Less(fade.color.a, 1f);
+                    Assert.AreEqual(Color.black, new Color(fade.color.r, fade.color.g, fade.color.b));
+                    var background = (UnityEngine.UI.Image)typeof(BomberSkinSelectMenu)
+                        .GetField("backgroundImage", fields).GetValue(selector);
+                    Assert.Greater(fade.depth, background.depth, "Fade must draw above the character panel.");
+                }
+                Assert.AreEqual(scene, UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                yield return WaitForMenuCondition(() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "TitleScreen");
+            }
+            finally
+            {
+                UnityEngine.InputSystem.InputSystem.onAfterUpdate -= TapBack;
+                if (input != null) input.ClearSyntheticPlayer(1);
+            }
+        }
+        yield return new UnityEngine.TestTools.ExitPlayMode();
+    }
+
+    static System.Collections.IEnumerator WaitForMenuCondition(Func<bool> condition, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
+    {
+        float deadline = Time.realtimeSinceStartup + 12f;
+        while (!condition() && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsTrue(condition(), "Menu transition timed out in " + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + " at test line " + line);
+    }
+
     [Test]
     public void SkinCatalogColdDiscoveryAndPaletteChecksDoNotLoadTextures()
     {

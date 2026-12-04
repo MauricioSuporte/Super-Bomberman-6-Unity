@@ -8,6 +8,7 @@ namespace Assets.Scripts.Netcode
     {
         public uint tick;
         public int held, pressed;
+        public Vector2 bombPressPosition;
     }
 
     /// <summary>Bounded input history; sequence comparisons also handle uint rollover.</summary>
@@ -87,6 +88,7 @@ namespace Assets.Scripts.Netcode
         NetworkPlayerSetup setup;
         MovementController movement;
         uint localTick, receivedTick, processedTick, movementTick;
+        Vector2 pendingBombPosition;
         int sampledHeld, pendingPressed, serverHeldMask;
         int serverActionFrame = -1, serverFrameActionEdges;
         float nextSnapshot;
@@ -144,6 +146,7 @@ namespace Assets.Scripts.Netcode
             if (isLocalPlayer && !isServer && input != null)
             {
                 sampledHeld = 0;
+                bool alreadyHasBombPress = (pendingPressed & 16) != 0;
                 int pressedNow = 0;
                 if (Blocked || OnlineChatOverlay.BlocksLocalInput) pendingPressed = 0;
                 else for (int i = 0; i < Actions.Length; i++)
@@ -156,7 +159,11 @@ namespace Assets.Scripts.Netcode
                 {
                     var fx = GetComponent<NetworkBombFx>();
                     fx?.PredictBombAbilityInput(sampledHeld, pressedNow, unchecked(localTick + 1));
-                    if ((pressedNow & 16) != 0) fx?.TryPredictPlacement(unchecked(localTick + 1));
+                    if ((pressedNow & 16) != 0 && !alreadyHasBombPress)
+                    {
+                        pendingBombPosition = transform.position;
+                        fx?.TryPredictPlacement(unchecked(localTick + 1));
+                    }
                     if ((pressedNow & 128) != 0) fx?.TryPredictDismount(sampledHeld, unchecked(localTick + 1));
                     if ((pressedNow & 64) != 0)
                     {
@@ -187,7 +194,7 @@ namespace Assets.Scripts.Netcode
             if (!NetSync.IsOnline || movement == null || movement.Rigidbody == null || GetComponent<NetworkPlayerState>()?.HasApprovedRevengeReturn == true) return;
             if (isLocalPlayer && !isServer && NetworkClient.ready)
             {
-                var frame = new NetworkInputFrame { tick = ++localTick,
+                var frame = new NetworkInputFrame { tick = ++localTick, bombPressPosition = pendingBombPosition,
                     held = Blocked || OnlineChatOverlay.BlocksLocalInput ? 0 : sampledHeld, pressed = Blocked || OnlineChatOverlay.BlocksLocalInput ? 0 : pendingPressed };
                 pendingPressed = 0;
                 MotionDiagnosticProbe.NetworkInput(gameObject, "input_send", frame.held, frame.pressed, commandTick: frame.tick);
@@ -255,7 +262,11 @@ namespace Assets.Scripts.Netcode
                 serverFrameActionEdges = 0;
             }
             int first = queued.frame.pressed & ~serverFrameActionEdges;
-            if ((first & 16) != 0) CurrentActionATick = queued.EdgeTick(16);
+            if ((first & 16) != 0)
+            {
+                CurrentActionATick = queued.EdgeTick(16);
+                GetComponent<BombController>()?.SetNetworkedPlacementOverride(queued.frame.bombPressPosition);
+            }
             if ((first & 32) != 0) CurrentActionBTick = queued.EdgeTick(32);
             if ((first & 64) != 0) CurrentActionCTick = queued.EdgeTick(64);
             if ((first & 128) != 0) CurrentSelectTick = queued.EdgeTick(128);
@@ -357,6 +368,7 @@ namespace Assets.Scripts.Netcode
         {
             for (int bit = 16; bit <= 128; bit <<= 1)
                 if ((from.frame.pressed & bit) != 0) into.SetEdgeTick(bit, from.EdgeTick(bit)); // the earlier press is the one applied
+            if ((from.frame.pressed & 16) != 0) into.frame.bombPressPosition = from.frame.bombPressPosition;
             into.frame.pressed |= from.frame.pressed;
         }
 

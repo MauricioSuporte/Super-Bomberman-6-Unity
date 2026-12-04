@@ -10,6 +10,14 @@ namespace Assets.Scripts.Netcode
 
     public partial class BombermanNetworkManager
     {
+        readonly System.Collections.Generic.HashSet<string> visitedCoopStages = new();
+
+        public static bool HasAlreadyEnteredCoopStage(string scene)
+        {
+            return NetworkServer.active && IsCoopRoom && singleton is BombermanNetworkManager manager &&
+                !manager.visitedCoopStages.Add(scene);
+        }
+
         public static bool OnlineCoopPlayersReady
         {
             get
@@ -42,6 +50,7 @@ namespace Assets.Scripts.Netcode
         void ServerStartCoop(string initialScene = null)
         {
             if (!NetworkServer.active || !InLobbyScene() || RoomPlayers.Length < 2 || !IsCoopRoom) return;
+            visitedCoopStages.Clear();
             RoomCompleted = false; CompletedRunTime = 0;
             global::SaveSystem.BeginOnlineCoopSettings();
             PlayerPersistentStats.ResetGameplayPersistenceToBaseValues();

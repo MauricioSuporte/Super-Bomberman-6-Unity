@@ -319,9 +319,21 @@ namespace Assets.Scripts.Netcode
             }
         }
 
+        public static string SelectionInputContext(string scene) =>
+            BomberSkinSelectMenu.Embedded != null ? scene + "/characters" : scene;
+
+        public static void EndEmbeddedSelectionInput()
+        {
+            if (!NetworkServer.active || singleton is not BombermanNetworkManager manager) return;
+            manager.selectionHeld.Clear();
+            manager.selectionPressed.Clear();
+            manager.selectionLastReceived.Clear();
+            manager.ClearDedicatedAdminInput();
+        }
+
         void ReceiveSelectionInput(NetworkConnectionToClient connection, OnlineSelectionInputMessage message)
         {
-            if (message.scene != SceneManager.GetActiveScene().name ||
+            if (message.scene != SelectionInputContext(SceneManager.GetActiveScene().name) ||
                 !playerIdByConnection.TryGetValue(connection.connectionId, out int id))
                 return;
             if ((message.held | message.pressed) != 0) RegisterRoomActivity();
@@ -421,7 +433,7 @@ namespace Assets.Scripts.Netcode
                     nextSelectionSend = Time.unscaledTime + 1f / 60f;
                     lastSelectionHeld = held;
                     NetworkClient.Send(new OnlineSelectionInputMessage
-                        { held = held, pressed = pressed, scene = SceneManager.GetActiveScene().name });
+                        { held = held, pressed = pressed, scene = SelectionInputContext(SceneManager.GetActiveScene().name) });
                 }
             }
         }
@@ -453,7 +465,7 @@ namespace Assets.Scripts.Netcode
         {
             if (!dedicatedServer || !NetworkServer.active) return;
             var menu = InConfiguration ? FindAnyObjectByType<BattleModeMenu>(FindObjectsInactive.Include) : null;
-            bool configuring = (menu != null && !menu.OnlineCharacterSelectionActive) || InOwnerMenu;
+            bool configuring = (menu != null && !menu.OnlineCharacterSelectionActive) || (InOwnerMenu && BomberSkinSelectMenu.Embedded == null);
             bool playing = IsCoopStage || SceneManager.GetActiveScene().name.StartsWith("BattleMode_", StringComparison.Ordinal);
             if ((!configuring && !playing) || !selectionLastReceived.TryGetValue(RoomAdminPlayerId, out float received) ||
                 Time.unscaledTime - received > 0.5f)
@@ -798,13 +810,14 @@ namespace Assets.Scripts.Netcode
         public static bool OwnerModeLocked { get; private set; }
         public static bool InOwnerMenu => NetSync.IsOnline && IsOwnerMenuScene(SceneManager.GetActiveScene().name);
         public static bool InAnyMenu => InConfiguration || InOwnerMenu || (NetSync.IsOnline && SceneManager.GetActiveScene().name == "SkinSelect");
-        public static bool InCharacterConfiguration => InConfiguration || (NetSync.IsOnline && SceneManager.GetActiveScene().name == "SkinSelect");
+        public static bool InCharacterConfiguration => InConfiguration || (NetSync.IsOnline && BomberSkinSelectMenu.Embedded != null) || (NetSync.IsOnline && SceneManager.GetActiveScene().name == "SkinSelect");
         public static bool IsMenuObserver => NetSync.IsOnline && !NetworkServer.active;
         public static bool IsOwnerMenuScene(string scene) => scene is "SaveFileMenu" or "WorldMap" or "BossRush" or "END_SCREEN";
 
         void ServerBeginOwnerCoopFlow()
         {
             if (!NetworkServer.active || !InLobbyScene() || RoomPlayers.Length < 2 || !ownerFlowConfigured) return;
+            visitedCoopStages.Clear();
             RoomCompleted = false; CompletedRunTime = 0;
             PlayerPersistentStats.EnsureSessionBooted();
             PlayerPersistentStats.ApplyOnlineSelections(global::SaveSystem.BattleConfigurationData);
@@ -812,10 +825,9 @@ namespace Assets.Scripts.Netcode
             GameSession.Instance?.EndBattleMatch();
             GameSession.Instance?.SetActivePlayerIds(RoomPlayers);
             BossRushSession.CancelRun();
-            if (RoomMode == OnlineRoomMode.BossRush) SkinSelectFlowRouter.SetReturnToBossRush("BossRush");
-            else SkinSelectFlowRouter.SetReturnToSaveFileMenu();
+            BomberSkinSelectMenu.PendingModeScene = RoomMode == OnlineRoomMode.BossRush ? "BossRush" : "SaveFileMenu";
             BroadcastRoom();
-            ServerChangeScene("SkinSelect");
+            ServerChangeScene(BomberSkinSelectMenu.PendingModeScene);
         }
 
         string CaptureChangedRoomProgress()
@@ -832,6 +844,9 @@ namespace Assets.Scripts.Netcode
         string CaptureOwnerMenuView()
         {
             if (!InOwnerMenu) return "";
+            string scene = SceneManager.GetActiveScene().name;
+            if (BomberSkinSelectMenu.Embedded != null || BomberSkinSelectMenu.PendingModeScene == scene)
+                return BomberSkinSelectMenu.SelectionView(scene);
             if (FindAnyObjectByType<SaveFileMenu>() is { } saves) return saves.CaptureOnlineView();
             if (FindAnyObjectByType<BossRushMenu>() is { } boss) return boss.CaptureOnlineView();
             if (FindAnyObjectByType<WorldMapController>() is { } map) return map.CaptureOnlineView();

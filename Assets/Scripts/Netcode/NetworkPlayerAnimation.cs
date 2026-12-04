@@ -86,6 +86,7 @@ namespace Assets.Scripts.Netcode
         int appliedFrame = -1;
 
         MovementController move;
+        StunReceiver stun;
         bool wasPredicting;
         public void InvalidateOwnerPose() { appliedIndex = -2; appliedFrame = -1; visualFrames.Clear(); }
 
@@ -93,6 +94,7 @@ namespace Assets.Scripts.Netcode
         {
             renderers = GetComponentsInChildren<AnimatedSpriteRenderer>(true);
             move = GetComponent<MovementController>();
+            stun = GetComponent<StunReceiver>();
             positionSync = GetComponent<NetworkTransformReliable>();
             diagnostics = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-online-motion-logs") >= 0;
             // Sincroniza frames com frequência suficiente para animação fluida.
@@ -362,8 +364,11 @@ namespace Assets.Scripts.Netcode
             {
                 for (int i = 0; i < renderers.Length && i < NoRenderer; i++)
                 {
-                    if (renderers[i] != null && renderers[i].isActiveAndEnabled &&
-                        (!renderers[i].TryGetComponent<SpriteRenderer>(out var visibleSprite) || visibleSprite.enabled))
+                    bool visible = stun != null && stun.HasNetworkCrushPose
+                        ? stun.TryGetNetworkCrushFrame(renderers[i], out _)
+                        : renderers[i] != null && renderers[i].isActiveAndEnabled &&
+                          (!renderers[i].TryGetComponent<SpriteRenderer>(out var visibleSprite) || visibleSprite.enabled);
+                    if (visible)
                     {
                         active = renderers[i];
                         idx = (byte)i;
@@ -376,12 +381,20 @@ namespace Assets.Scripts.Netcode
             bool flip = false;
             int sortingLayer = 0, sortingOrder = 0;
             byte frame = 0;
+            SpriteRenderer sr = null;
             if (active != null)
             {
-                var sr = active.GetComponent<SpriteRenderer>();
+                sr = active.GetComponent<SpriteRenderer>();
+                int sampledFrame = active.CurrentFrame;
+                if (stun != null && stun.TryGetNetworkCrushFrame(active, out var crushed))
+                {
+                    sr = crushed.sprite;
+                    idle = crushed.idle;
+                    sampledFrame = crushed.frame;
+                }
                 if (sr != null)
                 { flip = sr.flipX; sortingLayer = sr.sortingLayerID; sortingOrder = sr.sortingOrder; }
-                frame = (byte)Mathf.Clamp(active.CurrentFrame, 0, 254);
+                frame = (byte)Mathf.Clamp(sampledFrame, 0, 254);
             }
 
             if (idx != activeIndex) activeIndex = idx;
@@ -389,8 +402,8 @@ namespace Assets.Scripts.Netcode
             if (flip != activeFlip) activeFlip = flip;
             if (frame != activeFrame) activeFrame = frame;
             activeOffset = active != null ? active.RuntimeBaseLocalOffset : Vector3.zero;
-            activePose = NetworkVisualPose.Capture(transform, active != null ? active.GetComponent<SpriteRenderer>() : null);
-            activeColor = active != null && active.TryGetComponent<SpriteRenderer>(out var coloredSprite) ? coloredSprite.color : Color.white;
+            activePose = NetworkVisualPose.Capture(transform, sr);
+            activeColor = sr != null ? sr.color : Color.white;
             activeSortingLayer = sortingLayer; activeSortingOrder = sortingOrder;
             visualTime = NetworkTime.localTime;
         }

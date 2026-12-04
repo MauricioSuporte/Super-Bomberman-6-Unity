@@ -76,9 +76,12 @@ namespace Assets.Scripts.Netcode
         void Awake()
         {
             companion = GetComponent<PlayerMountCompanion>();
+            stun = GetComponent<StunReceiver>();
             syncInterval = 0.03f;
             syncDirection = SyncDirection.ServerToClient;
         }
+
+        StunReceiver stun;
 
         void LateUpdate()
         {
@@ -139,10 +142,22 @@ namespace Assets.Scripts.Netcode
                 {
                     var animation = renderers[i];
                     var sprite = sprites[i];
+                    bool visible = sprite != null && sprite.enabled && sprite.gameObject.activeInHierarchy;
+                    bool idle = animation.idle;
+                    int sampledFrame = animation.CurrentFrame;
+                    if (stun != null && stun.HasNetworkCrushPose)
+                    {
+                        visible = stun.TryGetNetworkCrushFrame(animation, out var crushed);
+                        if (visible)
+                        {
+                            sprite = crushed.sprite;
+                            idle = crushed.idle;
+                            sampledFrame = crushed.frame;
+                        }
+                    }
                     var frame = new NetworkWorldMount.MountFrame
                     {
-                        visible = sprite != null && sprite.enabled && sprite.gameObject.activeInHierarchy,
-                        idle = animation.idle, frame = animation.CurrentFrame,
+                        visible = visible, idle = idle, frame = sampledFrame,
                         flipX = sprite != null && sprite.flipX, flipY = sprite != null && sprite.flipY,
                         color = sprite != null ? sprite.color : Color.white,
                         localPosition = animation.transform.localPosition, pose = NetworkVisualPose.Capture(transform, sprite)

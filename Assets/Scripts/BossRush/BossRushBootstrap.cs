@@ -64,8 +64,8 @@ public class BossRushBootstrap : MonoBehaviour
                 if (GameMusicController.Instance != null)
                     GameMusicController.Instance.StopMusic();
 
-                SkinSelectFlowRouter.SetReturnToBossRush(targetBossRushScene);
-                if (!Assets.Scripts.Netcode.BombermanNetworkManager.RouteOnlineMenuScene(returnSceneName)) SceneManager.LoadScene(returnSceneName);
+                BomberSkinSelectMenu.PendingModeScene = targetBossRushScene;
+                if (!Assets.Scripts.Netcode.BombermanNetworkManager.RouteOnlineMenuScene(targetBossRushScene)) SceneManager.LoadScene(targetBossRushScene);
                 yield break;
             }
         }

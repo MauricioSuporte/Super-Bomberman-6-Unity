@@ -1,3 +1,4 @@
+using Assets.Scripts.Netcode;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,6 +9,16 @@ public partial class StunReceiver
     private readonly List<(SpriteRenderer renderer, Color color)> crushedSprites = new();
     private GameObject crushedVisualRoot;
     private bool crushedVisualActive;
+    private NetworkPlayerInput.AuthorityMotionScope crushAuthority;
+    private Dictionary<AnimatedSpriteRenderer, (SpriteRenderer sprite, bool idle, int frame)> networkCrushFrames;
+
+    internal bool HasNetworkCrushPose => networkCrushFrames != null && crushedVisualActive;
+
+    internal bool TryGetNetworkCrushFrame(AnimatedSpriteRenderer source, out (SpriteRenderer sprite, bool idle, int frame) pose)
+    {
+        pose = default;
+        return source != null && HasNetworkCrushPose && networkCrushFrames.TryGetValue(source, out pose);
+    }
     private bool crushSavedBombEnabled;
     private bool crushSavedDismountEnabled;
     private bool crushSavedSuppressInactivity;
@@ -27,6 +38,12 @@ public partial class StunReceiver
         crushedVisualActive = true;
         isStunned = true;
         stunEndTime = Time.time + Mathf.Max(0.01f, seconds);
+
+        if (NetSync.IsServer && CompareTag("Player"))
+        {
+            crushAuthority = NetworkPlayerInput.PresentAuthorityMotion(cachedMovement);
+            networkCrushFrames ??= new();
+        }
 
         SpriteRenderer[] sources = GetComponentsInChildren<SpriteRenderer>(true);
         crushedVisualRoot = new GameObject("CrushedCharacterVisual");
@@ -80,6 +97,8 @@ public partial class StunReceiver
                 copy.maskInteraction = source.maskInteraction;
                 copy.spriteSortPoint = source.spriteSortPoint;
                 crushedSprites.Add((copy, copy.color));
+                if (networkCrushFrames != null && source.TryGetComponent<AnimatedSpriteRenderer>(out var animation))
+                    networkCrushFrames[animation] = (copy, animation.idle, animation.CurrentFrame);
             }
             source.forceRenderingOff = true;
         }
@@ -140,6 +159,9 @@ public partial class StunReceiver
             return;
 
         crushedVisualActive = false;
+        networkCrushFrames?.Clear();
+        crushAuthority.Dispose();
+        crushAuthority = default;
         if (activeCrushedPose != null)
         {
             activeCrushedPose.color = crushedPoseOriginalColor;

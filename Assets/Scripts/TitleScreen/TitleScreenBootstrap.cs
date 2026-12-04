@@ -21,7 +21,7 @@ public class TitleScreenBootstrap : MonoBehaviour
     [SerializeField] TitleScreenController titleScreen;
 
     [Header("Flow")]
-    [SerializeField] string skinSelectSceneName = "SkinSelect";
+    [SerializeField] string saveFileMenuSceneName = "SaveFileMenu";
     [SerializeField] string bossRushSceneName = "BossRush";
     [SerializeField] string battleModeMenuSceneName = "BattleModeMenu";
     [SerializeField] string achievementsSceneName = "Achievements";
@@ -179,10 +179,10 @@ public class TitleScreenBootstrap : MonoBehaviour
 
             if (titleScreen.BossRushRequested)
             {
-                if (!string.IsNullOrEmpty(skinSelectSceneName))
+                if (!string.IsNullOrEmpty(bossRushSceneName))
                 {
-                    SkinSelectFlowRouter.SetReturnToBossRush(bossRushSceneName);
-                    SceneManager.LoadScene(skinSelectSceneName);
+                    BomberSkinSelectMenu.PendingModeScene = bossRushSceneName;
+                    SceneManager.LoadScene(bossRushSceneName);
                     yield break;
                 }
             }
@@ -204,10 +204,10 @@ public class TitleScreenBootstrap : MonoBehaviour
 
             if (titleScreen.NormalGameRequested)
             {
-                if (!string.IsNullOrEmpty(skinSelectSceneName))
+                if (!string.IsNullOrEmpty(saveFileMenuSceneName))
                 {
-                    SkinSelectFlowRouter.SetReturnToSaveFileMenu();
-                    SceneManager.LoadScene(skinSelectSceneName);
+                    BomberSkinSelectMenu.PendingModeScene = saveFileMenuSceneName;
+                    SceneManager.LoadScene(saveFileMenuSceneName);
                     yield break;
                 }
             }

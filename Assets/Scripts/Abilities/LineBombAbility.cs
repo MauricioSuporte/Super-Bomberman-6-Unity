@@ -20,7 +20,7 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
         enabledAbility = false;
     }
 
-    public bool CanUseOnExistingBomb()
+    public bool CanUseOnExistingBomb(Vector2? origin = null)
     {
         if (!enabledAbility)
             return false;
@@ -30,7 +30,7 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
             movement.IsRidingPlaying() || GamePauseController.IsPaused)
             return false;
 
-        return HasLineSeed(movement, GetLineOrigin(movement));
+        return HasLineSeed(movement, origin ?? GetLineOrigin(movement));
     }
 
     public static Vector2 GetLineOrigin(MovementController movement)
@@ -50,9 +50,9 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
     }
 
     // Called by BombController before normal ActionA placement, never in a second Update.
-    public bool TryUseOnExistingBomb()
+    public bool TryUseOnExistingBomb(Vector2? origin = null)
     {
-        if (!CanUseOnExistingBomb())
+        if (!CanUseOnExistingBomb(origin))
             return false;
 
         var movement = GetComponent<MovementController>();
@@ -62,7 +62,7 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
         dir = Mathf.Abs(dir.x) >= Mathf.Abs(dir.y)
             ? (dir.x >= 0f ? Vector2.right : Vector2.left)
             : (dir.y >= 0f ? Vector2.up : Vector2.down);
-        int placed = PlaceLine(movement, bomb, dir, trackOwnerBombTraversal: false);
+        int placed = PlaceLine(movement, bomb, dir, trackOwnerBombTraversal: false, requestedOrigin: origin);
         if (placed > 0) SuccessfulCastVersion++;
         if (placed > 0 && bomb.playerAudioSource != null && bomb.placeBombSfx != null)
         {
@@ -79,11 +79,11 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
         BombController bomb,
         Vector2 dir,
         bool trackOwnerBombTraversal = true,
-        byte networkAction = 1)
+        byte networkAction = 1, Vector2? requestedOrigin = null)
     {
         if (movement == null || bomb == null) return 0;
         int count = bomb.BombsRemaining;
-        Vector2 origin = GetLineOrigin(movement);
+        Vector2 origin = requestedOrigin ?? GetLineOrigin(movement);
         Vector2 pos = origin + dir * movement.tileSize;
         int placed = 0;
         int blockers = LayerMask.GetMask("Stage", "Enemy");

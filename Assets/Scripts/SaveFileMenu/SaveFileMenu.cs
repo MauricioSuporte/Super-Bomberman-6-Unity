@@ -238,6 +238,30 @@ public class SaveFileMenu : MonoBehaviour
 
     private IEnumerator OpenMenuRoutine()
     {
+        bool musicStarted = false;
+        do
+        {
+            reopenCharacters = false;
+            bool fromCharacters = false;
+            yield return BomberSkinSelectMenu.OpenModeSelection("SaveFileMenu", referenceRect, fadeImage, mainMenuBackgrounds?.sprites, () =>
+            {
+                if (!musicStarted) StartSelectMusic();
+                musicStarted = true;
+                fromCharacters = true;
+            }, Hide);
+            yield return ShowModeMenu(fromCharacters);
+            musicStarted = true;
+            if (reopenCharacters)
+            {
+                BomberSkinSelectMenu.PendingModeScene = "SaveFileMenu";
+            }
+        } while (reopenCharacters);
+    }
+
+    bool reopenCharacters;
+
+    IEnumerator ShowModeMenu(bool fromCharacters)
+    {
         appliedOnlineViewJson = null;
         if (root == null)
             root = gameObject;
@@ -245,7 +269,7 @@ public class SaveFileMenu : MonoBehaviour
         root.transform.SetAsLastSibling();
         root.SetActive(true);
 
-        if (fadeImage != null)
+        if (!fromCharacters && fadeImage != null)
         {
             fadeImage.gameObject.SetActive(true);
             fadeImage.transform.SetAsLastSibling();
@@ -288,7 +312,7 @@ public class SaveFileMenu : MonoBehaviour
             leftPanel.ShowCursor();
 
         UpdateOptionVisuals();
-        StartSelectMusic();
+        if (!fromCharacters) StartSelectMusic();
 
         var input = PlayerInputManager.Instance;
 
@@ -309,11 +333,20 @@ public class SaveFileMenu : MonoBehaviour
         if (fadeInCoroutine != null)
             StopCoroutine(fadeInCoroutine);
 
-        fadeInCoroutine = StartCoroutine(FadeInRoutine());
+        if (!fromCharacters) fadeInCoroutine = StartCoroutine(FadeInRoutine());
 
         while (!confirmed)
         {
-            if (Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver) { yield return null; continue; }
+            if (Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver)
+            {
+                if (Assets.Scripts.Netcode.BombermanNetworkManager.FlowView == BomberSkinSelectMenu.SelectionView("SaveFileMenu"))
+                {
+                    reopenCharacters = true;
+                    yield break;
+                }
+                yield return null;
+                continue;
+            }
             if (input == null)
             {
                 yield return null;
@@ -359,6 +392,11 @@ public class SaveFileMenu : MonoBehaviour
                 }
 
                 PlaySfx(returnSfx, returnSfxVolume);
+                if (backSceneName == "SkinSelect")
+                {
+                    reopenCharacters = true;
+                    yield break;
+                }
                 confirmed = true;
                 yield return FadeOutRoutine();
                 Hide();
@@ -533,7 +571,9 @@ public class SaveFileMenu : MonoBehaviour
 
         if (!string.IsNullOrWhiteSpace(backSceneName))
         {
-            if (!Assets.Scripts.Netcode.BombermanNetworkManager.RouteOnlineMenuScene(backSceneName)) SceneManager.LoadScene(backSceneName);
+            string target = backSceneName == "SkinSelect" ? gameObject.scene.name : backSceneName;
+            BomberSkinSelectMenu.PendingModeScene = target;
+            if (!Assets.Scripts.Netcode.BombermanNetworkManager.RouteOnlineMenuScene(target)) SceneManager.LoadScene(target);
             return;
         }
 
@@ -1503,6 +1543,7 @@ public class SaveFileMenu : MonoBehaviour
     [System.Serializable]
     sealed class OnlineView
     {
+        public string modeScene = "SaveFileMenu";
         public int state, index, pending;
         public bool confirmed, cursor;
         public float fade;
@@ -1525,7 +1566,7 @@ public class SaveFileMenu : MonoBehaviour
     void ApplyOnlineView()
     {
         string json = Assets.Scripts.Netcode.BombermanNetworkManager.FlowView;
-        if (string.IsNullOrEmpty(json) || json == appliedOnlineViewJson) return;
+        if (BomberSkinSelectMenu.Embedded != null || string.IsNullOrEmpty(json) || !json.Contains("\"modeScene\":\"" + gameObject.scene.name + "\"") || json == appliedOnlineViewJson) return;
         var view = JsonUtility.FromJson<OnlineView>(json);
         appliedOnlineViewJson = json;
         var state = (MenuState)view.state;
