@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Assets.Scripts.Netcode;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(AudioSource))]
@@ -386,6 +387,9 @@ public sealed class StagePreIntroPlayersWalk : MonoBehaviour
         int remaining = plans.Count;
         try
         {
+            foreach (var plan in plans)
+                plan.presentation = NetworkPlayerInput.PresentAuthorityMotion(plan.player.mover);
+
             while (remaining > 0)
             {
                 if (GamePauseController.IsPaused)
@@ -465,6 +469,8 @@ public sealed class StagePreIntroPlayersWalk : MonoBehaviour
         }
         finally
         {
+            foreach (var plan in plans)
+                plan.presentation.Dispose();
             StopWalkLoopSfx();
         }
     }
@@ -479,6 +485,7 @@ public sealed class StagePreIntroPlayersWalk : MonoBehaviour
         public List<float> distances;
         public float secondsPerTile;
         public bool finished;
+        public NetworkPlayerInput.AuthorityMotionScope presentation;
         public SpriteRenderer[] blinkRenderers;
         public Color[] originalColors;
     }

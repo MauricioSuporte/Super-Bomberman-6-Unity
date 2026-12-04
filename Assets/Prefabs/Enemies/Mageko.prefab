@@ -124,6 +124,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -246,6 +247,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -371,6 +373,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -496,6 +499,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -626,7 +630,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterHealth
   life: 2
-  hitInvulnerableDuration: 3
+  hitInvulnerableDuration: 2
   hitBlinkInterval: 0.1
   tempSlowdownStartNormalized: 0.7
   tempEndBlinkMultiplier: 4
@@ -787,6 +791,8 @@ MonoBehaviour:
   recheckStuckEverySeconds: 0.25
   minAvailablePathsToTurn: 3
   preferTurnAtJunction: 0
+  passesThroughDestructibles: 0
+  junctionPassDestructiblesTag: Destructibles
   prepareSprite: {fileID: 3505649554202821092, guid: fb629139fe5bfed43984f7cef583dba6, type: 3}
   airborneSprite: {fileID: -371387005452825141, guid: fb629139fe5bfed43984f7cef583dba6, type: 3}
   descentSprite: {fileID: 5176601823563289525, guid: fb629139fe5bfed43984f7cef583dba6, type: 3}
@@ -842,6 +848,7 @@ MonoBehaviour:
   maskMaterial: {fileID: 2100000, guid: d2aa593467d646c799107c41bca617fb, type: 2}
   parts:
   - source: {fileID: 5615127758866859411}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -853,6 +860,7 @@ MonoBehaviour:
     colors: []
     colorTolerance: 0.001
   - source: {fileID: 8494798412350346376}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -864,6 +872,7 @@ MonoBehaviour:
     colors: []
     colorTolerance: 0.001
   - source: {fileID: 6847002564737535974}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -875,6 +884,7 @@ MonoBehaviour:
     colors: []
     colorTolerance: 0.001
   - source: {fileID: 2809336760298872198}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -886,6 +896,7 @@ MonoBehaviour:
     colors: []
     colorTolerance: 0.001
   - source: {fileID: 2404248473553835312}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -897,6 +908,7 @@ MonoBehaviour:
     colors: []
     colorTolerance: 0.001
   - source: {fileID: 3213667637997095580}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -908,6 +920,7 @@ MonoBehaviour:
     colors: []
     colorTolerance: 0.001
   - source: {fileID: 2520809016797019894}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -927,6 +940,7 @@ MonoBehaviour:
     colors: []
     colorTolerance: 0.001
   - source: {fileID: 4064992407690148595}
+    overlaySprite: {fileID: 0}
     region:
       serializedVersion: 2
       x: 0
@@ -1065,6 +1079,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -1283,6 +1298,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -1408,6 +1424,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -1530,6 +1547,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -1655,6 +1673,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0

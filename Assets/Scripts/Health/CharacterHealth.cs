@@ -382,6 +382,8 @@ public class CharacterHealth : MonoBehaviour
 
         if (shouldBlink)
         {
+            bool enemyBlink = TryGetComponent<EnemyMovementController>(out _);
+            float startedAt = Time.time;
             float elapsed = 0f;
             bool faded = false;
 
@@ -403,8 +405,8 @@ public class CharacterHealth : MonoBehaviour
                 }
 
                 float wait = hitBlinkInterval > 0f ? hitBlinkInterval : 0.05f;
-                yield return new WaitForSeconds(wait);
-                elapsed += wait;
+                yield return new WaitForSeconds(enemyBlink ? Mathf.Min(wait, hitInvulnerableDuration - elapsed) : wait);
+                elapsed = enemyBlink ? Time.time - startedAt : elapsed + wait;
             }
 
             for (int i = 0; i < spriteRenderers.Length; i++)

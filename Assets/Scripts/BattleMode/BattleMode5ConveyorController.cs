@@ -614,6 +614,13 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         if (indestructibleTilemap != null && indestructibleTilemap.GetTile(targetCell) != null)
             return true;
 
+        if (ignoredBomb == null)
+        {
+            foreach (var block in ComSceneObjects<Destructible>.Get())
+                if (block.gameObject.scene == gameObject.scene && groundTilemap.WorldToCell(block.transform.position) == targetCell)
+                    return true;
+        }
+
         if (HasBombAtCell(targetCell, ignoredBomb))
             return true;
 

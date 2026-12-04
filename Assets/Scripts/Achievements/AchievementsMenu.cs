@@ -141,10 +141,9 @@ public sealed class AchievementsMenu : MonoBehaviour
     private AudioSource localMusicSource;
     private AudioSource localSfxSource;
     private bool exiting;
-    private int lastScreenW = -1;
-    private int lastScreenH = -1;
-    private Rect lastReferencePixelRect;
-    private float currentUiScale = 1f;
+    private Vector2 lastFrameSize;
+    private int lastDisplayMode = -1;
+    private Vector3 currentUiScale = Vector3.one;
 
     private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
     private static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
@@ -197,7 +196,7 @@ public sealed class AchievementsMenu : MonoBehaviour
             parent = GetComponentInParent<Canvas>()?.transform as RectTransform;
 
         contentRoot = CreateRect("AchievementsContent", parent, Vector2.zero, new Vector2(1024f, 720f));
-        contentRoot.localScale = Vector3.one * currentUiScale;
+        contentRoot.localScale = currentUiScale;
 
         progressText = CreateText("ProgressText", contentRoot, "", progressTextOffset, new Vector2(560f, 34f), 22, TextAlignmentOptions.Center);
         progressText.color = new Color(1f, 0.9f, 0.28f);
@@ -1170,30 +1169,23 @@ public sealed class AchievementsMenu : MonoBehaviour
 
     private void ApplyDynamicScaleIfNeeded(bool force)
     {
-        if (contentRoot == null && !force)
-            return;
+        if (referenceRect == null) return;
+        Vector2 size = referenceRect.rect.size;
+        int mode = SaveSystem.GetVideoSettings().displayMode;
+        if (!force && lastFrameSize == size && lastDisplayMode == mode) return;
+        lastFrameSize = size;
+        lastDisplayMode = mode;
 
-        int sw = Screen.width;
-        int sh = Screen.height;
-        Rect refPx = GetReferencePixelRect();
+        if (!dynamicScale) currentUiScale = Vector3.one;
+        else if (mode == 0) currentUiScale = Vector3.one * ComputeUiScaleForRect(size.x, size.y);
+        else
+        {
+            Vector3 scale = PixelPerfectViewport.ResolveUiScale(size, mode);
+            float factor = extraScaleMultiplier / Mathf.Max(1, designUpscale);
+            currentUiScale = new Vector3(scale.x * factor, scale.y * factor, 1f);
+        }
 
-        bool changed =
-            force ||
-            sw != lastScreenW ||
-            sh != lastScreenH ||
-            !ApproximatelyRect(refPx, lastReferencePixelRect);
-
-        if (!changed)
-            return;
-
-        lastScreenW = sw;
-        lastScreenH = sh;
-        lastReferencePixelRect = refPx;
-        currentUiScale = ComputeUiScaleForRect(refPx.width, refPx.height);
-
-        if (contentRoot != null)
-            contentRoot.localScale = Vector3.one * currentUiScale;
-
+        if (contentRoot != null) contentRoot.localScale = currentUiScale;
     }
 
     private float ComputeUiScaleForRect(float usedW, float usedH)
@@ -1211,41 +1203,6 @@ public sealed class AchievementsMenu : MonoBehaviour
         int baseScaleInt = Mathf.Max(1, Mathf.RoundToInt(baseScaleForUi));
         float normalized = baseScaleInt / Mathf.Max(1f, designUpscale);
         return Mathf.Clamp(normalized * Mathf.Max(0.01f, extraScaleMultiplier), minScale, maxScale);
-    }
-
-    private Rect GetReferencePixelRect()
-    {
-        if (referenceRect == null)
-            return new Rect(0f, 0f, Screen.width, Screen.height);
-
-        Canvas canvas = referenceRect.GetComponentInParent<Canvas>();
-        Camera cam = null;
-        if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
-            cam = canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
-
-        Vector3[] corners = new Vector3[4];
-        referenceRect.GetWorldCorners(corners);
-        Vector2 bl = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
-        Vector2 tr = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
-
-        float xMin = Mathf.Min(bl.x, tr.x);
-        float yMin = Mathf.Min(bl.y, tr.y);
-        float width = Mathf.Abs(tr.x - bl.x);
-        float height = Mathf.Abs(tr.y - bl.y);
-
-        if (width <= 1f || height <= 1f)
-            return new Rect(0f, 0f, Screen.width, Screen.height);
-
-        return new Rect(xMin, yMin, width, height);
-    }
-
-    private static bool ApproximatelyRect(Rect a, Rect b)
-    {
-        return
-            Mathf.Abs(a.x - b.x) < 0.01f &&
-            Mathf.Abs(a.y - b.y) < 0.01f &&
-            Mathf.Abs(a.width - b.width) < 0.01f &&
-            Mathf.Abs(a.height - b.height) < 0.01f;
     }
 
     private static string DescribeRect(RectTransform rect)

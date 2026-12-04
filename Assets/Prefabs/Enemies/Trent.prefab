@@ -126,6 +126,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets:
   - {x: 0, y: 0}
@@ -264,6 +265,7 @@ MonoBehaviour:
   spriteUp: {fileID: 1228606390294117671}
   spriteDown: {fileID: 1228606389785476324}
   spriteLeft: {fileID: 1228606390696233727}
+  spriteRight: {fileID: 0}
   spriteDeath: {fileID: 3784548690045894398}
   spriteDamaged: {fileID: 0}
   waitForFullDeathAnimation: 1
@@ -280,6 +282,8 @@ MonoBehaviour:
   recheckStuckEverySeconds: 0.25
   minAvailablePathsToTurn: 3
   preferTurnAtJunction: 0
+  passesThroughDestructibles: 0
+  junctionPassDestructiblesTag: Destructibles
   wakeUpSprite: {fileID: 5659767505859632007}
   wakeUpFlipFrameCount: 7
   detectionDistanceTiles: 3
@@ -299,7 +303,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterHealth
   life: 1
-  hitInvulnerableDuration: 3
+  hitInvulnerableDuration: 2
   hitBlinkInterval: 0.1
   tempSlowdownStartNormalized: 0.7
   tempEndBlinkMultiplier: 4
@@ -438,6 +442,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5f809bce0e74747932d28491c9fbb51, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWaterSubmersionEffect
+  limitCoreMechanismsToScene: 1
+  coreMechanismsSceneName: Stage_3-1
   waterSurfaceYOffset: 0.15
   showSurfaceLine: 0
   premultiplyUnderwaterOpacity: 1
@@ -561,6 +567,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -686,6 +693,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -811,6 +819,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 1
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0
@@ -945,6 +954,7 @@ MonoBehaviour:
   respectGamePause: 1
   loop: 0
   loopStartFrame: 0
+  loopRestartDelay: 0
   idle: 0
   frameOffsets: []
   pingPong: 0

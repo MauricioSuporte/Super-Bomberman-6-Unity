@@ -9,6 +9,161 @@ using UnityEngine.UI;
 
 public sealed partial class OnlineRoomEditModeTests
 {
+    [UnityEngine.TestTools.UnityTest]
+    public IEnumerator ConveyorWaitsForBlockRemovalAndNormalEnemyHitBlinkLastsOneSecond()
+    {
+        yield return new UnityEngine.TestTools.EnterPlayMode();
+        var parent = new GameObject("ConveyorRegression", typeof(Grid));
+        try
+        {
+            var mapObject = new GameObject("Ground", typeof(UnityEngine.Tilemaps.Tilemap));
+            mapObject.transform.SetParent(parent.transform, false);
+            var map = mapObject.GetComponent<UnityEngine.Tilemaps.Tilemap>();
+            var belt = parent.AddComponent<BattleMode5ConveyorController>();
+            belt.enabled = false;
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(BattleMode5ConveyorController).GetField("groundTilemap", flags).SetValue(belt, map);
+            var cell = new Vector3Int(40, 50, 0);
+            var args = new object[] { cell, null, false };
+            var blocked = typeof(BattleMode5ConveyorController).GetMethod("IsBlockedForConveyor", flags);
+            var breaking = new GameObject("BreakingBlock");
+            breaking.transform.SetParent(mapObject.transform);
+            breaking.transform.position = map.GetCellCenterWorld(cell);
+            breaking.AddComponent<Destructible>().destructionTime = 0.15f;
+            Assert.IsTrue((bool)blocked.Invoke(belt, args));
+            float deadline = Time.realtimeSinceStartup + 4f;
+            while (breaking != null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(breaking == null);
+            Assert.IsFalse((bool)blocked.Invoke(belt, args));
+
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Bird.prefab");
+            var bird = Object.Instantiate(prefab, parent.transform);
+            var health = bird.GetComponent<CharacterHealth>();
+            health.life = 3;
+            health.TakeDamage(1, true);
+            Assert.IsTrue(health.InvulnerabilityBlinks);
+            Assert.AreEqual(1f, health.hitInvulnerableDuration);
+            health.TakeDamage(1, true);
+            Assert.AreEqual(2, health.life);
+            float hitStarted = Time.time;
+            deadline = Time.realtimeSinceStartup + 8f;
+            while (Time.time < hitStarted + 1.2f && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsFalse(health.IsInvulnerable);
+        }
+        finally { Object.DestroyImmediate(parent); }
+        yield return new UnityEngine.TestTools.ExitPlayMode();
+    }
+
+    [UnityEngine.TestTools.UnityTest]
+    public IEnumerator AchievementContentTracksProportionalAndStretchedSafeFrame()
+    {
+        yield return new UnityEngine.TestTools.EnterPlayMode();
+        yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Achievements");
+        var settings = SaveSystem.GetVideoSettings();
+        int original = settings.displayMode;
+        try
+        {
+            var menu = Object.FindAnyObjectByType<AchievementsMenu>();
+            var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var frame = (RectTransform)typeof(AchievementsMenu).GetField("referenceRect", flags).GetValue(menu);
+            var content = (RectTransform)typeof(AchievementsMenu).GetField("contentRoot", flags).GetValue(menu);
+            foreach (int mode in new[] { 1, 2, 0 })
+            {
+                settings.displayMode = mode;
+                yield return null;
+                yield return null;
+                var expected = PixelPerfectViewport.ResolveUiScale(frame.rect.size, mode) / 4f;
+                if (mode == 0) expected.x = expected.y = Mathf.Clamp(expected.x, 0.5f, 10f);
+                Assert.AreEqual(expected.x, content.localScale.x, 0.001f);
+                Assert.AreEqual(expected.y, content.localScale.y, 0.001f);
+                Assert.AreSame(frame, content.parent);
+                string output = System.Environment.GetEnvironmentVariable("SB6_ACHIEVEMENT_CAPTURES");
+                if (!string.IsNullOrEmpty(output))
+                {
+                    yield return new WaitForSecondsRealtime(1f);
+                    CaptureAchievementCanvas(content.GetComponentInParent<Canvas>().rootCanvas,
+                        System.IO.Path.Combine(output, "achievements-" + mode + ".png"));
+                }
+            }
+        }
+        finally { settings.displayMode = original; }
+        yield return new UnityEngine.TestTools.ExitPlayMode();
+    }
+
+    static void CaptureAchievementCanvas(Canvas canvas, string path)
+    {
+        var camera = Camera.main;
+        var mode = canvas.renderMode;
+        var canvasCamera = canvas.worldCamera;
+        var target = camera.targetTexture;
+        var active = RenderTexture.active;
+        var texture = RenderTexture.GetTemporary(Screen.width, Screen.height, 24);
+        var pixels = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
+        try
+        {
+            camera.targetTexture = texture;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            Canvas.ForceUpdateCanvases();
+            camera.Render();
+            RenderTexture.active = texture;
+            pixels.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
+            pixels.Apply();
+            System.IO.File.WriteAllBytes(path, pixels.EncodeToPNG());
+        }
+        finally
+        {
+            canvas.renderMode = mode;
+            canvas.worldCamera = canvasCamera;
+            camera.targetTexture = target;
+            RenderTexture.active = active;
+            RenderTexture.ReleaseTemporary(texture);
+            Object.Destroy(pixels);
+        }
+    }
+
+    [UnityEngine.TestTools.UnityTest]
+    public IEnumerator WorldBlackoutKeepsDeathLightUntilPlayerSpriteDisappears()
+    {
+        yield return new UnityEngine.TestTools.EnterPlayMode();
+        var room = new GameObject("DeathLightRoom");
+        room.transform.position = new Vector3(1000f, 1000f);
+        var player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab"),
+            room.transform.position, Quaternion.identity);
+        var material = new Material(UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/WorldBlackout.mat"));
+        try
+        {
+            var bounds = room.AddComponent<BoxCollider2D>();
+            bounds.size = Vector2.one * 8;
+            bounds.isTrigger = true;
+            Physics2D.SyncTransforms();
+            var overlay = room.AddComponent<WorldBlackoutRenderer>();
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(WorldBlackoutRenderer).GetField("roomBounds", flags).SetValue(overlay, bounds);
+            overlay.Initialize(material);
+            overlay.SetVisible(true);
+            var movement = player.GetComponent<MovementController>();
+            movement.isDead = true;
+            foreach (bool explosion in new[] { false, true })
+            {
+                movement.PlayDeathVisualLocal(explosion);
+                overlay.SendMessage("LateUpdate");
+                Assert.AreEqual(1, material.GetInt("_PlayerCount"));
+            }
+            player.SetActive(false);
+            overlay.SendMessage("LateUpdate");
+            Assert.AreEqual(0, material.GetInt("_PlayerCount"));
+        }
+        finally
+        {
+            Object.Destroy(player);
+            Object.Destroy(room);
+            Object.Destroy(material);
+        }
+        yield return new UnityEngine.TestTools.ExitPlayMode();
+    }
+
     [Test]
     public void BlackoutRoomGeometryRemainsQueryableWithDisabledColliderAndRotatedOffsetBounds()
     {
