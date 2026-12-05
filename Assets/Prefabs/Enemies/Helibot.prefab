@@ -87,7 +87,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1.625, y: 1.375}
+  m_Size: {x: 2, y: 2.125}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -235,7 +235,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1.625, y: 1.375}
+  m_Size: {x: 2, y: 2.125}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -257,10 +257,14 @@ MonoBehaviour:
   animationSprite:
   - {fileID: 4463937356630324740, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   - {fileID: -3960361280351934760, guid: fa9be211461008f469d0a348de55f71c, type: 3}
-  - {fileID: -7101198177215682923, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   - {fileID: 8915145861072527938, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: -7101198177215682923, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: -2753613434479223776, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: 9193841842065859649, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: -7559261451334075891, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: 4442770760872258238, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   allowFlipX: 0
-  animationTime: 0.05
+  animationTime: 0.01
   useSequenceDuration: 0
   sequenceDuration: 0.5
   frameDurations: []
