@@ -352,8 +352,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: be30dbc1e2f4c024ab2bbafe2fe2704d
-      internalID: -1421616007
+      spriteID: f3b4438254d1c7f4284c7a2bff2fa5e1
+      internalID: 696799795
       vertices: []
       indices: 
       edges: []
@@ -374,8 +374,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d18fa84b0f8f9a048ac9621d83c1a085
-      internalID: 1627049217
+      spriteID: 4a09e272f844190478d7b289f125df75
+      internalID: 1801060135
       vertices: []
       indices: 
       edges: []
@@ -396,8 +396,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: ab5d0e330e851e945882e2016ce70d3b
-      internalID: 100711269
+      spriteID: 06c8a40e8a47a5949b9a69384aa6273c
+      internalID: -2049296647
       vertices: []
       indices: 
       edges: []
@@ -418,8 +418,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 743e5bb81ed1ad44684f8058a08244e3
-      internalID: -1220334674
+      spriteID: 47a8579f321e6cf42a7f276b66f1a855
+      internalID: 1154614275
       vertices: []
       indices: 
       edges: []
@@ -440,8 +440,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: ebfc77a96f52b5f4cae4876e4481b838
-      internalID: -1448044088
+      spriteID: eef614ada15a3c548b68845573d6a3f8
+      internalID: 121881059
       vertices: []
       indices: 
       edges: []
@@ -462,8 +462,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b65ccedb29445b84f8a2e4f129a2816c
-      internalID: 1155418316
+      spriteID: 89ddf0365d81df442babbe500308fab1
+      internalID: 1479369935
       vertices: []
       indices: 
       edges: []
@@ -484,8 +484,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: af687a88bcabe1d4a93ca5ebf21a3601
-      internalID: -1750001764
+      spriteID: f4f17db7e7096ac4e93807432105eaa2
+      internalID: -1755242871
       vertices: []
       indices: 
       edges: []
@@ -506,8 +506,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 36d512670d402bf438abe89f30bd3349
-      internalID: -908706741
+      spriteID: 2e71962537f36df40a82185a80b35e94
+      internalID: -990662183
       vertices: []
       indices: 
       edges: []
@@ -528,8 +528,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 786368ff2a1f74f438183dc9a64b8d91
-      internalID: -499555836
+      spriteID: 6f7b9556ec7ce70448e282e39b0f70f6
+      internalID: 1120205917
       vertices: []
       indices: 
       edges: []
@@ -550,8 +550,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e9c13ad63e5c25846bb8eec96a16b27b
-      internalID: 1855756173
+      spriteID: cc1ca49ec70bd7f4b9d218e7b4f56e56
+      internalID: 1753089332
       vertices: []
       indices: 
       edges: []
@@ -560,7 +560,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: b96be3d1a03f4e34985121b7ec700cef
+    spriteID: e371eefa51b00224a97db067eb212a7f
     internalID: 0
     vertices: []
     indices: 
@@ -574,15 +574,15 @@ TextureImporter:
     nameFileIdTable:
       Green Wing_0: -2526856135960867237
       Green Wing_1: -5520255699988024678
-      Green Wing_10: 1627049217
-      Green Wing_11: 100711269
-      Green Wing_12: -1220334674
-      Green Wing_13: -1448044088
-      Green Wing_14: 1155418316
-      Green Wing_15: -1750001764
-      Green Wing_16: -908706741
-      Green Wing_17: -499555836
-      Green Wing_18: 1855756173
+      Green Wing_10: 1801060135
+      Green Wing_11: -2049296647
+      Green Wing_12: 1154614275
+      Green Wing_13: 121881059
+      Green Wing_14: 1479369935
+      Green Wing_15: -1755242871
+      Green Wing_16: -990662183
+      Green Wing_17: 1120205917
+      Green Wing_18: 1753089332
       Green Wing_2: 9067668399574706662
       Green Wing_3: 1913120506036986777
       Green Wing_4: -6754606117579255961
@@ -590,7 +590,7 @@ TextureImporter:
       Green Wing_6: 7788657212057813768
       Green Wing_7: -8799154974354187078
       Green Wing_8: 7203752723817217495
-      Green Wing_9: -1421616007
+      Green Wing_9: 696799795
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

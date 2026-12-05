@@ -506,7 +506,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -1296182959, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  m_Sprite: {fileID: 1753089332, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -529,13 +529,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: -1296182959, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  idleSprite: {fileID: 1753089332, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   animationSprite:
-  - {fileID: -1296182959, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -1296182959, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -1296182959, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -1296182959, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -1296182959, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1753089332, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1753089332, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1753089332, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1753089332, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1753089332, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
   - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
   - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
@@ -639,7 +639,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -322265931, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  m_Sprite: {fileID: 1154614275, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -662,14 +662,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: -322265931, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  idleSprite: {fileID: 1154614275, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   animationSprite:
-  - {fileID: -322265931, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: 1409683353, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -1126771797, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: 866505328, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -1155504557, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: 436364003, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1154614275, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 121881059, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1479369935, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: -1755242871, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: -990662183, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1120205917, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   allowFlipX: 0
   animationTime: 0.2
   useSequenceDuration: 0
@@ -772,7 +772,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1.25, y: 1.25}
+  m_Size: {x: 1.125, y: 1.125}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -795,9 +795,9 @@ MonoBehaviour:
   - {fileID: 7788657212057813768, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   - {fileID: -8799154974354187078, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   - {fileID: 7203752723817217495, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -862355220, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: 7203752723817217495, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
-  - {fileID: -8799154974354187078, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 696799795, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: 1801060135, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
+  - {fileID: -2049296647, guid: cb7128d0b6104ce4d8cfef749abf7fbe, type: 3}
   allowFlipX: 0
   animationTime: 0.2
   useSequenceDuration: 0
