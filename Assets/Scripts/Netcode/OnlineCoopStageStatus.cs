@@ -29,6 +29,7 @@ namespace Assets.Scripts.Netcode
         readonly Dictionary<string, CharacterHealth> coopSceneHealth = new();
         CharacterHealth[] coopServerHealth = System.Array.Empty<CharacterHealth>();
         float coopNextStatus;
+        global::StageAssets.World3HallPortalSelectionController coopHallSelection;
 
         void CaptureCoopStageStatus()
         {
@@ -46,14 +47,24 @@ namespace Assets.Scripts.Netcode
             bool scripted = (follow == null || !follow.isActiveAndEnabled) ||
                 StageIntroTransition.Instance != null && StageIntroTransition.Instance.IntroRunning ||
                 StageMechaIntroController.Instance != null && StageMechaIntroController.Instance.IntroRunning;
+            var intro = StageIntroTransition.Instance;
+            bool introLabel = intro != null && intro.IntroRunning && intro.stageLabel != null &&
+                intro.stageLabel.gameObject.activeInHierarchy;
+            int world = intro != null ? intro.world : 1;
+            int stage = intro != null ? intro.stageNumber : 1;
+            // These fields describe the visible stage label. Zero hides the Hall label on exit or during reveals.
+            if (coopHallSelection != null && !introLabel)
+            {
+                world = 3;
+                string selected = coopHallSelection.SelectedStageSceneName;
+                stage = selected != null && selected.StartsWith("Stage_3-", System.StringComparison.Ordinal) &&
+                    int.TryParse(selected.Substring("Stage_3-".Length), out int number) ? number : 0;
+            }
             SendPresentationToRemoteReady(new CoopStageStatus { scene = coopScene, camera = cameraPath,
                 cameraPosition = camera != null ? camera.transform.position : Vector3.zero,
                 cameraSize = camera != null ? camera.orthographicSize : 7f,
                 cameraScripted = scripted, cameraFollows = follow != null && follow.enabled,
-                introLabel = StageIntroTransition.Instance != null && StageIntroTransition.Instance.IntroRunning && StageIntroTransition.Instance.stageLabel != null &&
-                    StageIntroTransition.Instance.stageLabel.gameObject.activeInHierarchy,
-                world = StageIntroTransition.Instance != null ? StageIntroTransition.Instance.world : 1,
-                stage = StageIntroTransition.Instance != null ? StageIntroTransition.Instance.stageNumber : 1,
+                introLabel = introLabel, world = world, stage = stage,
                 gameOverShowing = NormalGameOverOverlay.Showing, gameOverEnd = NormalGameOverOverlay.EndSelected,
                 gameOverConfirmed = NormalGameOverOverlay.Confirmed, gameOverOpacity = NormalGameOverOverlay.Opacity,
                 lifeCounterDifficulty = GameSession.Instance?.LifeCounterDifficulty ?? NormalGameDifficulty.Normal,
@@ -77,6 +88,9 @@ namespace Assets.Scripts.Netcode
             GameManager.Instance?.ApplyOnlineCoopStage(message.enemies, message.ending);
             GameSession.Instance?.ApplyOnlineNormalGameLives(message.lifeCounterDifficulty, message.remainingLives, message.hardcoreEliminatedMask);
             NormalGameOverOverlay.ApplyOnlineView(message.gameOverShowing, message.gameOverEnd, message.gameOverConfirmed, message.gameOverOpacity);
+            if (coopHallSelection != null)
+                coopHallSelection.ApplyStageLabel(!message.introLabel && message.world == 3 && message.stage is >= 1 and <= 8
+                    ? $"Stage_3-{message.stage}" : null);
             ApplyCoopCinematics(message.cinematics);
             ApplyCoopCameraSelection(message.camera);
             ApplyCoopCameraPose(message.camera, message.cameraPosition, message.cameraSize, message.cameraScripted, message.cameraFollows);

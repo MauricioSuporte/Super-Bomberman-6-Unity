@@ -163,10 +163,15 @@ namespace StageAssets
         {
             KeepPlayersFacingUp();
 
-            if (selectedStageLabel == null || !selectionReady || (!ChipSelected && portals[selectedIndex] == null))
+            ApplyStageLabel(SelectedStageSceneName);
+        }
+
+        internal void ApplyStageLabel(string sceneName)
+        {
+            if (selectedStageLabel == null)
                 return;
 
-            if (exitSelected)
+            if (string.IsNullOrEmpty(sceneName))
             {
                 if (selectedStageLabelStyle != null)
                     selectedStageLabelStyle.gameObject.SetActive(false);
@@ -175,7 +180,7 @@ namespace StageAssets
                 return;
             }
 
-            string stage = (ChipSelected ? "Stage_3-8" : portals[selectedIndex].DestinationScene).Replace("Stage_", "").Replace("-", " - ");
+            string stage = sceneName.Replace("Stage_", "").Replace("-", " - ");
             LocalizedTmpFontFallback.Apply(selectedStageLabel);
             selectedStageLabel.text = GameTextDatabase.WorldMap.WorldPrefix + stage;
             selectedStageLabel.enabled = true;
