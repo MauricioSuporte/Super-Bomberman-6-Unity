@@ -264,6 +264,8 @@ namespace Assets.Scripts.Netcode
                 if (map.gameObject.scene == scene) coopMaps[CoopPath(map.transform)] = map;
             foreach (var health in FindObjectsByType<CharacterHealth>(FindObjectsInactive.Include))
                 if (health.gameObject.scene == scene && !HasNetworkParent(health.transform)) coopSceneHealth[CoopPath(health.transform)] = health;
+            if (scene.name == global::StageAssets.World3HallPortalSelectionController.SceneName)
+                coopHallSelection = FindAnyObjectByType<global::StageAssets.World3HallPortalSelectionController>(FindObjectsInactive.Include);
             InitializeCoopCinematics();
             if (NetworkServer.active)
             {
@@ -342,6 +344,7 @@ namespace Assets.Scripts.Netcode
 
         void ClearCoopWorld()
         {
+            coopHallSelection = null;
             ClearWorldBombMotions();
             coopOwnerBoatSprites.Clear();
             coopOwnerBoatVisibility.Clear();

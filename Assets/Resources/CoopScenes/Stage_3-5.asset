@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: Stage_3-5
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: 078E66B1B1377F3456C87EAB87B19C42CE7EA2B873DE8EE261D42F54A8E5C322
+  contentHash: 8954F02A037DE3EE6D720C0F3073EF8AB7F7DB2B2B2255B216E1040B4DB99E8A
   sprites:
   - {fileID: 21300000, guid: 0071492598ef6b242b83c5d0e2f81927, type: 3}
   - {fileID: 21300000, guid: 0470aa82b7190214ca2b349c8eaee9ec, type: 3}
@@ -3193,10 +3193,14 @@ MonoBehaviour:
   - {fileID: 5718634527354595706, guid: f82230075d6cd174babaf8b1318e23e0, type: 3}
   - {fileID: 8439690954185808128, guid: f82230075d6cd174babaf8b1318e23e0, type: 3}
   - {fileID: 8811727244478148907, guid: f82230075d6cd174babaf8b1318e23e0, type: 3}
+  - {fileID: -2753613434479223776, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   - {fileID: -3960361280351934760, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   - {fileID: -7101198177215682923, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: -7559261451334075891, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: 4442770760872258238, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   - {fileID: 4463937356630324740, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   - {fileID: 8915145861072527938, guid: fa9be211461008f469d0a348de55f71c, type: 3}
+  - {fileID: 9193841842065859649, guid: fa9be211461008f469d0a348de55f71c, type: 3}
   - {fileID: -1033873727, guid: feff846cd7fa3574b9d4a229336c0a00, type: 3}
   - {fileID: -1344653293438560547, guid: feff846cd7fa3574b9d4a229336c0a00, type: 3}
   - {fileID: -4217592887472625829, guid: feff846cd7fa3574b9d4a229336c0a00, type: 3}
