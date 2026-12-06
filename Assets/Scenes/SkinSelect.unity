@@ -1029,7 +1029,6 @@ MonoBehaviour:
   useFadeTransitions: 1
   manageSelectMusic: 1
   useBattleModeComAssignment: 0
-  postConfirmHoldSeconds: 0
   gridRoot: {fileID: 607783271}
   skinItemPrefab: {fileID: 136072051}
   columns: 5
@@ -1052,9 +1051,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: dceb9342cd748274aad0d703c60d64d8, type: 3}
   cursorPadding: {x: 6, y: 4}
   cursorSizeMultiplier: {x: 1, y: 1}
-  backgroundSprites:
-  - {fileID: 21300000, guid: 1410e109189a8d44c817d0170574c977, type: 3}
-  - {fileID: -4504312422501787600, guid: eaa9627faa60f324db3163a9b5403bf9, type: 3}
   backgroundSwapInterval: 2
   backgroundSwapLoop: 1
   idleFrameIndex: 2
@@ -1118,7 +1114,6 @@ MonoBehaviour:
   selectedSkinCurrentCursorAlpha: 0.45
   selectedSkinPendingCursorAlpha: 0.25
   selectedSkinPreviewAlpha: 0.55
-  selectedSkinConfirmAnimationSeconds: 0.85
   selectableCharacters: 0000000001000000020000009b0503063dcbf51d0c5da61553fc2335i
   selectableSkins: 0100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f000000100000001100000012000000130000001400000015000000160000001700000018000000190000001a0000001b0000001c0000001d0000001e0000001f000000200000002100000022000000230000002400000025000000260000002700000028000000290000002a0000002b000000i
   changePaletteSfx: {fileID: 0}

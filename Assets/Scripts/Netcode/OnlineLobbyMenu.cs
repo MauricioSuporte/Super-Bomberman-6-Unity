@@ -1,5 +1,6 @@
 using System.Text;
 using System.Collections.Generic;
+using Assets.Scripts.MenuBackgrounds;
 using Mirror;
 using TMPro;
 using UnityEngine;
@@ -13,11 +14,12 @@ namespace Assets.Scripts.Netcode
     {
         public bool ChatModalOpen => (nameRoot != null && nameRoot.activeSelf) || passwordOpen || creationOpen;
         GameObject canvasRoot;
-        [SerializeField] Sprite[] backgrounds;
         [SerializeField] TMP_FontAsset lobbyFont;
         [SerializeField] AudioClip moveCursorSfx;
         [SerializeField] AudioClip confirmSfx, returnSfx;
         Image background;
+        Sprite[] backgroundFrames;
+        string backgroundTitle;
         RectTransform panelRect;
         RectTransform safeRect;
         RectTransform roomContent;
@@ -119,8 +121,7 @@ namespace Assets.Scripts.Netcode
             canvasRoot.SetActive(lobby);
             if (!canvasRoot.activeSelf) return;
             var text = GameTextDatabase.Online;
-            if (backgrounds != null && backgrounds.Length > 0)
-                background.sprite = backgrounds[(int)(Time.unscaledTime / 2f) % backgrounds.Length];
+            UpdateBackground(text);
             bool connected = NetworkServer.active || NetworkClient.isConnected;
             bool idle = !NetworkServer.active && !NetworkClient.active;
             bool incompatible = OnlineVersionAuthenticator.VersionRejected || (browser != null && browser.VersionBlocked);
@@ -172,6 +173,20 @@ namespace Assets.Scripts.Netcode
             }
         }
 
+        // Generated from the layered Resources art; regenerated only when the localized title changes.
+        void UpdateBackground(OnlineRoomText text)
+        {
+            var style = MenuBackgroundStyle.OnlineLobby;
+            string title = text.LobbyTitle;
+            if (backgroundFrames == null || backgroundTitle != title)
+            {
+                backgroundTitle = title;
+                backgroundFrames = MenuBackgroundGenerator.GetFrames(style, title);
+            }
+            var frame = MenuBackgroundGenerator.FrameAt(backgroundFrames, style, Time.unscaledTime);
+            if (frame != null && background.sprite != frame) background.sprite = frame;
+        }
+
         void CreateRoomCanvas()
         {
             canvasRoot = new GameObject("OnlineRoomCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -194,7 +209,7 @@ namespace Assets.Scripts.Netcode
             Position(art.GetComponent<RectTransform>(), 0, 0, 256, 224);
             background = art.GetComponent<Image>();
             background.raycastTarget = false;
-            if (backgrounds != null && backgrounds.Length > 0) background.sprite = backgrounds[0];
+            UpdateBackground(GameTextDatabase.Online);
             timeoutRoot = new GameObject("RoomTimeout", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             timeoutRoot.transform.SetParent(transform, false);
             timeoutRoot.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;

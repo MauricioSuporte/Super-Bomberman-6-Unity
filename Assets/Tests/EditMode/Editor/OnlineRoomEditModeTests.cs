@@ -129,6 +129,46 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
+    public void BattleDominoAndThrowRangeTravelWithRoomSettingsAndMenuView()
+    {
+        bool hadSettings = SaveSystem.HasOnlineBattleSettings;
+        string saved = SaveSystem.CaptureOnlineBattleSettings();
+        try
+        {
+            var fresh = new SaveData();
+            Assert.IsFalse(fresh.battleModeDomino);
+            Assert.AreEqual(3, fresh.battleModeThrowRange);
+            // A legacy save without the field (or a corrupt value) keeps the native 3 tiles.
+            var legacy = JsonUtility.FromJson<SaveData>("{}");
+            Assert.AreEqual(3, legacy.battleModeThrowRange);
+
+            SaveSystem.BeginOnlineBattleSettings();
+            SaveSystem.SetBattleModeDomino(true);
+            SaveSystem.SetBattleModeThrowRange(5);
+            string snapshot = SaveSystem.CaptureOnlineBattleSettings();
+            SaveSystem.SetBattleModeDomino(false);
+            SaveSystem.SetBattleModeThrowRange(1);
+            SaveSystem.ApplyOnlineBattleSettings(snapshot);
+            Assert.IsTrue(SaveSystem.GetBattleModeDomino());
+            Assert.AreEqual(5, SaveSystem.GetBattleModeThrowRange());
+            SaveSystem.SetBattleModeThrowRange(9);
+            Assert.AreEqual(3, SaveSystem.GetBattleModeThrowRange());
+
+            var view = JsonUtility.FromJson<BattleModeMenu.OnlineView>(JsonUtility.ToJson(new BattleModeMenu.OnlineView
+                { domino = true, throwRange = 4, musicPreviewSequence = 2, musicPreviewIndex = 3 }));
+            Assert.IsTrue(view.domino);
+            Assert.AreEqual(4, view.throwRange);
+            Assert.AreEqual(2, view.musicPreviewSequence);
+            Assert.AreEqual(3, view.musicPreviewIndex);
+            Assert.AreEqual(-1, new BattleModeMenu.OnlineView().musicPreviewIndex);
+        }
+        finally
+        {
+            SaveSystem.ApplyOnlineBattleSettings(saved); if (!hadSettings) SaveSystem.EndOnlineBattleSettings();
+        }
+    }
+
+    [Test]
     public void SuddenDeathClientCopiesApprovedPathWithoutDrawingGameplayRandom()
     {
         var oldMode = NetSync.Mode; var oldRandom = Random.state;

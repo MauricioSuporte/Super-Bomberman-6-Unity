@@ -1,4 +1,5 @@
 using System.Collections;
+using Assets.Scripts.MenuBackgrounds;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -54,12 +55,6 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         Skull,
         LineBomb,
         SearchBomb
-    }
-
-    [System.Serializable]
-    private sealed class BackgroundSet
-    {
-        public Sprite[] sprites = new Sprite[2];
     }
 
     [System.Serializable]
@@ -165,17 +160,6 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     };
 
     [Header("Animated Backgrounds")]
-    [SerializeField] private BackgroundSet matchModeBackgrounds = new();
-    [SerializeField] private BackgroundSet playerSelectBackgrounds = new();
-    [SerializeField] private BackgroundSet skinSelectBackgrounds = new();
-    [SerializeField] private BackgroundSet teamSelectBackgrounds = new();
-    [SerializeField] private BackgroundSet ruleConfigBackgrounds = new();
-    [SerializeField] private BackgroundSet stageSelectBackgrounds = new();
-    [SerializeField] private BackgroundSet specificSettingsBackgrounds = new();
-    [SerializeField] private BackgroundSet musicSelectBackgrounds = new();
-    [SerializeField] private BackgroundSet itemSelectBackgrounds = new();
-    [SerializeField] private BackgroundSet louieSelectBackgrounds = new();
-    [SerializeField] private BackgroundSet handicapSelectBackgrounds = new();
     [SerializeField, Min(0.01f)] private float backgroundSwapInterval = 2f;
     [SerializeField] private bool backgroundSwapLoop = true;
 
@@ -193,8 +177,6 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     [SerializeField] private Vector2 teamMemberSize = new(96f, 96f);
     [SerializeField, Min(1f)] private float teamMemberSpacing = 72f;
     [SerializeField] private float teamMembersCenterOffsetX = 40f;
-    [SerializeField] private float teamWalkingMemberOffsetY = 0f;
-    [SerializeField] private float teamCelebrationMemberOffsetY = 0f;
     [SerializeField] private int teamLabelFontSize = 16;
     [SerializeField] private Vector2 teamLabelOffsetMin = new(12f, 0f);
     [SerializeField] private Vector2 teamLabelSize = new(120f, 94f);
@@ -514,6 +496,13 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     private BattleModeSuddenDeathSetting ruleSuddenDeath;
     private bool ruleRevengeBomber;
     private int ruleShufflePlayers;
+    private bool ruleDomino;
+    private int ruleThrowRange = SaveSystem.DefaultBattleModeThrowRange;
+    private const int RuleRowCount = 8;
+    // Right edge (rule-panel units) of the dark area inside the frame; values must end before it.
+    public const float RuleValueRightLimit = 448f;
+    private float ruleTextFontSize;
+    private GameLanguage ruleTextFontSizeLanguage = (GameLanguage)(-1);
     private bool ruleConfigReturnedToSkinSelect;
     private bool ruleConfigReturnedToTeamSelect;
     private RectTransform stageSelectRoot;
@@ -1593,7 +1582,17 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
                 if (IsLastTeamSelectionPlayer())
                 {
-                    yield return PlayOptionCursorAdvanceAnimation(teamCursorRenderer);
+                    // Keep animating while the last player's victory animation plays its single 0.5 s loop.
+                    StartCoroutine(PlayOptionCursorAdvanceAnimation(teamCursorRenderer));
+                    for (float hold = 0f; hold < BomberSkinSelectMenu.ConfirmCelebrationSeconds; hold += Time.unscaledDeltaTime)
+                    {
+                        teamPreviewTimer += Time.unscaledDeltaTime;
+                        TickTeamCelebrationTimers();
+                        UpdateTeamSelectVisuals(false);
+                        yield return null;
+                    }
+                    while (optionCursorAdvanceAnimating)
+                        yield return null;
                     SaveSystem.SetBattleModePlayerTeams(workingTeams);
                     done = true;
                 }
@@ -1931,17 +1930,12 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             {
                 int playerId = visiblePlayerIds[p];
                 bool isCurrent = IsCurrentTeamSelectionPlayer(playerId);
-                bool celebrating = GetTeamCelebrationTime(playerId) >= 0f;
 
                 Image member = row.members[imageIndex++];
                 member.gameObject.SetActive(true);
                 member.sprite = GetTeamMemberSprite(playerId, isCurrent);
                 member.color = GetTeamMemberColor(playerId, isCurrent);
-                member.rectTransform.sizeDelta = teamMemberSize;
-                member.rectTransform.anchoredPosition = GetTeamMemberPosition(
-                    imageIndex - 1,
-                    visiblePlayerIds.Count,
-                    celebrating || HasCompletedTeamCelebration(playerId));
+                PlaceTeamMember(member, playerId, GetTeamMemberPosition(imageIndex - 1, visiblePlayerIds.Count));
                 member.enabled = member.sprite != null;
             }
 
@@ -2020,12 +2014,58 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             label.fontMaterial = leftPanel.OptionFontMaterialPreset;
     }
 
-    private Vector2 GetTeamMemberPosition(int index, int count, bool celebrating)
+    private Vector2 GetTeamMemberPosition(int index, int count) =>
+        GetTeamMemberSlotCenter(index, count, teamMembersCenterOffsetX, teamMemberSpacing);
+
+    /// <summary>Center of a member slot inside its lane (lane-local units; the lane center is 0,0).</summary>
+    public static Vector2 GetTeamMemberSlotCenter(int index, int count, float centerOffsetX, float spacing)
     {
-        float spacing = Mathf.Max(1f, teamMemberSpacing);
-        float startX = teamMembersCenterOffsetX - ((Mathf.Max(1, count) - 1) * spacing * 0.5f);
-        float y = celebrating ? teamCelebrationMemberOffsetY : teamWalkingMemberOffsetY;
-        return new Vector2(startX + (index * spacing), y);
+        spacing = Mathf.Max(1f, spacing);
+        float startX = centerOffsetX - ((Mathf.Max(1, count) - 1) * spacing * 0.5f);
+        return new Vector2(startX + (index * spacing), 0f);
+    }
+
+    public const float TeamMemberLaneMargin = 4f;
+
+    /// <summary>
+    /// Lane units per sprite pixel for a member whose poses cover <paramref name="pixelBounds"/>: the menu's design
+    /// scale (the lanes are authored at <paramref name="designUnitsPerPixel"/>), reduced so every pose fits the
+    /// lane height and its own slot width. The lanes and members share the menu's UI scale, so the result holds in
+    /// every screen mode (pixel perfect, proportional or stretched).
+    /// </summary>
+    public static float FitTeamMemberUnit(Rect pixelBounds, float laneHeight, float slotWidth, float designUnitsPerPixel)
+    {
+        float unit = Mathf.Max(0.01f, designUnitsPerPixel);
+        if (pixelBounds.height > 0f)
+            unit = Mathf.Min(unit, Mathf.Max(1f, laneHeight - 2f * TeamMemberLaneMargin) / pixelBounds.height);
+        if (pixelBounds.width > 0f)
+            unit = Mathf.Min(unit, Mathf.Max(1f, slotWidth - TeamMemberLaneMargin) / pixelBounds.width);
+        return unit;
+    }
+
+    /// <summary>Offset from the slot center to the sprite pivot that centers the union of all poses on the slot.</summary>
+    public static Vector2 GetTeamMemberPivotOffset(Rect pixelBounds, float unit) => -pixelBounds.center * unit;
+
+    // Members are sized from the union of all their poses so no pose leaves the lane or reaches the next slot,
+    // and every pose is placed by its sprite pivot so walking, victory and selected frames share one feet line.
+    private void PlaceTeamMember(Image member, int playerId, Vector2 slotCenter)
+    {
+        Sprite sprite = member.sprite;
+        RectTransform rect = member.rectTransform;
+        if (sprite == null)
+        {
+            rect.sizeDelta = teamMemberSize;
+            rect.anchoredPosition = slotCenter;
+            return;
+        }
+
+        Rect bounds = skinSelectMenu != null ? skinSelectMenu.GetBattleModeTeamMemberPixelBounds(playerId) : sprite.rect;
+        float unit = FitTeamMemberUnit(bounds, teamRowSize.y, teamMemberSpacing, designUpscale);
+        member.useSpriteMesh = false;
+        member.preserveAspect = false;
+        rect.sizeDelta = sprite.rect.size * unit;
+        rect.pivot = new Vector2(sprite.pivot.x / Mathf.Max(1f, sprite.rect.width), sprite.pivot.y / Mathf.Max(1f, sprite.rect.height));
+        rect.anchoredPosition = slotCenter + GetTeamMemberPivotOffset(bounds, unit);
     }
 
     private Sprite GetTeamMemberSprite(int playerId, bool isCurrent)
@@ -2038,16 +2078,16 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
         if (celebrationTime >= 0f)
         {
-            int frame = Mathf.FloorToInt(celebrationTime / 0.1f);
             return skinSelectMenu != null
-                ? skinSelectMenu.GetBattleModeTeamCelebrationSprite(playerId, frame)
+                ? skinSelectMenu.GetBattleModeTeamCelebrationSpriteAt(playerId, celebrationTime / BomberSkinSelectMenu.ConfirmCelebrationSeconds)
                 : null;
         }
 
         if (assigned)
         {
+            // The victory animation plays once (also for LadyBomber, whose in-game victory loops); keep its last frame.
             return skinSelectMenu != null
-                ? skinSelectMenu.GetBattleModeTeamCelebrationSprite(playerId, int.MaxValue)
+                ? skinSelectMenu.GetBattleModeTeamCelebrationSpriteAt(playerId, 1f)
                 : null;
         }
 
@@ -2076,7 +2116,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         if (teamCelebrationTimers == null)
             return;
 
-        float duration = Mathf.Max(0f, confirmFeedbackSeconds);
+        float duration = BomberSkinSelectMenu.ConfirmCelebrationSeconds;
         for (int i = 0; i < teamCelebrationTimers.Length; i++)
         {
             if (teamCelebrationTimers[i] < 0f)
@@ -2299,7 +2339,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         ruleConfigRoot.SetAsLastSibling();
 
         ruleRows.Clear();
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < RuleRowCount; i++)
             ruleRows.Add(CreateRuleRow(i));
 
         CreateRuleCursor();
@@ -2355,7 +2395,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
         TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
         text.alignment = TextAlignmentOptions.MidlineLeft;
-        text.fontSize = ruleFontSize;
+        text.fontSize = RuleTextFontSize;
         text.color = Color.white;
         text.raycastTarget = false;
         text.textWrappingMode = TextWrappingModes.NoWrap;
@@ -2402,8 +2442,10 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
     private Vector2 GetRuleRowPosition(int rowIndex)
     {
-        float totalHeight = (ruleRows.Count - 1) * (ruleRowSize.y + ruleRowSpacing);
-        float y = (totalHeight * 0.5f) - (rowIndex * (ruleRowSize.y + ruleRowSpacing));
+        // The eight rules share the vertical span the original six rows used, so they stay inside the frame.
+        float pitch = (ruleRowSize.y + ruleRowSpacing) * 5f / Mathf.Max(5, ruleRows.Count - 1);
+        float totalHeight = (ruleRows.Count - 1) * pitch;
+        float y = (totalHeight * 0.5f) - (rowIndex * pitch);
         return ruleRowsOffset + new Vector2(0f, y);
     }
 
@@ -2415,6 +2457,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         ruleSuddenDeath = SaveSystem.GetBattleModeSuddenDeathSetting();
         ruleRevengeBomber = SaveSystem.GetBattleModeRevengeBomberEnabled();
         ruleShufflePlayers = SaveSystem.GetBattleModeShufflePlayers();
+        ruleDomino = SaveSystem.GetBattleModeDomino();
+        ruleThrowRange = SaveSystem.GetBattleModeThrowRange();
     }
 
     private void SaveRuleConfig()
@@ -2425,6 +2469,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         SaveSystem.SetBattleModeSuddenDeathSetting(ruleSuddenDeath);
         SaveSystem.SetBattleModeRevengeBomberEnabled(ruleRevengeBomber);
         SaveSystem.SetBattleModeShufflePlayers(ruleShufflePlayers);
+        SaveSystem.SetBattleModeDomino(ruleDomino);
+        SaveSystem.SetBattleModeThrowRange(ruleThrowRange);
     }
 
     private void UpdateRuleConfigVisuals()
@@ -2441,7 +2487,9 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             GameTextDatabase.BattleModeMenu.TimeLimit,
             GameTextDatabase.BattleModeMenu.SuddenDeath,
             GameTextDatabase.BattleModeMenu.RevengeBomber,
-            GameTextDatabase.BattleModeMenu.ShufflePlayers
+            GameTextDatabase.BattleModeMenu.ShufflePlayers,
+            GameTextDatabase.BattleModeMenu.Domino,
+            GameTextDatabase.BattleModeMenu.ThrowRange
         };
 
         string[] values =
@@ -2451,7 +2499,9 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             ColorizeRuleValue(GetTimerModeDisplayName(ruleTimerMode), ruleGreenHex),
             ColorizeRuleValue(GetSuddenDeathDisplayName(ruleSuddenDeath), GetSuddenDeathColor(ruleSuddenDeath)),
             ColorizeRuleValue(ruleRevengeBomber ? GameTextDatabase.Common.On : GameTextDatabase.Common.Off, ruleRevengeBomber ? ruleGreenHex : ruleBlueHex),
-            ColorizeRuleValue(ruleShufflePlayers == 0 ? GameTextDatabase.BattleModeMenu.No : ruleShufflePlayers == 1 ? GameTextDatabase.BattleModeMenu.Yes : GameTextDatabase.Common.Random, GetSuddenDeathColor((BattleModeSuddenDeathSetting)ruleShufflePlayers))
+            ColorizeRuleValue(ruleShufflePlayers == 0 ? GameTextDatabase.BattleModeMenu.No : ruleShufflePlayers == 1 ? GameTextDatabase.BattleModeMenu.Yes : GameTextDatabase.Common.Random, GetSuddenDeathColor((BattleModeSuddenDeathSetting)ruleShufflePlayers)),
+            ColorizeRuleValue(ruleDomino ? GameTextDatabase.BattleModeMenu.Yes : GameTextDatabase.BattleModeMenu.No, ruleDomino ? ruleGreenHex : ruleBlueHex),
+            ColorizeRuleValue(ruleThrowRange.ToString(), ruleGreenHex)
         };
 
         for (int i = 0; i < ruleRows.Count; i++)
@@ -2466,9 +2516,9 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             if (row.label != null)
             {
                 RectTransform labelRt = row.label.rectTransform;
-                labelRt.anchoredPosition = ruleLabelOffset;
-                labelRt.sizeDelta = ruleLabelSize;
-                row.label.fontSize = ruleFontSize;
+                labelRt.anchoredPosition = GetRuleLabelPosition();
+                labelRt.sizeDelta = new Vector2(GetRuleLabelWidth(), ruleLabelSize.y);
+                row.label.fontSize = RuleTextFontSize;
                 row.label.richText = true;
                 row.label.text = i < labels.Length ? ColorizeRuleValue(labels[i], ruleGreenHex) : "";
                 ApplyRuleTextStyle(row.label);
@@ -2479,7 +2529,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                 RectTransform valueRt = row.value.rectTransform;
                 valueRt.anchoredPosition = ruleValueOffset;
                 valueRt.sizeDelta = ruleValueSize;
-                row.value.fontSize = ruleFontSize;
+                row.value.fontSize = RuleTextFontSize;
                 row.value.richText = true;
                 row.value.text = i < values.Length ? values[i] : "";
                 ApplyRuleTextStyle(row.value);
@@ -2495,6 +2545,92 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             ruleCursorRenderer?.SetExternalBaseLocalPosition(ruleCursorRt.localPosition);
         }
 
+    }
+
+    // One text size for every rule row in the current language: the configured size, reduced only when the longest
+    // label would reach the value column or the longest value would pass the frame.
+    private float RuleTextFontSize
+    {
+        get
+        {
+            GameLanguage language = SaveSystem.GetLanguage();
+            if (ruleTextFontSize > 0f && ruleTextFontSizeLanguage == language)
+                return ruleTextFontSize;
+            TextMeshProUGUI probe = ruleRows.Count > 0 && ruleRows[0] != null ? ruleRows[0].label : null;
+            if (probe == null)
+                return ruleFontSize;
+            GetRuleConfigTexts(language, out string[] labels, out string[] values);
+            ruleTextFontSizeLanguage = language;
+            ruleTextFontSize = FitRuleFontSize(probe, labels, values, ruleFontSize, GetRuleLabelWidth(), GetRuleValueWidth());
+            return ruleTextFontSize;
+        }
+    }
+
+    /// <summary>
+    /// Rule-panel columns (panel units, center-pivoted rects as authored): labels may use the space from their left
+    /// edge up to half a character before the value column; values end at <see cref="RuleValueRightLimit"/>.
+    /// </summary>
+    public static void GetRuleColumns(Vector2 labelOffset, Vector2 labelSize, Vector2 valueOffset, Vector2 valueSize, float fontSize,
+        out float labelLeft, out float labelWidth, out float valueLeft, out float valueWidth)
+    {
+        labelLeft = labelOffset.x - labelSize.x * 0.5f;
+        valueLeft = valueOffset.x - valueSize.x * 0.5f;
+        labelWidth = valueLeft - fontSize * 0.5f - labelLeft;
+        valueWidth = RuleValueRightLimit - valueLeft;
+    }
+
+    private float GetRuleLabelWidth()
+    {
+        GetRuleColumns(ruleLabelOffset, ruleLabelSize, ruleValueOffset, ruleValueSize, ruleFontSize, out _, out float width, out _, out _);
+        return width;
+    }
+
+    private float GetRuleValueWidth()
+    {
+        GetRuleColumns(ruleLabelOffset, ruleLabelSize, ruleValueOffset, ruleValueSize, ruleFontSize, out _, out _, out _, out float width);
+        return width;
+    }
+
+    private Vector2 GetRuleLabelPosition()
+    {
+        GetRuleColumns(ruleLabelOffset, ruleLabelSize, ruleValueOffset, ruleValueSize, ruleFontSize, out float left, out float width, out _, out _);
+        return new Vector2(left + width * 0.5f, ruleLabelOffset.y);
+    }
+
+    /// <summary>Every label and every value the Rule Config screen can show in <paramref name="language"/>.</summary>
+    public static void GetRuleConfigTexts(GameLanguage language, out string[] labels, out string[] values)
+    {
+        BattleModeMenuText battle = GameTextDatabase.GetBattleModeMenuText(language);
+        CommonMenuText common = GameTextDatabase.GetCommonMenuText(language);
+        labels = new[] { battle.ComputerLevel, battle.BattlesToWin, battle.TimeLimit, battle.SuddenDeath,
+            battle.RevengeBomber, battle.ShufflePlayers, battle.Domino, battle.ThrowRange };
+        values = new[] { battle.Easy, battle.Normal, battle.Hard, "1", "2", "3", "4", "5", "1:00", "2:00", "3:00", "4:00", "5:00",
+            common.Infinite, common.On, common.Off, common.Random, battle.Yes, battle.No };
+    }
+
+    /// <summary>Largest size not above <paramref name="baseSize"/> at which all labels and values fit their widths.</summary>
+    public static float FitRuleFontSize(TMP_Text probe, string[] labels, string[] values, float baseSize, float labelWidth, float valueWidth)
+    {
+        float scale = 1f;
+        scale = Mathf.Min(scale, FitScale(probe, labels, baseSize, labelWidth));
+        scale = Mathf.Min(scale, FitScale(probe, values, baseSize, valueWidth));
+        return Mathf.Max(1f, Mathf.Floor(baseSize * scale));
+    }
+
+    static float FitScale(TMP_Text probe, string[] texts, float baseSize, float width)
+    {
+        float scale = 1f;
+        float saved = probe.fontSize;
+        probe.fontSize = baseSize;
+        foreach (string text in texts)
+        {
+            if (string.IsNullOrEmpty(text)) continue;
+            float preferred = probe.GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity).x;
+            if (preferred > width && preferred > 0f)
+                scale = Mathf.Min(scale, width / preferred);
+        }
+        probe.fontSize = saved;
+        return scale;
     }
 
     private void CycleSelectedRuleValue(int direction)
@@ -2519,6 +2655,13 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             case 5:
                 ruleShufflePlayers = WrapIndex(ruleShufflePlayers + direction, 3);
                 break;
+            case 6:
+                ruleDomino = !ruleDomino;
+                break;
+            case 7:
+                ruleThrowRange = WrapIndex(ruleThrowRange - SaveSystem.MinBattleModeThrowRange + direction,
+                    SaveSystem.MaxBattleModeThrowRange - SaveSystem.MinBattleModeThrowRange + 1) + SaveSystem.MinBattleModeThrowRange;
+                break;
         }
     }
 
@@ -2531,7 +2674,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         {
             leftPanel.ApplyOptionTextStyleTo(text, Color.white);
             LocalizedTmpFontFallback.Apply(text);
-            text.fontSize = ruleFontSize;
+            text.fontSize = RuleTextFontSize;
             text.richText = true;
             text.UpdateMeshPadding();
             text.ForceMeshUpdate();
@@ -2541,7 +2684,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
         ApplyTeamLabelFont(text);
         LocalizedTmpFontFallback.Apply(text);
-        text.fontSize = ruleFontSize;
+        text.fontSize = RuleTextFontSize;
         text.richText = true;
         text.UpdateMeshPadding();
         text.ForceMeshUpdate();
@@ -3450,6 +3593,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
         if (musicSelectPreviewPlaying)
             StartSelectMusic();
+        if (onlineMusicPreviewIndex >= 0)
+            RecordOnlineMusicPreview(-1);
 
         if (musicSelectRoot != null)
             musicSelectRoot.gameObject.SetActive(false);
@@ -3703,7 +3848,12 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     private void PreviewSelectedBattleMusic()
     {
         BattleModeRules.BattleMusicSelection[] selections = GetBattleMusicSelections();
-        if (selections.Length <= 0 || GameMusicController.Instance == null)
+        if (selections.Length <= 0)
+            return;
+
+        // Online observers play the same preview (a dedicated server has no music controller of its own).
+        RecordOnlineMusicPreview(selectedMusicIndex);
+        if (GameMusicController.Instance == null)
             return;
 
         BattleModeRules.BattleMusicSelection selection = selections[Mathf.Clamp(selectedMusicIndex, 0, selections.Length - 1)];
@@ -7007,27 +7157,26 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             backgroundImage.sprite = sprite;
     }
 
+    private readonly MenuBackgroundFrames backgroundFrames = new();
+
+    // Generated grey Battle Mode backgrounds titled in the current language; "SINGLE OR TAG?" uses the small window frame.
     private Sprite[] GetCurrentBackgroundSprites()
     {
+        BattleModeMenuText text = GameTextDatabase.BattleModeMenu;
+        BattleModeMenuText english = GameTextDatabase.GetBattleModeMenuText(GameLanguage.English);
         return state switch
         {
-            MenuState.PlayerSelect => playerSelectBackgrounds?.sprites,
-            MenuState.SkinSelect => skinSelectBackgrounds?.sprites,
-            MenuState.TeamSelect => teamSelectBackgrounds?.sprites,
-            MenuState.RuleConfig => ruleConfigBackgrounds?.sprites,
-            MenuState.StageSelect => stageSelectBackgrounds?.sprites,
-            MenuState.SpecificSettings => specificSettingsBackgrounds?.sprites,
-            MenuState.MusicSelect => musicSelectBackgrounds?.sprites,
-            MenuState.ItemSelect => GetValidSpriteCount(itemSelectBackgrounds?.sprites) > 0
-                ? itemSelectBackgrounds?.sprites
-                : specificSettingsBackgrounds?.sprites,
-            MenuState.LouieSelect => GetValidSpriteCount(louieSelectBackgrounds?.sprites) > 0
-                ? louieSelectBackgrounds?.sprites
-                : specificSettingsBackgrounds?.sprites,
-            MenuState.HandicapSelect => GetValidSpriteCount(handicapSelectBackgrounds?.sprites) > 0
-                ? handicapSelectBackgrounds?.sprites
-                : specificSettingsBackgrounds?.sprites,
-            _ => matchModeBackgrounds?.sprites
+            MenuState.PlayerSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.PlayerSelect, english.PlayerSelect),
+            MenuState.SkinSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.CharacterSelect, english.CharacterSelect),
+            MenuState.TeamSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.TeamMembers, english.TeamMembers),
+            MenuState.RuleConfig => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.RuleConfig, english.RuleConfig),
+            MenuState.StageSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.StageSelect, english.StageSelect),
+            MenuState.SpecificSettings => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.SpecificSettings, english.SpecificSettings),
+            MenuState.MusicSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.SelectMusic, english.SelectMusic),
+            MenuState.ItemSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.SelectItems, english.SelectItems),
+            MenuState.LouieSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.SelectLouies, english.SelectLouies),
+            MenuState.HandicapSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.SelectHandicap, english.SelectHandicap),
+            _ => backgroundFrames.Get(MenuBackgroundStyle.BattleModeWindow, text.SingleOrTag, english.SingleOrTag)
         };
     }
 

@@ -550,6 +550,42 @@ public static partial class SaveSystem
         SaveBattleConfiguration();
     }
 
+    // Domino: a kicked bomb that hits a resting bomb stops and the hit bomb rolls on in the same direction.
+    public static bool GetBattleModeDomino()
+    {
+        EnsureLoaded();
+        return BattleData.battleModeDomino;
+    }
+
+    public static void SetBattleModeDomino(bool enabled)
+    {
+        EnsureLoaded();
+        if (BattleData.battleModeDomino == enabled) return;
+        BattleData.battleModeDomino = enabled;
+        SaveBattleConfiguration();
+    }
+
+    public const int MinBattleModeThrowRange = 1, MaxBattleModeThrowRange = 5, DefaultBattleModeThrowRange = 3;
+
+    // Tiles a bomb thrown with the Power Glove flies in Battle Mode.
+    public static int GetBattleModeThrowRange()
+    {
+        EnsureLoaded();
+        return NormalizeBattleModeThrowRange(BattleData.battleModeThrowRange);
+    }
+
+    public static void SetBattleModeThrowRange(int tiles)
+    {
+        EnsureLoaded();
+        tiles = NormalizeBattleModeThrowRange(tiles);
+        if (BattleData.battleModeThrowRange == tiles) return;
+        BattleData.battleModeThrowRange = tiles;
+        SaveBattleConfiguration();
+    }
+
+    static int NormalizeBattleModeThrowRange(int tiles) =>
+        tiles < MinBattleModeThrowRange || tiles > MaxBattleModeThrowRange ? DefaultBattleModeThrowRange : tiles;
+
     public static int GetBattleModeStageIndex()
     {
         EnsureLoaded();
@@ -1052,6 +1088,7 @@ public static partial class SaveSystem
         d.battleModeRoundTimerMode = (int)NormalizeBattleModeRoundTimerMode(d.battleModeRoundTimerMode);
         d.battleModeSuddenDeath = (int)NormalizeBattleModeSuddenDeathSetting(d.battleModeSuddenDeath);
         d.battleModeShufflePlayers = Mathf.Clamp(d.battleModeShufflePlayers, 0, 2);
+        d.battleModeThrowRange = NormalizeBattleModeThrowRange(d.battleModeThrowRange);
         d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, 15);
         d.battleModeMusicSelectionMask = NormalizeBattleModeMusicSelectionMask(d.battleModeMusicSelectionMask);
         EnsureBattleModePlayerControlModes(d);

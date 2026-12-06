@@ -46,6 +46,8 @@ public sealed class SaveData : PersonalAchievementData
     public int battleModeSuddenDeath = (int)BattleModeSuddenDeathSetting.On;
     public bool battleModeRevengeBomber = true;
     public int battleModeShufflePlayers;
+    public bool battleModeDomino;
+    public int battleModeThrowRange = 3;
     public int battleModeStageIndex = 1;
     public int battleModeMusicSelectionMask = 0;
     public int[] battleModePlayerControlModes =

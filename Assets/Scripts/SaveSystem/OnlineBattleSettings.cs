@@ -35,6 +35,8 @@ public static partial class SaveSystem
             battleModeSuddenDeath = value.battleModeSuddenDeath,
             battleModeRevengeBomber = value.battleModeRevengeBomber,
             battleModeShufflePlayers = value.battleModeShufflePlayers,
+            battleModeDomino = value.battleModeDomino,
+            battleModeThrowRange = value.battleModeThrowRange,
             battleModeStageIndex = value.battleModeStageIndex,
             battleModeMusicSelectionMask = value.battleModeMusicSelectionMask,
             battleModePlayerControlModes = value.battleModePlayerControlModes,
@@ -73,6 +75,8 @@ public static partial class SaveSystem
         public int battleModeSuddenDeath;
         public bool battleModeRevengeBomber;
         public int battleModeShufflePlayers;
+        public bool battleModeDomino;
+        public int battleModeThrowRange = 3;
         public int battleModeStageIndex;
         public int battleModeMusicSelectionMask;
         public int[] battleModePlayerControlModes;

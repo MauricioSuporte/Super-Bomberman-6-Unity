@@ -23,7 +23,11 @@ public sealed class PowerGloveAbility : MonoBehaviour, IPlayerAbility
 
     [Header("Throw Settings")]
     [SerializeField, Min(1)] private int throwDistanceTiles = 3;
-    public int ThrowDistanceTiles => Mathf.Max(1, throwDistanceTiles);
+    // Battle Mode's Throw Range rule (room settings online) replaces the native 3 tiles; owner prediction,
+    // COM planning and the authoritative throw all read this value.
+    public int ThrowDistanceTiles => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("BattleMode_", System.StringComparison.OrdinalIgnoreCase)
+        ? SaveSystem.GetBattleModeThrowRange()
+        : Mathf.Max(1, throwDistanceTiles);
 
     [Header("Pickup Sprites (PLAYER)")]
     [SerializeField] private AnimatedSpriteRenderer pickupUp;
@@ -1154,7 +1158,7 @@ public sealed class PowerGloveAbility : MonoBehaviour, IPlayerAbility
         heldBomb.StartPunch(
             dir,
             movement.tileSize,
-            throwDistanceTiles,
+            ThrowDistanceTiles,
             obstacles,
             bombController != null ? bombController.destructibleTiles : null,
             visualStartYOffset: movement.tileSize,

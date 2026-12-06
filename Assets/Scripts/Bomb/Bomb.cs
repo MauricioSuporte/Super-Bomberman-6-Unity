@@ -1857,6 +1857,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         lastPos = currentTileCenter;
         FinishKickPushedSkull(currentTileCenter);
 
+        bool stoppedByObstacle = isKicked && !HasExploded;
         EndNetworkKickPresentation(currentTileCenter);
         TraceKickDiagnostic("kick_stopped", "routine_end", kickDirection);
         isKicked = false;
@@ -1867,6 +1868,43 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             anim.SetFrozen(false);
             anim.RefreshFrame();
         }
+
+        if (stoppedByObstacle)
+            TryDominoKick();
+    }
+
+    // Battle Mode Domino rule: this bomb stops where it hit a resting bomb and that bomb rolls on in the same
+    // direction (and so on down a line). Runs only where kicks are simulated (offline/server); clients see the
+    // chained bomb through its approved kick motion.
+    public static bool DominoEnabled => SaveSystem.GetBattleModeDomino() &&
+        UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("BattleMode_", System.StringComparison.OrdinalIgnoreCase);
+
+    void TryDominoKick()
+    {
+        if (IsRubberBomb || kickDirection == Vector2.zero || kickTileSize <= 0f || !DominoEnabled)
+            return;
+        Bomb target = FindDominoTarget(currentTileCenter + kickDirection * kickTileSize, kickTileSize);
+        if (target == null)
+            return;
+        target.StartKick(kickDirection, kickTileSize, kickObstacleMask, kickDestructibleTilemap, kickBlockMoveMask,
+            kickOverlapBoxSize, kickOriginBlockerSize, kickOriginBlockerUseTrigger);
+    }
+
+    Bomb FindDominoTarget(Vector2 cell, float tileSize)
+    {
+        var hits = Physics2D.OverlapBoxAll(cell, Vector2.one * (tileSize * 0.6f), 0f, LayerMask.GetMask("Bomb"));
+        foreach (var hit in hits)
+        {
+            if (hit == null) continue;
+            var bomb = hit.GetComponentInParent<Bomb>();
+            if (bomb == null || bomb == this || bomb.HasExploded || bomb.IsBeingKicked || bomb.IsBeingPunched ||
+                bomb.IsBeingHeldByPowerGlove || bomb.IsBeingMagnetPulled)
+                continue;
+            if (Vector2.Distance(SnapToGrid(bomb.transform.position, tileSize), cell) > tileSize * 0.1f)
+                continue;
+            return bomb;
+        }
+        return null;
     }
 
     public void StopKickAndSnapToGrid(float tileSize, Vector2? snapWorldPosOverride = null)
