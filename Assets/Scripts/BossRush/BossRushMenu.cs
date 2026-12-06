@@ -1,4 +1,5 @@
 using System.Collections;
+using Assets.Scripts.MenuBackgrounds;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -36,7 +37,6 @@ public class BossRushMenu : MonoBehaviour
     [SerializeField] BossRushTopPanel topPanel;
 
     [Header("Background Sprite")]
-    [SerializeField] Sprite[] backgroundSprites = new Sprite[2];
     [SerializeField] float backgroundSwapInterval = 2f;
     [SerializeField] bool backgroundSwapLoop = true;
 
@@ -131,9 +131,20 @@ public class BossRushMenu : MonoBehaviour
     {
         hardBosses = hard;
         if (leftPanel != null) leftPanel.SetBossVersion(hard);
+        // Hard bosses only darken the generated background colors; frame, plate and title keep their look.
         if (backgroundImage != null)
-            backgroundImage.color = hard ? new Color32(222, 222, 222, 255) : Color.white;
+            backgroundImage.color = Color.white;
+        ApplyCurrentBackgroundSprite();
     }
+
+    readonly MenuBackgroundFrames backgroundFrames = new();
+    readonly MenuBackgroundFrames characterSelectFrames = new();
+
+    // Generated "BOSS RUSH!" background (red; darker red for the hard bosses) with the localized
+    // "choose your difficulty" line drawn under the plate in the blue title font.
+    Sprite[] backgroundSprites => backgroundFrames.Get(hardBosses ? MenuBackgroundStyle.BossRushHard : MenuBackgroundStyle.BossRush,
+        GameTextDatabase.BossRushMenu.Title, GameTextDatabase.GetBossRushMenuText(GameLanguage.English).Title,
+        GameTextDatabase.BossRushMenu.ChooseDifficulty, GameTextDatabase.GetBossRushMenuText(GameLanguage.English).ChooseDifficulty);
 
     bool confirmed;
     bool menuActive;
@@ -271,7 +282,7 @@ public class BossRushMenu : MonoBehaviour
         {
             reopenCharacters = false;
             bool fromCharacters = false;
-            yield return BomberSkinSelectMenu.OpenModeSelection("BossRush", referenceRect, fadeImage, backgroundSprites, () =>
+            yield return BomberSkinSelectMenu.OpenModeSelection("BossRush", referenceRect, fadeImage, characterSelectFrames.CharacterSelect(MenuBackgroundStyle.BossRush), () =>
             {
                 if (!musicStarted) StartSelectMusic();
                 musicStarted = true;

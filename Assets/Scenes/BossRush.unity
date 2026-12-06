@@ -2262,9 +2262,6 @@ MonoBehaviour:
   leftPanel: {fileID: 2134452605}
   rightPanel: {fileID: 190842363}
   topPanel: {fileID: 607783273}
-  backgroundSprites:
-  - {fileID: 21300000, guid: 48f5669f4ddf99f4e8363eb2ce53c137, type: 3}
-  - {fileID: 21300000, guid: 2c8f76a7868ca93409006d64e213a246, type: 3}
   backgroundSwapInterval: 2
   backgroundSwapLoop: 1
   selectMusic: {fileID: 8300000, guid: d5c304a10567ed84f9e3ecd287788aad, type: 3}
@@ -3899,7 +3896,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 48f5669f4ddf99f4e8363eb2ce53c137, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

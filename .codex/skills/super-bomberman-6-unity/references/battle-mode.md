@@ -73,6 +73,27 @@ network flow or adding simulation gates to human/COM controllers.
 6. Keep pause routes aligned with restart round, return to stage select, and
    return to title behavior in `GamePauseController`.
 
+## Add or change a match rule
+
+Rule Config has eight rows (computer level, battles to win, time, Sudden
+Death, Revenge Bomber, Shuffle, Domino, Throw Range) sharing the vertical span
+of the original six (`GetRuleRowPosition`). A new rule needs: a `SaveData`
+field with a safe default for legacy JSON, `SaveSystem` getter/setter plus
+`NormalizeData`, the `BattleConfigurationSnapshot` (room settings), the menu
+`OnlineView` (host cursor/values) and a protocol bump. Domino runs where kicks
+are simulated (`Bomb.TryDominoKick` after a kick stops on a resting bomb); the
+chained bomb reaches clients as approved kick world motion, and owner kick
+prediction already stops at a bomb. Throw Range is
+`PowerGloveAbility.ThrowDistanceTiles` in `BattleMode_*` scenes, which the
+authoritative throw, COM planning and owner flight prediction all read.
+Rule text uses one size per language (`FitRuleFontSize`) so no label reaches
+the value column and no value passes the frame. Team Members are sized from the
+union of all their poses (`GetBattleModeTeamMemberPixelBounds`,
+`FitTeamMemberUnit`) and placed by sprite pivot; the victory animation plays
+once in `BomberSkinSelectMenu.ConfirmCelebrationSeconds` (0.5 s, LadyBomber
+included). `BattleModeMenuLayoutTests` checks both for every language,
+character/palette, member count and UI scale using the scene's values.
+
 ## Add or change an arena
 
 1. Read `ProjectSettings/EditorBuildSettings.asset` for the live arena list.

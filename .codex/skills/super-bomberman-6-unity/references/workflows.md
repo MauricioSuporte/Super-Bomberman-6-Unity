@@ -116,6 +116,31 @@ host-only pause. Follow the online skill when those paths are affected.
 5. Validate all forward and back routes, especially Skin Select destinations,
    Boss Rush, World Map, Battle stage select, Achievements, Game Over, and the
    ending screen.
+6. Titled menu backgrounds are generated, not stored per frame/language:
+   `Assets/Scripts/MenuBackgrounds/` composes, from `Resources/MenuBackgrounds/`,
+   the shared checker layer `MenuCheckerBackground` (its two checker colors are
+   painted per `MenuBackgroundStyle` and swapped on the alternate frame;
+   `SourcePalette` -> `Palette` recolors the rest), one of three frame layouts
+   (`MenuFrameTop`/`Low`/`Window`, translucent black + border without the
+   plate; the style's `ShadeAlpha` replaces the black alpha), the shared empty
+   `MenuTitlePlate` (3-slice horizontally, hugging the title with
+   `TitlePadding` 4; one row repeated `MarkRise` px taller when the title has
+   accent marks) and the localized title drawn with `MenuBitmapFont` (blue
+   `MenuTitleFont` or pink `MenuTitleFontPink`, 8x16 cells, proportional +
+   1px; row 4 holds Ç and combining acute/grave/circumflex/tilde/diaeresis,
+   so Latin accents render as letter + mark; Japanese uses the English title
+   via `RenderableTitle`). Themes: Online Lobby purple, Save File blue, Battle
+   Mode grey (`BattleModeWindow` for SINGLE OR TAG?), Achievements gold, Boss
+   Rush red with the pink title font and its localized difficulty prompt drawn
+   in the blue font at `SubtitleTop` (`BossRushHard` only darkens the background
+   palette), Skin Select green. Menus hold a `MenuBackgroundFrames` (no
+   allocation while style + title are unchanged); `CharacterSelect(style)`
+   titles the character screen. Frames are cached per style + title
+   (bounded). Each peer generates its own frames from its language; nothing is
+   networked. Removing a background PNG referenced by `ModeSkinSelect.prefab`
+   requires `Tools/Super Bomberman 6/Online/Refresh Co-op Scene Catalogs`.
+   `MenuBackgroundGeneratorTests` pins golden hashes per theme/layout/accents
+   and checks every localized title fits its plate.
 
 ## Add or change a persistent runtime service
 

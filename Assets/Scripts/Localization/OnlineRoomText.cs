@@ -95,6 +95,9 @@ public sealed class OnlineRoomText
     public string NewPlayer => LanguageText("NEW", "新規", "NUEVO", "NOVO");
     public string RoomAdmin => LanguageText("ROOM ADMIN: P{0}", "ルーム管理者: P{0}", "ADMINISTRADOR: P{0}", "ADMINISTRADOR: P{0}");
 
+    // Baked into the generated lobby background with the Latin-only title font, so Japanese keeps the English title.
+    public string LobbyTitle => LanguageText("ONLINE LOBBY", "ONLINE LOBBY", "LOBBY ONLINE", "LOBBY ONLINE");
+
     // Lobby redesign: short labels sized for the 256x224 frame (6px glyphs, ~36 characters per line).
     public string PlayerLabel => LanguageText("PLAYER", "プレイヤー", "JUGADOR", "JOGADOR");
     public string RoomsCount => LanguageText("ROOMS {0}/{1}", "ルーム {0}/{1}", "SALAS {0}/{1}", "SALAS {0}/{1}");

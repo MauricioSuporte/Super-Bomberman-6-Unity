@@ -25,7 +25,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     [SerializeField] bool useFadeTransitions = true;
     [SerializeField] bool manageSelectMusic = true;
     [SerializeField] bool useBattleModeComAssignment;
-    [SerializeField, Min(0f)] float postConfirmHoldSeconds;
 
     [Header("Grid")]
     [SerializeField] Transform gridRoot;
@@ -54,7 +53,9 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     [SerializeField] Vector2 cursorSizeMultiplier = new(0.9f, 0.9f);
 
     [Header("Background Sprite")]
-    [SerializeField] Sprite[] backgroundSprites = new Sprite[2];
+    // Generated in Awake ("CHARACTER SELECT" in the current language); OpenModeSelection replaces it with the caller's theme.
+    Sprite[] backgroundSprites;
+    readonly Assets.Scripts.MenuBackgrounds.MenuBackgroundFrames characterSelectFrames = new();
     [SerializeField] float backgroundSwapInterval = 2f;
     [SerializeField] bool backgroundSwapLoop = true;
 
@@ -163,7 +164,6 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     [SerializeField] float selectedSkinCurrentCursorAlpha = 0.45f;
     [SerializeField] float selectedSkinPendingCursorAlpha = 0.25f;
     [SerializeField] float selectedSkinPreviewAlpha = 0.55f;
-    [SerializeField, Min(0.05f)] float selectedSkinConfirmAnimationSeconds = 0.85f;
 
 
     float _currentUiScale = 1f;
@@ -359,6 +359,11 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         ResetRandomSkinCandidateCache();
         StartRandomSkinCandidateWarmup();
 
+        // Battle Mode and Achievements keep the grey Battle Mode look; the standalone skin select screen is green.
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        backgroundSprites = characterSelectFrames.CharacterSelect(sceneName == "BattleModeMenu" || sceneName == "Achievements"
+            ? Assets.Scripts.MenuBackgrounds.MenuBackgroundStyle.BattleMode
+            : Assets.Scripts.MenuBackgrounds.MenuBackgroundStyle.SkinSelect);
         ApplyCurrentBackgroundSprite();
 
         BuildGrid();
@@ -752,10 +757,11 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
             yield return null;
         }
 
-        if (!ReturnToTitleRequested && postConfirmHoldSeconds > 0f)
+        if (!ReturnToTitleRequested)
         {
+            // The last confirmation's victory animation (one loop in ConfirmCelebrationSeconds) finishes before moving on.
             float hold = 0f;
-            float duration = Mathf.Max(0f, postConfirmHoldSeconds);
+            float duration = ConfirmCelebrationSeconds;
             while (hold < duration)
             {
                 hold += Time.unscaledDeltaTime;
@@ -1074,8 +1080,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     {
         int[] frames = GetEndStageFrames(character, skin);
         int frameCount = frames != null && frames.Length > 0 ? frames.Length : 1;
-        float duration = Mathf.Max(0.05f, selectedSkinConfirmAnimationSeconds);
-        return Mathf.Max(0.001f, duration / frameCount);
+        return Mathf.Max(0.001f, ConfirmCelebrationSeconds / frameCount);
     }
 
     public BomberCharacter GetSelectedCharacter(int playerId)
@@ -1108,6 +1113,78 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
         return GetSpriteByFrame(character, skin, frame) ?? GetIdleSprite(character, skin);
     }
+
+    /// <summary>
+    /// The victory animation played once over <see cref="ConfirmCelebrationSeconds"/> whatever its frame count:
+    /// <paramref name="progress"/> 0..1 maps to its frames (1 = last frame).
+    /// </summary>
+    public Sprite GetBattleModeTeamCelebrationSpriteAt(int playerId, float progress)
+    {
+        var state = PlayerPersistentStats.Get(playerId);
+        return GetBattleModeTeamCelebrationSpriteAt(state.Character, state.Skin, progress);
+    }
+
+    public Sprite GetBattleModeTeamCelebrationSpriteAt(BomberCharacter character, BomberSkin skin, float progress)
+    {
+        int[] frames = GetEndStageFrames(character, skin);
+        int count = frames != null && frames.Length > 0 ? frames.Length : 1;
+        int index = Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(progress) * count), 0, count - 1);
+        int frame = frames != null && frames.Length > 0 ? frames[index] : idleFrameIndex;
+        return GetSpriteByFrame(character, skin, frame) ?? GetIdleSprite(character, skin);
+    }
+
+    readonly Dictionary<(BomberCharacter, BomberSkin), Rect> teamMemberBoundsCache = new();
+
+    /// <summary>
+    /// Union, in sprite pixels relative to the pivot, of the drawn (tight mesh) area of every frame the Team
+    /// Members screen can show for this character: walking preview, idle and the whole victory animation.
+    /// Laying members out with this box keeps every pose inside the lane and next to the same feet line.
+    /// </summary>
+    public Rect GetBattleModeTeamMemberPixelBounds(BomberCharacter character, BomberSkin skin)
+    {
+        if (teamMemberBoundsCache.TryGetValue((character, skin), out var cached))
+            return cached;
+
+        bool any = false;
+        Vector2 min = Vector2.zero, max = Vector2.zero;
+        void Include(Sprite sprite)
+        {
+            if (sprite == null) return;
+            float ppu = Mathf.Max(0.0001f, sprite.pixelsPerUnit);
+            var vertices = sprite.vertices;
+            if (vertices == null || vertices.Length == 0) return;
+            foreach (var v in vertices)
+            {
+                Vector2 p = v * ppu;
+                if (!any) { min = max = p; any = true; continue; }
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+        }
+
+        Include(GetIdleSprite(character, skin));
+        if (downFrames != null)
+            for (int i = 0; i < downFrames.Length; i++)
+                Include(GetBattleModeTeamPreviewSprite(character, skin, i));
+        int[] frames = GetEndStageFrames(character, skin);
+        if (frames != null)
+            for (int i = 0; i < frames.Length; i++)
+                Include(GetSpriteByFrame(character, skin, frames[i]));
+
+        var bounds = any ? Rect.MinMaxRect(min.x, min.y, max.x, max.y) : new Rect(-8f, 0f, 16f, 24f);
+        teamMemberBoundsCache[(character, skin)] = bounds;
+        return bounds;
+    }
+
+    public Rect GetBattleModeTeamMemberPixelBounds(int playerId)
+    {
+        var state = PlayerPersistentStats.Get(playerId);
+        return GetBattleModeTeamMemberPixelBounds(state.Character, state.Skin);
+    }
+
+    // Every character's confirm (victory) animation plays exactly once in this time, and the screen moves on
+    // this long after the last player confirms.
+    public const float ConfirmCelebrationSeconds = 0.5f;
 
     public Sprite GetBattleModeTeamCelebrationSprite(int playerId, int frameIndex)
     {

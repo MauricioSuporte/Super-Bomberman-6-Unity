@@ -780,6 +780,7 @@ public static partial class GameTextDatabase
 
     private static readonly AchievementMenuText EnglishAchievementMenu = new()
     {
+        Title = "ACHIEVEMENTS",
         Progress = "Unlocked: {0} of {1}",
         DetailState = "{0} - {1}",
         RewardLine = "{0}: {1}"
@@ -787,6 +788,7 @@ public static partial class GameTextDatabase
 
     private static readonly AchievementMenuText JapaneseAchievementMenu = new()
     {
+        Title = "実績",
         Progress = "解放済み: {0} / {1}",
         DetailState = "{0} - {1}",
         RewardLine = "{0}: {1}"
@@ -794,6 +796,7 @@ public static partial class GameTextDatabase
 
     private static readonly AchievementMenuText SpanishAchievementMenu = new()
     {
+        Title = "LOGROS",
         Progress = "Desbloqueados: {0} de {1}",
         DetailState = "{0} - {1}",
         RewardLine = "{0}: {1}"
@@ -801,7 +804,8 @@ public static partial class GameTextDatabase
 
     private static readonly AchievementMenuText PortugueseBrAchievementMenu = new()
     {
-        Progress = "Liberadas: {0} de {1}",
+        Title = "CONQUISTAS",
+        Progress = "Desbloqueadas: {0} de {1}",
         DetailState = "{0} - {1}",
         RewardLine = "{0}: {1}"
     };
@@ -881,6 +885,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText EnglishBossRushMenu = new()
     {
+        Title = "BOSS RUSH!",
+        ChooseDifficulty = "CHOOSE YOUR DIFFICULTY",
         ClassicBosses = "Classic",
         HardBosses = "Hard",
         Target = "TARGET {0}",
@@ -890,6 +896,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText JapaneseBossRushMenu = new()
     {
+        Title = "ボスラッシュ!",
+        ChooseDifficulty = "難易度を選んでください",
         ClassicBosses = "クラシック",
         HardBosses = "ハード",
         Target = "目標 {0}",
@@ -899,6 +907,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText SpanishBossRushMenu = new()
     {
+        Title = "¡CARRERA DE JEFES!",
+        ChooseDifficulty = "ELIGE LA DIFICULTAD",
         ClassicBosses = "Clásico",
         HardBosses = "Difícil",
         Target = "META {0}",
@@ -908,6 +918,8 @@ public static partial class GameTextDatabase
 
     private static readonly BossRushMenuText PortugueseBrBossRushMenu = new()
     {
+        Title = "CORRIDA DE CHEFES!",
+        ChooseDifficulty = "ESCOLHA A DIFICULDADE",
         ClassicBosses = "Clássico",
         HardBosses = "Difícil",
         Target = "META {0}",
@@ -917,6 +929,7 @@ public static partial class GameTextDatabase
 
     private static readonly BattleModeMenuText EnglishBattleModeMenu = new()
     {
+        SingleOrTag = "SINGLE OR TAG?",
         BattleMode = "BATTLE MODE",
         SingleMatch = "Single Match",
         TagMatch = "Tag Match",
@@ -940,7 +953,9 @@ public static partial class GameTextDatabase
         TimeLimit = "Time Limit",
         SuddenDeath = "Sudden Death",
         RevengeBomber = "Revenge Bomber",
-        ShufflePlayers = "Shuffle Players",
+        ShufflePlayers = "Shuffle",
+        Domino = "Domino",
+        ThrowRange = "Throw Range",
         Easy = "Easy",
         Normal = "Normal",
         Hard = "Hard",
@@ -960,6 +975,7 @@ public static partial class GameTextDatabase
 
     private static readonly BattleModeMenuText JapaneseBattleModeMenu = new()
     {
+        SingleOrTag = "シングルかタッグか?",
         BattleMode = "バトルモード",
         SingleMatch = "シングルマッチ",
         TagMatch = "タッグマッチ",
@@ -983,7 +999,9 @@ public static partial class GameTextDatabase
         TimeLimit = "制限時間",
         SuddenDeath = "サドンデス",
         RevengeBomber = "リベンジボンバー",
-        ShufflePlayers = "プレイヤーシャッフル",
+        ShufflePlayers = "シャッフル",
+        Domino = "ドミノ",
+        ThrowRange = "投げる距離",
         Easy = "イージー",
         Normal = "ノーマル",
         Hard = "ハード",
@@ -1003,6 +1021,7 @@ public static partial class GameTextDatabase
 
     private static readonly BattleModeMenuText SpanishBattleModeMenu = new()
     {
+        SingleOrTag = "¿INDIVIDUAL O EQUIPOS?",
         BattleMode = "MODO BATALLA",
         SingleMatch = "Combate Individual",
         TagMatch = "Combate por Equipos",
@@ -1026,7 +1045,9 @@ public static partial class GameTextDatabase
         TimeLimit = "Límite de Tiempo",
         SuddenDeath = "Muerte Súbita",
         RevengeBomber = "Bomber Vengador",
-        ShufflePlayers = "Mezclar Jugadores",
+        ShufflePlayers = "Mezclar",
+        Domino = "Dominó",
+        ThrowRange = "Alcance de Lanzamiento",
         Easy = "Fácil",
         Normal = "Normal",
         Hard = "Difícil",
@@ -1046,6 +1067,7 @@ public static partial class GameTextDatabase
 
     private static readonly BattleModeMenuText PortugueseBrBattleModeMenu = new()
     {
+        SingleOrTag = "SOLO OU EM TIMES?",
         BattleMode = "MODO BATALHA",
         SingleMatch = "Partida Solo",
         TagMatch = "Partida em Times",
@@ -1069,7 +1091,9 @@ public static partial class GameTextDatabase
         TimeLimit = "Tempo Limite",
         SuddenDeath = "Morte Súbita",
         RevengeBomber = "Bomber Vingança",
-        ShufflePlayers = "Embaralhar Jogadores",
+        ShufflePlayers = "Embaralhar",
+        Domino = "Dominó",
+        ThrowRange = "Alcance de Arremesso",
         Easy = "Fácil",
         Normal = "Normal",
         Hard = "Difícil",
@@ -1421,6 +1445,7 @@ public sealed class SaveFileMenuText
 
 public sealed class AchievementMenuText
 {
+    public string Title;
     public string Progress;
     public string DetailState;
     public string RewardLine;
@@ -1450,6 +1475,8 @@ public sealed class WorldMapText
 
 public sealed class BossRushMenuText
 {
+    public string Title;
+    public string ChooseDifficulty;
     public string ClassicBosses;
     public string HardBosses;
     public string Target;
@@ -1460,6 +1487,7 @@ public sealed class BossRushMenuText
 public sealed class BattleModeMenuText
 {
     public string BattleMode;
+    public string SingleOrTag;
     public string SingleMatch;
     public string TagMatch;
     public string PlayerSelect;
@@ -1483,6 +1511,8 @@ public sealed class BattleModeMenuText
     public string SuddenDeath;
     public string RevengeBomber;
     public string ShufflePlayers;
+    public string Domino;
+    public string ThrowRange;
     public string Easy;
     public string Normal;
     public string Hard;

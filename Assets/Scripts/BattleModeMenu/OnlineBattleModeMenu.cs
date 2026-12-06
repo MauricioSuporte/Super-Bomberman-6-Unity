@@ -20,6 +20,9 @@ public sealed partial class BattleModeMenu
         public int suddenDeath;
         public bool revenge;
         public int shuffle;
+        public bool domino;
+        public int throwRange = SaveSystem.DefaultBattleModeThrowRange;
+        public int musicPreviewSequence, musicPreviewIndex = -1;
         public int[] items;
         public int[] louies;
         public SaveData.BattleModeHandicapSave handicap;
@@ -49,6 +52,8 @@ public sealed partial class BattleModeMenu
             matchMode = (int)SelectedMatchMode, modes = playerModes, selectedPlayer = selectedPlayerIndex + 1,
             stage = selectedStageIndex, wins = ruleBattlesToWin, timer = (int)ruleTimerMode,
             difficulty = (int)ruleComputerLevel, suddenDeath = (int)ruleSuddenDeath, revenge = ruleRevengeBomber, shuffle = ruleShufflePlayers,
+            domino = ruleDomino, throwRange = ruleThrowRange,
+            musicPreviewSequence = onlineMusicPreviewSequence, musicPreviewIndex = onlineMusicPreviewIndex,
             items = workingBattleItemAmounts, louies = workingBattleLouieAmounts,
             handicap = workingBattleHandicap, teams = workingTeams, teamAssigned = teamAssigned,
             teamPlayer = currentTeamPlayerIndex, teamIndex = selectedTeamIndex, ruleIndex = selectedRuleIndex,
@@ -71,6 +76,30 @@ public sealed partial class BattleModeMenu
     }
 
     int onlineRestoreIndex;
+    int onlineMusicPreviewSequence, onlineMusicPreviewIndex = -1, appliedOnlineMusicPreviewSequence;
+
+    // The host's Music Select preview (index >= 0) or the return to the menu music (-1), replayed by observers.
+    void RecordOnlineMusicPreview(int index)
+    {
+        if (!NetSync.IsServer) return;
+        onlineMusicPreviewIndex = index;
+        onlineMusicPreviewSequence++;
+    }
+
+    void ApplyOnlineMusicPreview(OnlineView view)
+    {
+        if (view.musicPreviewSequence == appliedOnlineMusicPreviewSequence) return;
+        appliedOnlineMusicPreviewSequence = view.musicPreviewSequence;
+        if (view.musicPreviewIndex < 0)
+        {
+            if (musicSelectPreviewPlaying) { musicSelectPreviewPlaying = false; StartSelectMusic(); }
+            return;
+        }
+        var selections = GetBattleMusicSelections();
+        if (selections.Length <= 0 || GameMusicController.Instance == null) return;
+        var selection = selections[Mathf.Clamp(view.musicPreviewIndex, 0, selections.Length - 1)];
+        musicSelectPreviewPlaying = GameMusicController.Instance.PlayBattleModeMusicPreview(selection, musicSelectPreviewVolumeMultiplier) || musicSelectPreviewPlaying;
+    }
     int onlineSoundSequence, onlineSoundIndex, appliedOnlineSoundSequence;
     float onlineSoundVolume;
 
@@ -88,6 +117,7 @@ public sealed partial class BattleModeMenu
 
     void ApplyOnlineFeedback(OnlineView view, bool starting)
     {
+        ApplyOnlineMusicPreview(view);
         if (view.soundSequence != appliedOnlineSoundSequence)
         {
             appliedOnlineSoundSequence = view.soundSequence;
@@ -149,6 +179,7 @@ public sealed partial class BattleModeMenu
         selectedPlayerIndex = view.selectedPlayer - 1;
         playerModes = view.modes ?? SaveSystem.GetBattleModePlayerControlModes();
         workingTeams = view.teams;
+        StartObservedTeamCelebrations(teamAssigned, view.teamAssigned, next == MenuState.TeamSelect && !changed);
         teamAssigned = view.teamAssigned;
         currentTeamPlayerIndex = view.teamPlayer;
         selectedTeamIndex = view.teamIndex;
@@ -159,6 +190,8 @@ public sealed partial class BattleModeMenu
         ruleSuddenDeath = (BattleModeSuddenDeathSetting)view.suddenDeath;
         ruleRevengeBomber = view.revenge;
         ruleShufflePlayers = Mathf.Clamp(view.shuffle, 0, 2);
+        ruleDomino = view.domino;
+        ruleThrowRange = Mathf.Clamp(view.throwRange, SaveSystem.MinBattleModeThrowRange, SaveSystem.MaxBattleModeThrowRange);
         selectedStageIndex = view.stage;
         stageCarouselFromIndex = view.carouselFrom;
         stageCarouselDirection = view.carouselDirection;
@@ -245,6 +278,36 @@ public sealed partial class BattleModeMenu
         ApplyOnlineFeedback(view, starting);
     }
 
+    // Observers start the same one-loop victory animation when the host's view shows a newly assigned player.
+    void StartObservedTeamCelebrations(bool[] previous, bool[] current, bool sameScreen)
+    {
+        teamCelebrationTimers ??= new float[GameSession.MaxPlayerId + 1];
+        teamCelebrationCompleted ??= new bool[GameSession.MaxPlayerId + 1];
+        if (current == null) return;
+        for (int id = 0; id < current.Length && id < teamCelebrationTimers.Length; id++)
+        {
+            bool was = previous != null && id < previous.Length && previous[id];
+            if (current[id] && !was)
+            {
+                teamCelebrationTimers[id] = sameScreen ? 0f : -1f;
+                teamCelebrationCompleted[id] = !sameScreen;
+            }
+            else if (!current[id])
+            {
+                teamCelebrationTimers[id] = -1f;
+                teamCelebrationCompleted[id] = false;
+            }
+        }
+    }
+
+    void TickObservedTeamSelect()
+    {
+        if (state != MenuState.TeamSelect || teamSelectRoot == null || !teamSelectRoot.gameObject.activeInHierarchy) return;
+        teamPreviewTimer += Time.unscaledDeltaTime;
+        TickTeamCelebrationTimers();
+        UpdateTeamSelectVisuals(false);
+    }
+
     public static OnlineView ReadOnlineView()
     {
         string json = BombermanNetworkManager.MenuView;
@@ -277,6 +340,7 @@ public sealed partial class BattleModeMenu
             else
             {
                 ApplyOnlineMenuView(view);
+                TickObservedTeamSelect();
             }
             yield return null;
         }

@@ -1,4 +1,5 @@
 using System.Collections;
+using Assets.Scripts.MenuBackgrounds;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -7,12 +8,6 @@ using UnityEngine.UI;
 
 public sealed class AchievementsMenu : MonoBehaviour
 {
-    [System.Serializable]
-    private sealed class BackgroundSet
-    {
-        public Sprite[] sprites = new Sprite[2];
-    }
-
     private sealed class RowVisual
     {
         public RectTransform Root;
@@ -38,7 +33,6 @@ public sealed class AchievementsMenu : MonoBehaviour
     [SerializeField, Min(0.01f)] private float directionalRepeatInterval = 0.12f;
 
     [Header("Animated Backgrounds")]
-    [SerializeField] private BackgroundSet matchModeBackgrounds = new();
     [SerializeField, Min(0.01f)] private float backgroundSwapInterval = 2f;
     [SerializeField] private bool backgroundSwapLoop = true;
 
@@ -1078,6 +1072,12 @@ public sealed class AchievementsMenu : MonoBehaviour
             rightCursorImage.sprite = sprite;
     }
 
+    private readonly MenuBackgroundFrames backgroundFrames = new();
+
+    // Generated gold background titled "ACHIEVEMENTS" in the current language.
+    private Sprite[] GetBackgroundFrames() => backgroundFrames.Get(MenuBackgroundStyle.Achievements,
+        GameTextDatabase.AchievementsMenu.Title, GameTextDatabase.GetAchievementMenuText(GameLanguage.English).Title);
+
     private void TickBackgroundSpriteSwap()
     {
         if (backgroundImage == null)
@@ -1085,7 +1085,7 @@ public sealed class AchievementsMenu : MonoBehaviour
             return;
         }
 
-        Sprite[] sprites = matchModeBackgrounds?.sprites;
+        Sprite[] sprites = GetBackgroundFrames();
         int validCount = GetValidSpriteCount(sprites);
         if (validCount <= 0)
         {
@@ -1113,7 +1113,7 @@ public sealed class AchievementsMenu : MonoBehaviour
             return;
         }
 
-        Sprite[] sprites = matchModeBackgrounds?.sprites;
+        Sprite[] sprites = GetBackgroundFrames();
         int validCount = GetValidSpriteCount(sprites);
         if (validCount <= 0)
         {

@@ -476,7 +476,6 @@ MonoBehaviour:
   useFadeTransitions: 0
   manageSelectMusic: 0
   useBattleModeComAssignment: 1
-  postConfirmHoldSeconds: 0.5
   gridRoot: {fileID: 300000101}
   skinItemPrefab: {fileID: 300000113}
   columns: 5
@@ -499,9 +498,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: dceb9342cd748274aad0d703c60d64d8, type: 3}
   cursorPadding: {x: 6, y: 4}
   cursorSizeMultiplier: {x: 1, y: 1}
-  backgroundSprites:
-  - {fileID: 21300000, guid: 9cd8746a4651a2b4681adcb5eb73a623, type: 3}
-  - {fileID: 21300000, guid: 878884cd17e7c3648951f8120973589e, type: 3}
   backgroundSwapInterval: 2
   backgroundSwapLoop: 1
   idleFrameIndex: 2
@@ -566,7 +562,6 @@ MonoBehaviour:
   selectedSkinCurrentCursorAlpha: 0.45
   selectedSkinPendingCursorAlpha: 0.25
   selectedSkinPreviewAlpha: 0.55
-  selectedSkinConfirmAnimationSeconds: 0.85
   selectableCharacters: 000000000100000002000000
   selectableSkins: 0100000003000000040000000b00000008000000060000000f0000000a000000050000000d0000001000000002000000150000000e0000000c00000009000000110000001400000012000000160000001700000018000000190000001300000000000000
 --- !u!1 &336813434
@@ -964,50 +959,6 @@ MonoBehaviour:
     cursorHeightMultiplier: 1.83
     minCursorSize: 62
     useRichTextEntryColors: 1
-  matchModeBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: 0321b89a68e165941add9434951090a3, type: 3}
-    - {fileID: 21300000, guid: 82d521c05e49f6e48bb773a3e92b57fb, type: 3}
-  playerSelectBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: b6b7b37234157ea44b020ca23582cb2f, type: 3}
-    - {fileID: 21300000, guid: bd053a7495380c94ea655b5cbe7f9a46, type: 3}
-  skinSelectBackgrounds:
-    sprites:
-    - {fileID: -9164324559689746860, guid: 9cd8746a4651a2b4681adcb5eb73a623, type: 3}
-    - {fileID: 5576076537888433769, guid: 878884cd17e7c3648951f8120973589e, type: 3}
-  teamSelectBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: c2f2256560e2b0948a0b0905bb480eab, type: 3}
-    - {fileID: 21300000, guid: 72a855177b94d634f8bcd789ed7af4e1, type: 3}
-  ruleConfigBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: 29a8f87f9116fe04c8083f11257e08ee, type: 3}
-    - {fileID: 21300000, guid: cb717e7dd0887e249a93f4a197712bcd, type: 3}
-  stageSelectBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: 7fa50fad62d5cc24b9646dfb8318b0e3, type: 3}
-    - {fileID: 21300000, guid: 9127c3976d9271c4d9a7cea38c0628a8, type: 3}
-  specificSettingsBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: bd837a932927eac4ebc35c193196ca5d, type: 3}
-    - {fileID: 21300000, guid: 66f92625b09c3b94b87d10feeb633b6f, type: 3}
-  musicSelectBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: 5e170c6aa8691964b95230b2f5e15203, type: 3}
-    - {fileID: 21300000, guid: f396a7ec1cf82934b93075a3182d2db5, type: 3}
-  itemSelectBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: 364c7d34fbe0420459b37a3f648411f4, type: 3}
-    - {fileID: 21300000, guid: 85b9006df77ae1943a03c0c87e8e114e, type: 3}
-  louieSelectBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: 7e05793a7c06b774d89e4b0271a4616c, type: 3}
-    - {fileID: 21300000, guid: a224a4be7094ac4428ff2bc7c8827f5b, type: 3}
-  handicapSelectBackgrounds:
-    sprites:
-    - {fileID: 21300000, guid: 660fb7652bfb97b478d54e5e87dc655f, type: 3}
-    - {fileID: 21300000, guid: 2ca5ed6bb0c99004b8215624a9110c1d, type: 3}
   backgroundSwapInterval: 2
   backgroundSwapLoop: 1
   playerLabelHex: '#00FF3C'
@@ -1021,8 +972,6 @@ MonoBehaviour:
   teamMemberSize: {x: 96, y: 96}
   teamMemberSpacing: 72
   teamMembersCenterOffsetX: 40
-  teamWalkingMemberOffsetY: -10
-  teamCelebrationMemberOffsetY: 10
   teamLabelFontSize: 24
   teamLabelOffsetMin: {x: 12, y: 0}
   teamLabelSize: {x: 120, y: 94}
@@ -1910,7 +1859,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 0321b89a68e165941add9434951090a3, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

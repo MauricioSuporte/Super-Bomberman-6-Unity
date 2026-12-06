@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Assets.Scripts.MenuBackgrounds;
 using Assets.Scripts.SaveSystem;
 using TMPro;
 using UnityEngine;
@@ -17,12 +18,6 @@ public class SaveFileMenu : MonoBehaviour
         SelectContinueSlot = 2,
         SelectDeleteSlot = 3,
         SelectNewGameDifficulty = 4
-    }
-
-    [System.Serializable]
-    private sealed class BackgroundSet
-    {
-        public Sprite[] sprites = new Sprite[2];
     }
 
     private sealed class SaveSlotInfo
@@ -64,11 +59,6 @@ public class SaveFileMenu : MonoBehaviour
     [SerializeField] private float deleteFeedbackSeconds = 0.5f;
 
     [Header("Animated Backgrounds")]
-    [SerializeField] private BackgroundSet mainMenuBackgrounds = new();
-    [SerializeField] private BackgroundSet newGameBackgrounds = new();
-    [SerializeField] private BackgroundSet difficultyBackgrounds = new();
-    [SerializeField] private BackgroundSet continueBackgrounds = new();
-    [SerializeField] private BackgroundSet deleteBackgrounds = new();
     [SerializeField, Min(0.01f)] private float backgroundSwapInterval = 2f;
     [SerializeField] private bool backgroundSwapLoop = true;
 
@@ -149,6 +139,10 @@ public class SaveFileMenu : MonoBehaviour
     private int backgroundSpriteIndex;
     private float backgroundSwapTimer;
     private MenuState _lastAppliedBackgroundState = (MenuState)(-1);
+    private Sprite[] _backgroundFrames;
+    private readonly MenuBackgroundFrames _characterSelectFrames = new();
+    private MenuState _backgroundFramesState;
+    private string _backgroundFramesTitle;
 
     private Coroutine fadeInCoroutine;
     private Coroutine disabledMessageRoutine;
@@ -211,6 +205,9 @@ public class SaveFileMenu : MonoBehaviour
 
     private void Start()
     {
+        // Generate every prompt background up front so switching screens never composes on the spot.
+        foreach (MenuState state in System.Enum.GetValues(typeof(MenuState)))
+            GetBackgroundFrames(state);
         StartCoroutine(OpenMenuRoutine());
     }
 
@@ -243,7 +240,7 @@ public class SaveFileMenu : MonoBehaviour
         {
             reopenCharacters = false;
             bool fromCharacters = false;
-            yield return BomberSkinSelectMenu.OpenModeSelection("SaveFileMenu", referenceRect, fadeImage, mainMenuBackgrounds?.sprites, () =>
+            yield return BomberSkinSelectMenu.OpenModeSelection("SaveFileMenu", referenceRect, fadeImage, _characterSelectFrames.CharacterSelect(MenuBackgroundStyle.SaveFile), () =>
             {
                 if (!musicStarted) StartSelectMusic();
                 musicStarted = true;
@@ -809,9 +806,13 @@ public class SaveFileMenu : MonoBehaviour
         if (promptTitleText == null)
             return;
 
-        SaveFileMenuText text = GameTextDatabase.SaveFile;
         LocalizedTmpFontFallback.Apply(promptTitleText);
-        promptTitleText.text = _state switch
+        promptTitleText.text = GetPrompt(_state, GameTextDatabase.SaveFile);
+    }
+
+    private static string GetPrompt(MenuState state, SaveFileMenuText text)
+    {
+        return state switch
         {
             MenuState.SelectNewGameSlot => text.NewGamePrompt,
             MenuState.SelectNewGameDifficulty => text.DifficultyPrompt,
@@ -1137,16 +1138,22 @@ public class SaveFileMenu : MonoBehaviour
         _lastAppliedBackgroundState = _state;
     }
 
-    private Sprite[] GetCurrentBackgroundSprites()
+    private Sprite[] GetCurrentBackgroundSprites() => GetBackgroundFrames(_state);
+
+    // The prompt is baked into a generated background whose title plate is sized to the localized text.
+    // The pixel title font is Latin-only, so languages it cannot draw (Japanese) keep the English prompt.
+    private Sprite[] GetBackgroundFrames(MenuState state)
     {
-        return _state switch
-        {
-            MenuState.SelectNewGameSlot => newGameBackgrounds != null ? newGameBackgrounds.sprites : null,
-            MenuState.SelectNewGameDifficulty => difficultyBackgrounds != null ? difficultyBackgrounds.sprites : null,
-            MenuState.SelectContinueSlot => continueBackgrounds != null ? continueBackgrounds.sprites : null,
-            MenuState.SelectDeleteSlot => deleteBackgrounds != null ? deleteBackgrounds.sprites : null,
-            _ => mainMenuBackgrounds != null ? mainMenuBackgrounds.sprites : null
-        };
+        string title = GetPrompt(state, GameTextDatabase.SaveFile);
+        if (_backgroundFrames != null && _backgroundFramesState == state && _backgroundFramesTitle == title)
+            return _backgroundFrames;
+
+        string drawn = MenuBackgroundGenerator.RenderableTitle(title,
+            GetPrompt(state, GameTextDatabase.GetSaveFileMenuText(GameLanguage.English)));
+        _backgroundFrames = MenuBackgroundGenerator.GetFrames(MenuBackgroundStyle.SaveFile, drawn);
+        _backgroundFramesState = state;
+        _backgroundFramesTitle = title;
+        return _backgroundFrames;
     }
 
     private int GetValidSpriteCount(Sprite[] sprites)
