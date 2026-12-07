@@ -134,8 +134,11 @@ public partial class GamePauseController : MonoBehaviour
 
     void Update()
     {
-        if (Assets.Scripts.Netcode.NetSync.IsOnline && !Assets.Scripts.Netcode.NetSync.IsServer)
+        if (NetSync.IsOnline && !NetSync.IsServer)
+        {
+            BombermanNetworkManager.TickParticipantPauseInput();
             return;
+        }
 
         if (exitingToScene)
             return;

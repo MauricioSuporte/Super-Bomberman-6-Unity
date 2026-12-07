@@ -11,6 +11,43 @@ using Mirror;
 public sealed partial class OnlineRoomEditModeTests
 {
     [Test]
+    public void LateBattleSpectatorRemovesStaleBlocksAndRestoresMovedBlocks()
+    {
+        var root = new GameObject("Grid", typeof(Grid));
+        var child = new GameObject("Destructibles", typeof(Tilemap));
+        child.transform.SetParent(root.transform);
+        var map = child.GetComponent<Tilemap>();
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        tile.name = "BattleBlock";
+        var destroyed = new List<Vector3Int>();
+        var destination = Vector3Int.right * 3;
+        try
+        {
+            map.SetTile(Vector3Int.zero, tile);
+            map.SetTile(Vector3Int.right, tile);
+            var snapshot = new[]
+            {
+                new BattleDestructibleCell { position = Vector3Int.right, tile = tile.name },
+                new BattleDestructibleCell { position = destination, tile = tile.name }
+            };
+
+            var apply = typeof(BombermanNetworkManager).GetMethod("ApplyBattleDestructibles",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            apply.Invoke(null, new object[] { map, null, snapshot, (System.Action<Vector3Int>)destroyed.Add });
+
+            CollectionAssert.AreEqual(new[] { Vector3Int.zero }, destroyed);
+            Assert.IsFalse(map.HasTile(Vector3Int.zero));
+            Assert.AreSame(tile, map.GetTile(Vector3Int.right));
+            Assert.AreSame(tile, map.GetTile(destination));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(tile);
+        }
+    }
+
+    [Test]
     public void SpectatorCapacityIsIndependentFromPlayerCapacityDuringMatch()
     {
         var room = new OnlineListedRoom { players = 4, maxPlayers = 4, inMatch = true, spectatorLimit = 2 };

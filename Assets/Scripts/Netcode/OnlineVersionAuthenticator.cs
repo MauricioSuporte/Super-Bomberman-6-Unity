@@ -10,7 +10,7 @@ namespace Assets.Scripts.Netcode
     public sealed class OnlineVersionAuthenticator : NetworkAuthenticator
     {
         // Bump when wire messages, network prefabs or gameplay content become incompatible.
-        public const int ProtocolVersion = 85;
+        public const int ProtocolVersion = 86;
         public static string BuildIdentity
         {
             get
@@ -116,12 +116,19 @@ namespace Assets.Scripts.Netcode
         readonly HashSet<NetworkConnectionToClient> pending = new();
         public static bool VersionRejected { get; private set; }
 
+        internal sealed class ParticipantProfile
+        {
+            public byte unlocks;
+            public int character, skin;
+        }
+
         public struct Request : NetworkMessage
         {
             public string gameVersion;
             public string buildIdentity, password, playerName;
             public int protocol;
             public byte characterUnlocks;
+            public int preferredCharacter, preferredSkin;
             public bool spectator;
         }
 
@@ -185,7 +192,12 @@ namespace Assets.Scripts.Netcode
                 { ServerReject(connection); return; }
                 if (request.spectator) TakeSpectatorSlot(connection.connectionId, spectators.ContainsValue(1) ? 2 : 1);
                 admittedNames[connection.connectionId] = NormalizePlayerName(request.playerName);
-                connection.authenticationData = request.characterUnlocks;
+                connection.authenticationData = new ParticipantProfile
+                {
+                    unlocks = request.characterUnlocks,
+                    character = request.preferredCharacter,
+                    skin = request.preferredSkin
+                };
             }
             connection.Send(new Response { spectator = request.spectator, compatible = compatible, passwordRejected = passwordRejected, nameRejected = nameRejected });
             if (compatible) ServerAccept(connection);
@@ -213,10 +225,13 @@ namespace Assets.Scripts.Netcode
 #if UNITY_EDITOR || DEBUG
             name = ResolveDiagnosticPlayerName(name, System.Environment.GetCommandLineArgs(), Debug.isDebugBuild);
 #endif
+            var profile = global::SaveSystem.PersonalProfile;
             NetworkClient.Send(new Request
             {
                 spectator = RequestSpectator, gameVersion = Application.version, protocol = ProtocolVersion, buildIdentity = ConnectionBuildIdentity, password = RoomPassword, playerName = name,
-                characterUnlocks = global::SaveSystem.PersonalCharacterUnlockMask
+                characterUnlocks = global::SaveSystem.PersonalCharacterUnlockMask,
+                preferredCharacter = profile.player1SelectedCharacter,
+                preferredSkin = profile.player1SelectedSkin
             });
         }
 

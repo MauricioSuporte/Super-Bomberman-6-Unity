@@ -338,7 +338,9 @@ public class GameManager : MonoBehaviour
 
         EnemiesAlive = FindObjectsByType<EnemyMovementController>(FindObjectsInactive.Exclude).Length;
 
-        SetupHiddenObjects();
+        if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsBattleArena ||
+            !Assets.Scripts.Netcode.OnlineVersionAuthenticator.RequestSpectator)
+            SetupHiddenObjects();
         ApplyDestructibleShadows();
         InitializeBattleRoundTimer();
 
@@ -1224,7 +1226,7 @@ public class GameManager : MonoBehaviour
             yield return EndingScreenController.Instance.Play(null);
     }
 
-    void ApplyDestructibleShadows()
+    internal void ApplyDestructibleShadows()
     {
         ResolveGroundTileShadowHandlers();
 

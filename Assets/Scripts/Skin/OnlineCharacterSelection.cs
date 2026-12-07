@@ -5,6 +5,24 @@ using UnityEngine;
 public partial class BomberSkinSelectMenu
 {
     public int ActiveOnlineSelectionPlayerId => GetCursorInputPlayerId(GetActiveSelectionCursor());
+    bool TryInitializeOnlinePreference(PlayerCursorState cursor)
+    {
+        if (!NetSync.IsServer || cursor.battleComCursor ||
+            !BombermanNetworkManager.TryGetSelectionPreference(cursor.playerId, out var character, out var skin))
+            return false;
+        int index = selectableCharacters.IndexOf(character);
+        int palette = selectableSkins.IndexOf(skin);
+        if (index < 0 || palette < 0 || !IsSelectableSkinUnlocked(character, skin, cursor))
+            return false;
+        cursor.index = index;
+        cursor.selectedCharacter = character;
+        cursor.selected = skin;
+        cursor.selectedPaletteIndex = palette;
+        cursor.selectedIndex = -1;
+        cursor.confirmed = false;
+        return true;
+    }
+
     int onlineSoundSequence, onlineSoundIndex, appliedOnlineSoundSequence;
     float onlineSoundVolume;
     AudioClip[] OnlineSounds => new[] { moveCursorSfx, confirmSfx, lockedConfirmSfx, returnSfx, changePaletteSfx };
@@ -81,7 +99,12 @@ public partial class BomberSkinSelectMenu
             p.selectedIndex = entry.confirmed ? entry.index : -1;
             if (entry.confirmed && selectedBySlot != null && entry.index >= 0 && entry.index < selectedBySlot.Length)
                 selectedBySlot[entry.index] = entry.player;
-            if (newlyConfirmed) StartEndStageForCursor(p);
+            if (newlyConfirmed)
+            {
+                StartEndStageForCursor(p);
+                if (!p.battleComCursor && entry.player == BombermanNetworkManager.LocalRoomPlayerId)
+                    SaveSystem.RememberPersonalSelection(p.selectedCharacter, p.selected);
+            }
             if (!entry.confirmed) StopEndStageForCursor(p);
             var state = PlayerPersistentStats.Get(entry.player);
             state.Character = p.selectedCharacter;

@@ -39,6 +39,11 @@ public partial class GamePauseController
         else if (wasPaused) ResumeGame();
     }
 
+    internal void ApplyParticipantPauseRequest(bool paused)
+    {
+        if (paused != IsPaused && !confirmReturn) TogglePause();
+    }
+
     bool RouteOnlinePauseExit(string sceneName)
     {
         if (!NetSync.IsOnline) return false;
@@ -65,10 +70,54 @@ public partial class GamePauseController
 
 namespace Assets.Scripts.Netcode
 {
+    public struct OnlinePauseRequest : Mirror.NetworkMessage { public string scene; public bool paused; }
+
     public partial class BombermanNetworkManager
     {
         GamePauseController.OnlinePauseState lastPauseView;
         bool hasPauseView;
+        static bool IsOnlinePauseGameplay => IsBattleArena || IsCoopStage;
+
+        internal static void TickParticipantPauseInput()
+        {
+            if (!IsOnlinePauseGameplay || IsRoomAdmin || LocalRoomPlayerId <= 0 ||
+                OnlineVersionAuthenticator.RequestSpectator || OnlineChatOverlay.BlocksLocalInput ||
+                !Mirror.NetworkClient.ready || Mirror.NetworkClient.localPlayer == null) return;
+
+            bool pressed = PlayerInputManager.Instance != null &&
+                PlayerInputManager.Instance.GetLocalInputDown(PlayerAction.Start);
+#if ENABLE_INPUT_SYSTEM
+            pressed |= UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+#endif
+            if (pressed)
+                Mirror.NetworkClient.Send(new OnlinePauseRequest
+                {
+                    scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
+                    paused = !GamePauseController.IsPaused
+                });
+        }
+
+        void ReceiveParticipantPauseRequest(Mirror.NetworkConnectionToClient connection, OnlinePauseRequest request)
+        {
+            if (!IsOnlinePauseGameplay || !connection.isReady || connection.identity == null ||
+                request.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene().name ||
+                !playerIdByConnection.ContainsKey(connection.connectionId) || IsSpectatorConnection(connection)) return;
+
+            GamePauseController.Instance?.ApplyParticipantPauseRequest(request.paused);
+        }
+
+        void ReceiveOnlinePause(OnlinePauseMessage message)
+        {
+            if (IsBattleArena && OnlineVersionAuthenticator.RequestSpectator &&
+                StageIntroTransition.Instance != null && StageIntroTransition.Instance.IntroRunning)
+            {
+                if (message.state.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene().name)
+                    spectatorPause = message.state;
+                return;
+            }
+            GamePauseController.Instance?.ApplyOnlinePause(message.state);
+        }
+
         void TickOnlinePauseBroadcast()
         {
             if (!Mirror.NetworkServer.active || GamePauseController.Instance == null) return;

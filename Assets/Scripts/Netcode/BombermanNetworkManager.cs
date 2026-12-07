@@ -208,7 +208,14 @@ namespace Assets.Scripts.Netcode
                 InitializeRoomClient();
                 DestroyPreExistingLocalPlayers();
                 // F5a — cliente puro escuta os anúncios do host.
-                NetworkClient.RegisterHandler<RoundOverMessage>(OnRoundOverMessage);
+                NetworkClient.RegisterHandler<RoundOverMessage>(message =>
+                {
+                    if (IsBattleArena && OnlineVersionAuthenticator.RequestSpectator &&
+                        StageIntroTransition.Instance != null && StageIntroTransition.Instance.IntroRunning)
+                        spectatorRoundMessages.Add(message);
+                    else
+                        OnRoundOverMessage(message);
+                });
                 NetworkClient.RegisterHandler<RoundTimerMessage>(OnRoundTimerMessage);
             }
         }
@@ -246,6 +253,7 @@ namespace Assets.Scripts.Netcode
                 return;
 
             var msg = new RoundTimerMessage { remaining = remaining, hasLimit = hasLimit };
+            if (singleton is BombermanNetworkManager manager) manager.battleTimer = msg;
             foreach (var conn in NetworkServer.connections.Values)
             {
                 if (conn == null || !conn.isAuthenticated || conn == NetworkServer.localConnection)
@@ -282,6 +290,7 @@ namespace Assets.Scripts.Netcode
                 activePlayerIds = activeIds,
                 wins = wins,
             };
+            if (singleton is BombermanNetworkManager manager) manager.battleRoundMessages.Add(msg);
 
             foreach (var conn in NetworkServer.connections.Values)
             {

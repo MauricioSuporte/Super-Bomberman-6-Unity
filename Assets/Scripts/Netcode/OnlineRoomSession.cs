@@ -117,6 +117,44 @@ namespace Assets.Scripts.Netcode
             return UnlockProgress.CanSelectWithMask(character, mask);
         }
 
+        OnlineVersionAuthenticator.ParticipantProfile GetSelectionProfile(int playerId)
+        {
+            foreach (var connection in playerIdByConnection)
+                if (connection.Value == playerId && NetworkServer.connections.TryGetValue(connection.Key, out var peer))
+                    return peer.authenticationData as OnlineVersionAuthenticator.ParticipantProfile;
+            return null;
+        }
+
+        public static bool TryGetSelectionPreference(int playerId, out BomberCharacter character, out BomberSkin skin)
+        {
+            character = default;
+            skin = default;
+            if (singleton is not BombermanNetworkManager manager || !NetworkServer.active) return false;
+            if (playerId == LocalRoomPlayerId && NetworkClient.active)
+            {
+                var personal = global::SaveSystem.PersonalProfile;
+                character = (BomberCharacter)personal.player1SelectedCharacter;
+                skin = (BomberSkin)personal.player1SelectedSkin;
+                return true;
+            }
+            var profile = manager.GetSelectionProfile(playerId);
+            if (profile == null) return false;
+            character = (BomberCharacter)profile.character;
+            skin = (BomberSkin)profile.skin;
+            return true;
+        }
+
+        public static void RememberSelectionPreference(int playerId, BomberCharacter character, BomberSkin skin)
+        {
+            if (!NetworkServer.active || singleton is not BombermanNetworkManager manager) return;
+            if (playerId == LocalRoomPlayerId && NetworkClient.active)
+                global::SaveSystem.RememberPersonalSelection(character, skin);
+            var profile = manager.GetSelectionProfile(playerId);
+            if (profile == null) return;
+            profile.character = (int)character;
+            profile.skin = (int)skin;
+        }
+
         public static string[] RoomPlayerNames { get; private set; } = Array.Empty<string>();
         public static string RoomPlayerName(int id)
         {
@@ -225,7 +263,12 @@ namespace Assets.Scripts.Netcode
                     ServerBeginConfiguration();
                 }
             });
-            NetworkServer.RegisterHandler<PersonalRosterChanged>((peer, update) => peer.authenticationData = update.mask);
+            NetworkServer.RegisterHandler<PersonalRosterChanged>((peer, update) =>
+            {
+                if (peer.authenticationData is OnlineVersionAuthenticator.ParticipantProfile profile)
+                    profile.unlocks = update.mask;
+            });
+            NetworkServer.RegisterHandler<OnlinePauseRequest>(ReceiveParticipantPauseRequest);
             NetworkServer.RegisterHandler<OnlineSelectionInputMessage>(ReceiveSelectionInput);
         }
 
@@ -271,7 +314,8 @@ namespace Assets.Scripts.Netcode
                     item.ReceiveNetworkItemMotion(message);
             });
             NetworkClient.RegisterHandler<OnlineRoomMessage>(ReceiveRoom);
-            NetworkClient.RegisterHandler<OnlinePauseMessage>(message => GamePauseController.Instance?.ApplyOnlinePause(message.state));
+            NetworkClient.RegisterHandler<OnlinePauseMessage>(ReceiveOnlinePause);
+            NetworkClient.RegisterHandler<BattleSpectatorSnapshot>(ApplyBattleSpectatorSnapshot);
         }
 
         static void ReceiveRoom(OnlineRoomMessage message)
@@ -511,8 +555,8 @@ namespace Assets.Scripts.Netcode
                     if (index < 0) continue;
                     RoomPlayerNames[index] = names.NameForConnection(connection.Key);
                     if (NetworkServer.connections.TryGetValue(connection.Key, out var peer) &&
-                        peer.authenticationData is byte mask)
-                        roomCharacterUnlocks[index] = mask;
+                        peer.authenticationData is OnlineVersionAuthenticator.ParticipantProfile profile)
+                        roomCharacterUnlocks[index] = profile.unlocks;
                 }
             var menu = InConfiguration ? FindAnyObjectByType<BattleModeMenu>(FindObjectsInactive.Include) : null;
             MenuView = menu != null ? menu.CaptureOnlineView() : "";
@@ -717,8 +761,9 @@ namespace Assets.Scripts.Netcode
             NetworkServer.SpawnObserversForConnection(connection);
             if (IsCoopRoom) connection.Send(new CoopSessionState { bossRush = BossRushSession.CaptureOnlineState() });
             BroadcastRoom();
-            if (battleReleaseTime > 0 && IsBattleArena)
-                connection.Send(new BattleStartSchedule { scene = battleStartScene, releaseTime = battleReleaseTime });
+            if (GamePauseController.Instance != null)
+                connection.Send(new OnlinePauseMessage { state = GamePauseController.Instance.CaptureOnlinePause() });
+            if (IsBattleArena) SendBattleSpectatorSnapshot(connection);
         }
 
         public override void OnServerConnect(NetworkConnectionToClient connection)
