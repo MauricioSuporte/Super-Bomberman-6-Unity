@@ -97,8 +97,7 @@ public sealed class BirdRobotRocket : MonoBehaviour
         }
         else if (player != null)
         {
-            CharacterHealth health = player.GetComponent<CharacterHealth>();
-            if (health != null) health.TakeDamage(1);
+            ApplyPlayerHit(player);
         }
         else if (stage)
         {
@@ -113,6 +112,28 @@ public sealed class BirdRobotRocket : MonoBehaviour
         }
         SpawnImpact(center);
         if (!singleImpact) Destroy(gameObject);
+    }
+
+    private static void ApplyPlayerHit(PlayerIdentity player)
+    {
+        CharacterHealth health = player.GetComponent<CharacterHealth>();
+        if (health != null && (health.life <= 0 || health.IsInvulnerable || health.HasExternalInvulnerability))
+            return;
+
+        if (player.TryGetComponent<PlayerMountCompanion>(out var companion))
+        {
+            if (companion.HandleDamageWhileMounting(1))
+                return;
+
+            if (companion.HasMountedLouie())
+            {
+                companion.OnMountedLouieHit(1, fromExplosion: false);
+                return;
+            }
+        }
+
+        if (health != null)
+            health.TakeDamage(1);
     }
 
     private void SpawnImpact(Vector2 center)
