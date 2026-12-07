@@ -10,6 +10,54 @@ using Mirror;
 
 public sealed partial class OnlineRoomEditModeTests
 {
+    [TestCase(false, false, 1, 2)]
+    [TestCase(true, false, 2, 1)]
+    [TestCase(true, true, 2, 2)]
+    public void GurunRocketRoutesImpactThroughMountedLouie(bool mounted, bool protectedMount, int riderLife, int mountLife)
+    {
+        var player = new GameObject("Rider", typeof(BoxCollider2D), typeof(PlayerIdentity), typeof(CharacterHealth));
+        var mount = new GameObject("Louie", typeof(BoxCollider2D), typeof(CharacterHealth));
+        var rocketObject = new GameObject("GurunRocket", typeof(SpriteRenderer), typeof(AnimatedSpriteRenderer));
+        var impact = new GameObject("Impact", typeof(SpriteRenderer), typeof(AnimatedSpriteRenderer));
+        try
+        {
+            mount.transform.SetParent(player.transform);
+            var health = player.GetComponent<CharacterHealth>();
+            var louieHealth = mount.GetComponent<CharacterHealth>();
+            health.life = louieHealth.life = 2;
+            health.hitInvulnerableDuration = louieHealth.hitInvulnerableDuration = 0f;
+            louieHealth.SetExternalInvulnerability(protectedMount);
+
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            if (mounted)
+            {
+                var companion = player.AddComponent<PlayerMountCompanion>();
+                typeof(PlayerMountCompanion).GetField("currentLouie", flags).SetValue(companion, mount);
+                typeof(PlayerMountCompanion).GetField("mountedLouieHealth", flags).SetValue(companion, louieHealth);
+            }
+
+            var rocket = rocketObject.AddComponent<BirdRobotRocket>();
+            typeof(BirdRobotRocket).GetMethod("Awake", flags).Invoke(rocket, null);
+            impact.GetComponent<AnimatedSpriteRenderer>().animationSprite = System.Array.Empty<Sprite>();
+            rocket.Init(Vector2.right, null, impact.GetComponent<AnimatedSpriteRenderer>(), 1f, useSingleImpact: true);
+
+            var trigger = typeof(BirdRobotRocket).GetMethod("OnTriggerEnter2D", flags);
+            var contact = new object[] { player.GetComponent<BoxCollider2D>() };
+            trigger.Invoke(rocket, contact);
+            trigger.Invoke(rocket, contact);
+
+            Assert.AreEqual(riderLife, health.life);
+            Assert.AreEqual(mountLife, louieHealth.life);
+            Assert.IsFalse(rocket.GetComponent<CircleCollider2D>().enabled);
+        }
+        finally
+        {
+            Object.DestroyImmediate(rocketObject);
+            Object.DestroyImmediate(impact);
+            Object.DestroyImmediate(player);
+        }
+    }
+
     [Test]
     public void LateBattleSpectatorRemovesStaleBlocksAndRestoresMovedBlocks()
     {
