@@ -47,6 +47,7 @@ public partial class StageIntroTransition
         GameObject overlay = null;
         RectTransform safe = null;
         Image shade = null, cursor = null;
+        var localCursors = new System.Collections.Generic.List<(Image cursor, Transform player, Vector2 origin)>();
         TextMeshProUGUI title = null, waiting = null;
         Canvas canvas = null;
         if (graphical)
@@ -73,11 +74,29 @@ public partial class StageIntroTransition
             waiting.text = GameTextDatabase.Online.PleaseWait;
             if (NetSync.IsOnline)
             {
-                cursor = CreateBattlePlayerCursor(safe);
+                if (!OnlineVersionAuthenticator.RequestSpectator)
+                    cursor = CreateBattlePlayerCursor(safe, BombermanNetworkManager.LocalRoomPlayerId);
             }
         }
 
         yield return null; // Let the HUD and spawned visual components finish their first layout.
+        if (graphical && !NetSync.IsOnline)
+        {
+            var hud = FindAnyObjectByType<BattleModeHud>();
+            foreach (var player in PlayerIdentity.ActivePlayers)
+            {
+                if (SaveSystem.GetBattleModePlayerControlMode(player.playerId) != BattleModePlayerControlMode.Man)
+                    continue;
+                var marker = CreateBattlePlayerCursor(safe, player.playerId);
+                var portrait = hud != null ? hud.GetPortraitAnchor(player.playerId) : null;
+                if (portrait != null)
+                    PlaceCursorAtPortrait(marker, safe, portrait);
+                else
+                    MoveEntranceCursor(marker, safe, player.transform, Vector2.zero, 1f);
+                localCursors.Add((marker, player.transform, marker.rectTransform.anchoredPosition));
+            }
+        }
+
         bool acknowledged = false;
         int readyFrames = 0;
         double localRelease = Time.realtimeSinceStartupAsDouble + 3;
@@ -87,10 +106,8 @@ public partial class StageIntroTransition
             var portrait = hud != null ? hud.GetPortraitAnchor(BombermanNetworkManager.LocalRoomPlayerId) : null;
             if (cursor != null && portrait != null)
             {
-                var hudCanvas = portrait.GetComponentInParent<Canvas>().rootCanvas;
-                var hudCamera = hudCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : hudCanvas.worldCamera;
-                SetEntranceCursorFromScreen(cursor, safe, RectTransformUtility.WorldToScreenPoint(hudCamera, portrait.position));
-                UpdateBattleCursorIdentity(cursor);
+                PlaceCursorAtPortrait(cursor, safe, portrait);
+                UpdateBattleCursorIdentity(cursor, BombermanNetworkManager.LocalRoomPlayerId);
             }
             if (waiting != null)
             {
@@ -125,25 +142,22 @@ public partial class StageIntroTransition
             {
                 float cursorElapsed = (float)(Time.realtimeSinceStartupAsDouble - cursorStartedAt);
                 var player = NetworkClient.localPlayer;
-                if (player != null && Camera.main != null)
-                {
-                    var viewport = PixelPerfectViewport.ResolveFinalPixelRect(Camera.main);
-                    var point = Camera.main.WorldToViewportPoint(player.transform.position + Vector3.up * 1.25f);
-                    var screen = new Vector2(viewport.x + point.x * viewport.width, viewport.y + point.y * viewport.height);
-                    RectTransformUtility.ScreenPointToLocalPointInRectangle(safe, screen, null, out var destination);
-                    Vector2 position = Vector2.Lerp(cursorOrigin, destination, Mathf.Clamp01(cursorElapsed / 0.37f));
-                    cursor.rectTransform.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
-                }
-                cursor.GetComponent<CanvasGroup>().alpha = 1f;
+                if (player != null)
+                    MoveEntranceCursor(cursor, safe, player.transform, cursorOrigin, cursorElapsed);
             }
+            foreach (var marker in localCursors)
+                MoveEntranceCursor(marker.cursor, safe, marker.player, marker.origin,
+                    (float)(Time.realtimeSinceStartupAsDouble - cursorStartedAt));
             yield return null;
         }
-        if (graphical) PlayBattleStartVoice();
+        if (graphical && (!OnlineVersionAuthenticator.RequestSpectator || NetworkTime.time - release < 0.25)) PlayBattleStartVoice();
         if (overlay != null) Destroy(overlay);
         GamePauseController.ClearPauseFlag();
         Time.timeScale = 1f;
         EnableGameplay();
         TryStartDefaultMusicNormalFlow();
+        if (NetSync.IsOnline && OnlineVersionAuthenticator.RequestSpectator)
+            BombermanNetworkManager.ApplySpectatorBattlePresentation();
     }
 
     void PlayBattleStartVoice()
@@ -158,7 +172,7 @@ public partial class StageIntroTransition
         Destroy(sound, s_startSfxClip.length + 0.25f);
     }
 
-    static Image CreateBattlePlayerCursor(RectTransform parent)
+    static Image CreateBattlePlayerCursor(RectTransform parent, int playerId)
     {
         var cursor = new GameObject("LocalPlayerCursor", typeof(RectTransform), typeof(Image), typeof(CanvasGroup)).GetComponent<Image>();
         cursor.transform.SetParent(parent, false);
@@ -173,7 +187,7 @@ public partial class StageIntroTransition
             var arrow = CreateBattleCursorPart(cursor.transform, "Arrow" + row, new Vector2(0, -3 - row), new Vector2(5 - row * 2, 1));
             arrow.color = new Color32(255, 216, 106, 255);
         }
-        UpdateBattleCursorIdentity(cursor);
+        UpdateBattleCursorIdentity(cursor, playerId);
         return cursor;
     }
 
@@ -188,9 +202,8 @@ public partial class StageIntroTransition
         return part;
     }
 
-    static void UpdateBattleCursorIdentity(Image cursor)
+    static void UpdateBattleCursorIdentity(Image cursor, int id)
     {
-        int id = BombermanNetworkManager.LocalRoomPlayerId;
         var number = cursor.transform.Find("Number").GetComponent<Image>();
         number.sprite = id >= 1 && id <= 6 ? Resources.Load<Sprite>("Sprites/CharacterSelect/Cursor/" + id) : null;
         cursor.GetComponent<CanvasGroup>().alpha = number.sprite != null ? 1f : 0f;
@@ -225,8 +238,23 @@ public partial class StageIntroTransition
         return text;
     }
 
-    static void SetEntranceCursorFromScreen(Image cursor, RectTransform safe, Vector2 screen)
+    static void MoveEntranceCursor(Image cursor, RectTransform safe, Transform player, Vector2 origin, float elapsed)
     {
+        var camera = Camera.main;
+        if (player == null || camera == null) return;
+        var viewport = PixelPerfectViewport.ResolveFinalPixelRect(camera);
+        var point = camera.WorldToViewportPoint(player.position + Vector3.up * 1.25f);
+        var screen = new Vector2(viewport.x + point.x * viewport.width, viewport.y + point.y * viewport.height);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(safe, screen, null, out var destination);
+        var position = Vector2.Lerp(origin, destination, Mathf.Clamp01(elapsed / 0.37f));
+        cursor.rectTransform.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+    }
+
+    static void PlaceCursorAtPortrait(Image cursor, RectTransform safe, RectTransform portrait)
+    {
+        var canvas = portrait.GetComponentInParent<Canvas>().rootCanvas;
+        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        var screen = RectTransformUtility.WorldToScreenPoint(camera, portrait.position);
         RectTransformUtility.ScreenPointToLocalPointInRectangle(safe, screen, null, out var point);
         cursor.rectTransform.anchoredPosition = new Vector2(Mathf.Round(point.x), Mathf.Round(point.y));
     }

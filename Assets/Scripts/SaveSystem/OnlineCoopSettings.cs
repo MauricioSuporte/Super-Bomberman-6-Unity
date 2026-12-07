@@ -70,6 +70,8 @@ public static partial class SaveSystem
             saved.controls = coopOfflineData.controls; saved.touchControls = coopOfflineData.touchControls;
             saved.videoSettings = coopOfflineData.videoSettings; saved.language = coopOfflineData.language;
             coopOfflineData.CopyAchievementsTo(saved);
+            saved.player1SelectedCharacter = coopOfflineData.player1SelectedCharacter;
+            saved.player1SelectedSkin = coopOfflineData.player1SelectedSkin;
             coopOfflineData = saved;
             try
             {
@@ -79,6 +81,16 @@ public static partial class SaveSystem
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Debug.LogWarning("[SaveSystem] Online owner save failed: " + error.Message); }
         }
         return true;
+    }
+
+    public static void RememberPersonalSelection(BomberCharacter character, BomberSkin skin)
+    {
+        var profile = PersonalProfile;
+        if (profile.player1SelectedCharacter == (int)character && profile.player1SelectedSkin == (int)skin)
+            return;
+        profile.player1SelectedCharacter = (int)character;
+        profile.player1SelectedSkin = (int)skin;
+        SavePersonalProfile();
     }
 
     public static void SavePersonalProfile()

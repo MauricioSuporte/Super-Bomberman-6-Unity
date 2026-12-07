@@ -76,7 +76,7 @@ change skins, pickup effects, HUD values, mounts, death or round outcomes.
   and ClientToServer replication. COM movement/player animation are simulated
   on the server. Inspect `PredictLocally`, `isOwned` and `syncDirection` before
   adding a gate; `ShouldSimulateLocally` alone does not describe this model.
-- Only the host edits configuration or controls pause. Each participant controls
+- Only the room owner edits configuration or navigates the online pause menu. Participants may pause or resume gameplay with Start. Each participant controls
   only their character-selection turn using local P1 controls.
 - Room configuration is a temporary `SaveSystem` copy. Do not write it into
   a client's offline save or clamp a remote skin against the observer's unlocks.

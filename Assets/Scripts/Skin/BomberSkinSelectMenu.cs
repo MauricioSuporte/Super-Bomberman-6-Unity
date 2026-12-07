@@ -1252,6 +1252,8 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         PlayerPersistentStats.Get(ps.playerId).Character = selectedCharacter;
         PlayerPersistentStats.Get(ps.playerId).Skin = skin;
         PlayerPersistentStats.SaveSelectedSkin(ps.playerId);
+        if (!ps.battleComCursor)
+            Assets.Scripts.Netcode.BombermanNetworkManager.RememberSelectionPreference(ps.playerId, selectedCharacter, skin);
 
         if (useBattleModeComAssignment)
             PushBattleConfirmedCursor(ps);
@@ -2061,7 +2063,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
     void InitializeCursorSelection(PlayerCursorState cursor)
     {
-        ApplySavedSkinToCursor(cursor);
+        if (!TryInitializeOnlinePreference(cursor)) ApplySavedSkinToCursor(cursor);
     }
 
     void PreconfirmBattleModeSelectionFromSavedSkins()
