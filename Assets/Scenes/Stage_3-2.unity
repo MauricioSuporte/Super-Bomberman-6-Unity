@@ -20332,9 +20332,7 @@ MonoBehaviour:
   teleportStarSprites: []
   teleportStarCount: 32
   teleportStarLifetime: 0.5
-  teleportStarScaleRange: {x: 0.24, y: 0.42}
   teleportStarDriftRange: {x: 0.16, y: 0.42}
-  teleportStarSpinRange: {x: -220, y: 220}
   teleportStarPathJitter: 0.22
   teleportStarAnimationFrameTime: 0.1
   teleportStarSortingOrder: 90
@@ -20562,9 +20560,7 @@ MonoBehaviour:
   teleportStarSprites: []
   teleportStarCount: 32
   teleportStarLifetime: 0.5
-  teleportStarScaleRange: {x: 0.24, y: 0.42}
   teleportStarDriftRange: {x: 0.16, y: 0.42}
-  teleportStarSpinRange: {x: -220, y: 220}
   teleportStarPathJitter: 0.22
   teleportStarAnimationFrameTime: 0.1
   teleportStarSortingOrder: 90
@@ -20798,9 +20794,7 @@ MonoBehaviour:
   teleportStarSprites: []
   teleportStarCount: 32
   teleportStarLifetime: 0.5
-  teleportStarScaleRange: {x: 0.24, y: 0.42}
   teleportStarDriftRange: {x: 0.16, y: 0.42}
-  teleportStarSpinRange: {x: -220, y: 220}
   teleportStarPathJitter: 0.22
   teleportStarAnimationFrameTime: 0.1
   teleportStarSortingOrder: 90

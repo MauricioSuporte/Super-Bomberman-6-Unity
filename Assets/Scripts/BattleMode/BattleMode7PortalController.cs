@@ -49,9 +49,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
     [SerializeField] private Sprite[] teleportStarSprites;
     [SerializeField, Min(0)] private int teleportStarCount = 32;
     [SerializeField, Min(0.01f)] private float teleportStarLifetime = 0.32f;
-    [SerializeField] private Vector2 teleportStarScaleRange = new(0.18f, 0.32f);
     [SerializeField] private Vector2 teleportStarDriftRange = new(0.16f, 0.42f);
-    [SerializeField] private Vector2 teleportStarSpinRange = new(-220f, 220f);
     [SerializeField, Range(0f, 1f)] private float teleportStarPathJitter = 0.22f;
     [SerializeField, Min(0.01f)] private float teleportStarAnimationFrameTime = 0.1f;
     [SerializeField] private int teleportStarSortingOrder = 90;
@@ -1259,10 +1257,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
 
         var star = new GameObject("BattleMode7TeleportStar");
         star.transform.SetParent(transform, worldPositionStays: true);
-        star.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)));
-        float minScale = Mathf.Min(teleportStarScaleRange.x, teleportStarScaleRange.y);
-        float maxScale = Mathf.Max(teleportStarScaleRange.x, teleportStarScaleRange.y);
-        star.transform.localScale = Vector3.one * Random.Range(minScale, maxScale);
+        star.transform.position = SnapTeleportStarPosition(position);
 
         var renderer = star.AddComponent<SpriteRenderer>();
         renderer.sprite = sprite;
@@ -1276,18 +1271,25 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
             driftDirection = Vector2.up;
 
         Vector2 drift = driftDirection * Random.Range(minDrift, maxDrift);
-        float spin = Random.Range(teleportStarSpinRange.x, teleportStarSpinRange.y);
         activeNetworkPortalStars.Add(star);
-        PublishNetworkPortalStar(star.transform, sprite, drift, spin);
-        StartCoroutine(AnimateTeleportStar(star.transform, renderer, drift, spin));
+        PublishNetworkPortalStar(position, sprite, drift);
+        StartCoroutine(AnimateTeleportStar(renderer, position, drift));
     }
 
-    IEnumerator AnimateTeleportStar(Transform star, SpriteRenderer renderer, Vector2 drift, float spin,
+    internal static Vector3 SnapTeleportStarPosition(Vector3 position)
+    {
+        const float pixelsPerUnit = 16f;
+        position.x = Mathf.Round(position.x * pixelsPerUnit) / pixelsPerUnit;
+        position.y = Mathf.Round(position.y * pixelsPerUnit) / pixelsPerUnit;
+        return position;
+    }
+
+    IEnumerator AnimateTeleportStar(SpriteRenderer renderer, Vector3 origin, Vector2 drift,
         float initialAge = 0, float lifetime = -1, float frameSeconds = -1)
     {
         float duration = Mathf.Max(0.01f, lifetime < 0 ? teleportStarLifetime : lifetime);
         float elapsed = Mathf.Clamp(initialAge, 0, duration);
-        Vector3 startScale = star != null ? star.localScale : Vector3.one;
+        Transform star = renderer.transform;
 
         while (elapsed < duration)
         {
@@ -1301,9 +1303,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
             }
 
             float t = Mathf.Clamp01(elapsed / duration);
-            star.position += (Vector3)(drift * Time.deltaTime);
-            star.Rotate(0f, 0f, spin * Time.deltaTime);
-            star.localScale = Vector3.Lerp(startScale, startScale * 0.45f, t);
+            star.position = SnapTeleportStarPosition(origin + (Vector3)drift * elapsed);
 
             Color color = renderer.color;
             color.a = 1f - t;

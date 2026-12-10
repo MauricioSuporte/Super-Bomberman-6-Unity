@@ -19,7 +19,7 @@ public sealed partial class BattleMode7PortalController
         }
     }
 
-    void PublishNetworkPortalStar(Transform star, Sprite sprite, Vector2 drift, float spin, bool clear = false)
+    void PublishNetworkPortalStar(Vector3 position, Sprite sprite, Vector2 drift, bool clear = false)
     {
         // Co-op already streams these world sprites. Battle needs the same
         // approved random choices without running the native portal on clients.
@@ -27,8 +27,7 @@ public sealed partial class BattleMode7PortalController
             BombermanNetworkManager.IsCoopStage || !IsSupportedSceneActive()) return;
         NetworkServer.SendToReady(new PortalStarView { scene = gameObject.scene.name, path = NetworkPortalPath,
             revision = ++portalStarRevision, time = NetworkTime.localTime, clear = clear,
-            position = star != null ? star.position : Vector3.zero, scale = star != null ? star.localScale : Vector3.one,
-            angle = star != null ? star.eulerAngles.z : 0, drift = drift, spin = spin,
+            position = position, scale = Vector3.one, drift = drift,
             life = teleportStarLifetime, frameSeconds = teleportStarAnimationFrameTime,
             sprite = teleportStarSprites != null ? System.Array.IndexOf(teleportStarSprites, sprite) : -1,
             sorting = teleportStarSortingOrder });
@@ -60,7 +59,7 @@ public sealed partial class BattleMode7PortalController
         if (!isActiveAndEnabled || !NetworkClient.active || !NetworkInputHistory.IsNewer(view.revision, clearedPortalStarRevision)) yield break;
         float age = Mathf.Clamp((float)(NetworkTime.time - view.time - offset) - pausedWait, 0, 0.15f);
         var star = CreateNetworkPortalStar(view, age);
-        if (star != null) yield return AnimateTeleportStar(star.transform, star.GetComponent<SpriteRenderer>(), view.drift, view.spin,
+        if (star != null) yield return AnimateTeleportStar(star.GetComponent<SpriteRenderer>(), view.position, view.drift,
             age, view.life, view.frameSeconds);
     }
 
@@ -70,8 +69,7 @@ public sealed partial class BattleMode7PortalController
             view.scene != gameObject.scene.name || view.path != NetworkPortalPath || teleportStarSprites == null ||
             view.sprite < 0 || view.sprite >= teleportStarSprites.Length || teleportStarSprites[view.sprite] == null) return null;
         var star = new GameObject("ApprovedPortalStar"); star.transform.SetParent(transform, worldPositionStays: true);
-        star.transform.SetPositionAndRotation(view.position + (Vector3)view.drift * age, Quaternion.Euler(0, 0, view.angle + view.spin * age));
-        star.transform.localScale = view.scale;
+        star.transform.position = SnapTeleportStarPosition(view.position + (Vector3)view.drift * age);
         var renderer = star.AddComponent<SpriteRenderer>(); renderer.sprite = teleportStarSprites[view.sprite]; renderer.sortingOrder = view.sorting;
         activeNetworkPortalStars.Add(star);
         return star;
@@ -79,7 +77,7 @@ public sealed partial class BattleMode7PortalController
 
     void ClearNetworkPortalStars()
     {
-        PublishNetworkPortalStar(null, null, Vector2.zero, 0, clear: true);
+        PublishNetworkPortalStar(Vector3.zero, null, Vector2.zero, clear: true);
         foreach (var star in activeNetworkPortalStars)
         {
             if (star == null) continue;

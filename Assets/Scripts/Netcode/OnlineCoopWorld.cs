@@ -768,6 +768,9 @@ namespace Assets.Scripts.Netcode
             view.transform.localScale = frame.scale;
             coopViewSpriteIds[frame.id] = frame.sprite;
             view.sprite = CoopSpriteAt(frame.sprite);
+            // Interpolated world snapshots can land between the authored portal star pixels.
+            if (view.sprite != null && view.sprite.name.StartsWith("PortalTravelStars_", StringComparison.Ordinal))
+                view.transform.position = BattleMode7PortalController.SnapTeleportStarPosition(frame.position);
             PresentCoopAnimation(view, frame, playbackOrigin);
             // A held recipe cannot override an explicit native sprite with a null/stale idle frame.
             if (frame.animation != 0 && frame.playback.speed == 0) view.sprite = CoopSpriteAt(frame.sprite);

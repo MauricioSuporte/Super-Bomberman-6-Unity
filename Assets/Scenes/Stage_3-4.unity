@@ -634,13 +634,11 @@ MonoBehaviour:
   portalMaskVerticalOffsetTiles: 2
   spawnTeleportStars: 1
   teleportStarSprites:
-  - {fileID: 695743192020375121, guid: 855c42ca04c955546bb911ff851934b8, type: 3}
-  - {fileID: 1637399009915619187, guid: 855c42ca04c955546bb911ff851934b8, type: 3}
+  - {fileID: 695743192020375121, guid: e13029cf022e4c2694b3c8c9d9059d00, type: 3}
+  - {fileID: 1637399009915619187, guid: e13029cf022e4c2694b3c8c9d9059d00, type: 3}
   teleportStarCount: 32
   teleportStarLifetime: 0.2
-  teleportStarScaleRange: {x: 0.24, y: 0.42}
   teleportStarDriftRange: {x: 0.16, y: 0.42}
-  teleportStarSpinRange: {x: -220, y: 220}
   teleportStarPathJitter: 0.22
   teleportStarAnimationFrameTime: 0.1
   teleportStarSortingOrder: 90
