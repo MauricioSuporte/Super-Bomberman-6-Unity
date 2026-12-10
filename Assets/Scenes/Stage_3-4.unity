@@ -7909,6 +7909,18 @@ MonoBehaviour:
   openingBubbleHorizontalSpeed: 0.2
   openingBubbleSortingLayerName: Default
   openingBubbleSortingOrder: 50
+  spawnSandWhileOpening: 1
+  openingSandInitialBurst: 14
+  openingSandGrainCount: 60
+  openingSandUpwardSpeedMin: 2
+  openingSandUpwardSpeedMax: 4.5
+  openingSandHorizontalSpeed: 1.25
+  openingSandGravity: 12
+  openingSandLifetimeMin: 0.35
+  openingSandLifetimeMax: 0.7
+  openingSandLargeGrainChance: 0.3
+  openingSandSortingLayerName: Default
+  openingSandSortingOrder: 50
 --- !u!1 &698957490
 GameObject:
   m_ObjectHideFlags: 0
