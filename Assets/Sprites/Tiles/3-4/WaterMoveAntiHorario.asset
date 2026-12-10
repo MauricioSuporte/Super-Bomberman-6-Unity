@@ -14,11 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_AnimatedSprites:
   - {fileID: -3161817972290672836, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
-  - {fileID: -1406758048, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
-  - {fileID: -696020292, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
-  - {fileID: -173025418, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
-  m_MinSpeed: 5
-  m_MaxSpeed: 5
+  - {fileID: 645704204, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
+  - {fileID: -1865061553, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
+  - {fileID: 929038284, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
+  - {fileID: -1813820525, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
+  - {fileID: -1969951338, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
+  - {fileID: -747603599, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
+  - {fileID: -1702987079, guid: 0995fe68a90afb444ac191c7767df44f, type: 3}
+  m_MinSpeed: 10
+  m_MaxSpeed: 10
   m_AnimationStartTime: 0
   UseSpecifiedTime: 0
   SpecifiedTime: 0.25
