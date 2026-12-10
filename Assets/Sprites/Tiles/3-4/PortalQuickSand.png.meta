@@ -119,7 +119,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -141,6 +141,72 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6e4b3eac1e30d74991f5dba353123f4
+      internalID: 645704204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AreiaMovedissa_2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4eb17b0f0bf799240a48c932ba2263f2
+      internalID: -1865061553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AreiaMovedissa_3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5a8becce8d30af4bbec153e2ed831f8
+      internalID: 929038284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AreiaMovedissa_4
+      rect:
+        serializedVersion: 2
+        x: 0
         y: 0
         width: 16
         height: 16
@@ -152,14 +218,36 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 31c320398055cab47b342713413bd40d
-      internalID: -1406758048
+      spriteID: 27cc572dd12156e489f2e13244f0b006
+      internalID: -1813820525
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AreiaMovedissa_2
+      name: AreiaMovedissa_5
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9457ba543cee35a479f3dbd73cab2ac0
+      internalID: -1969951338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AreiaMovedissa_6
       rect:
         serializedVersion: 2
         x: 32
@@ -174,14 +262,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9ba61d92ea168334f91a241fc2097103
-      internalID: -696020292
+      spriteID: c6c4ac2032cb5294ea38cd148207e739
+      internalID: -747603599
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AreiaMovedissa_3
+      name: AreiaMovedissa_7
       rect:
         serializedVersion: 2
         x: 48
@@ -196,8 +284,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e3cafb6e271e92643885e834dec8a470
-      internalID: -173025418
+      spriteID: 46613cbc56a5748419f5d98450527c0c
+      internalID: -1702987079
       vertices: []
       indices: 
       edges: []
@@ -206,7 +294,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: eb81f95ea033d26448cb0be1dce2eed0
+    spriteID: aee3845433df95a4da0b64f68e3b7564
     internalID: 0
     vertices: []
     indices: 
@@ -219,9 +307,13 @@ TextureImporter:
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       AreiaMovedissa_0: -3161817972290672836
-      AreiaMovedissa_1: -1406758048
-      AreiaMovedissa_2: -696020292
-      AreiaMovedissa_3: -173025418
+      AreiaMovedissa_1: 645704204
+      AreiaMovedissa_2: -1865061553
+      AreiaMovedissa_3: 929038284
+      AreiaMovedissa_4: -1813820525
+      AreiaMovedissa_5: -1969951338
+      AreiaMovedissa_6: -747603599
+      AreiaMovedissa_7: -1702987079
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
