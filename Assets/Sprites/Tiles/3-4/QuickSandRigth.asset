@@ -13,11 +13,14 @@ MonoBehaviour:
   m_Name: QuickSandRigth
   m_EditorClassIdentifier: 
   m_AnimatedSprites:
-  - {fileID: 1829969594, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
-  - {fileID: 337661603, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
-  - {fileID: 573983593, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
-  m_MinSpeed: 5
-  m_MaxSpeed: 5
+  - {fileID: -1131882378, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: -920679863, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: 510862990, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: -629186758, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: 1894554757, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: 1543344229, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  m_MinSpeed: 10
+  m_MaxSpeed: 10
   m_AnimationStartTime: 0
   UseSpecifiedTime: 0
   SpecifiedTime: 0.25

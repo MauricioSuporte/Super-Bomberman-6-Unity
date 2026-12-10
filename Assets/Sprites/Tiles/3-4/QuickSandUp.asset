@@ -13,11 +13,14 @@ MonoBehaviour:
   m_Name: QuickSandUp
   m_EditorClassIdentifier: 
   m_AnimatedSprites:
-  - {fileID: 181609651, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
-  - {fileID: 1414823366, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
-  - {fileID: -246493938, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
-  m_MinSpeed: 5
-  m_MaxSpeed: 5
+  - {fileID: -203327048, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: -1303993907, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: 1179830138, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: 1355827433, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: 961748930, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  - {fileID: 2107062229, guid: 9a918ca8fdd4ae24e8ace965a5017fef, type: 3}
+  m_MinSpeed: 10
+  m_MaxSpeed: 10
   m_AnimationStartTime: 0
   UseSpecifiedTime: 0
   SpecifiedTime: 0.25
