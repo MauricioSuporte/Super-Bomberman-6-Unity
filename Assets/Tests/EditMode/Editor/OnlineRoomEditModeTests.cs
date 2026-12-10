@@ -1076,7 +1076,9 @@ public sealed partial class OnlineRoomEditModeTests
             var view = new PortalStarView { scene = actor.scene.name, path = portal.NetworkPortalPath, revision = 1,
                 position = Vector3.up * 5, scale = Vector3.one * 0.3f, drift = Vector2.right, sprite = 0, sorting = 90 };
             var star = portal.CreateNetworkPortalStar(view, 0.1f); Assert.IsNotNull(star);
-            Assert.AreEqual(view.position + Vector3.right * 0.1f, star.transform.position);
+            Assert.AreEqual(view.position + Vector3.right * (2f / 16f), star.transform.position);
+            Assert.AreEqual(Vector3.one, star.transform.lossyScale);
+            Assert.AreEqual(Quaternion.identity, star.transform.rotation);
             Assert.AreEqual(0, star.GetComponents<MonoBehaviour>().Length); Assert.IsNull(star.GetComponent<Collider2D>());
             Assert.IsNull(star.GetComponent<Rigidbody2D>()); Assert.IsNull(star.GetComponent<NetworkIdentity>()); Assert.AreEqual(random, Random.state);
             typeof(BattleMode7PortalController).GetField("clearedPortalStarRevision", flags).SetValue(portal, 2u);
