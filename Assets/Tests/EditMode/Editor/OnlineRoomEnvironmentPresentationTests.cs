@@ -33,6 +33,42 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
+    public void ExitBlockerSandSprayIsServerOwnedAndUsesAReplicableRuntimeSprite()
+    {
+        var mode = NetSync.Mode; var random = UnityEngine.Random.state;
+        var go = new GameObject("ExitBlockerSandGuard"); go.SetActive(false);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        System.Collections.IList grains = null;
+        try
+        {
+            var blocker = go.AddComponent<StageAssets.ExitBlocker>();
+            typeof(StageAssets.ExitBlocker).GetField("spawnSandWhileOpening", flags).SetValue(blocker, true);
+            grains = (System.Collections.IList)typeof(StageAssets.ExitBlocker).GetField("activeOpeningSandGrains", flags).GetValue(blocker);
+            var spawn = typeof(StageAssets.ExitBlocker).GetMethod("SpawnOpeningSandGrain", flags);
+
+            NetSync.Mode = NetSync.NetMode.Client;
+            spawn.Invoke(blocker, null);
+            Assert.AreEqual(0, grains.Count, "Pure clients receive the spray from the server stream.");
+            Assert.AreEqual(random, UnityEngine.Random.state);
+
+            NetSync.Mode = NetSync.NetMode.Offline;
+            spawn.Invoke(blocker, null);
+            Assert.AreEqual(1, grains.Count);
+            var renderer = (SpriteRenderer)grains[0].GetType().GetField("renderer").GetValue(grains[0]);
+            Assert.IsTrue(renderer.sprite.texture.isReadable, "Online clients rebuild the runtime grain from its pixels.");
+            Assert.LessOrEqual(renderer.sprite.texture.width * renderer.sprite.texture.height, 65536);
+            Assert.AreEqual(SpriteMaskInteraction.None, renderer.maskInteraction, "The sand line mask must not hide the spray.");
+        }
+        finally
+        {
+            if (grains != null)
+                foreach (var grain in grains)
+                    Object.DestroyImmediate((GameObject)grain.GetType().GetField("gameObject").GetValue(grain));
+            NetSync.Mode = mode; Object.DestroyImmediate(go); UnityEngine.Random.state = random;
+        }
+    }
+
+    [Test]
     public void R08ManualEnvironmentSpriteAndVisibilityEdgesAreNotDelayedUntilWorldHeartbeat()
     {
         var go = new GameObject("OceanBubble_01", typeof(SpriteRenderer));

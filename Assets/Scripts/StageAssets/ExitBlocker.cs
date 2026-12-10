@@ -21,6 +21,29 @@ namespace StageAssets
             public int animationFrame;
         }
 
+        private sealed class OpeningSandGrain
+        {
+            public GameObject gameObject;
+            public SpriteRenderer renderer;
+            public Vector2 position;
+            public Vector2 velocity;
+            public float age;
+            public float lifetime;
+            public float baseAlpha;
+        }
+
+        private static readonly Color[] OpeningSandColors =
+        {
+            new(0.94f, 0.76f, 0.42f, 1f),
+            new(0.82f, 0.58f, 0.27f, 1f),
+            new(0.69f, 0.43f, 0.19f, 1f),
+            new(0.98f, 0.86f, 0.58f, 1f),
+            new(0.74f, 0.52f, 0.33f, 1f)
+        };
+
+        private static Texture2D openingSandTexture;
+        private static Sprite openingSandSprite;
+
         [Header("Opening Movement")]
         [SerializeField, Min(0f)] private float riseDistanceTiles = 3f;
         [SerializeField, Min(0.01f)] private float riseDurationSeconds = 1f;
@@ -58,6 +81,21 @@ namespace StageAssets
         [SerializeField] private string openingBubbleSortingLayerName = "Default";
         [SerializeField] private int openingBubbleSortingOrder = 50;
 
+        [Header("Opening Sand Effect")]
+        [Tooltip("Throws sand grains upward from the sand line while the blocker sinks.")]
+        [SerializeField] private bool spawnSandWhileOpening;
+        [SerializeField, Min(0)] private int openingSandInitialBurst = 14;
+        [SerializeField, Min(0)] private int openingSandGrainCount = 60;
+        [SerializeField, Min(0f)] private float openingSandUpwardSpeedMin = 2f;
+        [SerializeField, Min(0f)] private float openingSandUpwardSpeedMax = 4.5f;
+        [SerializeField, Min(0f)] private float openingSandHorizontalSpeed = 1.25f;
+        [SerializeField, Min(0f)] private float openingSandGravity = 12f;
+        [SerializeField, Min(0.05f)] private float openingSandLifetimeMin = 0.35f;
+        [SerializeField, Min(0.05f)] private float openingSandLifetimeMax = 0.7f;
+        [SerializeField, Range(0f, 1f)] private float openingSandLargeGrainChance = 0.3f;
+        [SerializeField] private string openingSandSortingLayerName = "Default";
+        [SerializeField] private int openingSandSortingOrder = 50;
+
         private bool openingStarted;
         private Sprite[] runtimeGateSprites;
         private SpriteRenderer blockerRenderer;
@@ -65,6 +103,7 @@ namespace StageAssets
         private Vector2 openingBubbleSpawnLeft;
         private Vector2 openingBubbleSpawnRight;
         private readonly List<OpeningBubble> activeOpeningBubbles = new();
+        private readonly List<OpeningSandGrain> activeOpeningSandGrains = new();
         private Stage33BubbleAnimationCatalog bubbleAnimationCatalog;
 
         public bool IsOpeningStarted => openingStarted;
@@ -101,11 +140,13 @@ namespace StageAssets
                 CoreMechanismsDestructible.AllCoreMechanismsDestroyed -= OpenExit;
 
             ClearOpeningBubbles();
+            ClearOpeningSand();
         }
 
         private void Update()
         {
             UpdateOpeningBubbles();
+            UpdateOpeningSand();
         }
 
         private void OpenExit()
@@ -232,6 +273,7 @@ namespace StageAssets
             float duration = Mathf.Max(0.01f, riseDurationSeconds);
             float elapsed = 0f;
             int spawnedBubbleCount = 0;
+            int spawnedSandCount = 0;
             CaptureOpeningBubbleSpawnArea();
 
             if (sinkIntoGround)
@@ -239,6 +281,8 @@ namespace StageAssets
 
             SpawnOpeningBubble();
             spawnedBubbleCount++;
+            for (int i = 0; i < openingSandInitialBurst; i++)
+                SpawnOpeningSandGrain();
 
             while (elapsed < duration)
             {
@@ -250,6 +294,13 @@ namespace StageAssets
                 {
                     SpawnOpeningBubble();
                     spawnedBubbleCount++;
+                }
+
+                int targetSandCount = Mathf.FloorToInt(progress * openingSandGrainCount);
+                while (spawnedSandCount < targetSandCount)
+                {
+                    SpawnOpeningSandGrain();
+                    spawnedSandCount++;
                 }
 
                 Vector3 position = Vector3.Lerp(startPosition, endPosition, progress);
@@ -313,6 +364,8 @@ namespace StageAssets
                 return;
             }
 
+            // Captured before the blocker moves: the bottom edge is the stationary
+            // sand line where the sink mask hides the sprite.
             Bounds bounds = blockerRenderer.bounds;
             openingBubbleSpawnLeft = new Vector2(bounds.min.x, bounds.min.y);
             openingBubbleSpawnRight = new Vector2(bounds.max.x, bounds.min.y);
@@ -409,6 +462,129 @@ namespace StageAssets
             }
 
             activeOpeningBubbles.Clear();
+        }
+
+        private void SpawnOpeningSandGrain()
+        {
+            // Presentation is server-owned online: clients receive the grains
+            // through the co-op renderer stream instead of simulating them.
+            if (!spawnSandWhileOpening || !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+                return;
+
+            Sprite sprite = GetOpeningSandSprite();
+            if (sprite == null)
+                return;
+
+            Vector2 position = new(
+                Random.Range(openingBubbleSpawnLeft.x, openingBubbleSpawnRight.x),
+                openingBubbleSpawnLeft.y);
+            GameObject grainObject = new("Sink Opening Sand");
+            grainObject.transform.position = SnapPixelPerfect(position);
+            float size = Random.value < openingSandLargeGrainChance ? 2f : 1f;
+            grainObject.transform.localScale = new Vector3(size, size, 1f);
+
+            SpriteRenderer renderer = grainObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = OpeningSandColors[Random.Range(0, OpeningSandColors.Length)];
+            renderer.sortingLayerName = openingSandSortingLayerName;
+            renderer.sortingOrder = openingSandSortingOrder;
+            Assets.Scripts.Netcode.BombermanNetworkManager.CoopTrackRenderer(renderer);
+
+            // Grains near the edges lean outward so the spray opens like a fan.
+            float span = openingBubbleSpawnRight.x - openingBubbleSpawnLeft.x;
+            float edgeBias = span > 0.0001f
+                ? ((position.x - openingBubbleSpawnLeft.x) / span) * 2f - 1f
+                : 0f;
+            float horizontal = Mathf.Clamp(
+                edgeBias * openingSandHorizontalSpeed * 0.6f +
+                Random.Range(-openingSandHorizontalSpeed, openingSandHorizontalSpeed) * 0.6f,
+                -openingSandHorizontalSpeed,
+                openingSandHorizontalSpeed);
+
+            activeOpeningSandGrains.Add(new OpeningSandGrain
+            {
+                gameObject = grainObject,
+                renderer = renderer,
+                position = position,
+                velocity = new Vector2(
+                    horizontal,
+                    Random.Range(
+                        Mathf.Min(openingSandUpwardSpeedMin, openingSandUpwardSpeedMax),
+                        Mathf.Max(openingSandUpwardSpeedMin, openingSandUpwardSpeedMax))),
+                lifetime = Random.Range(
+                    Mathf.Min(openingSandLifetimeMin, openingSandLifetimeMax),
+                    Mathf.Max(openingSandLifetimeMin, openingSandLifetimeMax)),
+                baseAlpha = renderer.color.a
+            });
+        }
+
+        private Sprite GetOpeningSandSprite()
+        {
+            if (openingSandSprite != null)
+                return openingSandSprite;
+
+            openingSandTexture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "ExitBlockerSandGrain",
+                hideFlags = HideFlags.DontSave
+            };
+            openingSandTexture.SetPixel(0, 0, Color.white);
+            // Keep the pixel readable: online clients rebuild this runtime
+            // sprite from its pixels through the co-op sprite definition.
+            openingSandTexture.Apply(false, false);
+            openingSandSprite = Sprite.Create(
+                openingSandTexture,
+                new Rect(0f, 0f, 1f, 1f),
+                new Vector2(0.5f, 0.5f),
+                Mathf.Max(1, pixelsPerUnit));
+            openingSandSprite.name = "ExitBlockerSandGrain";
+            openingSandSprite.hideFlags = HideFlags.DontSave;
+            return openingSandSprite;
+        }
+
+        private void UpdateOpeningSand()
+        {
+            float deltaTime = Time.unscaledDeltaTime;
+            for (int i = activeOpeningSandGrains.Count - 1; i >= 0; i--)
+            {
+                OpeningSandGrain grain = activeOpeningSandGrains[i];
+                if (grain.gameObject == null)
+                {
+                    activeOpeningSandGrains.RemoveAt(i);
+                    continue;
+                }
+
+                grain.age += deltaTime;
+                if (grain.age >= grain.lifetime)
+                {
+                    Destroy(grain.gameObject);
+                    activeOpeningSandGrains.RemoveAt(i);
+                    continue;
+                }
+
+                grain.velocity.y -= openingSandGravity * deltaTime;
+                grain.position += grain.velocity * deltaTime;
+                grain.gameObject.transform.position = SnapPixelPerfect(grain.position);
+
+                float progress = grain.age / grain.lifetime;
+                float fade = progress < 0.6f ? 1f : 1f - (progress - 0.6f) / 0.4f;
+                Color color = grain.renderer.color;
+                color.a = grain.baseAlpha * Mathf.Clamp01(fade);
+                grain.renderer.color = color;
+            }
+        }
+
+        private void ClearOpeningSand()
+        {
+            for (int i = 0; i < activeOpeningSandGrains.Count; i++)
+            {
+                if (activeOpeningSandGrains[i].gameObject != null)
+                    Destroy(activeOpeningSandGrains[i].gameObject);
+            }
+
+            activeOpeningSandGrains.Clear();
         }
 
         private void CreateSinkMask()
