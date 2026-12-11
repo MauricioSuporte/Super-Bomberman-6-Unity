@@ -53,12 +53,23 @@ def main():
     if release.command(curl_repo, capture_output=True, text=True).stdout.strip() != "true":
         raise RuntimeError("refusing to publish outside a private repository")
     remote_stage = "/srv/sb6-hml/" + commit
-    release.command([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
-    release.command(["scp", *release.ssh_options(), *artifacts, f"{release.SSH}:{remote_stage}/"], timeout=1800)
-    verified = release.command([*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)], capture_output=True, text=True)
-    uploaded = {line.split()[0] for line in verified.stdout.splitlines()}
-    if uploaded != {update["sha256"], update["linuxSha256"], update["androidSha256"]}:
-        raise RuntimeError("VPS package checksum mismatch")
+    def mirror():
+        release.command([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
+        release.command(["scp", *release.ssh_options(), *artifacts, f"{release.SSH}:{remote_stage}/"], timeout=1800)
+        verified = release.command([*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)], capture_output=True, text=True)
+        uploaded = {line.split()[0] for line in verified.stdout.splitlines()}
+        if uploaded != {update["sha256"], update["linuxSha256"], update["androidSha256"]}:
+            raise RuntimeError("VPS package checksum mismatch")
+
+    space = release.command([*ssh, "df -B1 --output=avail /srv/sb6-hml"], capture_output=True, text=True)
+    free = int(space.stdout.splitlines()[-1].strip())
+    client_bytes = sum(artifact.stat().st_size for artifact in artifacts)
+    server_archive = release.REPORTS / "linux-release.tar.gz"
+    if free < client_bytes + 512 * 1024**2:
+        raise RuntimeError("insufficient VPS space for the HML packages and server")
+    mirror_before_deploy = free >= client_bytes + server_archive.stat().st_size + 2 * 1024**3
+    if mirror_before_deploy:
+        mirror()
 
     tag = "hml-" + commit[:12]
     gh = ["gh", "release"]
@@ -81,6 +92,8 @@ def main():
         active = fetch_json(HEALTH)
     if not active.get("ok") or active.get("buildIdentity") != commit or active.get("protocol") != deploy["protocol"]:
         raise RuntimeError("active VPS server does not match the release")
+    if not mirror_before_deploy:
+        mirror()
     smoke(release.ROOT / "Build/Distribution" / update["folder"] / "Super Bomberman 6.exe",
           release.REPORTS / f"hml-two-clients-{commit[:12]}-{release.time.time_ns()}")
     if info["isDraft"]:
