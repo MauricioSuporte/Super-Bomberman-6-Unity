@@ -65,10 +65,22 @@ def main():
     remote_stage = "/srv/sb6-hml/" + commit
     def mirror():
         release.command([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
+        verify = [*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)]
+        expected = dict(zip((file.name for file in artifacts),
+                            (update["sha256"], update["linuxSha256"], update["androidSha256"])))
+
+        def matches(result):
+            if result.returncode:
+                return False
+            actual = {name: digest for digest, name in (line.split() for line in result.stdout.splitlines())}
+            return actual == expected
+
+        cached = release.subprocess.run(verify, capture_output=True, text=True, timeout=60)
+        if matches(cached):
+            print("Verified existing HML packages on the VPS")
+            return
         release.command(["scp", *release.ssh_options(), *artifacts, f"{release.SSH}:{remote_stage}/"], timeout=1800)
-        verified = release.command([*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)], capture_output=True, text=True)
-        uploaded = {line.split()[0] for line in verified.stdout.splitlines()}
-        if uploaded != {update["sha256"], update["linuxSha256"], update["androidSha256"]}:
+        if not matches(release.command(verify, capture_output=True, text=True)):
             raise RuntimeError("VPS package checksum mismatch")
 
     space = release.command([*ssh, "df -B1 --output=avail /srv/sb6-hml"], capture_output=True, text=True)
