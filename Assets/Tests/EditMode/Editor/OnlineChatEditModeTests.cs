@@ -11,6 +11,37 @@ using UnityEngine.TestTools;
 
 public sealed class OnlineChatEditModeTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void MobileChatUsesTheOuterGutterAndAvoidsTouchControls(bool portrait)
+    {
+        Rect safe = portrait ? new Rect(10, 20, 380, 730) : new Rect(10, 20, 730, 380);
+        Rect game = portrait ? new Rect(10, 180, 380, 360) : new Rect(150, 20, 420, 380);
+        var size = new Vector2(60, 44);
+        var obstruction = portrait
+            ? new Rect(safe.center.x - 40, safe.yMin, 80, 64)
+            : new Rect(safe.xMax - 70, safe.center.y - 40, 70, 80);
+        Assert.IsTrue(MobileControlsRoot.TryPlaceChatButton(safe, game, portrait, size, 6,
+            new[] { obstruction }, out var center));
+
+        var button = new Rect(center - size * .5f, size);
+        Assert.IsFalse(button.Overlaps(game));
+        Assert.IsFalse(button.Overlaps(obstruction));
+        Assert.That(portrait ? button.yMin : button.xMax, Is.EqualTo(portrait ? safe.yMin + 6 : safe.xMax - 6));
+    }
+
+    [Test]
+    public void MobileChatKeepsTheEdgeAtFullScreenAndDoesNotCoverAnOccupiedStrip()
+    {
+        var screen = new Rect(0, 0, 800, 400);
+        var size = new Vector2(60, 44);
+        Assert.IsTrue(MobileControlsRoot.TryPlaceChatButton(screen, screen, false, size, 6,
+            new[] { new Rect(740, 0, 60, 95) }, out var center));
+        Assert.AreEqual(764, center.x);
+        Assert.IsFalse(MobileControlsRoot.TryPlaceChatButton(screen, screen, false, size, 6,
+            new[] { new Rect(730, 0, 70, 400) }, out _));
+    }
+
     string savedChatName;
     bool restoreChatName;
     Keyboard testKeyboard;

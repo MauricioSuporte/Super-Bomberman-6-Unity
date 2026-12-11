@@ -26,6 +26,8 @@ public class MobileControlsRoot : MonoBehaviour
     private TMPro.TextMeshProUGUI chatLabel;
     private MobileDynamicJoystick joystick;
     private readonly RectTransform[] targets = new RectTransform[8];
+    private readonly Vector3[] chatCorners = new Vector3[4];
+    private readonly Rect[] chatObstacles = new Rect[8];
     private readonly Vector2[] originalSizes = new Vector2[8];
     private readonly Vector2[] originalAnchors = new Vector2[8];
     private readonly Vector2[] originalPositions = new Vector2[8];
@@ -225,6 +227,7 @@ public class MobileControlsRoot : MonoBehaviour
         text.font = Resources.Load<TMPro.TMP_FontAsset>("Fonts/PressStart2P-Regular SDF");
         chatLabel = text;
         text.text = GameTextDatabase.Online.ChatButton; text.fontSize = 26; text.alignment = TMPro.TextAlignmentOptions.Center;
+        text.enableAutoSizing = true; text.fontSizeMin = 16; text.fontSizeMax = 26;
         text.color = new Color32(255, 216, 106, 255); text.raycastTarget = false;
         RefreshChatButton();
     }
@@ -232,15 +235,95 @@ public class MobileControlsRoot : MonoBehaviour
     void RefreshChatButton()
     {
         if (chatButton == null) return;
-        chatButton.gameObject.SetActive(!Editing && Assets.Scripts.Netcode.OnlineChatOverlay.CanOpenTouch);
-        if (!chatButton.gameObject.activeSelf || targets[0] == null || targets[6] == null) return;
+        if (Editing || !Assets.Scripts.Netcode.OnlineChatOverlay.CanOpenTouch)
+        {
+            chatButton.gameObject.SetActive(false);
+            return;
+        }
+
+        chatButton.sizeDelta = new Vector2(180, 120);
+        var size = ReadScreenRect(chatButton).size;
+        float gap = Mathf.Max(2, size.y / 10f);
+        Rect viewport = PixelPerfectViewport.ResolveFinalPixelRect(Camera.main);
+        Rect safe = Screen.safeArea;
+        bool portrait = Portrait;
+        float gutter = portrait ? viewport.yMin - safe.yMin : safe.xMax - viewport.xMax;
+        float scale = (gutter - 2 * gap) / (portrait ? size.y : size.x);
+        if (scale >= .65f && scale < 1f)
+        {
+            chatButton.sizeDelta *= scale;
+            size *= scale;
+        }
+        for (int i = 0; i < targets.Length; i++)
+            chatObstacles[i] = targets[i] == null ? Rect.zero : ReadScreenRect(targets[i]);
+
+        bool fits = TryPlaceChatButton(safe, viewport, portrait, size, gap, chatObstacles, out var center);
+        chatButton.gameObject.SetActive(fits);
+        if (!fits) return;
+        chatButton.position = center;
         chatLabel.text = GameTextDatabase.Online.ChatButton;
         LocalizedTmpFontFallback.Apply(chatLabel);
-        chatButton.sizeDelta = new Vector2(180, 120);
-        var dpadTop = targets[0].TransformPoint(new Vector3(targets[0].rect.center.x, targets[0].rect.yMax, 0));
-        var shoulderBottom = targets[6].TransformPoint(new Vector3(targets[6].rect.center.x, targets[6].rect.yMin, 0));
-        chatButton.position = (dpadTop + shoulderBottom) * .5f;
-        ClampToSafeArea(chatButton);
+    }
+
+    Rect ReadScreenRect(RectTransform target)
+    {
+        target.GetWorldCorners(chatCorners);
+        return Rect.MinMaxRect(chatCorners[0].x, chatCorners[0].y, chatCorners[2].x, chatCorners[2].y);
+    }
+
+    public static bool TryPlaceChatButton(Rect safe, Rect viewport, bool portrait, Vector2 size, float gap,
+        Rect[] controls, out Vector2 center)
+    {
+        center = default;
+        if (size.x + 2 * gap > safe.width || size.y + 2 * gap > safe.height)
+            return false;
+
+        Vector2 preferred = portrait
+            ? new Vector2(safe.center.x, safe.yMin + gap + size.y * .5f)
+            : new Vector2(safe.xMax - gap - size.x * .5f, safe.center.y);
+        float halfLength = (portrait ? size.x : size.y) * .5f;
+        float minimum = (portrait ? safe.xMin : safe.yMin) + gap + halfLength;
+        float maximum = (portrait ? safe.xMax : safe.yMax) - gap - halfLength;
+        float middle = portrait ? preferred.x : preferred.y;
+        float closest = float.PositiveInfinity;
+        bool hasGutter = portrait
+            ? preferred.y + size.y * .5f + gap <= viewport.yMin
+            : preferred.x - size.x * .5f - gap >= viewport.xMax;
+
+        // The outer edge is also the fallback for display modes that fill the screen.
+        // Only the axis parallel to that edge moves to avoid the touch controls.
+        for (int i = -1; i < controls.Length; i++)
+        {
+            Rect obstacle = i < 0 ? Rect.zero : controls[i];
+            for (int side = 0; side < (i < 0 ? 1 : 2); side++)
+            {
+                float edge = side == 0
+                    ? (portrait ? obstacle.xMin : obstacle.yMin) - gap - halfLength
+                    : (portrait ? obstacle.xMax : obstacle.yMax) + gap + halfLength;
+                float coordinate = Mathf.Clamp(i < 0 ? middle : edge, minimum, maximum);
+                float distance = Mathf.Abs(coordinate - middle);
+                if (distance >= closest) continue;
+
+                Vector2 candidate = portrait ? new Vector2(coordinate, preferred.y) : new Vector2(preferred.x, coordinate);
+                Rect bounds = new Rect(candidate - size * .5f, size);
+                if (hasGutter && bounds.Overlaps(viewport)) continue;
+                bool blocked = false;
+                foreach (Rect control in controls)
+                {
+                    if (control.width <= 0 || control.height <= 0) continue;
+                    var padded = Rect.MinMaxRect(control.xMin - gap, control.yMin - gap,
+                        control.xMax + gap, control.yMax + gap);
+                    if (!bounds.Overlaps(padded)) continue;
+                    blocked = true;
+                    break;
+                }
+
+                if (blocked) continue;
+                closest = distance;
+                center = candidate;
+            }
+        }
+        return !float.IsPositiveInfinity(closest);
     }
 
     void CacheContextButtonsAndSprites()

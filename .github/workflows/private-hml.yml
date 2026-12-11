@@ -1,0 +1,101 @@
+name: Private HML v0.5.0
+run-name: "Private HML — ${{ github.sha }}"
+
+on:
+  push:
+    branches: [v0.5.0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sb6-online-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    if: github.repository == 'MauricioSuporte/Super-Bomberman-6-Unity' && github.actor == 'MauricioSuporte' && github.ref == 'refs/heads/v0.5.0'
+    runs-on: [self-hosted, Windows, X64, sb6-unity]
+    timeout-minutes: 220
+    env:
+      SB6_RELEASE_PROFILE: full
+      SB6_RELEASE_TARGET: both
+      PYTHONUNBUFFERED: '1'
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Configure private channel and Android HML signing
+        run: |
+          $zone = [TimeZoneInfo]::FindSystemTimeZoneById('Central Brazilian Standard Time')
+          $localTime = [TimeZoneInfo]::ConvertTimeFromUtc([DateTime]::UtcNow, $zone)
+          $channel = Join-Path $env:USERPROFILE '.sb6-actions-runner/hml-channel.txt'
+          $keystore = Join-Path $env:USERPROFILE '.android/debug.keystore'
+          if (!(Test-Path -LiteralPath $channel -PathType Leaf) -or !(Test-Path -LiteralPath $keystore -PathType Leaf)) {
+            throw 'The runner needs its private HML channel file and the existing HML Android signing key'
+          }
+          $private = gh api repos/MauricioSuporte/Super-Bomberman-6-Online-HML --jq .private
+          if ($LASTEXITCODE -ne 0 -or $private -ne 'true') { throw 'Private GitHub release repository unavailable' }
+          @(
+            "SB6_ARTIFACT_TIMESTAMP=$($localTime.ToString('yyyy-MM-dd_HH-mm-ss'))"
+            "SB6_HML_CHANNEL_FILE=$channel"
+            "SB6_ANDROID_KEYSTORE=$keystore"
+            'SB6_ANDROID_KEYSTORE_PASSWORD=android'
+            'SB6_ANDROID_KEY_ALIAS=androiddebugkey'
+            'SB6_ANDROID_KEY_PASSWORD=android'
+          ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Prepare isolated checkout and retain Unity import cache
+        run: |
+          git config --global core.longpaths true
+          $workspace = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+          $runnerRoot = [IO.Path]::GetFullPath($env:RUNNER_WORKSPACE)
+          $runnerPrefix = $runnerRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+          if (-not $workspace.StartsWith($runnerPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Checkout escaped the runner workspace'
+          }
+          if (Test-Path -LiteralPath (Join-Path $workspace '.git')) {
+            git -C $workspace clean -ffdx -e /Library/ -e /Build/LinuxServer/ -e /Build/OnlineClient/Windows/
+            if ($LASTEXITCODE -ne 0) { throw 'Unable to clean isolated checkout' }
+          }
+      - uses: actions/checkout@v7
+        with:
+          clean: false
+          persist-credentials: false
+      - name: Check protocol and VPS access
+        timeout-minutes: 3
+        run: python Tools/Ci/release.py preflight
+      - name: Run all tests and build matching players
+        timeout-minutes: 155
+        run: python Tools/Ci/release.py build
+      - name: Verify Android update signing continuity
+        timeout-minutes: 3
+        run: |
+          $version = (Select-String -Path ProjectSettings/ProjectVersion.txt -Pattern '^m_EditorVersion: (.+)$').Matches[0].Groups[1].Value.Trim()
+          $android = "C:/Program Files/Unity/Hub/Editor/$version/Editor/Data/PlaybackEngines/AndroidPlayer"
+          $env:JAVA_HOME = Join-Path $android 'OpenJDK'
+          $apk = Get-ChildItem -LiteralPath Build/CI -Filter 'SB6-Android-*.apk' | Select-Object -First 1
+          $signer = Get-ChildItem -Path "$android/SDK/build-tools/*/apksigner.bat" | Sort-Object FullName | Select-Object -Last 1
+          if (!$apk -or !$signer) { throw 'Android APK or signature verifier missing' }
+          $signature = & $signer.FullName verify --print-certs $apk.FullName
+          if ($LASTEXITCODE -ne 0 -or -not ($signature -match '^Signer #1 certificate SHA-256 digest: 4676c19b9d92404ae53746921aac573b6ffc4fd4304062bccc62a22dec091260$')) {
+            throw 'Android APK is not signed by the existing HML key'
+          }
+      - name: Deploy and publish the private update
+        timeout-minutes: 50
+        run: python Tools/Ci/publish_hml.py
+      - name: Deployment summary
+        if: always()
+        run: python Tools/Ci/release.py summary
+      - name: Validation reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: SB6-Validation-${{ github.run_id }}
+          path: |
+            Build/CI/online-tests.xml
+            Build/CI/deployment.json
+            Build/CI/deploy-status.json
+            Build/CI/hml-two-clients-*/result.json
+          if-no-files-found: warn
+          retention-days: 14
