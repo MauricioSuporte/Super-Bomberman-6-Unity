@@ -1,0 +1,134 @@
+"""Publish the matching private GitHub release and advance the VPS update channel."""
+import json
+import re
+from xml.etree import ElementTree
+from zipfile import ZipFile
+from urllib.request import Request, urlopen
+
+import release
+from smoke_hml import smoke
+
+
+REPOSITORY = "MauricioSuporte/Super-Bomberman-6-Online-HML"
+HEALTH = "https://sb6.kyvora.dev/health"
+
+
+def fetch_json(url):
+    request = Request(url, headers={"User-Agent": "SB6-HML-Publisher"})
+    with urlopen(request, timeout=10) as response:
+        return json.load(response)
+
+
+def main():
+    channel = release.hml_channel()
+    if not channel:
+        raise RuntimeError("SB6_HML_CHANNEL_FILE is required")
+    update = json.loads((release.REPORTS / "client-update.json").read_text(encoding="utf-8"))
+    update.pop("privateHml", None)
+    deploy = json.loads((release.REPORTS / "deployment.json").read_text(encoding="utf-8"))
+    if deploy.get("workingTreeDirtyBeforeBuild") is not False:
+        raise RuntimeError("HML publication requires a clean source checkout before the build")
+    tests = ElementTree.parse(release.REPORTS / "online-tests.xml").getroot()
+    if deploy["profile"] != "full" or tests.get("result") != "Passed" or int(tests.get("passed", "0")) < 1 or int(tests.get("failed", "1")) != 0:
+        raise RuntimeError("HML publication requires a passing full Unity EditMode run")
+    commit = update["sourceCommit"]
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or deploy["sourceCommit"] != commit:
+        raise RuntimeError("client and server build identities differ")
+    artifacts = []
+    for key, url_key, digest_key, pattern in (
+        ("package", "url", "sha256", r"SB6-Windows-[0-9_-]+[.]zip"),
+        ("linuxPackage", "linuxUrl", "linuxSha256", r"SB6-Linux-[0-9a-f]{40}[.]zip"),
+        ("androidPackage", "androidUrl", "androidSha256", r"SB6-Android-[0-9a-f]{40}[.]apk"),
+    ):
+        name = update.pop(key)
+        if not re.fullmatch(pattern, name):
+            raise RuntimeError("invalid updater artifact filename")
+        package = release.REPORTS / name
+        if release.sha(package) != update[digest_key]:
+            raise RuntimeError("updater artifact checksum mismatch")
+        if package.suffix == ".zip":
+            channel_path = update["folder"] + "/update-channel.txt" if key == "package" else "update-channel.txt"
+            with ZipFile(package) as archive:
+                if archive.read(channel_path).decode("utf-8").strip() != channel:
+                    raise RuntimeError("client package is not configured for this private HML channel")
+                info_path = channel_path.removesuffix("update-channel.txt") + "build-info.json"
+                info = json.loads(archive.read(info_path))
+                if info.get("sourceCommit") != commit or info.get("protocol") != deploy["protocol"]:
+                    raise RuntimeError("packaged client identity does not match the server")
+        artifacts.append(package)
+        update[url_key] = channel + commit + "/" + name
+
+    ssh = ["ssh", "-n", "-T", *release.ssh_options(), release.SSH]
+    curl_repo = ["gh", "api", f"repos/{REPOSITORY}", "--jq", ".private"]
+    if release.command(curl_repo, capture_output=True, text=True).stdout.strip() != "true":
+        raise RuntimeError("refusing to publish outside a private repository")
+    remote_stage = "/srv/sb6-hml/" + commit
+    def mirror():
+        release.command([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
+        verify = [*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)]
+        expected = dict(zip((file.name for file in artifacts),
+                            (update["sha256"], update["linuxSha256"], update["androidSha256"])))
+
+        def matches(result):
+            if result.returncode:
+                return False
+            actual = {name: digest for digest, name in (line.split() for line in result.stdout.splitlines())}
+            return actual == expected
+
+        cached = release.subprocess.run(verify, capture_output=True, text=True, timeout=60)
+        if matches(cached):
+            print("Verified existing HML packages on the VPS")
+            return
+        release.command(["scp", *release.ssh_options(), *artifacts, f"{release.SSH}:{remote_stage}/"], timeout=1800)
+        if not matches(release.command(verify, capture_output=True, text=True)):
+            raise RuntimeError("VPS package checksum mismatch")
+
+    space = release.command([*ssh, "df -B1 --output=avail /srv/sb6-hml"], capture_output=True, text=True)
+    free = int(space.stdout.splitlines()[-1].strip())
+    client_bytes = sum(artifact.stat().st_size for artifact in artifacts)
+    server_archive = release.REPORTS / "linux-release.tar.gz"
+    if free < client_bytes + 512 * 1024**2:
+        raise RuntimeError("insufficient VPS space for the HML packages and server")
+    mirror_before_deploy = free >= client_bytes + server_archive.stat().st_size + 2 * 1024**3
+    if mirror_before_deploy:
+        mirror()
+
+    tag = "hml-" + commit[:12]
+    gh = ["gh", "release"]
+    existing = release.subprocess.run([*gh, "view", tag, "-R", REPOSITORY, "--json", "isDraft"],
+                                     capture_output=True, text=True, timeout=45)
+    if existing.returncode:
+        release.command([*gh, "create", tag, "-R", REPOSITORY, "--draft", "--prerelease",
+                         "--title", "Homologação " + commit[:12], "--notes", "Build " + commit])
+    status = release.command([*gh, "view", tag, "-R", REPOSITORY, "--json", "isDraft,assets"],
+                             capture_output=True, text=True)
+    info = json.loads(status.stdout)
+    uploaded_names = {asset["name"] for asset in info["assets"]}
+    missing = [file for file in artifacts if file.name not in uploaded_names]
+    if missing:
+        release.command([*gh, "upload", tag, "-R", REPOSITORY, *missing], timeout=1800)
+
+    active = fetch_json(HEALTH)
+    if active.get("buildIdentity") != commit:
+        release.deploy()
+        active = fetch_json(HEALTH)
+    if not active.get("ok") or active.get("buildIdentity") != commit or active.get("protocol") != deploy["protocol"]:
+        raise RuntimeError("active VPS server does not match the release")
+    if not mirror_before_deploy:
+        mirror()
+    smoke(release.ROOT / "Build/Distribution" / update["folder"] / "Super Bomberman 6.exe",
+          release.REPORTS / f"hml-two-clients-{commit[:12]}-{release.time.time_ns()}")
+    if info["isDraft"]:
+        release.command([*gh, "edit", tag, "-R", REPOSITORY, "--draft=false", "--latest=false"])
+
+    manifest = release.REPORTS / "hml-release.json"
+    manifest.write_text(json.dumps({"body": "<!-- sb6-update:" + json.dumps(update, separators=(",", ":")) + " -->"}), encoding="utf-8")
+    release.command(["scp", *release.ssh_options(), manifest, f"{release.SSH}:{remote_stage}/release.json"], timeout=40)
+    release.command([*ssh, f"ln -sfn {commit}/release.json /srv/sb6-hml/.release-{commit} && mv -Tf /srv/sb6-hml/.release-{commit} /srv/sb6-hml/release.json"], timeout=40)
+    if fetch_json(channel + "release.json") != json.loads(manifest.read_text(encoding="utf-8")):
+        raise RuntimeError("HTTPS update manifest does not match the published release")
+    print(f"Private HML release published for {commit} (protocol {deploy['protocol']})")
+
+
+if __name__ == "__main__":
+    main()

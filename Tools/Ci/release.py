@@ -4,8 +4,10 @@ Never opens or closes the developer's Editor: Actions checks out a separate copy
 SSH uses the Windows account's existing OpenSSH configuration, not a repo key.
 """
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
@@ -133,6 +135,47 @@ def unity(args, log):
             timeout=7200, env=environment, heartbeat_log=log, **launch)
 
 
+@contextmanager
+def editmode_directory(commit, wire_protocol):
+    class DirectoryFixture(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/health":
+                value = dict(ok=True, buildIdentity=commit, protocol=wire_protocol, capacity=3)
+            elif self.path == "/rooms":
+                value = dict(rooms=[])
+            else:
+                self.send_error(404)
+                return
+            payload = json.dumps(value).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, message, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), DirectoryFixture) as directory:
+        worker = threading.Thread(target=directory.serve_forever, daemon=True)
+        worker.start()
+        try:
+            yield f"http://127.0.0.1:{directory.server_port}"
+        finally:
+            directory.shutdown()
+            worker.join()
+
+
+def hml_channel():
+    config = os.environ.get("SB6_HML_CHANNEL_FILE")
+    if not config:
+        return ""
+    channel = Path(config).read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"https://sb6[.]kyvora[.]dev/updates/[0-9a-f]{64}/", channel):
+        raise RuntimeError("invalid HML channel configuration")
+    return channel
+
+
 def build():
     REPORTS.mkdir(parents=True, exist_ok=True)
     logs = ROOT / "Logs/CI"
@@ -153,18 +196,27 @@ def build():
                                       capture_output=True, text=True).stdout.strip())
     stamp = ROOT / "Assets/Resources/OnlineBuildIdentity.txt"
     stamp.write_text(commit, encoding="utf-8")
+    channel = hml_channel()
+    resource = ROOT / "Assets/Resources/OnlineUpdateChannel.txt"
+    if channel:
+        resource.write_text(channel, encoding="utf-8")
+    elif resource.exists():
+        raise RuntimeError("found a stale HML update resource")
     print("Release profile:", profile, "target:", target, "build identity:", commit, flush=True)
     tests = REPORTS / "online-tests.xml"
     tests.unlink(missing_ok=True)
     if profile == "full":
-        unity(["-runTests", "-testPlatform", "EditMode", "-testFilter", "OnlineRoomEditModeTests;BattleModeComEditorTests;OnlineChatEditModeTests;OnlineLobbyInputEditModeTests", "-testResults", tests], logs / "tests.log")
+        with editmode_directory(commit, wire_protocol) as directory:
+            unity(["-job-worker-count", "2", "-online-directory", directory, "-runTests", "-testPlatform", "EditMode", "-testFilter", "OnlineRoomEditModeTests;BattleModeComEditorTests;OnlineChatEditModeTests;OnlineLobbyInputEditModeTests", "-testResults", tests], logs / "tests.log")
         result = ET.parse(tests).getroot()
         if result.get("result") != "Passed" or int(result.get("failed", "1")):
             raise RuntimeError("online tests failed; release left unchanged")
     else:
         print("Quick profile: Unity tests skipped; requested players still compile.", flush=True)
-    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/RoomDirectory", "-p", "test_*.py"])
-    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/Ci", "-p", "test_*.py"])
+    test_env = dict(os.environ)
+    test_env.pop("SB6_HML_CHANNEL_FILE", None)
+    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/RoomDirectory", "-p", "test_*.py"], env=test_env)
+    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/Ci", "-p", "test_*.py"], env=test_env)
     method = "DedicatedServerBuild.BuildLinuxServer" if target == "server" else "DedicatedServerBuild.BuildReleaseArtifacts"
     build_args = ["-quit", "-executeMethod", method]
     if target == "server":
@@ -210,6 +262,9 @@ def package_client(commit, built_utc, updater, wire_protocol):
     shutil.copytree(ROOT / "Build/OnlineClient/Windows", distribution,
                     ignore=shutil.ignore_patterns("SB6.exe", "SB6_Data", "SB6_BurstDebugInformation_DoNotShip"))
     shutil.copy2(updater, distribution / "GameUpdater.exe")
+    channel = hml_channel()
+    if channel:
+        (distribution / "update-channel.txt").write_text(channel, encoding="utf-8")
     (distribution / "Start-Online-Diagnostics.cmd").write_text(
         '@echo off\ncd /d "%~dp0"\nstart "" "Super Bomberman 6.exe" -online-motion-logs -logFile "%~dp0OnlineMotion.log"\n',
         encoding="utf-8", newline="\r\n")
@@ -223,12 +278,17 @@ def package_client(commit, built_utc, updater, wire_protocol):
         for path in sorted(distribution.rglob("*")):
             if path.is_file():
                 archive.write(path, path.relative_to(distribution.parent).as_posix())
-    (REPORTS / "client-update.json").write_text(json.dumps(dict(sourceCommit=commit, version=version[1],
-        folder=distribution.name, package=package.name, sha256=sha(package)), indent=2), encoding="utf-8")
+    update = dict(sourceCommit=commit, version=version[1], folder=distribution.name, package=package.name, sha256=sha(package))
+    if channel:
+        update["privateHml"] = True
+    (REPORTS / "client-update.json").write_text(json.dumps(update, indent=2), encoding="utf-8")
 
 def package_platforms(commit, wire_protocol):
     linux = ROOT / "Build/OnlineClient/Linux"
     shutil.copy2(ROOT / "Tools/Ci/GameUpdater.py", linux / "GameUpdater.py")
+    channel = hml_channel()
+    if channel:
+        (linux / "update-channel.txt").write_text(channel, encoding="utf-8")
     (linux / "build-info.json").write_text(json.dumps(dict(sourceCommit=commit, protocol=wire_protocol)), encoding="utf-8")
     files = sorted(p.relative_to(linux).as_posix() for p in linux.rglob("*") if p.is_file())
     (linux / "client-files.json").write_text(json.dumps(files + ["client-files.json"]), encoding="utf-8")
@@ -285,6 +345,8 @@ def publish_client():
     endpoint = f"https://api.github.com/repos/{repository}/releases"
     tag = "online-v0.5.0"
     update = json.loads((REPORTS / "client-update.json").read_text(encoding="utf-8"))
+    if update.get("privateHml"):
+        raise RuntimeError("HML packages must use the private publication command")
     if not re.fullmatch(r"SB6-Windows-[0-9_-]+\.zip", update["package"]):
         raise RuntimeError("invalid client archive")
     package = REPORTS / update["package"]

@@ -216,9 +216,16 @@ internal static class SB6Updater
         progressEnabled = true;
         if (!File.Exists(Path.Combine(install, Game))) throw new IOException(Text("Invalid game folder.", "ゲームのフォルダーが無効です。", "Carpeta del juego inválida.", "Pasta do jogo inválida."));
         Report(Text("Checking the published online version...", "公開中のオンラインバージョンを確認中...", "Comprobando la versión online publicada...", "Verificando a versão online publicada..."), 0, 1);
+        string channelFile = Path.Combine(install, "update-channel.txt");
+        string channel = File.Exists(channelFile) ? File.ReadAllText(channelFile, Encoding.UTF8).Trim() : "";
+        if (channel.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(channel, @"\Ahttps://sb6\.kyvora\.dev/updates/[0-9a-f]{64}/\z"))
+            throw new IOException("Invalid HML update channel.");
+        string releaseUrl = channel.Length == 0
+            ? "https://api.github.com/repos/" + Repository + "/releases/tags/online-v0.5.0"
+            : channel + "release.json";
         Dictionary<string, object> release;
         using (var client = Client()) release = Json.Deserialize<Dictionary<string, object>>(
-            client.DownloadString("https://api.github.com/repos/" + Repository + "/releases/tags/online-v0.5.0"));
+            client.DownloadString(releaseUrl));
         string body = (string)release["body"];
         const string marker = "<!-- sb6-update:";
         int start = body.IndexOf(marker, StringComparison.Ordinal);
@@ -234,7 +241,9 @@ internal static class SB6Updater
                 if (string.Equals(process.MainModule.FileName, Path.Combine(install, Game), StringComparison.OrdinalIgnoreCase))
                     throw new IOException(Text("Close the game and run the updater again.", "ゲームを終了し、更新プログラムを再実行してください。", "Cierra el juego y ejecuta el actualizador de nuevo.", "Feche o jogo e execute o atualizador novamente."));
         var url = new Uri((string)update["url"]);
-        if (url.Scheme != "https" || url.Host != "github.com" || !url.AbsolutePath.StartsWith("/" + Repository + "/releases/download/", StringComparison.Ordinal))
+        if (url.Scheme != "https" || (channel.Length > 0
+            ? url.Host != "sb6.kyvora.dev" || !url.AbsoluteUri.StartsWith(channel, StringComparison.Ordinal)
+            : url.Host != "github.com" || !url.AbsolutePath.StartsWith("/" + Repository + "/releases/download/", StringComparison.Ordinal)))
             throw new IOException(Text("Invalid package URL.", "パッケージのURLが無効です。", "Dirección del paquete inválida.", "Endereço do pacote inválido."));
         CompleteProgress();
         string work = AppDomain.CurrentDomain.BaseDirectory;
