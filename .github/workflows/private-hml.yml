@@ -85,6 +85,36 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or -not ($signature -match '^Signer #1 certificate SHA-256 digest: 4676c19b9d92404ae53746921aac573b6ffc4fd4304062bccc62a22dec091260$')) {
             throw 'Android APK is not signed by the existing HML key'
           }
+      - name: Verify that the Android update installer is packaged
+        timeout-minutes: 3
+        run: |
+          $version = (Select-String -Path ProjectSettings/ProjectVersion.txt -Pattern '^m_EditorVersion: (.+)$').Matches[0].Groups[1].Value.Trim()
+          $buildTools = "C:/Program Files/Unity/Hub/Editor/$version/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools"
+          $dexdump = Get-ChildItem -Path "$buildTools/*/dexdump.exe" | Sort-Object FullName | Select-Object -Last 1
+          $apk = Get-ChildItem -LiteralPath Build/CI -Filter 'SB6-Android-*.apk' | Select-Object -First 1
+          if (!$apk -or !$dexdump) { throw 'Android APK or DEX verifier missing' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead($apk.FullName)
+          $installerFound = $false
+          try {
+            foreach ($entry in $archive.Entries | Where-Object FullName -match '^classes[0-9]*\.dex$') {
+              $dex = New-TemporaryFile
+              try {
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dex.FullName, $true)
+                $dump = & $dexdump.FullName -l plain $dex.FullName
+                if ($LASTEXITCODE -ne 0) { throw 'Unable to inspect the Android DEX' }
+                if ($dump -match "Class descriptor\s*:\s*'Lcom/mauriciosuporte/sb6update/UpdateActivity;'") {
+                  $installerFound = $true
+                  break
+                }
+              } finally {
+                Remove-Item -LiteralPath $dex.FullName
+              }
+            }
+          } finally {
+            $archive.Dispose()
+          }
+          if (!$installerFound) { throw 'Android APK does not define the update installer' }
       - name: Deploy and publish the private update
         timeout-minutes: 50
         run: python Tools/Ci/publish_hml.py
