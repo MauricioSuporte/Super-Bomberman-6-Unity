@@ -28,6 +28,19 @@ class ReleaseProfileTests(unittest.TestCase):
         self.assertNotIn("contents: write", workflow)
         self.assertNotIn("publish-client", workflow)
 
+    def test_ssh_setup_retries_connection_loss_and_propagates_command_errors(self):
+        args = ["ssh", "host", "test -d ~/sb6"]
+        stopped = subprocess.CalledProcessError(255, args)
+        success = subprocess.CompletedProcess(args, 0)
+        with patch.object(release, "command", side_effect=[stopped, success]) as run, patch.object(release.time, "sleep"):
+            self.assertIs(success, release.retry_ssh(args, timeout=8))
+            self.assertEqual(2, run.call_count)
+        error = subprocess.CalledProcessError(7, args)
+        with patch.object(release, "command", side_effect=error) as run, patch.object(release.time, "sleep"):
+            with self.assertRaises(subprocess.CalledProcessError):
+                release.retry_ssh(args)
+            run.assert_called_once_with(args)
+
     def test_repository_directory_and_game_protocols_agree(self):
         self.assertGreater(release.protocol(), 0)
 

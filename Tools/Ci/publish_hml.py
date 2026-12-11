@@ -64,7 +64,7 @@ def main():
         raise RuntimeError("refusing to publish outside a private repository")
     remote_stage = "/srv/sb6-hml/" + commit
     def mirror():
-        release.command([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
+        release.retry_ssh([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
         verify = [*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)]
         expected = dict(zip((file.name for file in artifacts),
                             (update["sha256"], update["linuxSha256"], update["androidSha256"])))
@@ -79,11 +79,11 @@ def main():
         if matches(cached):
             print("Verified existing HML packages on the VPS")
             return
-        release.command(["scp", *release.ssh_options(), *artifacts, f"{release.SSH}:{remote_stage}/"], timeout=1800)
-        if not matches(release.command(verify, capture_output=True, text=True)):
+        release.retry_ssh(["scp", *release.ssh_options(), *artifacts, f"{release.SSH}:{remote_stage}/"], timeout=1800)
+        if not matches(release.retry_ssh(verify, capture_output=True, text=True)):
             raise RuntimeError("VPS package checksum mismatch")
 
-    space = release.command([*ssh, "df -B1 --output=avail /srv/sb6-hml"], capture_output=True, text=True)
+    space = release.retry_ssh([*ssh, "df -B1 --output=avail /srv/sb6-hml"], capture_output=True, text=True)
     free = int(space.stdout.splitlines()[-1].strip())
     client_bytes = sum(artifact.stat().st_size for artifact in artifacts)
     server_archive = release.REPORTS / "linux-release.tar.gz"
@@ -123,8 +123,8 @@ def main():
 
     manifest = release.REPORTS / "hml-release.json"
     manifest.write_text(json.dumps({"body": "<!-- sb6-update:" + json.dumps(update, separators=(",", ":")) + " -->"}), encoding="utf-8")
-    release.command(["scp", *release.ssh_options(), manifest, f"{release.SSH}:{remote_stage}/release.json"], timeout=40)
-    release.command([*ssh, f"ln -sfn {commit}/release.json /srv/sb6-hml/.release-{commit} && mv -Tf /srv/sb6-hml/.release-{commit} /srv/sb6-hml/release.json"], timeout=40)
+    release.retry_ssh(["scp", *release.ssh_options(), manifest, f"{release.SSH}:{remote_stage}/release.json"], timeout=40)
+    release.retry_ssh([*ssh, f"ln -sfn {commit}/release.json /srv/sb6-hml/.release-{commit} && mv -Tf /srv/sb6-hml/.release-{commit} /srv/sb6-hml/release.json"], timeout=40)
     if fetch_json(channel + "release.json") != json.loads(manifest.read_text(encoding="utf-8")):
         raise RuntimeError("HTTPS update manifest does not match the published release")
     print(f"Private HML release published for {commit} (protocol {deploy['protocol']})")
