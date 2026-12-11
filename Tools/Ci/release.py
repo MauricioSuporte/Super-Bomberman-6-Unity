@@ -179,8 +179,10 @@ def build():
             raise RuntimeError("online tests failed; release left unchanged")
     else:
         print("Quick profile: Unity tests skipped; requested players still compile.", flush=True)
-    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/RoomDirectory", "-p", "test_*.py"])
-    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/Ci", "-p", "test_*.py"])
+    test_env = dict(os.environ)
+    test_env.pop("SB6_HML_CHANNEL_FILE", None)
+    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/RoomDirectory", "-p", "test_*.py"], env=test_env)
+    command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/Ci", "-p", "test_*.py"], env=test_env)
     method = "DedicatedServerBuild.BuildLinuxServer" if target == "server" else "DedicatedServerBuild.BuildReleaseArtifacts"
     build_args = ["-quit", "-executeMethod", method]
     if target == "server":
@@ -242,8 +244,10 @@ def package_client(commit, built_utc, updater, wire_protocol):
         for path in sorted(distribution.rglob("*")):
             if path.is_file():
                 archive.write(path, path.relative_to(distribution.parent).as_posix())
-    (REPORTS / "client-update.json").write_text(json.dumps(dict(sourceCommit=commit, version=version[1],
-        folder=distribution.name, package=package.name, sha256=sha(package)), indent=2), encoding="utf-8")
+    update = dict(sourceCommit=commit, version=version[1], folder=distribution.name, package=package.name, sha256=sha(package))
+    if channel:
+        update["privateHml"] = True
+    (REPORTS / "client-update.json").write_text(json.dumps(update, indent=2), encoding="utf-8")
 
 def package_platforms(commit, wire_protocol):
     linux = ROOT / "Build/OnlineClient/Linux"
@@ -302,13 +306,13 @@ def deploy():
 
 def publish_client():
     """Expose the successfully deployed client without distributing GitHub credentials."""
-    if hml_channel() or (ROOT / "Assets/Resources/OnlineUpdateChannel.txt").exists():
-        raise RuntimeError("HML packages must use the private publication command")
     token = os.environ["GITHUB_TOKEN"]
     repository = "MauricioSuporte/Super-Bomberman-6-Unity"
     endpoint = f"https://api.github.com/repos/{repository}/releases"
     tag = "online-v0.5.0"
     update = json.loads((REPORTS / "client-update.json").read_text(encoding="utf-8"))
+    if update.get("privateHml"):
+        raise RuntimeError("HML packages must use the private publication command")
     if not re.fullmatch(r"SB6-Windows-[0-9_-]+\.zip", update["package"]):
         raise RuntimeError("invalid client archive")
     package = REPORTS / update["package"]

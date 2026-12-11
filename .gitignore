@@ -68,3 +68,7 @@ MirrorExamplesPipelineConverted.txt
 # CI stamps matching server/client commit identities before Unity import.
 /Assets/Resources/OnlineBuildIdentity.txt
 /Assets/Resources/OnlineBuildIdentity.txt.meta
+
+# HML update URL generated locally during release builds
+/Assets/Resources/OnlineUpdateChannel.txt
+/Assets/Resources/OnlineUpdateChannel.txt.meta

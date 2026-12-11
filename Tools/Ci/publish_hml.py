@@ -15,6 +15,8 @@ def main():
     if not channel:
         raise RuntimeError("SB6_HML_CHANNEL_FILE is required")
     update = json.loads((release.REPORTS / "client-update.json").read_text(encoding="utf-8"))
+    if update.pop("privateHml", False) is not True:
+        raise RuntimeError("client artifacts were not built for private HML")
     deploy = json.loads((release.REPORTS / "deployment.json").read_text(encoding="utf-8"))
     commit = update["sourceCommit"]
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or deploy["sourceCommit"] != commit:
