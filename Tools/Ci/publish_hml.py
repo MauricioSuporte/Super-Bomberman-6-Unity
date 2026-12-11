@@ -26,6 +26,8 @@ def main():
     update = json.loads((release.REPORTS / "client-update.json").read_text(encoding="utf-8"))
     update.pop("privateHml", None)
     deploy = json.loads((release.REPORTS / "deployment.json").read_text(encoding="utf-8"))
+    if deploy.get("workingTreeDirtyBeforeBuild") is not False:
+        raise RuntimeError("HML publication requires a clean source checkout before the build")
     tests = ElementTree.parse(release.REPORTS / "online-tests.xml").getroot()
     if deploy["profile"] != "full" or tests.get("result") != "Passed" or int(tests.get("passed", "0")) < 1 or int(tests.get("failed", "1")) != 0:
         raise RuntimeError("HML publication requires a passing full Unity EditMode run")
