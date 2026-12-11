@@ -310,3 +310,16 @@ confere o repositório privado, os hashes, o servidor ativo e a entrada de dois
 clientes reais Windows antes de trocar o manifesto HTTPS. Esse teste de
 publicação cobre autenticação e lobby, sem substituir playtests de partida.
 Os pacotes permanecem disponíveis nas releases privadas para o mantenedor.
+
+O push de MauricioSuporte na branch `v0.5.0` agora aciona o workflow
+`private-hml.yml`. O runner Windows roda o perfil completo, verifica a
+assinatura Android da primeira HML e só avança o canal após confirmar a
+VPS e dois clientes reais. Os pacotes ficam nas Releases do repositório
+privado. O workflow publica apenas relatórios de validação como artefatos
+do Actions do repositório de código.
+
+O runner usa sua autenticação GitHub local, seu acesso SSH administrativo
+à VPS e o arquivo `.sb6-actions-runner/hml-channel.txt` no perfil do
+usuário. A chave de assinatura Android de HML fica no perfil do runner e
+o certificado é conferido antes de publicar, para permitir atualização
+por cima das instalações de HML existentes.
