@@ -207,7 +207,7 @@ def build():
     tests.unlink(missing_ok=True)
     if profile == "full":
         with editmode_directory(commit, wire_protocol) as directory:
-            unity(["-online-directory", directory, "-runTests", "-testPlatform", "EditMode", "-testFilter", "OnlineRoomEditModeTests;BattleModeComEditorTests;OnlineChatEditModeTests;OnlineLobbyInputEditModeTests", "-testResults", tests], logs / "tests.log")
+            unity(["-job-worker-count", "2", "-online-directory", directory, "-runTests", "-testPlatform", "EditMode", "-testFilter", "OnlineRoomEditModeTests;BattleModeComEditorTests;OnlineChatEditModeTests;OnlineLobbyInputEditModeTests", "-testResults", tests], logs / "tests.log")
         result = ET.parse(tests).getroot()
         if result.get("result") != "Passed" or int(result.get("failed", "1")):
             raise RuntimeError("online tests failed; release left unchanged")

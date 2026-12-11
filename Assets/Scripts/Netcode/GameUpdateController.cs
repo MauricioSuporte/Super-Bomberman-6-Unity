@@ -26,6 +26,7 @@ namespace Assets.Scripts.Netcode
         public static IEnumerator CheckAvailability(Action<bool> completed)
         {
             completed(false);
+            if (Application.isEditor) yield break;
             string current = OnlineVersionAuthenticator.BuildIdentity;
             if (!ValidCommit(current)) yield break;
             using var request = UnityWebRequest.Get(UpdateApi);
