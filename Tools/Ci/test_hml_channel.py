@@ -1,0 +1,38 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import release
+
+
+class HmlChannelTests(unittest.TestCase):
+    def test_channel_is_read_from_local_file_and_restricted_to_vps(self):
+        with TemporaryDirectory() as directory:
+            config = Path(directory) / "channel.txt"
+            with patch.dict(release.os.environ, {"SB6_HML_CHANNEL_FILE": str(config)}):
+                correct = "https://sb6.kyvora.dev/updates/" + "a" * 64 + "/"
+                config.write_text(correct + "\n", encoding="utf-8")
+                self.assertEqual(correct, release.hml_channel())
+                for incorrect in (
+                    correct.replace("https:", "http:"),
+                    correct.replace("sb6.kyvora.dev", "sb6.kyvora.dev.invalid"),
+                    correct + "../",
+                ):
+                    config.write_text(incorrect, encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, "invalid HML channel"):
+                        release.hml_channel()
+
+    def test_public_publisher_refuses_private_packages_before_making_requests(self):
+        with TemporaryDirectory() as directory:
+            reports = Path(directory)
+            (reports / "client-update.json").write_text(json.dumps({"privateHml": True}), encoding="utf-8")
+            with patch.object(release, "REPORTS", reports), patch.dict(release.os.environ, {"GITHUB_TOKEN": "test"}), patch.object(release.urllib.request, "urlopen") as network:
+                with self.assertRaisesRegex(RuntimeError, "private publication"):
+                    release.publish_client()
+                network.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
