@@ -1,6 +1,7 @@
 """Publish the matching private GitHub release and advance the VPS update channel."""
 import json
 import re
+from xml.etree import ElementTree
 from zipfile import ZipFile
 from urllib.request import Request, urlopen
 
@@ -25,6 +26,9 @@ def main():
     update = json.loads((release.REPORTS / "client-update.json").read_text(encoding="utf-8"))
     update.pop("privateHml", None)
     deploy = json.loads((release.REPORTS / "deployment.json").read_text(encoding="utf-8"))
+    tests = ElementTree.parse(release.REPORTS / "online-tests.xml").getroot()
+    if deploy["profile"] != "full" or tests.get("result") != "Passed" or int(tests.get("passed", "0")) < 1 or int(tests.get("failed", "1")) != 0:
+        raise RuntimeError("HML publication requires a passing full Unity EditMode run")
     commit = update["sourceCommit"]
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or deploy["sourceCommit"] != commit:
         raise RuntimeError("client and server build identities differ")
@@ -45,6 +49,10 @@ def main():
             with ZipFile(package) as archive:
                 if archive.read(channel_path).decode("utf-8").strip() != channel:
                     raise RuntimeError("client package is not configured for this private HML channel")
+                info_path = channel_path.removesuffix("update-channel.txt") + "build-info.json"
+                info = json.loads(archive.read(info_path))
+                if info.get("sourceCommit") != commit or info.get("protocol") != deploy["protocol"]:
+                    raise RuntimeError("packaged client identity does not match the server")
         artifacts.append(package)
         update[url_key] = channel + commit + "/" + name
 
