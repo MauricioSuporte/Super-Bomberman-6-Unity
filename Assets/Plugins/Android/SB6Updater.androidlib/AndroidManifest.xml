@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mauriciosuporte.sb6update">
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+    </intent>
+  </queries>
   <application>
     <activity android:name="com.unity3d.player.UnityPlayerActivity" android:exported="true">
       <intent-filter>
