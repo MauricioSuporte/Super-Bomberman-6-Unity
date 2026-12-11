@@ -157,7 +157,13 @@ namespace Assets.Scripts.Netcode
             catch (ArgumentException) { }
             if (manifest == null || !TrustedDownload(manifest.androidUrl) || !ValidHash(manifest.androidSha256))
             { Fail(GameTextDatabase.Online.UpdateMissing); yield break; }
-            string apk = Path.Combine(Application.temporaryCachePath, "SB6-update.apk");
+            using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+            using var installer = new AndroidJavaClass("com.mauriciosuporte.sb6update.UpdateActivity");
+            string apk = null;
+            try { apk = installer.CallStatic<string>("downloadPath", activity); }
+            catch (AndroidJavaException error) { Debug.LogError("[Updater] " + error.Message); }
+            if (string.IsNullOrEmpty(apk)) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
             using var download = UnityWebRequest.Get(manifest.androidUrl);
             download.downloadHandler = new DownloadHandlerFile(apk) { removeFileOnAbort = true };
             download.timeout = 600;
@@ -176,11 +182,11 @@ namespace Assets.Scripts.Netcode
             status.text = GameTextDatabase.Online.UpdateInstall;
             try
             {
-                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                using var installer = new AndroidJavaClass("com.mauriciosuporte.sb6update.UpdateActivity");
-                bool started = installer.CallStatic<bool>("install", activity, apk);
-                if (started) Application.Quit();
+                if (installer.CallStatic<bool>("install", activity))
+                {
+                    status.text += "\n\n" + GameTextDatabase.Online.UpdateDismiss;
+                    finished = true;
+                }
                 else Fail(GameTextDatabase.Online.UpdatePermission);
             }
             catch (AndroidJavaException error) { Debug.LogError("[Updater] " + error.Message); Fail(GameTextDatabase.Online.UpdateFailed); }

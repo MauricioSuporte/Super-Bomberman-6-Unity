@@ -10,6 +10,9 @@
         <data android:scheme="sb6" android:host="join" android:pathPrefix="/" />
       </intent-filter>
     </activity>
-    <activity android:name="com.mauriciosuporte.sb6update.UpdateActivity" android:process=":updater" android:exported="false" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
+    <provider android:name="com.mauriciosuporte.sb6update.UpdateActivity$ApkProvider"
+              android:authorities="${applicationId}.sb6update"
+              android:exported="false"
+              android:grantUriPermissions="true" />
   </application>
 </manifest>
