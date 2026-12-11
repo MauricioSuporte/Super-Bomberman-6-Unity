@@ -14,6 +14,8 @@ namespace Assets.Scripts.Netcode
     {
         public const string DiscordInvite = "https://discord.gg/F2dTdmwChF";
         const string ReleaseApi = "https://api.github.com/repos/MauricioSuporte/Super-Bomberman-6-Unity/releases/tags/online-v0.5.0";
+        static string UpdateChannel => Resources.Load<TextAsset>("OnlineUpdateChannel")?.text.Trim() ?? "";
+        static string UpdateApi => UpdateChannel.Length == 0 ? ReleaseApi : UpdateChannel + "release.json";
         [Serializable] sealed class Release { public string body = ""; }
         [Serializable] sealed class Manifest { public string androidUrl = "", androidSha256 = "", sourceCommit = ""; }
         static GameUpdateController active;
@@ -26,7 +28,7 @@ namespace Assets.Scripts.Netcode
             completed(false);
             string current = OnlineVersionAuthenticator.BuildIdentity;
             if (!ValidCommit(current)) yield break;
-            using var request = UnityWebRequest.Get(ReleaseApi);
+            using var request = UnityWebRequest.Get(UpdateApi);
             request.SetRequestHeader("User-Agent", "SB6-Update-Check");
             request.timeout = 10;
             yield return request.SendWebRequest();
@@ -137,7 +139,7 @@ namespace Assets.Scripts.Netcode
             { Debug.LogError("[Updater] " + error.Message); Fail(GameTextDatabase.Online.UpdateFailed); }
             yield break;
 #elif UNITY_ANDROID
-            using var release = UnityWebRequest.Get(ReleaseApi);
+            using var release = UnityWebRequest.Get(UpdateApi);
             release.SetRequestHeader("User-Agent", "SB6-Android-Updater");
             release.timeout = 30;
             yield return release.SendWebRequest();
@@ -188,7 +190,9 @@ namespace Assets.Scripts.Netcode
         }
 
         static bool TrustedDownload(string value) => Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-            uri.Scheme == "https" && uri.Host == "github.com" && uri.AbsolutePath.StartsWith("/MauricioSuporte/Super-Bomberman-6-Unity/releases/download/", StringComparison.Ordinal);
+            uri.Scheme == "https" && (UpdateChannel.Length > 0
+                ? uri.Host == "sb6.kyvora.dev" && uri.AbsoluteUri.StartsWith(UpdateChannel, StringComparison.Ordinal)
+                : uri.Host == "github.com" && uri.AbsolutePath.StartsWith("/MauricioSuporte/Super-Bomberman-6-Unity/releases/download/", StringComparison.Ordinal));
         static bool ValidHash(string value)
         {
             if (value == null || value.Length != 64) return false;

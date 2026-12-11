@@ -133,6 +133,16 @@ def unity(args, log):
             timeout=7200, env=environment, heartbeat_log=log, **launch)
 
 
+def hml_channel():
+    config = os.environ.get("SB6_HML_CHANNEL_FILE")
+    if not config:
+        return ""
+    channel = Path(config).read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"https://sb6[.]kyvora[.]dev/updates/[0-9a-f]{64}/", channel):
+        raise RuntimeError("invalid HML channel configuration")
+    return channel
+
+
 def build():
     REPORTS.mkdir(parents=True, exist_ok=True)
     logs = ROOT / "Logs/CI"
@@ -153,6 +163,12 @@ def build():
                                       capture_output=True, text=True).stdout.strip())
     stamp = ROOT / "Assets/Resources/OnlineBuildIdentity.txt"
     stamp.write_text(commit, encoding="utf-8")
+    channel = hml_channel()
+    resource = ROOT / "Assets/Resources/OnlineUpdateChannel.txt"
+    if channel:
+        resource.write_text(channel, encoding="utf-8")
+    elif resource.exists():
+        raise RuntimeError("found a stale HML update resource")
     print("Release profile:", profile, "target:", target, "build identity:", commit, flush=True)
     tests = REPORTS / "online-tests.xml"
     tests.unlink(missing_ok=True)
@@ -210,6 +226,9 @@ def package_client(commit, built_utc, updater, wire_protocol):
     shutil.copytree(ROOT / "Build/OnlineClient/Windows", distribution,
                     ignore=shutil.ignore_patterns("SB6.exe", "SB6_Data", "SB6_BurstDebugInformation_DoNotShip"))
     shutil.copy2(updater, distribution / "GameUpdater.exe")
+    channel = hml_channel()
+    if channel:
+        (distribution / "update-channel.txt").write_text(channel, encoding="utf-8")
     (distribution / "Start-Online-Diagnostics.cmd").write_text(
         '@echo off\ncd /d "%~dp0"\nstart "" "Super Bomberman 6.exe" -online-motion-logs -logFile "%~dp0OnlineMotion.log"\n',
         encoding="utf-8", newline="\r\n")
@@ -229,6 +248,9 @@ def package_client(commit, built_utc, updater, wire_protocol):
 def package_platforms(commit, wire_protocol):
     linux = ROOT / "Build/OnlineClient/Linux"
     shutil.copy2(ROOT / "Tools/Ci/GameUpdater.py", linux / "GameUpdater.py")
+    channel = hml_channel()
+    if channel:
+        (linux / "update-channel.txt").write_text(channel, encoding="utf-8")
     (linux / "build-info.json").write_text(json.dumps(dict(sourceCommit=commit, protocol=wire_protocol)), encoding="utf-8")
     files = sorted(p.relative_to(linux).as_posix() for p in linux.rglob("*") if p.is_file())
     (linux / "client-files.json").write_text(json.dumps(files + ["client-files.json"]), encoding="utf-8")
@@ -280,6 +302,8 @@ def deploy():
 
 def publish_client():
     """Expose the successfully deployed client without distributing GitHub credentials."""
+    if hml_channel() or (ROOT / "Assets/Resources/OnlineUpdateChannel.txt").exists():
+        raise RuntimeError("HML packages must use the private publication command")
     token = os.environ["GITHUB_TOKEN"]
     repository = "MauricioSuporte/Super-Bomberman-6-Unity"
     endpoint = f"https://api.github.com/repos/{repository}/releases"
