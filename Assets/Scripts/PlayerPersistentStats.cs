@@ -38,7 +38,7 @@ public static partial class PlayerPersistentStats
         public bool HasSearchBomb = false;
         public bool HasFullFire = false;
 
-        public MountedType MountedLouie = MountedType.Blue;
+        public MountedType MountedLouie = MountedType.None;
         public BomberCharacter Character = BomberCharacter.Bomberman;
         public BomberSkin Skin = BomberSkin.Palette1;
 
