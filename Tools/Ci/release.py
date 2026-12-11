@@ -82,10 +82,23 @@ def ssh_options():
             "-o", "ServerAliveCountMax=2", "-o", "StrictHostKeyChecking=yes"]
 
 
+def retry_ssh(args, **kwargs):
+    """Retry SSH connection losses on idempotent checks and transfers only."""
+    for attempt in range(3):
+        try:
+            return command(args, **kwargs)
+        except subprocess.CalledProcessError as error:
+            retryable = error.returncode == 255 or (str(args[0]) == "scp" and error.returncode == 1)
+            if not retryable or attempt == 2:
+                raise
+            print(f"VPS connection interrupted; retrying {args[0]} ({attempt + 2}/3).", flush=True)
+            time.sleep(3 * (attempt + 1))
+
+
 def preflight():
     # Run before Unity: an unreachable VM or protocol mismatch should not cost a build.
     version = protocol()
-    command(["ssh", "-n", "-T", *ssh_options(), SSH,
+    retry_ssh(["ssh", "-n", "-T", *ssh_options(), SSH,
              "test -d ~/sb6/server && command -v python3 && df -h ~/sb6"], timeout=40)
     print("Deployment preflight passed; protocol:", version, flush=True)
 
@@ -317,7 +330,7 @@ def deploy():
     name = f"ci-{commit[:12]}-{suffix}-{attempt}"
     stage, backup = "server-" + name, "backup-" + name
     ssh = ["ssh", "-n", "-T", *ssh_options(), SSH]
-    command([*ssh, "mkdir -p ~/sb6/ci-tools"], timeout=40)
+    retry_ssh([*ssh, "mkdir -p ~/sb6/ci-tools"], timeout=40)
     for local, remote in ((REPORTS / "linux-release.tar.gz", f"sb6/{name}.tar.gz"),
                           (ROOT / "Tools/RoomDirectory/deploy_staged.py", "sb6/ci-tools/deploy_staged.py"),
                           (ROOT / "Tools/Ci/activate_release.py", "sb6/ci-tools/activate_release.py")):
@@ -325,7 +338,7 @@ def deploy():
         print(f"Uploading {Path(local).name} ({size_mb:.1f} MiB)", flush=True)
         log = REPORTS / (Path(local).name + ".upload.txt")
         with log.open("w", encoding="utf-8") as output:
-            command(["scp", "-v", *ssh_options(), local, f"{SSH}:{remote}"],
+            retry_ssh(["scp", "-v", *ssh_options(), local, f"{SSH}:{remote}"],
                     timeout=300, stdout=output, stderr=subprocess.STDOUT, heartbeat_log=log)
     # No activation retry: an interrupted connection may leave the transaction running remotely.
     log = REPORTS / "deploy-result.txt"
