@@ -5,6 +5,8 @@ import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
@@ -14,6 +16,7 @@ import android.provider.Settings;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.List;
 
 /** Hands the verified download to the Android package installer. */
 public final class UpdateActivity {
@@ -39,6 +42,14 @@ public final class UpdateActivity {
         Intent install = new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(apkUri(game), APK_TYPE)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        // A third-party APK viewer can register the same intent filter.
+        List<ResolveInfo> installers = game.getPackageManager().queryIntentActivities(install,
+                PackageManager.MATCH_DEFAULT_ONLY | PackageManager.MATCH_SYSTEM_ONLY);
+        if (installers.isEmpty()) {
+            throw new IllegalStateException("Android system package installer is unavailable");
+        }
+        ResolveInfo installer = installers.get(0);
+        install.setClassName(installer.activityInfo.packageName, installer.activityInfo.name);
         game.startActivity(install);
         return true;
     }
