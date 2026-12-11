@@ -289,3 +289,24 @@ with the authoritative server. It cannot bridge different wire protocols.
 During deployment, the Editor polls again instead of permanently latching the
 mismatch. It shows a deployment message and hides the executable updater button.
 Release players retain exact build matching and the updater workflow.
+
+
+## Canal privado de homologação em sb6.kyvora.dev
+
+A build de homologação usa `https://sb6.kyvora.dev` para o diretório de salas.
+O servidor continua anunciando o endereço público KCP para a conexão UDP.
+Testadores recebem um pacote pronto. O jogo consulta o manifesto pelo HTTPS
+da VPS, e mantém o fluxo existente de confirmar a instalação no menu.
+
+O arquivo indicado por `SB6_HML_CHANNEL_FILE` permanece fora do Git e contém
+o endereço completo do canal privado que a VPS disponibiliza aos pacotes de
+HML. Quem repassar um pacote também repassa o acesso a esse canal. Nunca
+publicar esses pacotes pela rotina de release pública.
+
+Em checkout isolado e limpo, com o canal configurado, usar
+`python Tools/Ci/release.py preflight` e `python Tools/Ci/release.py build`
+com `SB6_RELEASE_PROFILE=full`. Depois, `python Tools/Ci/publish_hml.py`
+confere o repositório privado, os hashes, o servidor ativo e a entrada de dois
+clientes reais Windows antes de trocar o manifesto HTTPS. Esse teste de
+publicação cobre autenticação e lobby, sem substituir playtests de partida.
+Os pacotes permanecem disponíveis nas releases privadas para o mantenedor.

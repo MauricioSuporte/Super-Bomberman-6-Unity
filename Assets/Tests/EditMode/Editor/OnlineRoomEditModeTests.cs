@@ -1409,6 +1409,8 @@ public sealed partial class OnlineRoomEditModeTests
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         var clientState = typeof(NetworkClient).GetField("connectState", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
         var oldClientState = clientState.GetValue(null);
+        var timeline = typeof(NetworkClient).GetField("localTimeline", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        var oldTimeline = timeline.GetValue(null);
         var paused = typeof(GamePauseController).GetField("<IsPaused>k__BackingField", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
         bool wasPaused = (bool)paused.GetValue(null);
         try
@@ -1426,15 +1428,18 @@ public sealed partial class OnlineRoomEditModeTests
             var animation = actor.AddComponent<NetworkPlayerAnimation>(); typeof(NetworkPlayerAnimation).GetMethod("Awake", flags).Invoke(animation, null);
             typeof(NetworkIdentity).GetMethod("InitializeNetworkBehaviours", flags).Invoke(identity, null);
             Vector3 origin = new(32000, 32000); actor.transform.position = origin; body.position = origin;
-            double now = NetworkTime.time;
-            sync.clientSnapshots.Add(now - 0.1, new TransformSnapshot(now - 0.1, now - 0.1, origin, Quaternion.identity, Vector3.one));
-            sync.clientSnapshots.Add(now + 0.1, new TransformSnapshot(now + 0.1, now + 0.1, origin + Vector3.right, Quaternion.identity, Vector3.one));
-            var state = movement.CaptureNetworkMovementState(); state.serverTime = now + 0.1; state.position = origin + Vector3.right;
+            const double start = 10d;
+            timeline.SetValue(null, start);
+            // This buffered transform sample belongs to walking, before authority took over.
+            sync.clientSnapshots.Add(start, new TransformSnapshot(start, start, origin - Vector3.up, Quaternion.identity, Vector3.one));
+            var state = movement.CaptureNetworkMovementState(); state.serverTime = start + 0.2; state.position = origin + Vector3.right;
             state.canPredict = false; state.continuousPresentation = true;
             using (var writer = NetworkWriterPool.Get())
             { writer.Write(state); Assert.IsTrue(new NetworkReader(writer.ToArray()).Read<MovementController.NetworkMovementState>().continuousPresentation); }
             input.ReceiveMovementState(1, state, default, default);
             Assert.IsTrue(input.OwnerUsesAuthorityPresentation); Assert.AreEqual(origin, actor.transform.position, "A reconciliation packet must not snap the displayed flight.");
+            double now = start + 0.1;
+            timeline.SetValue(null, now);
             var present = typeof(NetworkPlayerInput).GetMethod("UpdateOwnerAuthorityPresentation", flags); present.Invoke(input, null);
             Assert.AreEqual(origin.x + 0.5f, actor.transform.position.x, 0.01f); Assert.AreEqual((Vector2)actor.transform.position, body.position);
             Assert.IsFalse(movement.PredictLocally); Assert.IsFalse(sync.enabled, "Interpolation consumes the existing buffer without resetting its delta baseline.");
@@ -1459,7 +1464,7 @@ public sealed partial class OnlineRoomEditModeTests
             Assert.IsFalse(input.OwnerUsesAuthorityPresentation, "A specialized approved presenter keeps ownership of its arc.");
             Assert.AreEqual(origin, actor.transform.position); Assert.IsFalse(movement.explosionInvulnerable);
         }
-        finally { paused.SetValue(null, wasPaused); NetSync.Mode = oldMode; clientState.SetValue(null, oldClientState); Object.DestroyImmediate(actor); }
+        finally { paused.SetValue(null, wasPaused); NetSync.Mode = oldMode; clientState.SetValue(null, oldClientState); timeline.SetValue(null, oldTimeline); Object.DestroyImmediate(actor); }
     }
 
 
@@ -4865,7 +4870,9 @@ public sealed partial class OnlineRoomEditModeTests
         SaveSystem.SetBattleModeMatchMode(BattleModeRules.MatchMode.SingleMatch);
         SaveSystem.SetBattleModeBattlesToWin(5);
         SaveSystem.SetBattleModePlayerControlMode(2, BattleModePlayerControlMode.Com);
-        BombermanNetworkManager.ServerStartMatch("BattleMode_1");
+        // This fixture uses one connection and a COM opponent. Enter the match
+        // through Mirror's scene transition so the two-human lobby gate stays intact.
+        manager.ServerChangeScene("BattleMode_1");
         GameManager previousManager = null;
         for (int round = 1; round <= 2; round++)
         {

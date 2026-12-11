@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import stat
 import subprocess
@@ -18,8 +19,8 @@ API = 'https://api.github.com/repos/MauricioSuporte/Super-Bomberman-6-Unity/rele
 PREFIX = 'https://github.com/MauricioSuporte/Super-Bomberman-6-Unity/releases/download/'
 GAME = 'SB6.x86_64'
 
-def download(url, destination):
-    if not url.startswith(PREFIX):
+def download(url, destination, channel=PREFIX):
+    if not url.startswith(channel):
         raise ValueError('Invalid update URL')
     request = urllib.request.Request(url, headers={'User-Agent': 'SB6-Linux-Updater'})
     with urllib.request.urlopen(request, timeout=60) as source, destination.open('wb') as target:
@@ -31,9 +32,12 @@ def safe_entry(name):
         raise ValueError('Unsafe archive path')
     return path
 
-def apply(install, manifest, work):
+def apply(install, manifest, work, channel=PREFIX):
     archive = work / 'update.zip'
-    download(manifest['linuxUrl'], archive)
+    if channel == PREFIX:
+        download(manifest['linuxUrl'], archive)
+    else:
+        download(manifest['linuxUrl'], archive, channel)
     with archive.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest() if hasattr(hashlib, 'file_digest') else None
     if digest is None:
@@ -113,11 +117,17 @@ def main():
             except ProcessLookupError: break
             if time.monotonic() >= deadline: raise TimeoutError('Close game before updating')
             time.sleep(.1)
-        request = urllib.request.Request(API, headers={'User-Agent': 'SB6-Linux-Updater'})
+        channel_file = install / 'update-channel.txt'
+        channel = channel_file.read_text(encoding='utf-8').strip() if channel_file.is_file() else ''
+        if channel and not re.fullmatch(r'https://sb6\.kyvora\.dev/updates/[0-9a-f]{64}/', channel):
+            raise ValueError('Invalid HML update channel')
+        request = urllib.request.Request(channel + 'release.json' if channel else API, headers={'User-Agent': 'SB6-Linux-Updater'})
         with urllib.request.urlopen(request, timeout=30) as response:
             body = json.load(response)['body']
         manifest = json.loads(body.split('<!-- sb6-update:', 1)[1].split(' -->', 1)[0])
-        apply(install, manifest, work)
+        build_info = install / 'build-info.json'
+        if not build_info.is_file() or json.loads(build_info.read_text(encoding='utf-8')).get('sourceCommit') != manifest['sourceCommit']:
+            apply(install, manifest, work, channel or PREFIX)
     except Exception as error:
         print('Update failed:', error, flush=True)
         # Reopen the intact or rolled-back game even after a download failure.

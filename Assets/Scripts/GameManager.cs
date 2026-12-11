@@ -1012,7 +1012,7 @@ public class GameManager : MonoBehaviour
             : Mathf.Max(restartAfterDeathSeconds, NormalGameDeathFadeDuration);
         var music = GameMusicController.Instance;
         if (!BossRushSession.IsActive && music != null && music.deathMusic != null && music.deathMusic.length > 0f)
-            restartDelay = music.deathMusic.length;
+            restartDelay = Mathf.Max(restartDelay, music.deathMusic.length);
         yield return new WaitForSecondsRealtime(restartDelay);
 
         if (!BossRushSession.IsActive &&
