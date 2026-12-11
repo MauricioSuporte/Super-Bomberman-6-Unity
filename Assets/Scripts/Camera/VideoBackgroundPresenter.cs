@@ -1,11 +1,17 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>Paints only the unused output area; the game and its safe-frame UI stay untouched.</summary>
 [RequireComponent(typeof(Camera))]
 public sealed class VideoBackgroundPresenter : MonoBehaviour
 {
+    const int BackgroundSortingOrder = -1100;
+
     Camera targetCamera;
+    Canvas backgroundCanvas;
+    readonly RawImage[] baseBars = new RawImage[4];
+    readonly RawImage[] foregroundBars = new RawImage[4];
     Texture2D image;
     Texture2D patternBase;
     int loadedBackground = -1;
@@ -19,7 +25,6 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
     void Awake()
     {
         targetCamera = GetComponent<Camera>();
-        useGUILayout = false;
     }
 
     void OnEnable() => captureRoutine = StartCoroutine(CaptureBackground());
@@ -29,6 +34,7 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
         if (captureRoutine != null)
             StopCoroutine(captureRoutine);
         captureRoutine = null;
+        HideBackground();
         ReleaseBuffers();
         if (blurMaterial != null)
             Destroy(blurMaterial);
@@ -40,6 +46,18 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
             Resources.UnloadAsset(patternBase);
         patternBase = null;
         loadedBackground = -1;
+    }
+
+    void OnDestroy()
+    {
+        if (backgroundCanvas != null)
+            Destroy(backgroundCanvas.gameObject);
+    }
+
+    void HideBackground()
+    {
+        if (backgroundCanvas != null)
+            backgroundCanvas.enabled = false;
     }
 
     bool OwnsOutput => targetCamera != null && targetCamera == Camera.main && targetCamera.targetTexture == null;
@@ -129,10 +147,14 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
         texture = null;
     }
 
-    void OnGUI()
+    void LateUpdate()
     {
-        if (Event.current.type != EventType.Repaint || !OwnsOutput)
+        if (!OwnsOutput)
+        {
+            HideBackground();
             return;
+        }
+
         int background = Mathf.Clamp(SaveSystem.GetVideoSettings().background, 0, 10);
         Rect viewport = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
         if (loadedBackground != background)
@@ -142,55 +164,81 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
             if (patternBase != null)
                 Resources.UnloadAsset(patternBase);
             image = background >= 2 ? Resources.Load<Texture2D>($"VideoBackgrounds/Background{background - 1:00}") : null;
-            // The supplied patterns are transparent overlays, paired with the supplied
-            // yellow/red backgrounds rather than displaying their invisible RGB pixels.
+            // Transparent patterns are paired with the supplied yellow/red backgrounds.
             patternBase = background == 2 ? Resources.Load<Texture2D>("VideoBackgrounds/Background04") :
                 background == 3 ? Resources.Load<Texture2D>("VideoBackgrounds/Background03") : null;
             loadedBackground = background;
         }
-        if (background == 0 || !HasBars(viewport))
-            return;
-        Texture texture = background == 1 ? cropped : image;
-        if (texture == null)
-            return;
 
-        // GUI coordinates start at the top; camera pixel rectangles start at the bottom.
-        Rect game = new Rect(viewport.x, Screen.height - viewport.yMax, viewport.width, viewport.height);
-        float aspect = background == 1 ? viewport.width / viewport.height : (float)texture.width / texture.height;
-        float width = Screen.width;
-        float height = width / aspect;
-        if (height < Screen.height)
+        Texture texture = background == 1 ? cropped : image;
+        if (texture == null || !HasBars(viewport))
         {
-            height = Screen.height;
-            width = height * aspect;
+            HideBackground();
+            return;
         }
+
+        if (backgroundCanvas == null)
+            CreateBackgroundCanvas();
+
+        float aspect = background == 1 ? viewport.width / viewport.height : (float)texture.width / texture.height;
+        float width = Mathf.Max(Screen.width, Screen.height * aspect);
+        float height = width / aspect;
         Rect output = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
-        Color oldColor = GUI.color;
-        int oldDepth = GUI.depth;
-        GUI.color = Color.white;
-        GUI.depth = 1000;
-        DrawBar(new Rect(0, 0, Screen.width, game.yMin), output, texture);
-        DrawBar(new Rect(0, game.yMax, Screen.width, Screen.height - game.yMax), output, texture);
-        DrawBar(new Rect(0, game.yMin, game.xMin, game.height), output, texture);
-        DrawBar(new Rect(game.xMax, game.yMin, Screen.width - game.xMax, game.height), output, texture);
-        GUI.color = oldColor;
-        GUI.depth = oldDepth;
+        DrawBar(0, new Rect(0, 0, Screen.width, viewport.yMin), output, texture);
+        DrawBar(1, new Rect(0, viewport.yMax, Screen.width, Screen.height - viewport.yMax), output, texture);
+        DrawBar(2, new Rect(0, viewport.yMin, viewport.xMin, viewport.height), output, texture);
+        DrawBar(3, new Rect(viewport.xMax, viewport.yMin, Screen.width - viewport.xMax, viewport.height), output, texture);
+        backgroundCanvas.enabled = true;
     }
 
-    void DrawBar(Rect bar, Rect output, Texture texture)
+    void CreateBackgroundCanvas()
     {
-        if (bar.width <= 0 || bar.height <= 0)
-            return;
-        Rect uv = new Rect((bar.x - output.x) / output.width,
-            1f - (bar.yMax - output.y) / output.height,
+        var layer = new GameObject("Video Background", typeof(RectTransform), typeof(Canvas));
+        backgroundCanvas = layer.GetComponent<Canvas>();
+        backgroundCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        backgroundCanvas.targetDisplay = targetCamera.targetDisplay;
+        // Use the same rendering system as the mobile controls so sorting works across both layers.
+        backgroundCanvas.sortingOrder = BackgroundSortingOrder;
+        for (int bar = 0; bar < foregroundBars.Length; bar++)
+        {
+            baseBars[bar] = CreateBar("Pattern Base");
+            foregroundBars[bar] = CreateBar("Background");
+        }
+    }
+
+    RawImage CreateBar(string name)
+    {
+        var bar = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+        bar.transform.SetParent(backgroundCanvas.transform, false);
+        var graphic = bar.GetComponent<RawImage>();
+        graphic.raycastTarget = false;
+        RectTransform rect = graphic.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+        return graphic;
+    }
+
+    void DrawBar(int index, Rect bar, Rect output, Texture texture)
+    {
+        Rect uv = new Rect((bar.x - output.x) / output.width, (bar.y - output.y) / output.height,
             bar.width / output.width, bar.height / output.height);
+        SetBar(baseBars[index], bar, uv, patternBase);
+
         if (texture is RenderTexture && SystemInfo.graphicsUVStartsAtTop)
         {
             uv.y = 1f - uv.y;
             uv.height = -uv.height;
         }
-        if (patternBase != null)
-            GUI.DrawTextureWithTexCoords(bar, patternBase, uv, false);
-        GUI.DrawTextureWithTexCoords(bar, texture, uv, true);
+        SetBar(foregroundBars[index], bar, uv, texture);
+    }
+
+    static void SetBar(RawImage graphic, Rect bar, Rect uv, Texture texture)
+    {
+        graphic.enabled = texture != null && bar.width > 0 && bar.height > 0;
+        if (!graphic.enabled)
+            return;
+        graphic.texture = texture;
+        graphic.uvRect = uv;
+        graphic.rectTransform.anchoredPosition = bar.position;
+        graphic.rectTransform.sizeDelta = bar.size;
     }
 }
