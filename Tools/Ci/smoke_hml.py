@@ -1,7 +1,9 @@
 """Open two real Windows clients against the HML server using isolated saves."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import secrets
 import subprocess
 import time
 from urllib.parse import quote
@@ -15,6 +17,33 @@ def directory(path, payload=None):
                       headers={"User-Agent": "SB6-HML-Smoke", "Content-Type": "application/json"})
     with urlopen(request, timeout=8) as response:
         return json.load(response)
+
+
+@contextmanager
+def smoke_names():
+    import winreg
+    path = r"Software\MauricioSuporte\Super Bomberman 6"
+    name_key = "OnlinePlayerName_h3939668798"
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as prefs:
+        try:
+            previous = winreg.QueryValueEx(prefs, name_key)
+        except FileNotFoundError:
+            previous = None
+        suffix = secrets.token_hex(2)
+
+        def select(client):
+            winreg.SetValueEx(prefs, name_key, 0, winreg.REG_SZ, f"HML {suffix} {client}")
+
+        try:
+            yield select
+        finally:
+            if previous is None:
+                try:
+                    winreg.DeleteValue(prefs, name_key)
+                except FileNotFoundError:
+                    pass
+            else:
+                winreg.SetValueEx(prefs, name_key, 0, previous[1], previous[0])
 
 
 def smoke(binary, output):
@@ -31,19 +60,21 @@ def smoke(binary, output):
         time.sleep(1)
     processes = []
     try:
-        for client in (1, 2):
-            save = output / f"save-{client}"
-            save.mkdir()
-            processes.append(subprocess.Popen([str(binary), "-batchmode", "-nographics", "-online-join",
-                                               room["uri"], "-logFile", str(output / f"client-{client}.log")],
-                                              cwd=binary.parent, env=dict(os.environ, SB6_SAVE_DIRECTORY=str(save)),
-                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                              creationflags=subprocess.CREATE_NO_WINDOW))
-            deadline = time.monotonic() + 40
-            while directory(route).get("players", 0) < client:
-                if processes[-1].poll() is not None or time.monotonic() >= deadline:
-                    raise RuntimeError(f"real Windows client {client} did not authenticate")
-                time.sleep(1)
+        with smoke_names() as select_name:
+            for client in (1, 2):
+                select_name(client)
+                save = output / f"save-{client}"
+                save.mkdir()
+                processes.append(subprocess.Popen([str(binary), "-batchmode", "-nographics", "-online-directory", DIRECTORY, "-online-join",
+                                                   room["uri"], "-logFile", str(output / f"client-{client}.log")],
+                                                  cwd=binary.parent, env=dict(os.environ, SB6_SAVE_DIRECTORY=str(save)),
+                                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                                  creationflags=subprocess.CREATE_NO_WINDOW))
+                deadline = time.monotonic() + 40
+                while directory(route).get("players", 0) < client:
+                    if processes[-1].poll() is not None or time.monotonic() >= deadline:
+                        raise RuntimeError(f"real Windows client {client} did not authenticate")
+                    time.sleep(1)
         time.sleep(3)
         connected = directory(route)
         if connected["players"] != 2 or any(p.poll() is not None for p in processes):
