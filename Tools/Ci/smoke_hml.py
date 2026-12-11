@@ -32,7 +32,8 @@ def smoke_names():
         suffix = secrets.token_hex(2)
 
         def select(client):
-            winreg.SetValueEx(prefs, name_key, 0, winreg.REG_SZ, f"HML {suffix} {client}")
+            name = f"HML {suffix} {client}".encode("utf-8") + b"\0"
+            winreg.SetValueEx(prefs, name_key, 0, winreg.REG_BINARY, name)
 
         try:
             yield select
