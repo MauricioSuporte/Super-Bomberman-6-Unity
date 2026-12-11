@@ -1,13 +1,19 @@
 """Publish the matching private GitHub release and advance the VPS update channel."""
 import json
 import re
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import release
 
 
 REPOSITORY = "MauricioSuporte/Super-Bomberman-6-Online-HML"
 HEALTH = "https://sb6.kyvora.dev/health"
+
+
+def fetch_json(url):
+    request = Request(url, headers={"User-Agent": "SB6-HML-Publisher"})
+    with urlopen(request, timeout=10) as response:
+        return json.load(response)
 
 
 def main():
@@ -63,12 +69,10 @@ def main():
     if missing:
         release.command([*gh, "upload", tag, "-R", REPOSITORY, *missing], timeout=1800)
 
-    with urlopen(HEALTH, timeout=10) as response:
-        active = json.load(response)
+    active = fetch_json(HEALTH)
     if active.get("buildIdentity") != commit:
         release.deploy()
-        with urlopen(HEALTH, timeout=10) as response:
-            active = json.load(response)
+        active = fetch_json(HEALTH)
     if not active.get("ok") or active.get("buildIdentity") != commit or active.get("protocol") != deploy["protocol"]:
         raise RuntimeError("active VPS server does not match the release")
     if info["isDraft"]:
@@ -78,9 +82,8 @@ def main():
     manifest.write_text(json.dumps({"body": "<!-- sb6-update:" + json.dumps(update, separators=(",", ":")) + " -->"}), encoding="utf-8")
     release.command(["scp", *release.ssh_options(), manifest, f"{release.SSH}:{remote_stage}/release.json"], timeout=40)
     release.command([*ssh, f"ln -sfn {commit}/release.json /srv/sb6-hml/.release-{commit} && mv -Tf /srv/sb6-hml/.release-{commit} /srv/sb6-hml/release.json"], timeout=40)
-    with urlopen(channel + "release.json", timeout=10) as response:
-        if json.load(response) != json.loads(manifest.read_text(encoding="utf-8")):
-            raise RuntimeError("HTTPS update manifest does not match the published release")
+    if fetch_json(channel + "release.json") != json.loads(manifest.read_text(encoding="utf-8")):
+        raise RuntimeError("HTTPS update manifest does not match the published release")
     print(f"Private HML release published for {commit} (protocol {deploy['protocol']})")
 
 
