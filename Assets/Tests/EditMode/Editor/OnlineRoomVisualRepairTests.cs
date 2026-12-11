@@ -204,8 +204,13 @@ public sealed partial class OnlineRoomEditModeTests
                     var chosen = explosion && mover.spriteRendererDeathByExplosion != null ? mover.spriteRendererDeathByExplosion : mover.spriteRendererDeath;
                     Assert.IsTrue(chosen.GetComponent<SpriteRenderer>().enabled); Assert.IsFalse(chosen.idle);
                     Assert.AreEqual(1u, companion.MountDeathRevision);
-                    yield return new WaitForSeconds(.2f);
-                    if (chosen.animationSprite.Length > 1) Assert.Greater(chosen.CurrentFrame, 0);
+                    if (chosen.animationSprite.Length > 1)
+                    {
+                        float deadline = Time.realtimeSinceStartup + chosen.RemainingCurrentFrameSeconds + 2f;
+                        while (chosen.CurrentFrame == 0 && Time.realtimeSinceStartup < deadline)
+                            yield return null;
+                        Assert.Greater(chosen.CurrentFrame, 0, "The selected death animation must advance.");
+                    }
                 }
                 finally { if (actor != null) Object.DestroyImmediate(actor); if (mount != null) Object.DestroyImmediate(mount); }
             }
