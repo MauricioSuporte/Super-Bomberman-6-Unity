@@ -35,7 +35,11 @@ jobs:
           if (!(Test-Path -LiteralPath $channel -PathType Leaf) -or !(Test-Path -LiteralPath $keystore -PathType Leaf)) {
             throw 'The runner needs its private HML channel file and the existing HML Android signing key'
           }
-          $private = gh api repos/MauricioSuporte/Super-Bomberman-6-Online-HML --jq .private
+          $ghFolder = Join-Path $env:ProgramFiles 'GitHub CLI'
+          $gh = Join-Path $ghFolder 'gh.exe'
+          if (!(Test-Path -LiteralPath $gh -PathType Leaf)) { throw 'GitHub CLI is missing on the Windows release runner' }
+          $ghFolder | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $private = & $gh api repos/MauricioSuporte/Super-Bomberman-6-Online-HML --jq .private
           if ($LASTEXITCODE -ne 0 -or $private -ne 'true') { throw 'Private GitHub release repository unavailable' }
           @(
             "SB6_ARTIFACT_TIMESTAMP=$($localTime.ToString('yyyy-MM-dd_HH-mm-ss'))"
