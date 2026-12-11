@@ -1,6 +1,7 @@
 """Publish the matching private GitHub release and advance the VPS update channel."""
 import json
 import re
+from zipfile import ZipFile
 from urllib.request import Request, urlopen
 
 import release
@@ -21,8 +22,7 @@ def main():
     if not channel:
         raise RuntimeError("SB6_HML_CHANNEL_FILE is required")
     update = json.loads((release.REPORTS / "client-update.json").read_text(encoding="utf-8"))
-    if update.pop("privateHml", False) is not True:
-        raise RuntimeError("client artifacts were not built for private HML")
+    update.pop("privateHml", None)
     deploy = json.loads((release.REPORTS / "deployment.json").read_text(encoding="utf-8"))
     commit = update["sourceCommit"]
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or deploy["sourceCommit"] != commit:
@@ -39,6 +39,11 @@ def main():
         package = release.REPORTS / name
         if release.sha(package) != update[digest_key]:
             raise RuntimeError("updater artifact checksum mismatch")
+        if package.suffix == ".zip":
+            channel_path = update["folder"] + "/update-channel.txt" if key == "package" else "update-channel.txt"
+            with ZipFile(package) as archive:
+                if archive.read(channel_path).decode("utf-8").strip() != channel:
+                    raise RuntimeError("client package is not configured for this private HML channel")
         artifacts.append(package)
         update[url_key] = channel + commit + "/" + name
 
@@ -49,7 +54,7 @@ def main():
     remote_stage = "/srv/sb6-hml/" + commit
     release.command([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
     release.command(["scp", *release.ssh_options(), *artifacts, f"{release.SSH}:{remote_stage}/"], timeout=1800)
-    verified = release.command([*ssh, f"sha256sum {remote_stage}/*"], capture_output=True, text=True)
+    verified = release.command([*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)], capture_output=True, text=True)
     uploaded = {line.split()[0] for line in verified.stdout.splitlines()}
     if uploaded != {update["sha256"], update["linuxSha256"], update["androidSha256"]}:
         raise RuntimeError("VPS package checksum mismatch")
