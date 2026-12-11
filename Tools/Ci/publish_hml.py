@@ -5,6 +5,7 @@ from zipfile import ZipFile
 from urllib.request import Request, urlopen
 
 import release
+from smoke_hml import smoke
 
 
 REPOSITORY = "MauricioSuporte/Super-Bomberman-6-Online-HML"
@@ -80,6 +81,8 @@ def main():
         active = fetch_json(HEALTH)
     if not active.get("ok") or active.get("buildIdentity") != commit or active.get("protocol") != deploy["protocol"]:
         raise RuntimeError("active VPS server does not match the release")
+    smoke(release.ROOT / "Build/Distribution" / update["folder"] / "Super Bomberman 6.exe",
+          release.REPORTS / f"hml-two-clients-{commit[:12]}-{release.time.time_ns()}")
     if info["isDraft"]:
         release.command([*gh, "edit", tag, "-R", REPOSITORY, "--draft=false", "--latest=false"])
 
