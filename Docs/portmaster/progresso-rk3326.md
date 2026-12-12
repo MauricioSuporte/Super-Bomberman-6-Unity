@@ -172,3 +172,15 @@ Validação: builds Windows Development e Android sem erro C#. EditMode 1189/119
 Pacote Build/PortMaster/claude-20261129c (base.apk da6bbfd5) instalado no cartão em 29/11 com conferência de hash; build anterior e save preservados em previous.
 
 Pendentes: medir no R36S Pro Max (não há ganho medido desta revisão) e testar clientes Linux/Android e cross-play.
+
+## Tamanho do APK Android e do contêiner PortMaster — 11/12
+
+O APK HML f99b54588ca8 tem 503.419.154 bytes. Os bancos FSB5 em entradas `.resource` somam 390.762.016 bytes (77,6%). A qualidade Vorbis 0,5 foi aplicada nos importadores Android de 265 faixas e efeitos em `Assets/Sounds` e `Assets/Resources/Sounds`. Os importadores preservam o modo de carregamento, a pré-carga, a taxa de amostragem e os canais, incluindo o override já existente do tema do título. O empacotamento mantém ARM64 e ARMv7.
+
+A build local com Unity 6000.6.0f1 gerou um APK de 277.968.940 bytes (265,1 MiB), uma redução de 44,8%. Os 276 bancos de áudio totalizam 165.311.200 bytes, 57,7% abaixo da referência.
+
+O PortMaster segue usando `Tools/PortMaster/prepare_runtime_apk.py` e `zipalign`. Com a mesma preparação nas duas versões, o `base.apk` caiu de 508,2 para 293,2 MiB e a pasta `game`, incluindo as bibliotecas ARM64, caiu de 613,4 para 398,4 MiB. A economia vem dos bancos de áudio menores, com o mesmo formato de acesso aos dados de cena e o mesmo tratamento das músicas de batalha. O teste no R36S deve comparar a primeira abertura do título, a primeira rodada e as seguintes de BattleMode_1 com cinco COM Hard, incluindo explosões e trocas de música. Registrar tempo de carregamento e média e p95 de tempo de quadro com os mesmos ajustes de vídeo, save de teste e cartão.
+
+No Android, o instalador do sistema substitui o APK anterior e seus recursos. Após receber `MY_PACKAGE_REPLACED`, o atualizador limpa `SB6-update.apk` e downloads de instalações anteriores no cache privado. Cada download fica associado à instalação que o solicitou. A limpeza preserva o download da instalação atual e arquivos alheios ao atualizador, incluindo os saves.
+
+No celular, uma reinstalação com identificador de teste separado confirmou a exclusão dos dois formatos antigos de download e a preservação dos dados privados de teste. A variante abriu BattleMode_1 com cinco COM Hard e passou pela pausa e retomada. O SurfaceFlinger registrou 557 quadros em 18,88 s após a retomada, com média de 29,4 FPS e p95 de 33,4 ms entre apresentações. Essa amostra descreve a variante de teste no celular. A medição de tempo de quadro no R36S permanece pendente.

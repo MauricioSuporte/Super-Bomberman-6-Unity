@@ -1,32 +1,41 @@
 package com.mauriciosuporte.sb6update;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.util.Log;
 
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /** Hands the verified download to the Android package installer. */
 public final class UpdateActivity {
     private static final String APK_NAME = "SB6-update.apk";
+    private static final String APK_PREFIX = "SB6-update-";
     private static final String APK_TYPE = "application/vnd.android.package-archive";
+    private static final Pattern MANAGED_DOWNLOAD = Pattern.compile(APK_PREFIX + "[0-9]+\\.apk");
 
     private UpdateActivity() {}
 
     public static String downloadPath(Activity game) {
-        return apkFile(game).getAbsolutePath();
+        File apk = apkFile(game);
+        removeObsoleteDownloads(apk.getParentFile(), apk.getName());
+        return apk.getAbsolutePath();
     }
 
     public static boolean install(Activity game) {
@@ -55,13 +64,43 @@ public final class UpdateActivity {
     }
 
     private static File apkFile(Context context) {
-        return new File(context.getCacheDir(), APK_NAME);
+        PackageManager manager = context.getPackageManager();
+        String packageName = context.getPackageName();
+        try {
+            PackageInfo installed = Build.VERSION.SDK_INT >= 33
+                    ? manager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+                    : manager.getPackageInfo(packageName, 0);
+            // A download belongs to the installation that requested it.
+            String name = APK_PREFIX + installed.lastUpdateTime + ".apk";
+            return new File(context.getCacheDir(), name);
+        } catch (PackageManager.NameNotFoundException error) {
+            throw new IllegalStateException("Could not identify the installed game", error);
+        }
+    }
+
+    static void removeObsoleteDownloads(File cache, String currentName) {
+        File[] downloads = cache.listFiles((directory, name) ->
+                !currentName.equals(name) && (APK_NAME.equals(name) || MANAGED_DOWNLOAD.matcher(name).matches()));
+        if (downloads == null) return;
+        for (File download : downloads) {
+            if (download.isFile() && !download.delete()) {
+                Log.w("SB6Updater", "Could not remove an obsolete update download");
+            }
+        }
     }
 
     private static Uri apkUri(Context context) {
         return new Uri.Builder().scheme("content")
                 .authority(context.getPackageName() + ".sb6update")
-                .appendPath(APK_NAME).build();
+                .appendPath(apkFile(context).getName()).build();
+    }
+
+    public static final class CleanupReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
+            File current = apkFile(context);
+            removeObsoleteDownloads(current.getParentFile(), current.getName());
+        }
     }
 
     /** Exposes only the cached update file to the temporary read grant. */
