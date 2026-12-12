@@ -19,6 +19,16 @@ def directory(path, payload=None):
         return json.load(response)
 
 
+def confirm_connections(route, processes):
+    try:
+        connected = directory(route)
+    except TimeoutError:
+        print(f"Final HML room status request timed out for {route}; retrying once.", flush=True)
+        connected = directory(route)
+    if connected["players"] != 2 or any(process.poll() is not None for process in processes):
+        raise RuntimeError("HML did not keep both authenticated clients connected")
+
+
 @contextmanager
 def smoke_names():
     import winreg
@@ -77,9 +87,7 @@ def smoke(binary, output):
                         raise RuntimeError(f"real Windows client {client} did not authenticate")
                     time.sleep(1)
         time.sleep(3)
-        connected = directory(route)
-        if connected["players"] != 2 or any(p.poll() is not None for p in processes):
-            raise RuntimeError("HML did not keep both authenticated clients connected")
+        confirm_connections(route, processes)
         (output / "result.json").write_text(json.dumps(dict(sourceCommit=deployment["buildIdentity"],
             protocol=deployment["protocol"], clients=2, scope="dedicated server lobby and authentication"), indent=2), encoding="utf-8")
         print("Two Windows clients authenticated through the public HML endpoint.")
