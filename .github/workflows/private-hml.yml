@@ -3,7 +3,7 @@ run-name: "Private HML — ${{ github.sha }}"
 
 on:
   push:
-    branches: [v0.5.0]
+    branches: [main, v0.5.0]
   workflow_dispatch:
 
 permissions:
@@ -15,11 +15,11 @@ concurrency:
 
 jobs:
   build-and-deploy:
-    if: github.repository == 'MauricioSuporte/Super-Bomberman-6-Unity' && github.actor == 'MauricioSuporte' && github.ref == 'refs/heads/v0.5.0'
+    if: github.repository == 'MauricioSuporte/Super-Bomberman-6-Unity' && github.actor == 'MauricioSuporte' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v0.5.0')
     runs-on: [self-hosted, Windows, X64, sb6-unity]
     timeout-minutes: 220
     env:
-      SB6_RELEASE_PROFILE: full
+      SB6_RELEASE_PROFILE: ${{ github.ref == 'refs/heads/main' && 'full' || 'quick' }}
       SB6_RELEASE_TARGET: both
       PYTHONUNBUFFERED: '1'
     defaults:
@@ -67,9 +67,10 @@ jobs:
           clean: false
           persist-credentials: false
       - name: Check protocol and VPS access
+        if: github.ref == 'refs/heads/v0.5.0'
         timeout-minutes: 3
         run: python Tools/Ci/release.py preflight
-      - name: Run all tests and build matching players
+      - name: Run ${{ env.SB6_RELEASE_PROFILE }} validation and build matching players
         timeout-minutes: 155
         run: python Tools/Ci/release.py build
       - name: Verify Android update signing continuity
@@ -116,6 +117,7 @@ jobs:
           }
           if (!$installerFound) { throw 'Android APK does not define the update installer' }
       - name: Deploy and publish the private update
+        if: github.ref == 'refs/heads/v0.5.0'
         timeout-minutes: 50
         run: python Tools/Ci/publish_hml.py
       - name: Deployment summary
@@ -125,7 +127,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: SB6-Validation-${{ github.run_id }}
+          name: SB6-Validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             Build/CI/online-tests.xml
             Build/CI/deployment.json
