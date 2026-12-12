@@ -22,9 +22,11 @@ class ReleaseProfileTests(unittest.TestCase):
             "Build/CI/deploy-status.json",
             "Build/CI/hml-two-clients-*/result.json",
         ], artifacts)
-        self.assertIn("branches: [v0.5.0]", workflow)
-        self.assertIn("SB6_RELEASE_PROFILE: full", workflow)
-        self.assertIn("python Tools/Ci/publish_hml.py", workflow)
+        self.assertIn("branches: [main, v0.5.0]", workflow)
+        self.assertIn("SB6_RELEASE_PROFILE: ${{ github.ref == 'refs/heads/main' && 'full' || 'quick' }}", workflow)
+        publish = next(step for step in workflow.split("      - ") if "python Tools/Ci/publish_hml.py" in step)
+        self.assertIn("if: github.ref == 'refs/heads/v0.5.0'", publish)
+        self.assertIn("name: SB6-Validation-${{ github.run_id }}-${{ github.run_attempt }}", uploads[0])
         self.assertNotIn("contents: write", workflow)
         self.assertNotIn("publish-client", workflow)
 
