@@ -7,10 +7,31 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import publish_hml
 import release
 
 
 class ReleaseProfileTests(unittest.TestCase):
+    def test_hml_publisher_requires_editmode_report_only_for_full_builds(self):
+        for profile, report, error in (
+            ("quick", None, "client and server build identities differ"),
+            ("full", None, "missing its Unity EditMode report"),
+            ("full", '<test-run result="Passed" passed="0" failed="0"/>', "requires a passing full"),
+            ("full", '<test-run result="Passed" passed="1" failed="0"/>', "client and server build identities differ"),
+            ("invalid", None, "invalid HML build validation profile"),
+        ):
+            with self.subTest(profile=profile, report=report), tempfile.TemporaryDirectory() as temporary:
+                reports = Path(temporary)
+                (reports / "client-update.json").write_text('{"sourceCommit": "invalid"}', encoding="utf-8")
+                (reports / "deployment.json").write_text(
+                    json.dumps(dict(profile=profile, workingTreeDirtyBeforeBuild=False)), encoding="utf-8"
+                )
+                if report is not None:
+                    (reports / "online-tests.xml").write_text(report, encoding="utf-8")
+                with patch.object(release, "REPORTS", reports), patch.object(release, "hml_channel", return_value="https://example.test/"):
+                    with self.assertRaisesRegex(RuntimeError, error):
+                        publish_hml.main()
+
     def test_public_workflow_keeps_hml_packages_and_channel_private(self):
         workflow = (release.ROOT / ".github/workflows/private-hml.yml").read_text(encoding="utf-8-sig")
         uploads = [step for step in workflow.split("      - ") if "uses: actions/upload-artifact@" in step]
