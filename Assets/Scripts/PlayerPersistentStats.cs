@@ -20,23 +20,23 @@ public static partial class PlayerPersistentStats
 
     public sealed class PlayerState
     {
-        public int Life = 1;
-        public int BombAmount = 1;
-        public int ExplosionRadius = 1;
-        public int SpeedInternal = BaseSpeedNormal + (SpeedStep * 1);
+        public int Life = 999;
+        public int BombAmount = 9;
+        public int ExplosionRadius = 9;
+        public int SpeedInternal = BaseSpeedNormal + (SpeedStep * 9);
         public bool CanKickBombs = false;
         public bool CanPunchBombs = false;
         public bool HasPowerGlove = false;
-        public bool HasLineBomb = false;
-        public bool CanPassBombs = false;
-        public bool CanPassDestructibles = false;
-        public bool HasPierceBombs = false;
+        public bool HasLineBomb = true;
+        public bool CanPassBombs = true;
+        public bool CanPassDestructibles = true;
+        public bool HasPierceBombs = true;
         public bool HasControlBombs = false;
-        public bool HasPowerBomb = false;
+        public bool HasPowerBomb = true;
         public bool HasRubberBombs = false;
         public bool HasMagnetBomb = false;
         public bool HasSearchBomb = false;
-        public bool HasFullFire = false;
+        public bool HasFullFire = true;
 
         public MountedType MountedLouie = MountedType.None;
         public BomberCharacter Character = BomberCharacter.Bomberman;
