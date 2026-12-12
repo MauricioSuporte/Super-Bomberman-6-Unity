@@ -197,6 +197,11 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
     void OnDisable()
     {
         ComSceneObjects<BattleMode7PortalController>.Invalidate();
+        CancelForRoomTransition();
+    }
+
+    public void CancelForRoomTransition()
+    {
         var running = new List<PortalRoutine>(portalRoutines.Values);
         running.AddRange(bombPortalRoutines.Values);
         StopAllCoroutines();
@@ -375,10 +380,14 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
             Tilemap destructibleTilemap = owner != null ? owner.destructibleTiles : null;
             float tileSize = ownerMovement != null ? Mathf.Max(0.0001f, ownerMovement.tileSize) : 1f;
 
+            int distance = BombPortalPunchDistanceTiles;
+            if (gameObject.scene.name == Stage34SceneName)
+                distance = bomb.ResolvePortalLandingDistance(destination, launchDirection, tileSize, distance);
+
             bool launched = bomb.StartPunch(
                 launchDirection,
                 tileSize,
-                BombPortalPunchDistanceTiles,
+                distance,
                 obstacles,
                 destructibleTilemap,
                 logicalOriginOverride: destination);

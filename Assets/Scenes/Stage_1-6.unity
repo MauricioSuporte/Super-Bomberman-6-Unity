@@ -1906,8 +1906,8 @@ MonoBehaviour:
   spawnMaxX: 5
   spawnMinY: -6
   spawnMaxY: 2
-  minSpawnInterval: 20
-  maxSpawnInterval: 30
+  minSpawnInterval: 12
+  maxSpawnInterval: 20
   maxTriesPerSpawn: 50
   kickBombDropPrefabOverride: {fileID: 0}
   endStageWaitNoItemsSeconds: 3

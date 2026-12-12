@@ -1328,8 +1328,16 @@ namespace Assets.Scripts.Netcode
             BombermanNetworkManager.LeaveRoomToBrowser();
         }
 
+        float nextPunchSample;
         void Update()
         {
+            if (LocalEnvironmentSmoke.PunchProbe && NetworkClient.active &&
+                SceneManager.GetActiveScene().name == "Stage_3-4" && Time.timeSinceLevelLoad >= 7 &&
+                Time.unscaledTime >= nextPunchSample)
+            {
+                nextPunchSample = Time.unscaledTime + .4f;
+                Debug.Log("[Punch34] client t=" + Time.timeSinceLevelLoad + LocalEnvironmentSmoke.FloorSignature());
+            }
             DriveRemoteWalk();
             if (bombAbilitySmoke && NetworkClient.active)
             {

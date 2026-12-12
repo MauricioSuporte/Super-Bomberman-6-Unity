@@ -10,6 +10,73 @@ using Mirror;
 
 public sealed partial class OnlineRoomEditModeTests
 {
+    [Test]
+    public void TouchPadKeepsCardinalsAndReleasesDiagonalContact()
+    {
+        Assert.AreEqual(Vector2.zero, MobileDynamicJoystick.ResolvePad(new Vector2(.15f, .15f), .18f, false, Vector2.right));
+        var near = new Vector2(.8f, .45f);
+        Assert.AreEqual(Vector2.right, MobileDynamicJoystick.ResolvePad(near, .18f, false, Vector2.right));
+        Assert.AreEqual(Vector2.one, MobileDynamicJoystick.ResolvePad(near, .18f, false, Vector2.one));
+        Assert.AreEqual(Vector2.right, MobileDynamicJoystick.ResolvePad(new Vector2(.8f, .3f), .18f, false, Vector2.one));
+        Assert.AreEqual(Vector2.left, MobileDynamicJoystick.ResolvePad(new Vector2(-.7f, .72f), .18f, true, Vector2.left));
+    }
+
+    [TestCase(-1f, .5f, 10, 70)]
+    [TestCase(2f, .5f, 210, 70)]
+    [TestCase(.5f, 2f, 110, 20)]
+    [TestCase(.5f, -1f, 110, 120)]
+    public void OffscreenPlayerUsesSafeEdge(float x, float y, int expectedX, int expectedY)
+    {
+        var area = new Rect(10, 20, 200, 100);
+        Assert.IsTrue(UrpPixelPerfectCameraFallback.TryGetEdgeMarker(new Vector2(x, y), area, out var edge));
+        Assert.AreEqual(new Vector2(expectedX, expectedY), edge);
+        Assert.IsFalse(UrpPixelPerfectCameraFallback.TryGetEdgeMarker(new Vector2(.5f, .5f), area, out _));
+    }
+
+    [Test]
+    public void Stage34PunchPreservesRoomTilemaps()
+    {
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+            "Assets/Scenes/Stage_3-4.unity", UnityEditor.SceneManagement.OpenSceneMode.Additive);
+        var actor = new GameObject("Punch", typeof(Rigidbody2D), typeof(BoxCollider2D), typeof(Bomb));
+        try
+        {
+            var maps = new List<Tilemap>();
+            foreach (var root in scene.GetRootGameObjects()) maps.AddRange(root.GetComponentsInChildren<Tilemap>());
+            var ground = maps.Find(map => map.name == "Ground");
+            Assert.IsNotNull(ground);
+            var bounds = maps.ConvertAll(map => map.cellBounds);
+            var tiles = maps.ConvertAll(map => map.GetTilesBlock(map.cellBounds));
+            var bomb = actor.GetComponent<Bomb>();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var type = typeof(Bomb);
+            type.GetField("kickTileSize", flags).SetValue(bomb, 1f);
+            type.GetField("punchRoomBounds", flags).SetValue(bomb,
+                StageAssets.World3RoomProgressionController.FindRoomBoundsContaining(Vector2.zero));
+            foreach (var direction in new[] { Vector2.right, Vector2.left, Vector2.up, Vector2.down })
+            {
+                type.GetField("kickDirection", flags).SetValue(bomb, direction);
+                Vector2 position = Vector2.zero;
+                for (int i = 0; i < 18; i++)
+                {
+                    object[] args = { position, Vector2.zero, false };
+                    Assert.IsTrue((bool)type.GetMethod("TryStepWithWrap", flags).Invoke(bomb, args));
+                    position = (Vector2)args[1];
+                }
+            }
+            for (int i = 0; i < maps.Count; i++)
+            {
+                Assert.AreEqual(bounds[i], maps[i].cellBounds, maps[i].name);
+                CollectionAssert.AreEqual(tiles[i], maps[i].GetTilesBlock(bounds[i]), maps[i].name);
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(actor);
+            UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+        }
+    }
+
     [TestCase(false, false, 1, 2)]
     [TestCase(true, false, 2, 1)]
     [TestCase(true, true, 2, 2)]

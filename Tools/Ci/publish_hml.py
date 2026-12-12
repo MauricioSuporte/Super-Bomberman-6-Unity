@@ -1,5 +1,6 @@
 """Publish the matching private GitHub release and advance the VPS update channel."""
 import json
+import os
 import re
 from xml.etree import ElementTree
 from zipfile import ZipFile
@@ -17,6 +18,28 @@ def fetch_json(url):
     request = Request(url, headers={"User-Agent": "SB6-HML-Publisher"})
     with urlopen(request, timeout=10) as response:
         return json.load(response)
+
+
+def previous_build(channel):
+    # The server may already be running a new build after an interrupted publish.
+    # Compare against the manifest actually offered to clients.
+    try:
+        body = fetch_json(channel + "release.json")["body"]
+        match = re.fullmatch(r"<!-- sb6-update:(.*) -->", body)
+        if match:
+            sha = json.loads(match[1])["sourceCommit"]
+            if re.fullmatch(r"[0-9a-f]{40}", sha):
+                return sha
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    print("::warning::Previous HML manifest unavailable. Using the current commit for release notes.")
+    return ""
+
+
+def announce_build(output, previous, commit):
+    if output and previous != commit:
+        with open(output, "a", encoding="utf-8") as stream:
+            stream.write(f"previous_sha={previous}\nnew_build=true\n")
 
 
 def main():
@@ -128,12 +151,15 @@ def main():
     if info["isDraft"]:
         release.command([*gh, "edit", tag, "-R", REPOSITORY, "--draft=false", "--latest=false"])
 
+    output = os.environ.get("GITHUB_OUTPUT")
+    previous = previous_build(channel) if output else ""
     manifest = release.REPORTS / "hml-release.json"
     manifest.write_text(json.dumps({"body": "<!-- sb6-update:" + json.dumps(update, separators=(",", ":")) + " -->"}), encoding="utf-8")
     release.retry_ssh(["scp", *release.ssh_options(), manifest, f"{release.SSH}:{remote_stage}/release.json"], timeout=40)
     release.retry_ssh([*ssh, f"ln -sfn {commit}/release.json /srv/sb6-hml/.release-{commit} && mv -Tf /srv/sb6-hml/.release-{commit} /srv/sb6-hml/release.json"], timeout=40)
     if fetch_json(channel + "release.json") != json.loads(manifest.read_text(encoding="utf-8")):
         raise RuntimeError("HTTPS update manifest does not match the published release")
+    announce_build(output, previous, commit)
     print(f"Private HML release published for {commit} (protocol {deploy['protocol']})")
 
 

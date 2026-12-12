@@ -101,13 +101,18 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
                 "Stage_World3Hall", System.StringComparison.Ordinal)) return;
 
         var difficulty = BossRushSession.IsActive
-            ? (BossRushSession.HardBosses ? Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore : Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
+            ? (BossRushSession.HardBosses ? Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard : Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
             : SaveSystem.GetActiveNormalGameDifficulty();
+        if (difficulty == Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
+        {
+            health.AddLife(1);
+            return;
+        }
         if (difficulty != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard &&
             difficulty != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore) return;
 
         hardCampaign = true;
-        health.AddLife(2);
+        health.AddLife(difficulty == Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard ? 4 : 2);
         moveSpeed *= 1.5f;
     }
 

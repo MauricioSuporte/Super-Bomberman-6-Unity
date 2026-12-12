@@ -62,7 +62,7 @@ class RoomPool:
             raise ValueError("invalid room mode")
         if not isinstance(password, str) or (password and not re.fullmatch(r"[0-9]{6}", password)):
             raise ValueError("private room passwords require six digits")
-        for value, limit, punctuation in ((name, 32, " _-'"), (creator, 16, " _-")):
+        for value, limit, punctuation in ((name, 32, " _-'"), (creator, 16, " _-'!@#$%&*()+.,:;=?[]{}~^|/")):
             if not isinstance(value, str) or len(value) > limit or any(not (c.isalnum() or c in punctuation) for c in value):
                 raise ValueError("invalid room name or creator")
         if max_players is None:
@@ -188,7 +188,7 @@ class ChatStore:
         if not isinstance(name, str) or len(name) > 64:
             raise ValueError("invalid name")
         name = unicodedata.normalize("NFKC", name.strip())
-        if not 1 <= len(name) <= 16 or any(not (c.isalnum() or c in " _-") for c in name):
+        if not 1 <= len(name) <= 16 or any(not (c.isalnum() or c in " _-'!@#$%&*()+.,:;=?[]{}~^|/") for c in name):
             raise ValueError("invalid name")
         with self.lock:
             now = time.monotonic()

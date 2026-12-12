@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Assets.Scripts.Netcode;
 using UnityEngine;
 #if UNITY_2022_2_OR_NEWER
 using UnityEngine.U2D;
@@ -39,6 +40,9 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
     private bool trackingMinecartRider;
 
     private Vector3 rawPos;
+    private int cameraOperator, focusId;
+    private readonly MovementController[] knownPlayers = new MovementController[5];
+    private Vector3 freePosition;
 
     private float accPixelsX;
     private float accPixelsY;
@@ -88,7 +92,7 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
             refreshTimer = Mathf.Max(0.05f, refreshPlayersEverySeconds);
         }
 
-        if (!TryUpdateFollowTargetPosition(out var targetPos))
+        if (cameraOperator != 0 || !TryUpdateFollowTargetPosition(out var targetPos))
             return;
 
         if (trackingMinecartRider)
@@ -150,11 +154,100 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
         if (cam == null || !cam.orthographic || boundsCollider == null)
             return;
 
+        if (UpdateSpectatorCamera()) return;
+
         // Rail coroutines move the rider after FixedUpdate. Follow the final
         // position without the walking-speed cap, including both axes at turns.
         if (TryUpdateFollowTargetPosition(out _) && trackingMinecartRider)
             ForceSnapNow(refreshPlayersNow: false);
     }
+
+    void OnEnable()
+    {
+        // Dead avatars are inactive and won't be in PlayerIdentity.ActivePlayers
+        // when a room switch enables a new camera.
+        if (!gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal)) return;
+        foreach (var identity in FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Include))
+            if (identity.gameObject.scene == gameObject.scene && identity.CompareTag("Player") &&
+                identity.playerId is >= 1 and <= 4)
+                knownPlayers[identity.playerId] = identity.GetComponent<MovementController>();
+    }
+
+    void OnDisable()
+    {
+        cameraOperator = focusId = 0;
+    }
+
+    bool UpdateSpectatorCamera()
+    {
+        if ((Mirror.NetworkServer.active && !Mirror.NetworkClient.active) || !cam.isActiveAndEnabled ||
+            !gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal)) return false;
+        if (GamePauseController.IsPaused || Time.timeScale == 0f ||
+            StageIntroTransition.Instance is { IntroRunning: true } or { EndingRunning: true }) return cameraOperator != 0;
+        var input = PlayerInputManager.Instance;
+        if (input == null) return false;
+        foreach (var identity in PlayerIdentity.ActivePlayers)
+            if (identity != null && identity.playerId is >= 1 and <= 4 && identity.CompareTag("Player") &&
+                (knownPlayers[identity.playerId] == null || knownPlayers[identity.playerId].gameObject != identity.gameObject))
+                knownPlayers[identity.playerId] = identity.GetComponent<MovementController>();
+
+        bool online = NetSync.IsOnline;
+        bool spectator = online && OnlineVersionAuthenticator.RequestSpectator;
+        int localId = BombermanNetworkManager.LocalRoomPlayerId;
+        bool retained = false;
+        for (int id = 1; id <= 4; id++)
+        {
+            if (online && id != (spectator ? 1 : localId)) continue;
+            var player = knownPlayers[id];
+            if (!spectator && (player == null || !IsConfiguredPlayerActive(id) ||
+                !(player.isDead || (online && player.TryGetComponent<NetworkPlayerState>(out var state) && state.IsDeadForCamera)))) continue;
+
+            int slot = online ? 1 : id;
+            if (cameraOperator == id) retained = true;
+            if (OnlineChatOverlay.BlocksLocalInput) continue;
+            Vector2 pan = new(
+                (input.Get(slot, PlayerAction.MoveRight) ? 1 : 0) - (input.Get(slot, PlayerAction.MoveLeft) ? 1 : 0),
+                (input.Get(slot, PlayerAction.MoveUp) ? 1 : 0) - (input.Get(slot, PlayerAction.MoveDown) ? 1 : 0));
+            int selected = input.GetDown(slot, PlayerAction.ActionA) ? 1 :
+                input.GetDown(slot, PlayerAction.ActionB) ? 2 :
+                input.GetDown(slot, PlayerAction.ActionC) ? 3 :
+                input.GetDown(slot, PlayerAction.ActionL) ? 4 : 0;
+            if (selected != 0 && IsCameraTarget(knownPlayers[selected]))
+            {
+                focusId = selected;
+                cameraOperator = id;
+                retained = true;
+                break;
+            }
+            if (pan == Vector2.zero) continue;
+            if (cameraOperator == 0 || focusId != 0) freePosition = transform.position;
+            cameraOperator = id;
+            retained = true;
+            focusId = 0;
+            freePosition += (Vector3)pan.normalized * (9f * Time.unscaledDeltaTime);
+            break;
+        }
+        if (!retained || (focusId != 0 && !IsCameraTarget(knownPlayers[focusId])))
+        {
+            if (cameraOperator != 0)
+            {
+                cameraOperator = focusId = 0;
+                ForceSnapNow();
+            }
+            return false;
+        }
+
+        var desired = focusId == 0 ? freePosition : knownPlayers[focusId].transform.position + (Vector3)followOffset;
+        desired.z = transform.position.z;
+        freePosition = ClampToBounds(desired, ReadFollowBounds(boundsCollider));
+        Vector2 point = QuantizeToPixelGrid(freePosition);
+        transform.position = rawPos = new Vector3(point.x, point.y, freePosition.z);
+        return true;
+    }
+
+    internal static bool IsCameraTarget(MovementController movement) =>
+        movement != null && movement.gameObject.activeInHierarchy && !movement.isDead &&
+        (!NetSync.IsOnline || !movement.TryGetComponent<NetworkPlayerState>(out var state) || !state.IsDeadForCamera);
 
     bool IsMinecartRider(Transform player)
     {

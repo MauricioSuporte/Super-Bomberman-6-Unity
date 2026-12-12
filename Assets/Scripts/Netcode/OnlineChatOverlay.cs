@@ -57,6 +57,7 @@ namespace Assets.Scripts.Netcode
         string measuredDraft;
         int measuredDraftStart;
         float measuredDraftWidth;
+        Scene touchScene;
         bool typing, roomContext, contextInitialized, sending, directoryReady, releaseKeys;
         int consumedFrame = -1, lastId, scroll, previousKeys, publicColorIndex;
         float nextSend, failureUntil;
@@ -100,10 +101,23 @@ namespace Assets.Scripts.Netcode
             RefreshInput();
             if (typing && touchKeyboard != null)
             {
-                draft = touchKeyboard.text;
+                // Android can report Done or Canceled when the scene takes focus.
+                // Only an explicit completion in the same scene may send the draft.
+                if (NetworkClient.isLoadingScene || !Application.isFocused) return;
+                Scene scene = SceneManager.GetActiveScene();
+                if (scene != touchScene)
+                {
+                    touchScene = scene;
+                    if (touchKeyboard.status != TouchScreenKeyboard.Status.Visible)
+                        touchKeyboard = OpenTouchKeyboard(draft);
+                    return;
+                }
+                if (touchKeyboard.status != TouchScreenKeyboard.Status.LostFocus) draft = touchKeyboard.text;
                 RefreshEntry();
                 if (touchKeyboard.status == TouchScreenKeyboard.Status.Done) Submit();
-                else if (touchKeyboard.status is TouchScreenKeyboard.Status.Canceled or TouchScreenKeyboard.Status.LostFocus) Close();
+                else if (touchKeyboard.status == TouchScreenKeyboard.Status.Canceled) Close();
+                else if (touchKeyboard.status == TouchScreenKeyboard.Status.LostFocus && Application.isFocused)
+                    touchKeyboard = OpenTouchKeyboard(draft);
             }
             PumpOutgoing();
         }
@@ -151,8 +165,8 @@ namespace Assets.Scripts.Netcode
             // it validates layout/transport, not desktop focus handling.
             focused |= LocalPredictionSmoke.ChatInputReproduction;
 #endif
-            if (!Available || ModalOpen || (!focused && !Application.isBatchMode)) Close();
-            else if (keyboard != null)
+            if (!Available || ModalOpen || (!focused && touchKeyboard == null && !Application.isBatchMode)) Close();
+            else if (keyboard != null && touchKeyboard == null)
             {
                 if (!typing && (pressed & 1) != 0)
                     Open();
@@ -169,12 +183,16 @@ namespace Assets.Scripts.Netcode
             }
         }
 
+        static TouchScreenKeyboard OpenTouchKeyboard(string text) =>
+            TouchScreenKeyboard.Open(text, TouchScreenKeyboardType.Default, false, false, false, false, "", OnlineChatRules.MaxLength);
+
         void Open()
         {
             typing = true;
+            touchScene = SceneManager.GetActiveScene();
             draft = "";
             if (Application.isMobilePlatform && TouchScreenKeyboard.isSupported)
-                touchKeyboard = TouchScreenKeyboard.Open("", TouchScreenKeyboardType.Default, false, false, false, false, "", OnlineChatRules.MaxLength);
+                touchKeyboard = OpenTouchKeyboard(draft);
             scroll = 0;
             RefreshEntry();
         }

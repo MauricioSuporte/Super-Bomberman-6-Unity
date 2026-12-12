@@ -12,6 +12,7 @@ public class MobileDynamicJoystick : MonoBehaviour, IPointerDownHandler, IDragHa
     private Sprite analogSprite;
     private Image baseImage;
     private int pointerId = int.MinValue;
+    private Vector2 lastPadDirection;
     private Vector2 origin;
     private Vector2 restPosition;
     private Camera UiCamera => canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
@@ -64,11 +65,38 @@ public class MobileDynamicJoystick : MonoBehaviour, IPointerDownHandler, IDragHa
         RectTransformUtility.ScreenPointToLocalPointInRectangle(baseVisual, e.position, UiCamera, out var current);
         RectTransformUtility.ScreenPointToLocalPointInRectangle(baseVisual, origin, UiCamera, out var center);
         Vector2 input = (current - center) / Mathf.Max(1f, baseVisual.rect.width * 0.5f);
-        input = ResolveDirection(input, settings.deadzone, settings.blockDiagonals);
+        if (settings.analog)
+            input = ResolveDirection(input, settings.deadzone, settings.blockDiagonals);
+        else
+        {
+            input = ResolvePad(input, settings.deadzone, settings.blockDiagonals, lastPadDirection);
+            lastPadDirection = input;
+        }
         MobileInputBridge.Instance?.SetMoveVector(input);
         if (settings.analog) handleVisual.anchoredPosition = input * baseVisual.rect.width * 0.3f;
         else baseImage.sprite = dpad[input == Vector2.zero ? 0 : Mathf.Abs(input.y) >= Mathf.Abs(input.x) ? (input.y > 0 ? 1 : 3) : (input.x > 0 ? 2 : 4)];
         MobileControlsRoot.Instance?.NotifyTouch();
+    }
+
+    // Square neutral area and independent digital contacts. A smaller release
+    // threshold keeps a held direction stable while the thumb crosses a corner.
+    public static Vector2 ResolvePad(Vector2 point, float deadzone, bool blockDiagonals, Vector2 previous)
+    {
+        float x = Mathf.Abs(point.x), y = Mathf.Abs(point.y);
+        float extent = Mathf.Max(x, y);
+        if (extent <= deadzone) return Vector2.zero;
+        if (blockDiagonals)
+        {
+            float bias = previous.x != 0 ? 0.10f : previous.y != 0 ? -0.10f : 0f;
+            return x + bias * extent > y ? new Vector2(Mathf.Sign(point.x), 0) : new Vector2(0, Mathf.Sign(point.y));
+        }
+
+        float Contact(float value, float held)
+        {
+            float threshold = Mathf.Max(deadzone, extent * (value * held > 0 ? 0.50f : 0.62f));
+            return Mathf.Abs(value) > threshold ? Mathf.Sign(value) : 0f;
+        }
+        return new Vector2(Contact(point.x, previous.x), Contact(point.y, previous.y));
     }
 
     // Output is digital after the touch-specific deadzone, so the shared gamepad threshold
@@ -92,6 +120,7 @@ public class MobileDynamicJoystick : MonoBehaviour, IPointerDownHandler, IDragHa
     {
         if (Engaged) baseVisual.anchoredPosition = restPosition;
         pointerId = int.MinValue;
+        lastPadDirection = Vector2.zero;
         MobileInputBridge.Instance?.ClearMoveVector();
         if (handleVisual != null) handleVisual.anchoredPosition = Vector2.zero;
         RefreshVisual();

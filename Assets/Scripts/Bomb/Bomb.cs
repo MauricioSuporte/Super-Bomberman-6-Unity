@@ -795,6 +795,27 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         return false;
     }
 
+    // A portal launches automatically. Avoid aiming the arc at another player.
+    internal int ResolvePortalLandingDistance(Vector2 origin, Vector2 direction, float tileSize, int distance)
+    {
+        int players = LayerMask.GetMask("Player");
+        Vector2 size = Vector2.one * (tileSize * 0.6f);
+        if (Physics2D.OverlapBox(origin + direction * (distance * tileSize), size, 0f, players) == null)
+            return distance;
+
+        int obstacles = LayerMask.GetMask("Stage", "Player", "Enemy", "Bomb");
+        for (int step = distance - 1; step > 0; step--)
+        {
+            Vector2 cell = origin + direction * (step * tileSize);
+            if (Physics2D.OverlapBox(cell, size, 0f, obstacles) == null && !HasIndestructibleAt(cell) &&
+                (owner == null || owner.destructibleTiles == null ||
+                 !owner.destructibleTiles.HasTile(owner.destructibleTiles.WorldToCell(cell))))
+                return step;
+        }
+
+        return distance;
+    }
+
     public bool StartPunch(
         Vector2 direction,
         float tileSize,
@@ -1105,6 +1126,21 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         }
     }
 
+    // CompressBounds mutates the synchronized origin/size. A punch only needs
+    // the occupied rectangle, never a resize of the live render/collision map.
+    private static BoundsInt ReadPunchBounds(Tilemap map)
+    {
+        BoundsInt cells = map.cellBounds;
+        Vector3Int min = cells.max, max = cells.min;
+        foreach (Vector3Int cell in cells.allPositionsWithin)
+        {
+            if (!map.HasTile(cell)) continue;
+            min = Vector3Int.Min(min, cell);
+            max = Vector3Int.Max(max, cell + Vector3Int.one);
+        }
+        return max.x > min.x ? new BoundsInt(min, max - min) : cells;
+    }
+
     private void EnsureStageBounds()
     {
         if (stageBoundsReady)
@@ -1112,8 +1148,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
 
         if (stageBoundsTilemap != null)
         {
-            stageBoundsTilemap.CompressBounds();
-            stageCellBounds = stageBoundsTilemap.cellBounds;
+            stageCellBounds = ReadPunchBounds(stageBoundsTilemap);
             stageBoundsReady = true;
             return;
         }
@@ -1132,13 +1167,10 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             if (ind == null && n.Contains("indestruct")) ind = tm;
         }
 
-        if (ground != null) ground.CompressBounds();
-        if (ind != null) ind.CompressBounds();
-
         if (ground != null && ind != null)
         {
-            var a = ground.cellBounds;
-            var b = ind.cellBounds;
+            var a = ReadPunchBounds(ground);
+            var b = ReadPunchBounds(ind);
 
             int xMin = Mathf.Min(a.xMin, b.xMin);
             int xMax = Mathf.Max(a.xMax, b.xMax);
@@ -1158,7 +1190,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         var fallback = ground != null ? ground : (ind != null ? ind : null);
         if (fallback != null)
         {
-            stageCellBounds = fallback.cellBounds;
+            stageCellBounds = ReadPunchBounds(fallback);
             stageBoundsReady = true;
             stageBoundsTilemap = fallback;
 

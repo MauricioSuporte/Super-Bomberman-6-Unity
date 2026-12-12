@@ -73,7 +73,7 @@ namespace Assets.Scripts.Netcode
                 if (result.Length == MaxLength) break;
                 result.Append(c);
             }
-            return result.ToString().Trim();
+            return result.ToString().Trim().Normalize(NormalizationForm.FormC);
         }
     }
 

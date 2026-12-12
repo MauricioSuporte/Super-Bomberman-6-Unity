@@ -47,6 +47,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
     protected Rigidbody2D rb;
     protected Vector2 direction;
     protected Vector2 targetTile;
+    public virtual bool IsSubmerged => false;
     protected bool isDead;
     protected float campaignDifficultySpeedMultiplier = 1f;
 

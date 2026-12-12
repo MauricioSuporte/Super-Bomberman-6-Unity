@@ -1028,7 +1028,10 @@ public class GameManager : MonoBehaviour
         if (cooperative)
         {
             PlayerPersistentStats.RollbackStage();
-            if (BossRushSession.IsActive) Assets.Scripts.Netcode.BombermanNetworkManager.ServerReturnToLobby();
+            if (BossRushSession.IsActive)
+            {
+                BossRushSession.ReturnToSelection(bossRushSceneName);
+            }
             else Assets.Scripts.Netcode.BombermanNetworkManager.ServerStartNextRound();
             yield break;
         }
@@ -1041,8 +1044,7 @@ public class GameManager : MonoBehaviour
 
         if (BossRushSession.IsActive)
         {
-            BossRushSession.CancelRun();
-            SceneManager.LoadScene(bossRushSceneName);
+            BossRushSession.ReturnToSelection(bossRushSceneName);
             yield break;
         }
 
@@ -1210,7 +1212,7 @@ public class GameManager : MonoBehaviour
         }
 
         BossRushSession.CompleteRunAndStoreTime();
-        SceneManager.LoadScene(bossRushSceneName);
+        BossRushSession.ReturnToSelection(bossRushSceneName);
     }
 
     IEnumerator ShowEndingAfterDelayRoutine()

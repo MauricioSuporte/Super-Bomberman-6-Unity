@@ -59,7 +59,7 @@ namespace Assets.Scripts.Netcode
                 }
                 else
                 {
-                    editedName = new string(value.Where(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' || (editingRoomName && c == '\'')).Take(NameLength).ToArray());
+                    editedName = new string(value.Where(c => editingRoomName ? char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' or '\'' : OnlineVersionAuthenticator.IsPlayerNameCharacter(c)).Take(NameLength).ToArray());
                     nameCursor = Mathf.Min(editedName.Length, NameLength - 1);
                     invalidName = false;
                 }

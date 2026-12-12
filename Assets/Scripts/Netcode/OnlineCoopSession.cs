@@ -121,7 +121,7 @@ namespace Assets.Scripts.Netcode
                 {
                     BossRushSession.CompleteRunAndStoreTime();
                     RoomCompleted = true; CompletedRunTime = BossRushSession.LastCompletedTime;
-                    RouteOnlineMenuScene("BossRush");
+                    BossRushSession.ReturnToSelection("BossRush");
                 }
             }
             else

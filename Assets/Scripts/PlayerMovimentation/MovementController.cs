@@ -3458,6 +3458,9 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (layer != explosionLayer && layer != enemyLayer)
             return;
 
+        if (layer == enemyLayer && other.GetComponentInParent<EnemyMovementController>() is { IsSubmerged: true })
+            return;
+
         if (Time.time < nextContactDamageTime)
             return;
 

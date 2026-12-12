@@ -147,6 +147,7 @@ public class BossRushMenu : MonoBehaviour
         GameTextDatabase.BossRushMenu.ChooseDifficulty, GameTextDatabase.GetBossRushMenuText(GameLanguage.English).ChooseDifficulty);
 
     bool confirmed;
+    bool onlineConfirmPlayed;
     bool menuActive;
 
     int backgroundSpriteIndex;
@@ -1300,6 +1301,8 @@ public class BossRushMenu : MonoBehaviour
         if (BomberSkinSelectMenu.Embedded != null || string.IsNullOrEmpty(json) || !json.Contains("\"modeScene\":\"" + gameObject.scene.name + "\"")) return;
         var view = JsonUtility.FromJson<OnlineView>(json);
         if (selectedIndex != view.index || hardBosses != view.hardBosses) PlaySfx(moveCursorSfx, moveCursorSfxVolume);
+        if (view.confirmed && !onlineConfirmPlayed) PlaySfx(confirmSfx, confirmSfxVolume);
+        onlineConfirmPlayed = view.confirmed;
         SetBossVersion(view.hardBosses);
         selectedIndex = Mathf.Clamp(view.index, 0, leftPanel != null ? Mathf.Max(0, leftPanel.Count - 1) : 0);
         UpdateDifficultyVisuals(); UpdateTopItems(); UpdateBestTimes();

@@ -78,12 +78,14 @@ namespace Assets.Scripts.Netcode
             try { return name.Trim().Normalize(System.Text.NormalizationForm.FormKC); }
             catch (ArgumentException) { return ""; }
         }
+        public static bool IsPlayerNameCharacter(char c) => char.IsLetterOrDigit(c) || " _-'!@#$%&*()+.,:;=?[]{}~^|/".IndexOf(c) >= 0;
+
         public static bool ValidPlayerName(string name)
         {
             string normalized = NormalizePlayerName(name);
             if (normalized.Length < 1 || normalized.Length > MaxPlayerNameLength) return false;
             foreach (char c in normalized)
-                if (!char.IsLetterOrDigit(c) && c != ' ' && c != '_' && c != '-') return false;
+                if (!IsPlayerNameCharacter(c)) return false;
             return true;
         }
         public bool NameAvailable(string name)

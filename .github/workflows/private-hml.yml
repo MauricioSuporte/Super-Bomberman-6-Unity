@@ -117,9 +117,19 @@ jobs:
           }
           if (!$installerFound) { throw 'Android APK does not define the update installer' }
       - name: Deploy and publish the private update
+        id: publish
         if: github.ref == 'refs/heads/v0.5.0'
         timeout-minutes: 50
         run: python Tools/Ci/publish_hml.py
+      - name: Announce the verified HML build on Discord
+        if: success() && steps.publish.outputs.new_build == 'true'
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          HML_DISCORD_WEBHOOK: ${{ secrets.HML_DISCORD_WEBHOOK }}
+          PREVIOUS_HML_SHA: ${{ steps.publish.outputs.previous_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python Tools/Ci/notify_hml.py
       - name: Deployment summary
         if: always()
         run: python Tools/Ci/release.py summary

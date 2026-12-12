@@ -267,6 +267,12 @@ public sealed class MagnetBomb : MonoBehaviour
             return false;
         }
 
+        if (target.GetComponentInParent<StarProjectile>() != null)
+        {
+            rejectReason = "star projectile";
+            return false;
+        }
+
         if (target.transform == transform || target.transform.IsChildOf(transform))
         {
             rejectReason = "candidate is this bomb or its child";

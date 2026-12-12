@@ -24,6 +24,7 @@ namespace Assets.Scripts.Netcode
         [SyncVar] byte portraitStates;
         byte appliedPortraitStates;
         [SyncVar(hook = nameof(OnDeathStateChanged))] bool playerDead;
+        public bool IsDeadForCamera => playerDead || eliminated;
         [SyncVar] byte bombAmount = 1;
         [SyncVar] byte explosionRadius = 2;
         [SyncVar] int speedInternal;

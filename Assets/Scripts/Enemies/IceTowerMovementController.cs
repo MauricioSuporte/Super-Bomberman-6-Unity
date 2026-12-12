@@ -8,6 +8,8 @@ using UnityEngine;
 /// </summary>
 public sealed class IceTowerMovementController : JunctionTurningEnemyMovementController
 {
+    public override bool IsSubmerged => state == IceTowerState.Submerged;
+
     private static readonly Vector2[] MiniIceTowerSpawnDirections =
     {
         Vector2.up, Vector2.right, Vector2.down, Vector2.left

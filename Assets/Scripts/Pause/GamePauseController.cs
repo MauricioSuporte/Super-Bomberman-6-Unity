@@ -529,7 +529,7 @@ public partial class GamePauseController : MonoBehaviour
         if (endBattleMatch && GameSession.Instance != null)
             GameSession.Instance.EndBattleMatch();
 
-        if ((resetSessionForTitle || resetPlayersToBaseState) && GameSession.Instance != null)
+        if ((resetSessionForTitle || (resetPlayersToBaseState && sceneName != worldMapSceneName)) && GameSession.Instance != null)
             GameSession.Instance.ResetNormalGameLivesSession();
 
         if (resetSessionForTitle)
@@ -554,6 +554,12 @@ public partial class GamePauseController : MonoBehaviour
         if (!string.IsNullOrEmpty(sceneName) && sceneName == titleSceneName)
             TitleScreenBootstrap.SkipNextIntroSequence();
 
+        if (sceneName == bossRushSceneName)
+        {
+            ForceUnpause();
+            BossRushSession.ReturnToSelection(sceneName);
+            yield break;
+        }
         if (RouteOnlinePauseExit(sceneName)) yield break;
         SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
     }

@@ -3,6 +3,8 @@ using UnityEngine;
 
 public sealed class GogaMovementController : JunctionTurningEnemyMovementController
 {
+    public override bool IsSubmerged => state == State.Submerged;
+
     private const float SubmergedDuration = 8f, FrameDuration = .12f;
     [SerializeField] private bool pursuePlayers;
     private readonly GridAStarPathfinder2D pathfinder = new();

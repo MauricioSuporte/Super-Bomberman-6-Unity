@@ -769,6 +769,10 @@ MonoBehaviour:
     roomBounds: {fileID: 2033100007}
     randomSb5EggAmount: 0
     itemAmounts:
+    - itemType: 0
+      amount: 1
+    - itemType: 1
+      amount: 1
     - itemType: 2
       amount: 1
     - itemType: 23
@@ -777,7 +781,11 @@ MonoBehaviour:
     roomBounds: {fileID: 2033100010}
     randomSb5EggAmount: 0
     itemAmounts:
+    - itemType: 0
+      amount: 1
     - itemType: 1
+      amount: 1
+    - itemType: 2
       amount: 1
     - itemType: 5
       amount: 1
@@ -786,6 +794,10 @@ MonoBehaviour:
     randomSb5EggAmount: 0
     itemAmounts:
     - itemType: 0
+      amount: 1
+    - itemType: 1
+      amount: 1
+    - itemType: 2
       amount: 1
     - itemType: 3
       amount: 1

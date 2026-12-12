@@ -1114,7 +1114,11 @@ MonoBehaviour:
     roomBounds: {fileID: 2033100007}
     randomSb5EggAmount: 0
     itemAmounts:
+    - itemType: 0
+      amount: 1
     - itemType: 1
+      amount: 1
+    - itemType: 2
       amount: 1
     - itemType: 8
       amount: 1
@@ -1122,6 +1126,10 @@ MonoBehaviour:
     roomBounds: {fileID: 2033100010}
     randomSb5EggAmount: 1
     itemAmounts:
+    - itemType: 0
+      amount: 1
+    - itemType: 1
+      amount: 1
     - itemType: 2
       amount: 1
   - name: Room 3
@@ -1129,6 +1137,10 @@ MonoBehaviour:
     randomSb5EggAmount: 0
     itemAmounts:
     - itemType: 0
+      amount: 1
+    - itemType: 1
+      amount: 1
+    - itemType: 2
       amount: 1
     - itemType: 6
       amount: 1
@@ -2760,10 +2772,10 @@ PrefabInstance:
     - target: {fileID: 770640549414759375, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 21300000, guid: edc331db8e8709e4a8bba6c1962ce2c5, type: 3}
     - target: {fileID: 770640549414759375, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1162281184452577441, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_AnchorMax.x
@@ -2776,10 +2788,10 @@ PrefabInstance:
     - target: {fileID: 1271289946209990207, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 956432824ec41ee4f9dada2ac877bd1b, type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 1271289946209990207, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1612309431032465368, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_AnchorMax.x
@@ -2912,10 +2924,10 @@ PrefabInstance:
     - target: {fileID: 4596193090454659954, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 21300000, guid: edc331db8e8709e4a8bba6c1962ce2c5, type: 3}
     - target: {fileID: 4596193090454659954, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4642470739555972227, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
@@ -2928,26 +2940,26 @@ PrefabInstance:
     - target: {fileID: 4670846066677549432, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 956432824ec41ee4f9dada2ac877bd1b, type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 4670846066677549432, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4964860625633737738, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: edc331db8e8709e4a8bba6c1962ce2c5, type: 3}
+    - target: {fileID: 4964860625633737738, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 4964860625633737738, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 4964860625633737738, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
-      propertyPath: m_Enabled
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 5241171386535993749, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 21300000, guid: edc331db8e8709e4a8bba6c1962ce2c5, type: 3}
     - target: {fileID: 5241171386535993749, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5341041689667360623, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Name
@@ -2956,10 +2968,10 @@ PrefabInstance:
     - target: {fileID: 5758117326499773164, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 956432824ec41ee4f9dada2ac877bd1b, type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 5758117326499773164, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5976918405260490912, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
@@ -3020,10 +3032,10 @@ PrefabInstance:
     - target: {fileID: 8838027982064869938, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 956432824ec41ee4f9dada2ac877bd1b, type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 8838027982064869938, guid: 4a7768e44a12a874ba5548a49ff0bda0, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8597,6 +8609,18 @@ MonoBehaviour:
   openingBubbleHorizontalSpeed: 0.2
   openingBubbleSortingLayerName: Default
   openingBubbleSortingOrder: 50
+  spawnSandWhileOpening: 0
+  openingSandInitialBurst: 14
+  openingSandGrainCount: 60
+  openingSandUpwardSpeedMin: 2
+  openingSandUpwardSpeedMax: 4.5
+  openingSandHorizontalSpeed: 1.25
+  openingSandGravity: 12
+  openingSandLifetimeMin: 0.35
+  openingSandLifetimeMax: 0.7
+  openingSandLargeGrainChance: 0.3
+  openingSandSortingLayerName: Default
+  openingSandSortingOrder: 50
 --- !u!1 &698957490
 GameObject:
   m_ObjectHideFlags: 0
@@ -8705,7 +8729,7 @@ MonoBehaviour:
   - playerId: 2
     position: {x: 43, y: 4}
   - playerId: 3
-    position: {x: 37, y: -4}
+    position: {x: 39, y: -4}
   - playerId: 4
     position: {x: 43, y: -4}
   - playerId: 5
@@ -19020,6 +19044,18 @@ MonoBehaviour:
   openingBubbleHorizontalSpeed: 0.2
   openingBubbleSortingLayerName: Default
   openingBubbleSortingOrder: 50
+  spawnSandWhileOpening: 0
+  openingSandInitialBurst: 14
+  openingSandGrainCount: 60
+  openingSandUpwardSpeedMin: 2
+  openingSandUpwardSpeedMax: 4.5
+  openingSandHorizontalSpeed: 1.25
+  openingSandGravity: 12
+  openingSandLifetimeMin: 0.35
+  openingSandLifetimeMax: 0.7
+  openingSandLargeGrainChance: 0.3
+  openingSandSortingLayerName: Default
+  openingSandSortingOrder: 50
 --- !u!61 &1097302365
 BoxCollider2D:
   m_ObjectHideFlags: 0

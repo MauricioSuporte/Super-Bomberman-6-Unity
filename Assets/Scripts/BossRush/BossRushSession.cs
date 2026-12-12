@@ -90,6 +90,17 @@ public static class BossRushSession
         ApplyStartingLoadoutToRunPlayers(preset);
     }
 
+    public static void ReturnToSelection(string sceneName)
+    {
+        if (Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver) return;
+        GamePauseController.ClearPauseFlag();
+        UnityEngine.Time.timeScale = 1f;
+        if (IsActive) CancelRun();
+        BomberSkinSelectMenu.PendingModeScene = sceneName;
+        if (!Assets.Scripts.Netcode.BombermanNetworkManager.RouteOnlineMenuScene(sceneName))
+            UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
+    }
+
     public static void CancelRun()
     {
         ResetAllRunPlayers();

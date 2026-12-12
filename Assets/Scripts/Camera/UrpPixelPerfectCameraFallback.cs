@@ -56,6 +56,74 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         ApplyViewport();
     }
 
+    private readonly Rect[] markerRects = new Rect[6];
+    private GUIStyle markerLabel;
+    private static readonly string[] PlayerLabels = { "", "P1", "P2", "P3", "P4", "P5", "P6" };
+
+    public static bool TryGetEdgeMarker(Vector2 viewport, Rect area, out Vector2 edge)
+    {
+        edge = default;
+        if (viewport.x >= 0 && viewport.x <= 1 && viewport.y >= 0 && viewport.y <= 1) return false;
+        Vector2 delta = viewport - Vector2.one * 0.5f;
+        delta.y = -delta.y;
+        delta /= 2f * Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y));
+        edge = area.center + Vector2.Scale(delta, area.size);
+        return true;
+    }
+
+    void OnGUI()
+    {
+        if (Event.current.type != EventType.Repaint || targetCamera == null || !targetCamera.isActiveAndEnabled ||
+            targetCamera.targetTexture != null || !gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal) ||
+            GamePauseController.IsPaused || StageIntroTransition.Instance is { IntroRunning: true } or { EndingRunning: true }) return;
+
+        Rect screen = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
+        if (screen.width < 1 || screen.height < 1) return;
+        float scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(screen.width / 256f, screen.height / 224f)));
+        Rect area = new(screen.x + 12 * scale, Screen.height - screen.yMax + 24 * scale,
+            screen.width - 24 * scale, screen.height - 36 * scale);
+        if (area.width <= 0 || area.height <= 0) return;
+
+        int count = 0;
+        foreach (var player in PlayerIdentity.ActivePlayers)
+        {
+            if (player == null || !player.CompareTag("Player") || player.playerId is < 1 or > 6 ||
+                !CameraFollowClamp2D.IsCameraTarget(player.GetComponent<MovementController>())) continue;
+            Vector2 viewport = targetCamera.WorldToViewportPoint(player.transform.position);
+            if (!TryGetEdgeMarker(viewport, area, out Vector2 edge)) continue;
+            Vector2 direction = (edge - area.center).normalized;
+            bool horizontalEdge = Mathf.Abs(edge.y - area.yMin) < 0.1f || Mathf.Abs(edge.y - area.yMax) < 0.1f;
+            Vector2 shift = horizontalEdge ? Vector2.right * (edge.x > area.center.x ? -19 : 19)
+                : Vector2.up * (edge.y > area.center.y ? -14 : 14);
+            Rect badge = new(edge.x - 7 * scale, edge.y - 5 * scale, 14 * scale, 10 * scale);
+            for (int i = 0; i < count; i++)
+                if (badge.Overlaps(markerRects[i])) { badge.position += shift * scale; i = -1; }
+            markerRects[count++] = badge;
+            DrawPlayerMarker(badge, direction, scale, player.playerId);
+            if (count == markerRects.Length) break;
+        }
+    }
+
+    void DrawPlayerMarker(Rect badge, Vector2 direction, float scale, int id)
+    {
+        markerLabel ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold,
+            padding = new RectOffset(), normal = { textColor = Color.white } };
+        markerLabel.fontSize = Mathf.RoundToInt(8 * scale);
+        Color previous = GUI.color;
+        Matrix4x4 matrix = GUI.matrix;
+        GUI.color = new Color(0.04f, 0.03f, 0.12f, 0.94f);
+        GUI.DrawTexture(badge, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(badge, PlayerLabels[id], markerLabel);
+        GUIUtility.RotateAroundPivot(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, badge.center);
+        GUI.color = new Color32(255, 215, 64, 255);
+        for (int i = 0; i < 4; i++)
+            GUI.DrawTexture(new Rect(badge.center.x + (8 + i) * scale, badge.center.y - (3.5f - i) * scale,
+                scale, (7 - 2 * i) * scale), Texture2D.whiteTexture);
+        GUI.matrix = matrix;
+        GUI.color = previous;
+    }
+
     void OnDestroy()
     {
         blackBars?.Release();

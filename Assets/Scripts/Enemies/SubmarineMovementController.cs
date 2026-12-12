@@ -8,6 +8,8 @@ using UnityEngine;
 /// </summary>
 public sealed class SubmarineMovementController : JunctionTurningEnemyMovementController
 {
+    public override bool IsSubmerged => state is SubmarineState.Submerged or SubmarineState.WaitingToSurface;
+
     private const float SurfaceDuration = 10f;
     private const float SubmergedDuration = 10f;
     private const float FrameDuration = 0.25f;

@@ -97,6 +97,7 @@ namespace StageAssets
 
         private IEnumerator TransitionRoutine()
         {
+            foreach (var portal in FindObjectsByType<BattleMode7PortalController>()) portal.CancelForRoomTransition();
             foreach (var cart in FindObjectsByType<BattleMode9MinecartController>()) cart.CancelForRoomTransition();
             FreezeGameplay();
             if (cancelFallingBarrelTraps)
@@ -214,13 +215,24 @@ namespace StageAssets
 
         private void MoveLivingPlayersToDestination()
         {
-            // A player still playing the death animation must respawn in the
-            // destination room too once gameplay resumes after the fade.
-            foreach (MovementController player in FindObjectsByType<MovementController>())
+            if (Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally &&
+                global::SaveSystem.GetActiveNormalGameDifficulty() != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore)
             {
-                if (player != null && player.HasEasyNormalGameRespawn &&
-                    TryGetDestination(player, out Vector2 respawnPosition))
-                    player.SetNormalGameRespawnPosition(respawnPosition);
+                foreach (var player in FindObjectsByType<MovementController>(FindObjectsInactive.Include))
+                {
+                    if (player == null || !player.isDead || !IsPlayer(player) || player.gameObject.scene != gameObject.scene ||
+                        (GameSession.Instance != null && !GameSession.Instance.IsPlayerActive(player.PlayerId)) ||
+                        !TryGetDestination(player, out Vector2 position))
+                        continue;
+
+                    player.gameObject.SetActive(true);
+                    player.RespawnFromBattleRevenge(position, 2.5f, 0.1f);
+                    player.SetInputLocked(true, false);
+                    players.Add(player);
+                    if (Mirror.NetworkServer.active && player.TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerState>(out var state) &&
+                        state.isServer && state.netId != 0)
+                        state.ServerFinishRevengeReturn(forceRespawn: true);
+                }
             }
 
             for (int i = 0; i < players.Count; i++)

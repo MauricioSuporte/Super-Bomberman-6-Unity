@@ -55,7 +55,7 @@ public partial class GamePauseController
                 BombermanNetworkManager.ServerDisconnectRoomAdmin();
             else BombermanNetworkManager.LeaveRoom();
         }
-        else if (BombermanNetworkManager.IsCoopRoom && (sceneName == bossRushSceneName || sceneName == worldMapSceneName))
+        else if (BombermanNetworkManager.IsCoopRoom && sceneName == worldMapSceneName)
             BombermanNetworkManager.RouteOnlineMenuScene(sceneName);
         else if (sceneName == battleModeMenuSceneName)
         {

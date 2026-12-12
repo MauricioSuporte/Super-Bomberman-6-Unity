@@ -54,6 +54,7 @@ namespace Assets.Scripts.Netcode
         readonly List<OnlineListedRoom> visibleRooms = new();
         bool roomSceneTransition;
         Button cursorButton;
+        bool chooseRoomCursor, wasConnected;
         readonly List<Button> navigationButtons = new();
         float nextNavigation;
         TextMeshProUGUI timeoutLabel;
@@ -123,6 +124,8 @@ namespace Assets.Scripts.Netcode
             var text = GameTextDatabase.Online;
             UpdateBackground(text);
             bool connected = NetworkServer.active || NetworkClient.isConnected;
+            if (connected != wasConnected) chooseRoomCursor = connected;
+            wasConnected = connected;
             bool idle = !NetworkServer.active && !NetworkClient.active;
             bool incompatible = OnlineVersionAuthenticator.VersionRejected || (browser != null && browser.VersionBlocked);
             if (incompatible)
@@ -490,6 +493,20 @@ namespace Assets.Scripts.Netcode
             AddNavigationButton(discordButton);
             AddNavigationButton(updateButton);
             if (navigationButtons.Count == 0) return;
+            if (chooseRoomCursor)
+            {
+                cursorButton = navigationButtons.Find(button => button != leaveButton);
+                if (cursorButton == null)
+                {
+                    var controls = PlayerInputManager.Instance;
+                    if (controls == null) return;
+                    if (controls.GetDown(1, PlayerAction.ActionB)) { LeaveLobby(); return; }
+                    if (!controls.GetDown(1, PlayerAction.MoveUp) && !controls.GetDown(1, PlayerAction.MoveDown) &&
+                        !controls.GetDown(1, PlayerAction.MoveLeft) && !controls.GetDown(1, PlayerAction.MoveRight)) return;
+                    cursorButton = leaveButton;
+                }
+                chooseRoomCursor = false;
+            }
             if (!navigationButtons.Contains(cursorButton)) cursorButton = navigationButtons[0];
             var input = PlayerInputManager.Instance;
             if (input != null)
@@ -649,7 +666,7 @@ namespace Assets.Scripts.Netcode
             if (nameRoot == null || !nameRoot.activeSelf) return;
             nameTextFrame = Time.frameCount; invalidName = false;
             if (c == '\b' && editedName.Length > 0) editedName = editedName[..^1];
-            else if (editedName.Length < NameLength && (char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' || (editingRoomName && c == '\'' ))) editedName += c;
+            else if (editedName.Length < NameLength && (editingRoomName ? char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' or '\'' : OnlineVersionAuthenticator.IsPlayerNameCharacter(c))) editedName += c;
             nameCursor = Mathf.Min(editedName.Length, NameLength - 1);
         }
 
@@ -791,7 +808,7 @@ namespace Assets.Scripts.Netcode
             text.fontSize = Mathf.Max(6, size);
             text.alignment = TextAlignmentOptions.Center;
             text.raycastTarget = false;
-            LocalizedTmpFontFallback.Apply(text);
+            LocalizedTmpFontFallback.Apply(text, true);
             return text;
         }
 

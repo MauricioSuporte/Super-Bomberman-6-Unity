@@ -718,3 +718,11 @@ Usuárioautorizoucommitar/pushnav0.5.0parapublicar. Ocommitdecódigoacompanhadod
 ### 2026-11-21 — Música de derrota antes de repetir a fase
 
 No Normal Game, o reinício após a morte do grupo aguarda a duração do clipe de derrota, o fade e o atraso configurado na fase. O servidor usa a duração do clipe em tempo real, sem depender de um dispositivo de áudio. Na Stage_1-1, com dois jogadores mortos, a faixa de 6,087 s chegou ao fim nos dois clientes Windows antes do recarregamento (6,148 s no dono da sala e 6,132 s no segundo cliente). Offline, a fase recarregou aos 6,121 s. Medições do AudioSource em build de desenvolvimento, protocolo 74.
+
+### 2026-12-12 — Punch em 3-4, sala 1
+
+Não redimensionar tilemaps para calcular a trajetória. No teste Stage34PunchPreservesRoomTilemaps, CompressBounds alterou a origem de Indestructibles de (-12, -8) para (-9, -7) e o tamanho de 103 × 14 para 77 × 13. O servidor transmite origem e tamanho mesmo sem alteração das células. A leitura dos limites ocupados agora preserva a grade original.
+
+Em build Development, usar `-r08-environment -stage34-punch` com `-r06-offline-stage Stage_3-4` ou com `--mode NormalGame --scene Stage_3-4 --coop-world --rendered` e os dois argumentos extras em `smoke_full_clients.py`. O cenário exige o início do soco pela BombPunchAbility e verifica os mapas antes e depois. Comparar também as assinaturas [Punch34] dos clientes. No ensaio com dois clientes, Ground manteve 378 células, Indestructibles 510 e Water 32 em 264 e 265 amostras. A assinatura verifica coordenadas, nomes e limites, sem medir a ordem visual dos sprites.
+
+A câmera livre é local e respeita os limites da sala. O direcional cancela o foco. A, B, C e L selecionam P1 a P4. Morte autoritativa e espectador habilitam os controles. Ao renascer, o jogador volta ao acompanhamento normal. A câmera roteirizada continua tendo prioridade.

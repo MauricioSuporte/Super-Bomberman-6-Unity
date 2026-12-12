@@ -381,6 +381,12 @@ namespace Assets.Scripts.Netcode
                 !playerIdByConnection.TryGetValue(connection.connectionId, out int id))
                 return;
             if ((message.held | message.pressed) != 0) RegisterRoomActivity();
+            if (IsCoopStage && EndingScreenController.Instance is { Running: true } ending)
+            {
+                if ((message.pressed & (1 << (int)PlayerAction.Start)) != 0 && IsConnectedSlot(id))
+                    ending.RequestOnlineAdvance();
+                return;
+            }
             bool adminInput = dedicatedServer && id == RoomAdminPlayerId && !InLobbyScene();
             if (!adminInput)
             {
@@ -456,7 +462,8 @@ namespace Assets.Scripts.Netcode
                 nextCoopSessionBroadcast = Time.unscaledTime + 0.1f;
                 BroadcastCoopSession();
             }
-            if ((InCharacterConfiguration || (DedicatedRoom && IsRoomAdmin && !InLobbyScene())) &&
+            bool credits = IsCoopStage && EndingScreenController.Instance is { Running: true };
+            if ((credits || InCharacterConfiguration || (DedicatedRoom && IsRoomAdmin && !InLobbyScene())) &&
                 !NetworkServer.active && NetworkClient.isConnected && NetworkClient.connection.isAuthenticated)
             {
                 var input = PlayerInputManager.Instance;
@@ -472,6 +479,11 @@ namespace Assets.Scripts.Netcode
                     UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
                     pressed |= 1 << (int)PlayerAction.Start;
 #endif
+                if (credits)
+                {
+                    held = 0;
+                    pressed = input != null && input.GetLocalInputDown(PlayerAction.Start) ? 1 << (int)PlayerAction.Start : 0;
+                }
                 if (pressed != 0 || held != lastSelectionHeld || Time.unscaledTime >= nextSelectionSend)
                 {
                     nextSelectionSend = Time.unscaledTime + 1f / 60f;

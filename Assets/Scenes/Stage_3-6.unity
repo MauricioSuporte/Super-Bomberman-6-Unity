@@ -761,14 +761,18 @@ MonoBehaviour:
     itemAmounts:
     - itemType: 0
       amount: 1
-    - itemType: 7
+    - itemType: 1
       amount: 1
-    - itemType: 21
+    - itemType: 2
       amount: 1
   - name: Room 2
     roomBounds: {fileID: 2033100010}
     randomSb5EggAmount: 0
     itemAmounts:
+    - itemType: 0
+      amount: 1
+    - itemType: 1
+      amount: 1
     - itemType: 2
       amount: 1
     - itemType: 10
@@ -777,11 +781,13 @@ MonoBehaviour:
     roomBounds: {fileID: 406990296}
     randomSb5EggAmount: 0
     itemAmounts:
+    - itemType: 0
+      amount: 1
     - itemType: 1
       amount: 1
-    - itemType: 12
+    - itemType: 2
       amount: 1
-    - itemType: 26
+    - itemType: 12
       amount: 1
   destructibleTilemap: {fileID: 0}
   indestructibleTilemap: {fileID: 0}

@@ -9,6 +9,8 @@ using UnityEngine.Tilemaps;
 /// </summary>
 public sealed class SeaBalloonMovementController : JunctionTurningEnemyMovementController
 {
+    public override bool IsSubmerged => hasExternalInvulnerabilityState && externalInvulnerabilityState;
+
     [Header("SeaBalloon Visuals")]
     [SerializeField] private AnimatedSpriteRenderer movementAnimation;
     [SerializeField] private AnimatedSpriteRenderer lookAnimation;

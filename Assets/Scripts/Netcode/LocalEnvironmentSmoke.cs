@@ -71,12 +71,65 @@ namespace Assets.Scripts.Netcode
             toggle.Invoke(pause, null); if (GamePauseController.IsPaused) throw new InvalidOperationException("R08 resume rejected");
             Debug.Log("[LoadTest] r08 resumed");
         }
+        internal static readonly bool PunchProbe = Array.IndexOf(Environment.GetCommandLineArgs(), "-stage34-punch") >= 0;
+
+        internal static string FloorSignature()
+        {
+            string result = "";
+            foreach (string name in new[] { "Ground", "Indestructibles", "Water" })
+            {
+                var map = GameObject.Find(name)?.GetComponent<Tilemap>();
+                if (map == null) throw new InvalidOperationException("Missing " + name);
+                int hash = 17, count = 0;
+                foreach (var cell in map.cellBounds.allPositionsWithin)
+                {
+                    var tile = map.GetTile(cell);
+                    if (tile == null) continue;
+                    count++;
+                    unchecked
+                    {
+                        hash = hash * 31 + cell.x;
+                        hash = hash * 31 + cell.y;
+                        foreach (char c in tile.name) hash = hash * 31 + c;
+                    }
+                }
+                result += $" {name}={map.origin}/{map.size}/{count}/{hash}";
+            }
+            return result;
+        }
+
+        static IEnumerator PunchRoomOne()
+        {
+            var ground = GameObject.Find("Ground").GetComponent<Tilemap>();
+            Vector2 start = ground.GetCellCenterWorld(new Vector3Int(-2, -4, 0));
+            PlacePlayers(World3RoomProgressionController.FindRoomBoundsContaining(start), start + Vector2.left);
+            var player = Array.Find(UnityEngine.Object.FindObjectsByType<PlayerIdentity>(),
+                p => Vector2.Distance(p.transform.position, start) < .1f);
+            if (player == null) throw new InvalidOperationException("Missing punch actor");
+            player.GetComponent<AbilitySystem>().Enable(BombPunchAbility.AbilityId);
+            var punch = player.GetComponent<BombPunchAbility>();
+            if (!player.GetComponent<BombController>().TryPlaceBombAtIgnoringInputLock(start + Vector2.right, out var go))
+                throw new InvalidOperationException("Stage34 bomb placement rejected");
+            yield return new WaitForSeconds(.25f);
+            var bomb = go.GetComponent<Bomb>();
+            string before = FloorSignature();
+            Debug.Log("[Punch34] before" + before);
+            typeof(BombPunchAbility).GetField("lastFacingDir", Fields).SetValue(punch, Vector2.right);
+            typeof(BombPunchAbility).GetMethod("TryPunchAhead", Fields).Invoke(punch, null);
+            if (!bomb.IsBeingPunched) throw new InvalidOperationException("Stage34 punch rejected");
+            yield return new WaitForSeconds(.9f);
+            string after = FloorSignature();
+            if (before != after) throw new InvalidOperationException("Stage34 floor changed" + after);
+            Debug.Log("[Punch34] passed actor=" + player.playerId + after);
+        }
+
         public static IEnumerator Run()
         {
             if (!NetSync.ShouldSimulateLocally) yield break;
             string scene = SceneManager.GetActiveScene().name;
             if (scene == "Stage_3-4")
             {
+                if (PunchProbe) { yield return PunchRoomOne(); yield break; }
                 var barrel = UnityEngine.Object.FindAnyObjectByType<BarrelPillarTrap>();
                 if (barrel == null) throw new InvalidOperationException("R08 missing native barrel");
                 var room = World3RoomProgressionController.FindRoomBoundsContaining(barrel.transform.position) ?? World3RoomProgressionController.FindRoomBounds("Room 2");

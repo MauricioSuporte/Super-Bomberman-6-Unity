@@ -76,6 +76,14 @@ public class EndingScreenController : MonoBehaviour
     public bool CreditsSkipped => creditsSkippedByUser;
     public bool ShowingFinalMessage { get; private set; }
     bool approvedFinalMessage;
+    bool onlineAdvance;
+
+    public void RequestOnlineAdvance()
+    {
+        if (!Mirror.NetworkServer.active || !Running) return;
+        if (ShowingFinalMessage) onlineAdvance = true;
+        else creditsSkippedByUser = true;
+    }
 
     public void ApplyOnlineCreditsPhase(bool skipped, bool finalMessage)
     {
@@ -219,6 +227,7 @@ public class EndingScreenController : MonoBehaviour
 
     public IEnumerator Play(Image fadeImageOptional)
     {
+        onlineAdvance = false;
         Running = true;
         ShowingFinalMessage = approvedFinalMessage = creditsSkippedByUser = false;
 
@@ -343,7 +352,7 @@ public class EndingScreenController : MonoBehaviour
         while (true)
         {
             input = PlayerInputManager.Instance;
-            if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver && input != null && input.AnyGetDown(PlayerAction.Start))
+            if (onlineAdvance || (!Assets.Scripts.Netcode.BombermanNetworkManager.IsMenuObserver && input != null && input.AnyGetDown(PlayerAction.Start)))
                 break;
 
             yield return null;
@@ -355,6 +364,12 @@ public class EndingScreenController : MonoBehaviour
         GamePauseController.ForceUnpause();
         ForceHide();
         Running = false;
+
+        if (Assets.Scripts.Netcode.BombermanNetworkManager.IsCoopRoom)
+        {
+            Assets.Scripts.Netcode.BombermanNetworkManager.ServerReturnToLobby();
+            yield break;
+        }
 
         PlayerPersistentStats.ResetSessionForReturnToTitle();
         TitleScreenSkip.SkipNextIntro = true;

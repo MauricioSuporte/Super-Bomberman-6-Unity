@@ -425,6 +425,20 @@ public sealed class FrogEnemyMovementController : EnemyMovementController
         }
     }
 
+    private void OnEnable()
+    {
+        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || isDead || isInDamagedLoop)
+            return;
+
+        RefreshVisualForCurrentState();
+        if (activeSprite != null)
+        {
+            activeSprite.RefreshFrame();
+            if (activeSprite.TryGetComponent<SpriteRenderer>(out var renderer))
+                renderer.enabled = true;
+        }
+    }
+
     private void OnDisable()
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || gameObject.activeInHierarchy) return;

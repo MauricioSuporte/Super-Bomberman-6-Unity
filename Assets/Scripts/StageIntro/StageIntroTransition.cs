@@ -278,7 +278,7 @@ public partial class StageIntroTransition : MonoBehaviour
 
         bool skipPreIntroNow =
             StagePreIntroPlayersWalk.ConsumeSkipOnNextLoad() | skipPreIntroWalkNextRound;
-        skipPreIntroNow |= Assets.Scripts.Netcode.BombermanNetworkManager.HasAlreadyEnteredCoopStage(gameObject.scene.name);
+        skipPreIntroNow |= BossRushSession.IsActive || Assets.Scripts.Netcode.BombermanNetworkManager.HasAlreadyEnteredCoopStage(gameObject.scene.name);
 
         skipPreIntroWalkNextRound = false;
         skipPreIntroWalkNextRound_Inspector = false;
