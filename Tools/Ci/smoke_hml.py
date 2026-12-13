@@ -6,6 +6,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import time
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -61,6 +62,19 @@ def smoke(binary, output):
     binary, output = Path(binary).resolve(), Path(output).resolve()
     output.mkdir(parents=True)
     deployment = directory("/health")
+    try:
+        check_room(binary, output, deployment)
+    except HTTPError as error:
+        if error.code != 404 or not error.url.startswith(DIRECTORY + "/rooms/"):
+            raise
+        print("HML test room disappeared. Retrying once with a fresh room and saves.", flush=True)
+        retry = output / "retry"
+        retry.mkdir()
+        check_room(binary, retry, deployment)
+        (retry / "result.json").replace(output / "result.json")
+
+
+def check_room(binary, output, deployment):
     room = directory("/rooms", dict(protocol=deployment["protocol"], buildIdentity=deployment["buildIdentity"],
                                     name="HML publish smoke", mode="BattleMode", maxPlayers=2))
     route = "/rooms/" + quote(room["id"], safe="")
