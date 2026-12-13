@@ -183,6 +183,8 @@ public sealed class BattleModeComController : MonoBehaviour
     // Walking distance of each reachable tile. It equals TryFindPath's result for the same
     // start, depth and danger rules, so a candidate that cannot win is dropped before planning.
     private readonly List<int> reachableDepths = new(128);
+    private int reachableTileCount;
+    private int decisionReachableDepth = -1;
     private readonly List<IBattleModeComDangerProvider> dangerProviders = new(4);
     private Func<Vector2Int, bool> blocksExplosionCheck;
     private Func<Vector2Int, bool> blocksPierceExplosionCheck;
@@ -1589,6 +1591,7 @@ public sealed class BattleModeComController : MonoBehaviour
         finally
         {
             sceneQuerySnapshotActive = false;
+            decisionReachableDepth = -1;
             decisionWorldDanger.Clear();
             decisionBombsReady = false;
             decisionBombs.Clear();
@@ -4272,7 +4275,7 @@ public sealed class BattleModeComController : MonoBehaviour
         ref float bestScore)
     {
         float targetNoise = GetDecisionNoise(targetTile.GetHashCode(), ItemTargetJitter);
-        for (int i = 0; i < reachableTiles.Count; i++)
+        for (int i = 0; i < reachableTileCount; i++)
         {
             Vector2Int plantTile = reachableTiles[i];
             if (plantTile == targetTile)
@@ -4362,7 +4365,7 @@ public sealed class BattleModeComController : MonoBehaviour
         ItemPickup[] farmItems = null;
         MountWorldPickup[] farmMounts = null;
 
-        for (int i = 0; i < reachableTiles.Count; i++)
+        for (int i = 0; i < reachableTileCount; i++)
         {
             Vector2Int tile = reachableTiles[i];
             if (IsRecentItemPickupFarmLocked(tile))
@@ -5652,7 +5655,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         int progressSearchDepth = GetStageProgressSearchDepth(settings);
         GatherReachableSafeTiles(myTile, progressSearchDepth, settings);
-        int reachableCount = reachableTiles.Count;
+        int reachableCount = reachableTileCount;
 
         if (TryFindNearestEnemy(
                 myTile,
@@ -5664,7 +5667,7 @@ public sealed class BattleModeComController : MonoBehaviour
             Vector2 bestMove = Vector2.zero;
             int bestDistance = int.MaxValue;
 
-            for (int i = 0; i < reachableTiles.Count; i++)
+            for (int i = 0; i < reachableTileCount; i++)
             {
                 Vector2Int tile = reachableTiles[i];
                 int radius = GetPlannedBombRadiusAt(tile);
@@ -5727,7 +5730,7 @@ public sealed class BattleModeComController : MonoBehaviour
         ItemPickup[] farmItems = null;
         MountWorldPickup[] farmMounts = null;
 
-        for (int i = 0; i < reachableTiles.Count; i++)
+        for (int i = 0; i < reachableTileCount; i++)
         {
             Vector2Int tile = reachableTiles[i];
             if (IsRecentItemPickupFarmLocked(tile))
@@ -5858,7 +5861,7 @@ public sealed class BattleModeComController : MonoBehaviour
             Vector2 bestCombatMove = Vector2.zero;
             Vector2 bestCombatEscapeMove = Vector2.zero;
             int bestCombatDist = int.MaxValue;
-            for (int i = 0; i < reachableTiles.Count; i++)
+            for (int i = 0; i < reachableTileCount; i++)
             {
                 Vector2Int tile = reachableTiles[i];
                 int tileRadius = GetPlannedBombRadiusAt(tile);
@@ -5909,7 +5912,7 @@ public sealed class BattleModeComController : MonoBehaviour
         int bestFarmDist = int.MaxValue;
         float bestFarmScore = float.NegativeInfinity;
 
-        for (int i = 0; i < reachableTiles.Count; i++)
+        for (int i = 0; i < reachableTileCount; i++)
         {
             Vector2Int tile = reachableTiles[i];
             if (IsRecentItemPickupFarmLocked(tile)) continue;
@@ -6011,7 +6014,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         GatherReachableSafeTiles(myTile, settings.searchDepth + 2, settings);
 
-        for (int r = 0; r < reachableTiles.Count; r++)
+        for (int r = 0; r < reachableTileCount; r++)
         {
             Vector2Int junction = reachableTiles[r];
             // Com compromisso ativo, só considerar a junction comprometida.
@@ -6799,7 +6802,7 @@ public sealed class BattleModeComController : MonoBehaviour
         GatherReachableSafeTiles(myTile, onlyCurrentTile ? 0 : settings.searchDepth + 2, settings);
 
         LogChainBombDiagnostic("SCAN", myTile, currentDangerSeconds,
-            $"radius:{radius} reachable:{reachableTiles.Count} onlyCurrent:{onlyCurrentTile} " +
+            $"radius:{radius} reachable:{reachableTileCount} onlyCurrent:{onlyCurrentTile} " +
             $"own:{FormatOwnChainBombs()} fuseMargin:{ChainBombFuseSafetyMarginSeconds:F2}s " +
             $"minBranches:{ChainBombMinimumEscapeBranches} reaction:{settings.dangerReactionSeconds:F2}s");
 
@@ -6818,7 +6821,7 @@ public sealed class BattleModeComController : MonoBehaviour
         int cntNoPath = 0, cntDangerArrival = 0, cntFuseArrivalUnsafe = 0, cntEvaluated = 0;
         string rejectSamples = string.Empty;
 
-        for (int i = 0; i < reachableTiles.Count; i++)
+        for (int i = 0; i < reachableTileCount; i++)
         {
             Vector2Int tile = reachableTiles[i];
             int tileRadius = GetPlannedBombRadiusAt(tile, radius);
@@ -6952,14 +6955,14 @@ public sealed class BattleModeComController : MonoBehaviour
                     onlyCurrentTile ? "CHAIN_CURRENT_NONE" : "CHAIN_SEARCH_NONE",
                     myTile,
                     currentDangerSeconds,
-                    $"reachable:{reachableTiles.Count} rejected:{FormatRejectedForLog()}");
+                    $"reachable:{reachableTileCount} rejected:{FormatRejectedForLog()}");
             }
 
             LogChainBombDiagnostic(
                 onlyCurrentTile ? "FAIL_CURRENT_TILE" : "FAIL_ALL_TILES",
                 myTile,
                 currentDangerSeconds,
-                $"reachable:{reachableTiles.Count} " +
+                $"reachable:{reachableTileCount} " +
                 $"bombAtTile:{cntBombAtTile} blastHitsItem:{cntBlastHitsItem} " +
                 $"noLink:{cntNoLink} fuseShort:{cntFuseShort} noBlastTiles:{cntNoBlastTiles} " +
                 $"fewBranches(min:{ChainBombMinimumEscapeBranches}):{cntFewBranches} " +
@@ -6978,7 +6981,7 @@ public sealed class BattleModeComController : MonoBehaviour
             $"bestTile:{bestTile} dist:{bestDistance} branches:{bestBranches} " +
             $"trigger:{bestTriggerSeconds:F2}s createsTurn:{bestCreatesTurn} " +
             $"escapeMove:{FirstMoveDescription(bestEscapeMove)} escapeTarget:{bestEscapeTarget} " +
-            $"reachable:{reachableTiles.Count} noLink:{cntNoLink} fewBranches:{cntFewBranches} " +
+            $"reachable:{reachableTileCount} noLink:{cntNoLink} fewBranches:{cntFewBranches} " +
             $"noChainEscape:{cntNoChainEscape} evaluated:{cntEvaluated} own:{FormatOwnChainBombs()}",
             force: true);
 
@@ -9700,6 +9703,18 @@ public sealed class BattleModeComController : MonoBehaviour
     private void GatherReachableSafeTiles(Vector2Int start, int maxDepth, BattleModeComDifficultySettings settings)
     {
         using var detailSample = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.Pathfinding, playerId);
+        // BFS emits tiles in depth order. Within one Think, walkability and world
+        // danger are fixed, so shallower planners can use the same ordered prefix.
+        if (sceneQuerySnapshotActive && maxDepth >= 0 && decisionReachableDepth >= maxDepth &&
+            reachableTiles[0] == start)
+        {
+            reachableTileCount = reachableTiles.Count;
+            while (reachableTileCount > 1 && reachableDepths[reachableTileCount - 1] > maxDepth)
+                reachableTileCount--;
+            return;
+        }
+
+        decisionReachableDepth = -1;
         reachableTiles.Clear();
         reachableDepths.Clear();
         visited.Clear();
@@ -9736,6 +9751,10 @@ public sealed class BattleModeComController : MonoBehaviour
                 open.Enqueue(next);
             }
         }
+
+        reachableTileCount = reachableTiles.Count;
+        if (sceneQuerySnapshotActive)
+            decisionReachableDepth = maxDepth;
     }
 
     private Vector2 ReconstructFirstMove(Vector2Int start, Vector2Int goal)

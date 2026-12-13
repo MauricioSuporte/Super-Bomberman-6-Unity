@@ -223,11 +223,15 @@ class ChatStore:
         session["seen"] = now
         return session
 
-    def poll(self, ip, token, after):
+    def poll(self, ip, token, after, away=False):
         with self.lock:
             now = time.monotonic()
-            self.session(ip, token, now)
-            return dict(messages=[m for _, m in self.messages if m["id"] > after])
+            visitor = self.session(ip, token, now)
+            visitor["away"] = away
+            # Only browsers poll. Keep the presence lease shorter than the chat session.
+            waiting = [dict(name=s["name"], active=not s.get("away", False))
+                       for s in self.sessions.values() if now - s["seen"] < 3]
+            return dict(messages=[m for _, m in self.messages if m["id"] > after], waiting=waiting)
 
     def send(self, ip, token, text, nonce=""):
         if not isinstance(nonce, str) or (nonce and not re.fullmatch(r"[0-9a-f]{32}", nonce)):
@@ -288,9 +292,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/chat":
             try:
-                after = int(parse_qs(urlsplit(self.path).query).get("after", ["0"])[0])
+                query = parse_qs(urlsplit(self.path).query)
+                after = int(query.get("after", ["0"])[0])
                 if after < 0: raise ValueError()
-                return self.reply(200, self.server.chat.poll(self.client_address[0], self.headers.get("X-Chat-Token", ""), after))
+                return self.reply(200, self.server.chat.poll(self.client_address[0], self.headers.get("X-Chat-Token", ""), after, query.get("away") == ["1"]))
             except PermissionError:
                 return self.reply(401, {"error": "chat session expired"})
             except ValueError:

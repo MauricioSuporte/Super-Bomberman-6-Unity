@@ -311,10 +311,13 @@ public sealed class OnlineLobbyInputEditModeTests
                 Call(menu, "Update");
                 var rooms = (System.Collections.Generic.List<UnityEngine.UI.Button>)Field(menu, "roomButtons");
                 browser.Rooms[0].playerNames = new[] { "Mauricio", "Pássaro" };
-                browser.Rooms[0].activePlayers = new[] { true, false };
+                menu.GetType().GetField("Waiting", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(menu, new[] { new OnlineChatOverlay.Visitor { name = "Ana", active = true },
+                        new OnlineChatOverlay.Visitor { name = "Pedro" } });
                 Call(menu, "Update");
-                var header = rooms[0].transform.Find("Header");
-                Assert.AreEqual("Pássaro", header.Find("Participant1").GetComponent<TextMeshProUGUI>().text);
+                Assert.IsNull(rooms[0].transform.Find("Header/Activity0"));
+                var header = rooms[0].transform.parent.Find("Waiting");
+                Assert.AreEqual("Pedro", header.Find("Participant1").GetComponent<TextMeshProUGUI>().text);
                 var online = header.Find("Activity0").GetComponent<UnityEngine.UI.Image>().color;
                 var idle = header.Find("Activity1").GetComponent<UnityEngine.UI.Image>().color;
                 Assert.Greater(online.g, online.r);

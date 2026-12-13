@@ -8,6 +8,44 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
+    public void ReachableTilesReuseOnlyTheRequestedDepthAndOriginWithinDecision()
+    {
+        var player = new GameObject("COM reachability");
+        player.SetActive(false);
+        player.AddComponent<BoxCollider2D>();
+        try
+        {
+            var controller = player.AddComponent<BattleModeComController>();
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var type = controller.GetType();
+            var gather = type.GetMethod("GatherReachableSafeTiles", flags);
+            var count = type.GetField("reachableTileCount", flags);
+            var tiles = (List<Vector2Int>)type.GetField("reachableTiles", flags).GetValue(controller);
+            var depths = (List<int>)type.GetField("reachableDepths", flags).GetValue(controller);
+            var active = type.GetField("sceneQuerySnapshotActive", flags);
+            active.SetValue(controller, true);
+            tiles.AddRange(new[] { Vector2Int.zero, Vector2Int.right, Vector2Int.up, Vector2Int.one });
+            depths.AddRange(new[] { 0, 1, 1, 2 });
+            type.GetField("decisionReachableDepth", flags).SetValue(controller, 2);
+
+            void Gather(Vector2Int origin, int depth) =>
+                gather.Invoke(controller, new object[] { origin, depth, null });
+            Gather(Vector2Int.zero, 1);
+            Assert.AreEqual(3, count.GetValue(controller));
+            Gather(Vector2Int.zero, 0);
+            Assert.AreEqual(1, count.GetValue(controller));
+            Gather(Vector2Int.zero, 2);
+            Assert.AreEqual(4, count.GetValue(controller));
+            Gather(Vector2Int.left, 0);
+            CollectionAssert.AreEqual(new[] { Vector2Int.left }, tiles);
+            active.SetValue(controller, false);
+            Gather(Vector2Int.left, 0);
+            Assert.AreEqual(-1, type.GetField("decisionReachableDepth", flags).GetValue(controller));
+        }
+        finally { Object.DestroyImmediate(player); }
+    }
+
+    [Test]
     public void AndroidViewportRestoresShapeAfterWindowAndScalingChanges()
     {
         var pixel = PixelPerfectViewport.ResolveAndroidPixelRect(1024, 768, 256, 224, true, 1, 0);

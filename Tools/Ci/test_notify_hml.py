@@ -30,11 +30,24 @@ class HmlNotifications(unittest.TestCase):
         api.return_value = ("Assets/Scripts/BattleMode/COM/Brain.cs\nAssets/Scripts/BattleMode/Rules.cs\n"
                             "Assets/Scripts/Mobile/Pad.cs\nAssets/Scripts/Netcode/Sync.cs\n"
                             "Tools/Ci/@everyone.py\nDocs/private.txt\n")
-        content = notify_hml.message("owner/project", "b" * 40, "a" * 40)
+        api.return_value = json.dumps({"files": [{"filename": f} for f in api.return_value.splitlines()]})
+        with patch("builtins.print") as logged:
+            content = notify_hml.message("owner/project", "b" * 40, "a" * 40)
+            logged.assert_called_once_with(content.partition("\n")[2], flush=True)
         self.assertIn("compare/" + "a" * 40 + "..." + "b" * 40, content)
-        self.assertEqual(content.splitlines()[1], "Changes in Battle Mode AI, Mobile controls, Online multiplayer + more")
+        self.assertEqual(content.splitlines()[1:], ["- Battle Mode AI", "- Mobile controls", "- Online multiplayer", "- Build pipeline"])
         self.assertNotIn("@", content)
         self.assertLess(len(content), 250)
+
+    def test_explicit_release_notes_replace_the_title_and_ignore_private_body(self):
+        commit = {"commit": {"message": "Summary\n\nHML: Chat maior\nPrivate\nHML: Volume geral"}}
+        self.assertEqual(notify_hml.topics(commit, False), "- Chat maior\n- Volume geral")
+
+    def test_topics_use_unique_subjects_without_links_mentions_or_bodies(self):
+        data = {"commits": [{"commit": {"message": title}} for title in
+                            ("Ajusta áudio", "https://private", "@everyone", "Ajusta áudio", "Chat maior\nbody")]}
+        self.assertEqual(notify_hml.topics(data, True), "- Chat maior\n- Ajusta áudio")
+        self.assertEqual(notify_hml.topics(data["commits"][-1], False), "- Chat maior")
 
     @patch("notify_hml.subprocess.check_output", side_effect=subprocess.TimeoutExpired("gh", 15))
     def test_unavailable_comparison_keeps_the_build_link(self, api):

@@ -19,6 +19,10 @@ public sealed class OnlineRoomText
     public readonly string Online, Offline, Room, BattleMode, Host, Join, Address, Leave, Configure,
         Connecting, Waiting, You, Empty, HostConfiguring, Choosing, Confirmed, NeedPlayers, Unavailable,
         Rules, Items, Louies, Handicap;
+    public string ChatSize => LanguageText("SIZE", "サイズ", "TAMAÑO", "TAMANHO");
+    public string ChatOpacity => LanguageText("OPACITY", "不透明度", "OPACIDAD", "OPACIDADE");
+    public string MasterVolume => LanguageText("MASTER", "全体", "GENERAL", "GERAL");
+    public string WaitingPlayers => LanguageText("WAITING", "待機中", "EN ESPERA", "AGUARDANDO");
     public string ChatButton => LanguageText("CHAT", "チャット", "CHAT", "CHAT");
     public string ChatPublic => LanguageText("PUBLIC CHAT", "全体チャット", "CHAT GENERAL", "CHAT GERAL");
     public string ChatRoom => LanguageText("ROOM CHAT", "ルームチャット", "CHAT DE SALA", "CHAT DA SALA");

@@ -13,7 +13,18 @@ Controles de teclado:
 - **Enter:** envia e fecha. Com texto vazio, apenas fecha.
 - **Esc:** cancela a digitação.
 - O histórico aparece automaticamente ao abrir a digitação com **T**. Z mantém sua função de gameplay.
-- **Page Up / Page Down:** percorre o histórico enquanto digita.
+- **Page Up / Page Down:** percorre o histórico uma mensagem por vez enquanto digita.
+
+Em **Opções → Online → Chat**, o tamanho do texto do histórico vai de 6 a 10 px
+e a opacidade do painel vai de 20% a 100%. T amplia a leitura para 244 × 190.
+Essas preferências ficam no dispositivo. **Som → Geral** ajusta a saída do
+jogo e preserva os níveis individuais.
+
+A lista **Aguardando** pertence ao navegador de salas. O diretório inclui
+`waiting` nas respostas autenticadas de `GET /chat`. Verde indica atividade
+e vermelho indica janela sem foco ou 60 segundos sem interação. Quem entra
+na sala deixa de consultar o chat público e sai da lista após três segundos
+sem contato. Diretórios antigos continuam fornecendo o chat sem a lista.
 
 Mensagens novas aparecem por cinco segundos, seguidos por um fade de 0,4 s.
 O histórico local guarda até 64 mensagens por canal. O chat da sala é apagado

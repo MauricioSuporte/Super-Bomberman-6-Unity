@@ -366,6 +366,8 @@ namespace Assets.Scripts.Netcode
             roomContent.pivot = new Vector2(0.5f, 1);
             roomContent.sizeDelta = new Vector2(216, 92);
             roomScroll.content = roomContent;
+            emptyRoomList.rectTransform.SetParent(roomContent, false);
+            emptyRoomList.rectTransform.anchorMin = emptyRoomList.rectTransform.anchorMax = new Vector2(.5f, 1);
             nameButton = MakeButton(browserRoot.transform, "EditName", 0, -69, OpenName);
             Position(nameButton.GetComponent<RectTransform>(), 0, -69, 88, 14);
             Position(nameButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform, 0, 0, 84, 12);
@@ -405,6 +407,8 @@ namespace Assets.Scripts.Netcode
             browserCount.text = string.Format(text.RoomsCount, browser.Rooms.Count, browser.RoomCapacity);
             browserCount.color = browser.AtCapacity ? Warn : Muted;
             bool searching = !browser.ListingLoaded && !browser.DirectoryFailed;
+            int waitingHeight = UpdateWaitingList();
+            emptyRoomList.rectTransform.anchoredPosition = new Vector2(0, -Mathf.Max(46, waitingHeight + 24));
             emptyRoomList.gameObject.SetActive(browser.Rooms.Count == 0 && !browser.VersionBlocked);
             emptyRoomList.text = searching
                 ? "<color=#" + Hex(Muted) + ">" + text.SearchingRooms + new string('.', (int)(Time.unscaledTime * 3f) % 4) + "</color>"
@@ -438,7 +442,7 @@ namespace Assets.Scripts.Netcode
                 roomButtons.Add(button);
                 visibleRooms.Add(null);
             }
-            float rowTop = 4;
+            float rowTop = 4 + waitingHeight;
             for (int i = 0; i < roomButtons.Count; i++)
             {
                 int index = i;
@@ -446,7 +450,7 @@ namespace Assets.Scripts.Netcode
                 roomButtons[i].gameObject.SetActive(visibleRooms[i] != null);
                 if (visibleRooms[i] == null) continue;
                 var room = visibleRooms[i];
-                float rowHeight = 24 + RosterRows(room) * 10;
+                float rowHeight = 24;
                 var row = roomButtons[i].GetComponent<RectTransform>();
                 row.anchoredPosition = new Vector2(0, -rowTop - rowHeight / 2);
                 row.sizeDelta = new Vector2(208, rowHeight);
@@ -462,7 +466,7 @@ namespace Assets.Scripts.Netcode
                     JoinListedRoom(i);
                 }
             }
-            roomContent.sizeDelta = new Vector2(216, Mathf.Max(92, rowTop - 2));
+            roomContent.sizeDelta = new Vector2(216, Mathf.Max(92, browser.Rooms.Count == 0 ? waitingHeight + 48 : rowTop - 2));
             if (OnlineRoomBrowser.PendingInvite != null && browser.ListingLoaded && !browser.DirectoryFailed &&
                 !browser.Rooms.Exists(room => room.id == OnlineRoomBrowser.PendingInvite))
             {

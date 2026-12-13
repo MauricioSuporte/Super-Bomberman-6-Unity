@@ -221,7 +221,7 @@ public class TitleScreenController : MonoBehaviour
         ResetSaveConfirm = 4,
         GameModes = 5,
         Language = 6,
-        Sound = 7
+        Sound = 7, Online, Chat
     }
 
     enum StartFlowMode
@@ -256,7 +256,8 @@ public class TitleScreenController : MonoBehaviour
     const int OPTIONS_IDX_SOUND = 2;
     int OptionsVideoIndex => IsVideoMenuAvailable ? 3 : -1;
     int OptionsDiscordIndex => IsVideoMenuAvailable ? 4 : 3;
-    int OptionsResetSaveIndex => OptionsDiscordIndex + 1;
+    int OptionsOnlineIndex => OptionsDiscordIndex + 1;
+    int OptionsResetSaveIndex => OptionsOnlineIndex + 1;
 
     const int VIDEO_IDX_FULLSCREEN = 0;
     const int VIDEO_IDX_WINDOWSIZE = 1;
@@ -264,6 +265,7 @@ public class TitleScreenController : MonoBehaviour
     const int SOUND_IDX_MUSIC = 0;
     const int SOUND_IDX_SFX = 1;
     const int SOUND_IDX_VOICES = 2;
+    const int SOUND_IDX_MASTER = 3;
     const float SOUND_VOLUME_STEP = 0.1f;
 
     const int RESET_SAVE_IDX_CANCEL = 0;
@@ -1179,7 +1181,7 @@ public class TitleScreenController : MonoBehaviour
             return;
 
         bool showVideoValues = menuMode == MenuMode.Video && IsVideoMenuAvailable;
-        bool showSoundValues = menuMode == MenuMode.Sound;
+        bool showSoundValues = menuMode is MenuMode.Sound or MenuMode.Chat;
         bool show = showVideoValues || showSoundValues;
         if (!show)
         {
@@ -1511,7 +1513,7 @@ public class TitleScreenController : MonoBehaviour
             float right = li.lineExtents.max.x + padX;
 
             if (menuMode == MenuMode.Video ||
-                menuMode == MenuMode.Sound)
+                menuMode is MenuMode.Sound or MenuMode.Chat)
             {
                 right += Mathf.Max(40f, ScaledFloat(videoValuesRightPadding + 40f));
             }
@@ -1695,11 +1697,11 @@ public class TitleScreenController : MonoBehaviour
             }
 
             bool backPressedByPad =
-                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
+                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Online || menuMode == MenuMode.Chat || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
                 TryGetAnyPlayerDown(PlayerAction.ActionB, out _);
 
             bool backPressedByMouse =
-                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
+                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Online || menuMode == MenuMode.Chat || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
                 IsPointerBackPressed();
 
             if (backPressedByPad || backPressedByMouse)
@@ -1727,6 +1729,16 @@ public class TitleScreenController : MonoBehaviour
                 {
                     menuMode = MenuMode.Options;
                     menuIndex = Mathf.Max(0, OptionsVideoIndex);
+                }
+                else if (menuMode == MenuMode.Chat)
+                {
+                    menuMode = MenuMode.Online;
+                    menuIndex = 0;
+                }
+                else if (menuMode == MenuMode.Online)
+                {
+                    menuMode = MenuMode.Options;
+                    menuIndex = OptionsOnlineIndex;
                 }
                 else if (menuMode == MenuMode.Sound)
                 {
@@ -1791,7 +1803,7 @@ public class TitleScreenController : MonoBehaviour
                 continue;
             }
 
-            if (menuMode == MenuMode.Sound)
+            if (menuMode is MenuMode.Sound or MenuMode.Chat or MenuMode.Online)
             {
                 bool left = TryGetAnyPlayerDown(PlayerAction.MoveLeft, out _);
                 bool right = TryGetAnyPlayerDown(PlayerAction.MoveRight, out _);
@@ -1801,7 +1813,25 @@ public class TitleScreenController : MonoBehaviour
                 {
                     bool changed = false;
 
-                    if (menuIndex == SOUND_IDX_MUSIC)
+                    if (menuMode == MenuMode.Online)
+                    {
+                        if (confirm)
+                        {
+                            menuMode = MenuMode.Chat;
+                            changed = true;
+                        }
+                    }
+                    else if (menuMode == MenuMode.Chat)
+                    {
+                        Assets.Scripts.Netcode.OnlineChatOverlay.AdjustSetting(menuIndex == 0, left ? -1 : 1);
+                        changed = true;
+                    }
+                    else if (menuIndex == SOUND_IDX_MASTER)
+                    {
+                        GameAudioSettings.SetMasterVolume(GameAudioSettings.MasterVolume + (left ? -SOUND_VOLUME_STEP : SOUND_VOLUME_STEP));
+                        changed = true;
+                    }
+                    else if (menuIndex == SOUND_IDX_MUSIC)
                     {
                         float delta = left ? -SOUND_VOLUME_STEP : SOUND_VOLUME_STEP;
                         GameAudioSettings.SetMusicVolume(GameAudioSettings.MusicVolume + delta);
@@ -2115,11 +2145,11 @@ public class TitleScreenController : MonoBehaviour
                         continue;
                     }
 
-                    if (menuIndex == OPTIONS_IDX_SOUND)
+                    if (menuIndex == OPTIONS_IDX_SOUND || menuIndex == OptionsOnlineIndex)
                     {
                         locked = false;
 
-                        menuMode = MenuMode.Sound;
+                        menuMode = menuIndex == OptionsOnlineIndex ? MenuMode.Online : MenuMode.Sound;
                         menuIndex = 0;
                         HideFooterMessageImmediate();
                         HideBossRushLockedMessageImmediate();
@@ -2273,9 +2303,11 @@ public class TitleScreenController : MonoBehaviour
     {
         if (menuMode == MenuMode.PlayerCount) return 4;
         if (menuMode == MenuMode.GameModes) return 4;
-        if (menuMode == MenuMode.Options) return IsVideoMenuAvailable ? 6 : 5;
+        if (menuMode == MenuMode.Options) return OptionsResetSaveIndex + 1;
         if (menuMode == MenuMode.Language) return GameTextDatabase.SupportedLanguages.Length;
-        if (menuMode == MenuMode.Sound) return 3;
+        if (menuMode == MenuMode.Sound) return 4;
+        if (menuMode == MenuMode.Online) return 1;
+        if (menuMode == MenuMode.Chat) return 2;
         if (menuMode == MenuMode.Video) return 6;
         if (menuMode == MenuMode.ResetSaveConfirm) return 2;
         return updateAvailable ? 5 : 4;
@@ -2527,6 +2559,7 @@ public class TitleScreenController : MonoBehaviour
                     $"<size={size}>{sound}</size>\n" +
                     $"<size={size}>{video}</size>\n" +
                     $"<size={size}>DISCORD</size>\n" +
+                    $"<size={size}>{GameTextDatabase.Online.Online}</size>\n" +
                     $"<size={size}>{resetSave}</size>" +
                     "</align>";
             }
@@ -2538,11 +2571,29 @@ public class TitleScreenController : MonoBehaviour
                     $"<size={size}>{language}</size>\n" +
                     $"<size={size}>{sound}</size>\n" +
                     $"<size={size}>DISCORD</size>\n" +
+                    $"<size={size}>{GameTextDatabase.Online.Online}</size>\n" +
                     $"<size={size}>{resetSave}</size>" +
                     "</align>";
             }
 
             if (videoValuesText != null) videoValuesText.gameObject.SetActive(false);
+            return;
+        }
+
+        if (menuMode == MenuMode.Online)
+        {
+            menuText.text = $"<align=left><size={size}>{GameTextDatabase.Online.ChatButton}</size></align>";
+            if (videoValuesText != null) videoValuesText.gameObject.SetActive(false);
+            return;
+        }
+
+        if (menuMode == MenuMode.Chat)
+        {
+            var labels = GameTextDatabase.Online;
+            menuText.text = $"<align=left><size={size}>{labels.ChatSize}</size>\n<size={size}>{labels.ChatOpacity}</size></align>";
+            EnsureVideoValuesText();
+            if (videoValuesText != null)
+                videoValuesText.text = $"{Assets.Scripts.Netcode.OnlineChatOverlay.ChatSize}px\n{Assets.Scripts.Netcode.OnlineChatOverlay.Opacity}%";
             return;
         }
 
@@ -2552,7 +2603,8 @@ public class TitleScreenController : MonoBehaviour
                 "<align=left>" +
                 $"<size={size}>{TitleLabel(text.MusicVolume, "MUSICA")}</size>\n" +
                 $"<size={size}>{TitleLabel(text.SfxVolume, "SFX")}</size>\n" +
-                $"<size={size}>{TitleLabel(text.Voices, "VOZES")}</size>" +
+                $"<size={size}>{TitleLabel(text.Voices, "VOZES")}</size>\n" +
+                $"<size={size}>{GameTextDatabase.Online.MasterVolume}</size>" +
                 "</align>";
 
             EnsureVideoValuesText();
@@ -2562,7 +2614,7 @@ public class TitleScreenController : MonoBehaviour
                 string music = $"{GameAudioSettings.VolumePercent(GameAudioSettings.MusicVolume)}%";
                 string sfx = $"{GameAudioSettings.VolumePercent(GameAudioSettings.SfxVolume)}%";
                 string voices = GameAudioSettings.VoicesEnabled ? text.On : text.Off;
-                videoValuesText.text = $"{music}\n{sfx}\n{voices}";
+                videoValuesText.text = $"{music}\n{sfx}\n{voices}\n{GameAudioSettings.VolumePercent(GameAudioSettings.MasterVolume)}%";
             }
 
             return;

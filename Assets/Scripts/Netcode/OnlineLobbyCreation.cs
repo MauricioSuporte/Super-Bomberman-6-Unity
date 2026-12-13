@@ -27,8 +27,6 @@ namespace Assets.Scripts.Netcode
         {
             public TextMeshProUGUI chip, name, players, creator, state, lockChip;
             public RectTransform header;
-            public readonly TextMeshProUGUI[] names = new TextMeshProUGUI[6];
-            public readonly Image[] dots = new Image[6], centers = new Image[6];
         }
         readonly Dictionary<Button, RoomCard> roomCards = new();
 
@@ -136,11 +134,50 @@ namespace Assets.Scripts.Netcode
             PlayLobbySound(moveCursorSfx);
         }
 
-        static int RosterRows(OnlineListedRoom room) => (Mathf.Min(room.playerNames?.Length ?? 0, 6) + 1) / 2;
+        internal OnlineChatOverlay.Visitor[] Waiting = System.Array.Empty<OnlineChatOverlay.Visitor>();
+        readonly List<TextMeshProUGUI> waitingNames = new();
+        readonly List<Image> waitingDots = new(), waitingCenters = new();
+        TextMeshProUGUI waitingTitle;
 
-        // Room header above two columns of participants:
-        //   [MODE] Room name ................ 2/6
-        //   BY Creator ............ [LOCK] STATUS
+        int UpdateWaitingList()
+        {
+            if (waitingTitle == null)
+            {
+                waitingTitle = Label(roomContent, "Waiting", 0, -9, 208, 10, 6);
+                waitingTitle.rectTransform.anchorMin = waitingTitle.rectTransform.anchorMax = new Vector2(.5f, 1);
+            }
+            waitingTitle.gameObject.SetActive(Waiting.Length > 0 && !browser.VersionBlocked);
+            if (!waitingTitle.gameObject.activeSelf) return 0;
+            waitingTitle.text = GameTextDatabase.Online.WaitingPlayers;
+            while (waitingNames.Count < Waiting.Length)
+            {
+                waitingNames.Add(null);
+                waitingDots.Add(null);
+                waitingCenters.Add(null);
+            }
+            for (int i = 0; i < waitingNames.Count; i++)
+            {
+                bool present = i < Waiting.Length;
+                if (present && waitingNames[i] == null)
+                {
+                    float x = -98 + (i % 2) * 102, y = -11 - i / 2 * 10;
+                    waitingNames[i] = LabelLeft(waitingTitle.rectTransform, "Participant" + i, x + 6, y, 92, 10, 6);
+                    waitingNames[i].richText = false;
+                    LocalizedTmpFontFallback.Apply(waitingNames[i], true);
+                    waitingDots[i] = Fill(waitingTitle.rectTransform, "Activity" + i, x, y, 5, 3, Good);
+                    waitingCenters[i] = Fill(waitingDots[i].transform, "Center", 0, 0, 3, 5, Good);
+                }
+                if (waitingNames[i] == null) continue;
+                waitingNames[i].gameObject.SetActive(present);
+                waitingDots[i].gameObject.SetActive(present);
+                if (!present) continue;
+                waitingNames[i].text = Waiting[i].name;
+                bool active = Waiting[i].active;
+                waitingDots[i].color = waitingCenters[i].color = active ? Good : Bad;
+            }
+            return 14 + (Waiting.Length + 1) / 2 * 10;
+        }
+
         void UpdateRoomTableRow(Button button, OnlineListedRoom room, OnlineRoomText text)
         {
             if (!roomCards.TryGetValue(button, out var card))
@@ -163,27 +200,7 @@ namespace Assets.Scripts.Netcode
                 card.name.richText = card.creator.richText = false;
                 roomCards[button] = card;
             }
-            Position(card.header, 0, RosterRows(room) * 5, 208, 24);
-            for (int i = 0; i < card.names.Length; i++)
-            {
-                bool present = i < (room.playerNames?.Length ?? 0);
-                if (present && card.names[i] == null)
-                {
-                    float x = -98 + (i % 2) * 102, y = -16 - i / 2 * 10;
-                    card.names[i] = LabelLeft(card.header, "Participant" + i, x + 6, y, 92, 10, 6);
-                    card.names[i].richText = false;
-                    LocalizedTmpFontFallback.Apply(card.names[i], true);
-                    card.dots[i] = Fill(card.header, "Activity" + i, x, y, 5, 3, Good);
-                    card.centers[i] = Fill(card.dots[i].transform, "Center", 0, 0, 3, 5, Good);
-                }
-                if (card.names[i] == null) continue;
-                card.names[i].gameObject.SetActive(present);
-                card.dots[i].gameObject.SetActive(present);
-                if (!present) continue;
-                card.names[i].text = room.playerNames[i];
-                bool active = i < (room.activePlayers?.Length ?? 0) && room.activePlayers[i];
-                card.dots[i].color = card.centers[i].color = active ? Good : Bad;
-            }
+            Position(card.header, 0, 0, 208, 24);
             bool enterable = room.Enterable;
             var modeColor = ModeColor(room.Mode);
             if (!enterable) modeColor = new Color32((byte)(modeColor.r / 2), (byte)(modeColor.g / 2), (byte)(modeColor.b / 2), 255);

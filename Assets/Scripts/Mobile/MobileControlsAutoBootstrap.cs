@@ -13,6 +13,10 @@ public static class MobileControlsAutoBootstrap
         if (!Application.isMobilePlatform)
             return;
 
+        // PortMaster runs the Android player through ua_host64.
+        if (Application.platform == RuntimePlatform.Android)
+            Application.targetFrameRate = 60;
+
         if (MobileControlsRoot.Instance != null)
             return;
 

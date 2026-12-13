@@ -167,7 +167,7 @@ public sealed class OnlineChatEditModeTests
         {
             Assert.AreEqual(0, band.color.r); Assert.AreEqual(0, band.color.g); Assert.AreEqual(0, band.color.b);
             Assert.Greater(band.color.a, 0); Assert.Less(band.color.a, 1);
-            Assert.LessOrEqual(band.rectTransform.rect.width, 202);
+            Assert.LessOrEqual(band.rectTransform.rect.width, history.rectTransform.rect.width + 2);
         }
         Assert.IsFalse(input.Get(1, PlayerAction.Start));
         Assert.IsFalse(input.GetDown(1, PlayerAction.ActionA));
@@ -195,6 +195,24 @@ public sealed class OnlineChatEditModeTests
         SetChatKeys(chat, keyboard, Key.T);
         yield return null; yield return null;
         Assert.IsTrue(OnlineChatOverlay.BlocksLocalInput);
+        string longMessage = new string('W', OnlineChatRules.MaxLength - 1) + "Z";
+        chat.ReceiveRoomLine("FRIEND", longMessage, "history-long", 2);
+        chat.ReceiveRoomLine("FRIEND", "latest", "history-next", 2);
+        deadline = Time.realtimeSinceStartup + 3;
+        while (!history.text.Contains("latest") && Time.realtimeSinceStartup < deadline) yield return null;
+        StringAssert.Contains("latest", history.text);
+        SetChatKeys(chat, keyboard, Key.PageUp);
+        deadline = Time.realtimeSinceStartup + 3;
+        while (history.text.Contains("latest") && Time.realtimeSinceStartup < deadline) yield return null;
+        history.ForceMeshUpdate();
+        StringAssert.Contains(longMessage, history.text);
+        StringAssert.DoesNotContain("latest", history.text);
+        Assert.IsFalse(history.isTextTruncated);
+        Assert.AreEqual('Z', history.textInfo.characterInfo[history.textInfo.characterCount - 1].character);
+        SetChatKeys(chat, keyboard, Key.PageDown);
+        deadline = Time.realtimeSinceStartup + 3;
+        while (!history.text.Contains("latest") && Time.realtimeSinceStartup < deadline) yield return null;
+        StringAssert.Contains("latest", history.text);
         SetChatKeys(chat, keyboard, Key.Escape);
         int escapeFrame = Time.frameCount;
         yield return null; yield return null;

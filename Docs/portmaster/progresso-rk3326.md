@@ -184,3 +184,21 @@ O PortMaster segue usando `Tools/PortMaster/prepare_runtime_apk.py` e `zipalign`
 No Android, o instalador do sistema substitui o APK anterior e seus recursos. Após receber `MY_PACKAGE_REPLACED`, o atualizador limpa `SB6-update.apk` e downloads de instalações anteriores no cache privado. Cada download fica associado à instalação que o solicitou. A limpeza preserva o download da instalação atual e arquivos alheios ao atualizador, incluindo os saves.
 
 No celular, uma reinstalação com identificador de teste separado confirmou a exclusão dos dois formatos antigos de download e a preservação dos dados privados de teste. A variante abriu BattleMode_1 com cinco COM Hard e passou pela pausa e retomada. O SurfaceFlinger registrou 557 quadros em 18,88 s após a retomada, com média de 29,4 FPS e p95 de 33,4 ms entre apresentações. Essa amostra descreve a variante de teste no celular. A medição de tempo de quadro no R36S permanece pendente.
+
+## 12/12/2026 — BattleMode_1 no Galaxy SM-G781B
+
+Unity 6000.6.0f1, variante Android de teste .apksizetest, P1 humano sem movimentação, P2–P6 COM Hard, Normal Zone, dois minutos, morte súbita e Revenge ligados. A contagem de COM vivos varia durante cada rodada. O bootstrap Android pede 60 FPS também no APK usado pelo PortMaster. Cada COM reutiliza a lista ordenada de casas seguras para buscas de mesma origem e profundidade igual ou menor dentro de um único Think. O finally invalida a busca. A autoridade e o protocolo permanecem iguais.
+
+Intervalos entre timestamps de apresentação da SurfaceView (segunda coluna de SurfaceFlinger --latency, deduplicados). Percentis por posição, tempos em ms. Janelas de gameplay separadas, sem contabilizar carga ou pausa.
+
+| Versão e janela | Intervalos | Segundos | FPS | Média | p95 | p99 | Máximo | >16,67 | >20 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Instalada 29950567 | 715 | 23,86 | 29,97 | 33,36 | 33,43 | 33,51 | 33,60 | 715 | 715 |
+| Nova 29951484 | 1411 | 23,54 | 59,94 | 16,68 | 16,75 | 16,84 | 17,01 | 1072 | 0 |
+| Reinício | 3560 | 59,40 | 59,93 | 16,69 | 16,74 | 16,81 | 17,04 | 2890 | 0 |
+| Retomada e morte súbita | 1358 | 22,66 | 59,93 | 16,69 | 16,74 | 16,81 | 16,93 | 1095 | 0 |
+| Segunda rodada | 2081 | 34,72 | 59,93 | 16,69 | 16,74 | 16,82 | 16,95 | 1650 | 0 |
+
+Cadência próxima de 60 Hz, com intervalos acima do orçamento estrito. A comparação entre versões e partidas diferentes não isola o ganho da IA. Evidências locais em D:/sb6-tools/fps-1212 (frames.json, timestamps, measure.ps1 e PortMaster/sha256.json). APK SHA-256 9aad04cbd62fc8940d0b95395be92249939daa5bc012d53016de50dd38fe3898. Pacote de teste ARM64 alinhado e verificado, ainda sem execução no R36S. Repetir no portátil físico, inclusive com captura de fases COM para distinguir custo de CPU da cadência de apresentação.
+
+Validação da revisão local aefbd5324b68f9ebdbb907cf5096d264ea7dc7d7 com correção posterior apenas no teste de alcance. EditMode 1229/1229 com o diretório de salas local em 127.0.0.1 na porta 18081 (directoryTests.xml). Sem esse serviço houve erros de recarga de domínio. Python 17 + 224 aprovados. Servidor dedicado Windows e dois clientes renderizados com COM e caminhada remota na arena 15 (mirror/result.json). Ainda sem medição online da arena 1 no Android.

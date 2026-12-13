@@ -10,6 +10,18 @@ from supervisor import ChatStore, PROTOCOL, RoomPool, Server
 
 
 class ChatTests(unittest.TestCase):
+    @patch("supervisor.time.monotonic")
+    def test_only_current_browsers_are_listed(self, clock):
+        clock.return_value = 100
+        chat = ChatStore()
+        alice = chat.join("a", "ALICE")["token"]
+        bob = chat.join("b", "BOB")["token"]
+        chat.poll("a", alice, 0, away=True)
+        self.assertEqual(chat.poll("b", bob, 0)["waiting"],
+                         [dict(name="ALICE", active=False), dict(name="BOB", active=True)])
+        clock.return_value += 4
+        self.assertEqual(chat.poll("b", bob, 0)["waiting"], [dict(name="BOB", active=True)])
+
     def test_identity_is_bound_to_session_and_ip_and_messages_are_plain_text(self):
         chat = ChatStore()
         token = chat.join("alice-ip", "ALICE")["token"]

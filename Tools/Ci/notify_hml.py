@@ -1,4 +1,4 @@
-"""Post one short English build note without exposing private update URLs."""
+"""Post a short build note without exposing private update URLs."""
 import http.client
 import json
 import os
@@ -7,12 +7,14 @@ import subprocess
 import sys
 
 
-# Use English labels rather than posting untrusted, potentially multilingual commit text.
+# Use fixed labels when the comparison has no publishable subjects.
 AREAS = (
     ("Battle Mode AI", "/battlemode/com/"),
     ("Battle Mode", "/battlemode", "/battlerevenge/", "/suddendeath/"),
     ("Android updater", "/gameupdate", "/plugins/android/"),
     ("Mobile controls", "/mobile/"),
+    ("Chat", "/onlinechat"),
+    ("Room browser", "/onlinelobby", "/onlineroombrowser"),
     ("Online multiplayer", "/netcode/", "/roomdirectory/"),
     ("Movement", "/playermovimentation/", "/movementcontroller"),
     ("Bombs and explosions", "/bomb/", "/explosions/"),
@@ -50,20 +52,49 @@ def summary(paths):
     labels = [label for label, *_ in AREAS if label in areas]
     if not labels:
         return ""
-    return "Changes in " + ", ".join(labels[:3]) + (" + more" if len(labels) > 3 else "")
+    return "\n".join("- " + label for label in labels)
+
+
+def subjects(commits):
+    for commit in reversed(commits):
+        lines = commit.get("commit", {}).get("message", "").splitlines()
+        # Explicit release notes let one commit describe multiple player-facing changes.
+        notes = [line[5:].strip() for line in lines[1:] if line.startswith("HML: ")]
+        yield from notes or lines[:1]
+
+
+def topics(data, previous):
+    commits = data.get("commits", []) if previous else [data]
+    bullets = []
+    for subject in subjects(commits):
+        title = subject.strip()
+        if not title or title.startswith("Merge ") or re.search(
+                r"(?i)://|www\.|@|[\\/]|(?:token|secret|password|webhook|api.key)\b|[a-z0-9_-]{40,}", title):
+            continue
+        title = re.sub(r"[^\w ,.!?():+'-]", "", title).strip()
+        if not title:
+            continue
+        bullet = "- " + (title[:157] + "…" if len(title) > 160 else title)
+        if bullet not in bullets:
+            bullets.append(bullet)
+        if len(bullets) == 8:
+            break
+    return "\n".join(bullets) or summary(f["filename"] for f in data.get("files", []))
 
 
 def message(repo, sha, previous):
     revision = f"compare/{previous}...{sha}" if previous else f"commits/{sha}"
     link = revision if previous else f"commit/{sha}"
     try:
-        paths = subprocess.check_output(
-            ["gh", "api", f"repos/{repo}/{revision}", "--jq", ".files[].filename"],
+        raw = subprocess.check_output(
+            ["gh", "api", f"repos/{repo}/{revision}"],
             encoding="utf-8", timeout=15, stderr=subprocess.DEVNULL)
-        changes = summary(paths.splitlines())
-    except (OSError, subprocess.SubprocessError, UnicodeError):
+        changes = topics(json.loads(raw), previous)
+    except (OSError, subprocess.SubprocessError, ValueError):
         print("::warning::Could not retrieve the HML comparison.")
         changes = ""
+    if changes:
+        print(changes, flush=True)
     title = f"**HML {sha[:7]}** is live"
     details = f"[Details](<https://github.com/{repo}/{link}>)"
     return f"{title} · {details}" + (f"\n{changes}" if changes else "")
@@ -87,6 +118,7 @@ def send(webhook, content):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     try:
         webhook = os.environ.pop("HML_DISCORD_WEBHOOK", "")
         send(webhook, message(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"],

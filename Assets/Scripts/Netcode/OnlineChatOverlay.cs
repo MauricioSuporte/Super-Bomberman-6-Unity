@@ -18,7 +18,8 @@ namespace Assets.Scripts.Netcode
     public sealed class OnlineChatOverlay : MonoBehaviour
     {
         [Serializable] public sealed class DirectoryLine { public int id, colorIndex; public string sender, text, nonce; }
-        [Serializable] sealed class DirectoryReply { public string token = ""; public DirectoryLine[] messages = Array.Empty<DirectoryLine>(); public DirectoryLine message = null; public int colorIndex = 0; }
+        [Serializable] public sealed class Visitor { public string name; public bool active; }
+        [Serializable] sealed class DirectoryReply { public Visitor[] waiting = Array.Empty<Visitor>(); public string token = ""; public DirectoryLine[] messages = Array.Empty<DirectoryLine>(); public DirectoryLine message = null; public int colorIndex = 0; }
         [Serializable] sealed class DirectorySend
         {
             public int protocol = OnlineVersionAuthenticator.ProtocolVersion;
@@ -61,6 +62,17 @@ namespace Assets.Scripts.Netcode
         bool typing, roomContext, contextInitialized, sending, directoryReady, releaseKeys;
         int consumedFrame = -1, lastId, scroll, previousKeys, publicColorIndex;
         float nextSend, failureUntil;
+        const string SizeKey = "Chat.Size", OpacityKey = "Chat.Opacity";
+        public static int ChatSize => Mathf.Clamp(PlayerPrefs.GetInt(SizeKey, 7), 6, 10);
+        public static int Opacity => Mathf.Clamp(PlayerPrefs.GetInt(OpacityKey, 100), 20, 100);
+        public static void AdjustSetting(bool size, int direction)
+        {
+            if (size) PlayerPrefs.SetInt(SizeKey, Mathf.Clamp(ChatSize + direction, 6, 10));
+            else PlayerPrefs.SetInt(OpacityKey, Mathf.Clamp(Opacity + direction * 10, 20, 100));
+            PlayerPrefs.Save();
+        }
+
+        float lastActivity;
         static OnlineChatOverlay active;
         public static bool BlocksLocalInput => active != null && (active.typing || active.releaseKeys ||
             active.consumedFrame == Time.frameCount || (Keyboard.current != null && Keyboard.current.tKey.isPressed &&
@@ -88,6 +100,7 @@ namespace Assets.Scripts.Netcode
                     previous.gameObject.SetActive(false);
                     Destroy(previous.gameObject);
                 }
+            lastActivity = Time.realtimeSinceStartup;
             StartCoroutine(PollDirectory());
         }
 
@@ -159,6 +172,13 @@ namespace Assets.Scripts.Netcode
                 contextInitialized = true;
                 scroll = 0;
             }
+            var pad = Gamepad.current;
+            if (Browsing && (Keyboard.current?.anyKey.isPressed == true ||
+                Mouse.current?.delta.ReadValue().sqrMagnitude > 0 || Mouse.current?.leftButton.isPressed == true ||
+                Touchscreen.current?.primaryTouch.press.isPressed == true || (pad != null &&
+                (pad.leftStick.IsActuated(.3f) || pad.dpad.IsActuated() || pad.buttonSouth.isPressed ||
+                 pad.buttonEast.isPressed || pad.startButton.isPressed))))
+                lastActivity = Time.realtimeSinceStartup;
             bool focused = Application.isFocused;
 #if UNITY_EDITOR || DEBUG
             // The isolated rendered InputSystem reproduction owns a virtual keyboard;
@@ -177,8 +197,8 @@ namespace Assets.Scripts.Netcode
                 }
                 if (typing)
                 {
-                    if ((pressed & 8) != 0) scroll = Mathf.Min(Lines.Count - 1, scroll + 3);
-                    if ((pressed & 16) != 0) scroll = Mathf.Max(0, scroll - 3);
+                    if ((pressed & 8) != 0) scroll = Mathf.Min(Lines.Count - 1, scroll + 1);
+                    if ((pressed & 16) != 0) scroll = Mathf.Max(0, scroll - 1);
                 }
             }
         }
@@ -394,7 +414,8 @@ namespace Assets.Scripts.Netcode
                     }
                     else
                     {
-                        using var poll = UnityWebRequest.Get(url + "/chat?after=" + lastId);
+                        bool away = !Application.isFocused || Time.realtimeSinceStartup - lastActivity > 60f;
+                        using var poll = UnityWebRequest.Get(url + "/chat?after=" + lastId + (away ? "&away=1" : ""));
                         poll.SetRequestHeader("X-Chat-Token", token); poll.timeout = 5;
                         yield return poll.SendWebRequest();
                         directoryReady = poll.result == UnityWebRequest.Result.Success;
@@ -403,6 +424,7 @@ namespace Assets.Scripts.Netcode
                     }
                 }
                 else directoryReady = false;
+                if (lobby != null && (!directoryReady || !Browsing)) lobby.Waiting = Array.Empty<Visitor>();
                 yield return new WaitForSecondsRealtime(0.2f);
             }
         }
@@ -450,6 +472,7 @@ namespace Assets.Scripts.Netcode
 
         void Apply(DirectoryReply reply, bool historical)
         {
+            if (lobby != null) lobby.Waiting = reply?.waiting ?? Array.Empty<Visitor>();
             if (reply?.messages == null) return;
             foreach (var line in reply.messages)
                 if (line != null && line.id > lastId)
@@ -524,6 +547,14 @@ namespace Assets.Scripts.Netcode
             panel.gameObject.SetActive(visible);
             if (!visible) return;
             group.alpha = expanded ? 1 : Mathf.Clamp01((5.4f - (Time.unscaledTime - newest)) / 0.4f);
+            group.alpha *= Opacity / 100f;
+            float width = expanded ? 244 : 200;
+            float height = expanded ? 190 : 65;
+            panel.sizeDelta = backgroundRoot.sizeDelta = new Vector2(width, height + 23);
+            history.rectTransform.sizeDelta = contrastNames.rectTransform.sizeDelta = new Vector2(width, height);
+            history.fontSize = contrastNames.fontSize = ChatSize;
+            LocalizedTmpFontFallback.Apply(contrastNames);
+            LocalizedTmpFontFallback.Apply(history);
             RefreshEntry();
             status.gameObject.SetActive(Time.unscaledTime < failureUntil);
             status.text = GameTextDatabase.Online.ChatUnavailable;
@@ -534,14 +565,13 @@ namespace Assets.Scripts.Netcode
                 var line = Lines[i];
                 if (!expanded && Time.unscaledTime - line.received >= 5.4f) break;
                 string candidate = Format(line) + (line.failed ? " <color=#FF7777>!</color>" : "") + (content.Length > 0 ? "\n" + content : "");
-                if (history.GetPreferredValues(candidate, 200, float.PositiveInfinity).y > 65 && content.Length > 0) break;
+                if (history.GetPreferredValues(candidate, width, float.PositiveInfinity).y > height && content.Length > 0) break;
                 content = candidate;
                 contrast = Format(line, true) +
                     (line.failed ? " <color=#FFFFFF00>!</color>" : "") + (contrast.Length > 0 ? "\n" + contrast : "");
             }
             history.text = content;
             contrastNames.text = contrast;
-            LocalizedTmpFontFallback.Apply(history);
             LocalizedTmpFontFallback.Apply(entry);
             AlignNameContrast(history, contrastNames);
             UpdateTextBackgrounds();
@@ -595,7 +625,7 @@ namespace Assets.Scripts.Netcode
                 background.rectTransform.anchoredPosition = new Vector2(
                     Mathf.Floor(position.x + line.lineExtents.min.x - 1), Mathf.Floor(position.y + line.descender - 1));
                 background.rectTransform.sizeDelta = new Vector2(
-                    Mathf.Ceil(Mathf.Min(200, line.lineExtents.max.x - line.lineExtents.min.x) + 2),
+                    Mathf.Ceil(Mathf.Min(label.rectTransform.rect.width, line.lineExtents.max.x - line.lineExtents.min.x) + 2),
                     Mathf.Ceil(line.ascender - line.descender + 2));
             }
         }

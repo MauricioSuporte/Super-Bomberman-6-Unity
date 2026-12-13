@@ -2,6 +2,21 @@ using UnityEngine;
 
 public static class GameAudioSettings
 {
+    const string MasterKey = "Audio.MasterVolume";
+    public static float MasterVolume => PlayerPrefs.GetFloat(MasterKey, 1f);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void ApplyMasterVolume()
+    {
+        if (!Application.isBatchMode) AudioListener.volume = MasterVolume;
+    }
+
+    public static void SetMasterVolume(float value)
+    {
+        SetFloat(MasterKey, value);
+        ApplyMasterVolume();
+    }
+
     const string MusicVolumeKey = "Audio.MusicVolume";
     const string SfxVolumeKey = "Audio.SfxVolume";
     const string VoicesEnabledKey = "Audio.VoicesEnabled";
