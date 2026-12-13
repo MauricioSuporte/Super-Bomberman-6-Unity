@@ -39,15 +39,19 @@ class HmlNotifications(unittest.TestCase):
         self.assertNotIn("@", content)
         self.assertLess(len(content), 250)
 
-    def test_explicit_release_notes_replace_the_title_and_ignore_private_body(self):
-        commit = {"commit": {"message": "Summary\n\nHML: Chat maior\nPrivate\nHML: Volume geral"}}
-        self.assertEqual(notify_hml.topics(commit, False), "- Chat maior\n- Volume geral")
+    def test_legacy_portuguese_notes_fall_back_to_english(self):
+        commit = {"commit": {"message": "Ajusta chat\n\nHML: Ampliado o histórico ao apertar T."},
+                  "files": [{"filename": "Assets/Scripts/Netcode/OnlineChatOverlay.cs"}]}
+        for previous in (False, True):
+            data = dict(commit, commits=[commit]) if previous else commit
+            self.assertEqual(notify_hml.topics(data, previous), "- Chat")
 
-    def test_topics_use_unique_subjects_without_links_mentions_or_bodies(self):
-        data = {"commits": [{"commit": {"message": title}} for title in
-                            ("Ajusta áudio", "https://private", "@everyone", "Ajusta áudio", "Chat maior\nbody")]}
-        self.assertEqual(notify_hml.topics(data, True), "- Chat maior\n- Ajusta áudio")
-        self.assertEqual(notify_hml.topics(data["commits"][-1], False), "- Chat maior")
+    def test_only_explicit_english_notes_are_published(self):
+        data = {"commits": [{"commit": {"message": "Ajusta áudio\nHML: Volume geral\nHML-EN: Added master volume."}},
+                            {"commit": {"message": "Chat maior\nPrivate\nHML-EN: Expanded chat history.\n"
+                                        "HML-EN: https://private\nHML-EN: @everyone\nHML-EN: Expanded chat history."}}]}
+        self.assertEqual(notify_hml.topics(data, True), "- Expanded chat history.\n- Added master volume.")
+        self.assertEqual(notify_hml.topics(data["commits"][-1], False), "- Expanded chat history.")
 
     @patch("notify_hml.subprocess.check_output", side_effect=subprocess.TimeoutExpired("gh", 15))
     def test_unavailable_comparison_keeps_the_build_link(self, api):

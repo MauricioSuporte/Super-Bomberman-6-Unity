@@ -1,4 +1,4 @@
-"""Post a short build note without exposing private update URLs."""
+"""Post English build notes without exposing private update URLs."""
 import http.client
 import json
 import os
@@ -55,19 +55,21 @@ def summary(paths):
     return "\n".join("- " + label for label in labels)
 
 
-def subjects(commits):
+def english_notes(commits):
     for commit in reversed(commits):
         lines = commit.get("commit", {}).get("message", "").splitlines()
-        # Explicit release notes let one commit describe multiple player-facing changes.
-        notes = [line[5:].strip() for line in lines[1:] if line.startswith("HML: ")]
-        yield from notes or lines[:1]
+        # Only opt-in English notes are public. Subjects and legacy HML: lines
+        # may be in any language and must never be forwarded to Discord.
+        for line in lines[1:]:
+            if line.startswith("HML-EN: "):
+                yield line.removeprefix("HML-EN: ")
 
 
 def topics(data, previous):
     commits = data.get("commits", []) if previous else [data]
     bullets = []
-    for subject in subjects(commits):
-        title = subject.strip()
+    for note in english_notes(commits):
+        title = note.strip()
         if not title or title.startswith("Merge ") or re.search(
                 r"(?i)://|www\.|@|[\\/]|(?:token|secret|password|webhook|api.key)\b|[a-z0-9_-]{40,}", title):
             continue
