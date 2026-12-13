@@ -11,6 +11,59 @@ using Mirror;
 public sealed partial class OnlineRoomEditModeTests
 {
     [Test]
+    public void Stage31RainUsesAuthoredRectangleOnPureClient()
+    {
+        var area = new GameObject("Rain bounds", typeof(BoxCollider2D));
+        var previous = NetSync.Mode;
+        try
+        {
+            NetSync.Mode = NetSync.NetMode.Client;
+            var box = area.GetComponent<BoxCollider2D>();
+            box.size = new Vector2(16, 14);
+            box.offset = new Vector2(4, -2);
+            box.enabled = false;
+            var bounds = (Bounds)typeof(CameraFollowClamp2D).GetMethod("ReadFollowBounds",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { box });
+            Assert.AreEqual(new Vector3(4, -2, 0), bounds.center);
+            Assert.AreEqual(new Vector3(16, 14, 0), bounds.size);
+            Assert.IsFalse(box.enabled);
+        }
+        finally { NetSync.Mode = previous; Object.DestroyImmediate(area); }
+    }
+
+    [Test]
+    public void MotionCaptureDrainsQueuedLinesInOrderOnClose()
+    {
+        string path = System.IO.Path.GetTempFileName();
+        try
+        {
+            var type = typeof(GameplayLatencyDiagnostics).GetNestedType("CaptureWriter", System.Reflection.BindingFlags.NonPublic);
+            var capture = System.Activator.CreateInstance(type, path);
+            var enqueue = type.GetMethod("WriteLine");
+            try
+            {
+                for (int i = 0; i < 100; i++)
+                    Assert.IsTrue((bool)enqueue.Invoke(capture, new object[] { i.ToString(), i == 40 }));
+            }
+            finally { type.GetMethod("Finish").Invoke(capture, new object[] { true }); }
+            var rows = System.IO.File.ReadAllLines(path, System.Text.Encoding.UTF8);
+            Assert.AreEqual(100, rows.Length);
+            for (int i = 0; i < rows.Length; i++) Assert.AreEqual(i.ToString(), rows[i]);
+        }
+        finally { System.IO.File.Delete(path); }
+    }
+
+    [Test]
+    public void FrogDamageReferencesImportedFrameAndBlinks()
+    {
+        var frog = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Frog.prefab");
+        var damaged = frog.transform.Find("Damaged");
+        Assert.NotNull(damaged.GetComponent<SpriteRenderer>().sprite);
+        Assert.NotNull(damaged.GetComponent<AnimatedSpriteRenderer>().animationSprite[0]);
+        Assert.IsTrue(frog.GetComponent<CharacterHealth>().playDamagedLoopAndBlink);
+    }
+
+    [Test]
     public void TouchPadKeepsCardinalsAndReleasesDiagonalContact()
     {
         Assert.AreEqual(Vector2.zero, MobileDynamicJoystick.ResolvePad(new Vector2(.15f, .15f), .18f, false, Vector2.right));

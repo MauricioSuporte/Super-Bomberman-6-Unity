@@ -26,6 +26,9 @@ namespace Assets.Scripts.Netcode
         sealed class RoomCard
         {
             public TextMeshProUGUI chip, name, players, creator, state, lockChip;
+            public RectTransform header;
+            public readonly TextMeshProUGUI[] names = new TextMeshProUGUI[6];
+            public readonly Image[] dots = new Image[6], centers = new Image[6];
         }
         readonly Dictionary<Button, RoomCard> roomCards = new();
 
@@ -133,19 +136,23 @@ namespace Assets.Scripts.Netcode
             PlayLobbySound(moveCursorSfx);
         }
 
-        // Each listed room is a two-line card:
+        static int RosterRows(OnlineListedRoom room) => (Mathf.Min(room.playerNames?.Length ?? 0, 6) + 1) / 2;
+
+        // Room header above two columns of participants:
         //   [MODE] Room name ................ 2/6
         //   BY Creator ............ [LOCK] STATUS
         void UpdateRoomTableRow(Button button, OnlineListedRoom room, OnlineRoomText text)
         {
             if (!roomCards.TryGetValue(button, out var card))
             {
-                var root = button.transform;
+                var root = new GameObject("Header", typeof(RectTransform)).GetComponent<RectTransform>();
+                root.SetParent(button.transform, false);
                 var placeholder = button.GetComponentInChildren<TextMeshProUGUI>(true);
                 placeholder.text = "";
                 placeholder.gameObject.SetActive(false);
                 card = new RoomCard
                 {
+                    header = root,
                     chip = Chip(root, "Mode", 5, 9),
                     name = LabelLeft(root, "RoomName", 0, 5, 100, 10, 6),
                     players = LabelRight(root, "Players", 102, 5, 30, 10, 6),
@@ -155,6 +162,27 @@ namespace Assets.Scripts.Netcode
                 };
                 card.name.richText = card.creator.richText = false;
                 roomCards[button] = card;
+            }
+            Position(card.header, 0, RosterRows(room) * 5, 208, 24);
+            for (int i = 0; i < card.names.Length; i++)
+            {
+                bool present = i < (room.playerNames?.Length ?? 0);
+                if (present && card.names[i] == null)
+                {
+                    float x = -98 + (i % 2) * 102, y = -16 - i / 2 * 10;
+                    card.names[i] = LabelLeft(card.header, "Participant" + i, x + 6, y, 92, 10, 6);
+                    card.names[i].richText = false;
+                    LocalizedTmpFontFallback.Apply(card.names[i], true);
+                    card.dots[i] = Fill(card.header, "Activity" + i, x, y, 5, 3, Good);
+                    card.centers[i] = Fill(card.dots[i].transform, "Center", 0, 0, 3, 5, Good);
+                }
+                if (card.names[i] == null) continue;
+                card.names[i].gameObject.SetActive(present);
+                card.dots[i].gameObject.SetActive(present);
+                if (!present) continue;
+                card.names[i].text = room.playerNames[i];
+                bool active = i < (room.activePlayers?.Length ?? 0) && room.activePlayers[i];
+                card.dots[i].color = card.centers[i].color = active ? Good : Bad;
             }
             bool enterable = room.Enterable;
             var modeColor = ModeColor(room.Mode);

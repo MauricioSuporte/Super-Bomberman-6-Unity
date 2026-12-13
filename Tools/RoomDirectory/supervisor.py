@@ -105,7 +105,13 @@ class RoomPool:
 
     @staticmethod
     def public(room):
-        return {k: room[k] for k in ("id", "creator", "name", "uri", "players", "spectators", "spectatorLimit", "available", "inMatch", "mode", "maxPlayers", "requiresPassword")}
+        result = {k: room[k] for k in ("id", "creator", "name", "uri", "players", "spectators", "spectatorLimit", "available", "inMatch", "mode", "maxPlayers", "requiresPassword")}
+
+        result["playerNames"] = room.get("playerNames", [])
+        result["activePlayers"] = room.get("activePlayers", [])
+        if room.get("admin") in result["playerNames"]:
+            result["creator"] = room["admin"]
+        return result
 
     def refresh(self):
         with self.lock:
@@ -117,6 +123,14 @@ class RoomPool:
                     data = json.loads(room["status"].read_text(encoding="utf-8-sig"))
                     if not hmac.compare_digest(data.get("token", ""), room["token"]):
                         continue
+                    names = data.get("playerNames", [])
+                    states = data.get("activePlayers", [])
+                    if not isinstance(names, list) or not isinstance(states, list) or not all(
+                            isinstance(n, str) and 0 < len(n) <= 16 for n in names):
+                        names, states = [], []
+                    names = names[:room["maxPlayers"]]
+                    room.update(playerNames=names, admin=data.get("admin", ""),
+                                activePlayers=[i < len(states) and states[i] is True for i in range(len(names))])
                     room.update(spectators=int(data.get("spectators", 0)), players=int(data["players"]), available=bool(data["available"]), inMatch=bool(data.get("inMatch", False)),
                                 heartbeat=time.monotonic(), last_status=modified)
                 except (OSError, ValueError, KeyError, TypeError):

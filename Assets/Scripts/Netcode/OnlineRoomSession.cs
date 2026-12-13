@@ -187,7 +187,7 @@ namespace Assets.Scripts.Netcode
 
         public static void RegisterRoomActivity()
         {
-            if (NetworkServer.active && singleton is BombermanNetworkManager manager && manager.roomStarted)
+            if (NetworkServer.active && singleton is BombermanNetworkManager manager && (manager.roomStarted || manager.playerIdByConnection.Count > 0))
                 manager.roomDeadline = Time.unscaledTime + 300f;
         }
 
@@ -226,6 +226,8 @@ namespace Assets.Scripts.Netcode
             InitializeBattleStartServer();
             InitializeRevengeServer();
             roomPresentationByConnection.Clear();
+            participantActivity.Clear();
+            returningAfterDeparture = false;
             roomStarted = false;
             roomDeadline = Time.unscaledTime + 300f;
             if (GameSession.Instance == null) new GameObject("GameSession").AddComponent<GameSession>();
@@ -247,7 +249,7 @@ namespace Assets.Scripts.Netcode
             NetworkServer.RegisterHandler<OnlineLeaveRoomMessage>((connection, _) =>
             {
                 if (connection.isAuthenticated && playerIdByConnection.ContainsKey(connection.connectionId))
-                { BroadcastChatPresence(connection, false); CloseRoomForEveryone(); }
+                connection.Disconnect();
             });
             NetworkServer.RegisterHandler<OnlineLobbySlotRequest>(ChangeLobbySlot);
             NetworkServer.RegisterHandler<OnlineConfigureRoomMessage>((connection, message) =>
@@ -380,7 +382,12 @@ namespace Assets.Scripts.Netcode
             if (message.scene != SelectionInputContext(SceneManager.GetActiveScene().name) ||
                 !playerIdByConnection.TryGetValue(connection.connectionId, out int id))
                 return;
-            if ((message.held | message.pressed) != 0) RegisterRoomActivity();
+            if ((message.held | message.pressed) != 0)
+            {
+                MarkParticipantActive(connection.connectionId);
+                RegisterRoomActivity();
+            }
+            if (InLobbyScene()) return;
             if (IsCoopStage && EndingScreenController.Instance is { Running: true } ending)
             {
                 if ((message.pressed & (1 << (int)PlayerAction.Start)) != 0 && IsConnectedSlot(id))
@@ -461,6 +468,19 @@ namespace Assets.Scripts.Netcode
             {
                 nextCoopSessionBroadcast = Time.unscaledTime + 0.1f;
                 BroadcastCoopSession();
+            }
+            if (DedicatedRoom && InLobbyScene() && !NetworkServer.active && NetworkClient.isConnected &&
+                LocalRoomPlayerId > 0 && Time.unscaledTime >= nextLobbyActivity && PlayerInputManager.Instance != null)
+            {
+                int actions = 0;
+                for (int i = 0; i < 11; i++)
+                    if (PlayerInputManager.Instance.Get(1, (PlayerAction)i) || PlayerInputManager.Instance.GetDown(1, (PlayerAction)i))
+                        actions |= 1 << i;
+                if (actions != 0)
+                {
+                    NetworkClient.Send(new OnlineSelectionInputMessage { held = actions, scene = NetworkLobby.SceneName });
+                    nextLobbyActivity = Time.unscaledTime + 2f;
+                }
             }
             bool credits = IsCoopStage && EndingScreenController.Instance is { Running: true };
             if ((credits || InCharacterConfiguration || (DedicatedRoom && IsRoomAdmin && !InLobbyScene())) &&
@@ -606,6 +626,7 @@ namespace Assets.Scripts.Netcode
 
         void ChangeLobbySlot(NetworkConnectionToClient peer, OnlineLobbySlotRequest request)
         {
+            if (peer.isAuthenticated) MarkParticipantActive(peer.connectionId);
             if (leavingRoom || ownerFlowConfigured || NetworkServer.isLoadingScene || !InLobbyScene() ||
                 !peer.isReady || authenticator is not OnlineVersionAuthenticator auth) return;
             int connection = peer.connectionId;
@@ -816,6 +837,17 @@ namespace Assets.Scripts.Netcode
 
         public override void OnServerChangeScene(string newSceneName)
         {
+            if (newSceneName == NetworkLobby.SceneName)
+            {
+                ownerFlowConfigured = false;
+                lastRoomProgress = "";
+                global::SaveSystem.EndOnlineCoopSettings();
+                BossRushProgress.ClearOnlineSelection();
+                RoomCompleted = false;
+                CompletedRunTime = 0;
+                BomberSkinSelectMenu.PendingModeScene = null;
+                GamePauseController.ForceUnpause();
+            }
             ResetBattleStart(newSceneName);
             roomPresentationByConnection.Clear();
             Debug.Log($"[Room] scene={newSceneName} players={playerIdByConnection.Count} admin={RoomAdminPlayerId}");
@@ -837,6 +869,13 @@ namespace Assets.Scripts.Netcode
         public override void OnClientChangeScene(string newSceneName, SceneOperation operation, bool customHandling)
         {
             ResetBattleStart(newSceneName);
+            if (newSceneName == NetworkLobby.SceneName)
+            {
+                global::SaveSystem.EndOnlineCoopSettings();
+                BossRushProgress.ClearOnlineSelection();
+                GamePauseController.ForceUnpause();
+                BomberSkinSelectMenu.PendingModeScene = null;
+            }
             MenuView = CharacterView = FlowView = "";
             GetComponent<OnlineLobbyMenu>()?.ReleaseRoomEventSystem();
             base.OnClientChangeScene(newSceneName, operation, customHandling);

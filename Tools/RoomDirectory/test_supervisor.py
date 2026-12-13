@@ -36,6 +36,18 @@ class RoomsTests(unittest.TestCase):
         room["status"].write_text(json.dumps(data), encoding="utf-8")
         self.pool.refresh()
 
+    def test_roster_tracks_activity_and_owner_departure(self):
+        room = self.pool.rooms[self.pool.create("owner", creator="First")["id"]]
+        payload = dict(token=room["token"], players=2, available=True, admin="Second",
+                       playerNames=["Second", "Pássaro"], activePlayers=[True, False])
+        room["status"].write_text(json.dumps(payload), encoding="utf-8")
+        self.pool.refresh()
+        listing = self.pool.public(room)
+        self.assertEqual("Second", listing["creator"])
+        self.assertEqual(["Second", "Pássaro"], listing["playerNames"])
+        self.assertEqual([True, False], listing["activePlayers"])
+        self.assertNotIn("token", listing)
+
     def test_private_room_stores_only_a_salted_verifier_and_requires_six_digits(self):
         public = self.pool.create("private-owner", "NormalGame", "123456")
         self.assertTrue(public["requiresPassword"])

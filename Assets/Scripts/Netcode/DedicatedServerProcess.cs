@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Diagnostics;
 using kcp2k;
 using UnityEngine;
@@ -14,6 +15,26 @@ namespace Assets.Scripts.Netcode
     {
         float dedicatedLastOccupied, dedicatedNextReport;
         int dedicatedIdleSeconds;
+        readonly Dictionary<int, float> participantActivity = new();
+        float nextLobbyActivity;
+
+        internal void MarkParticipantActive(int connectionId)
+        {
+            participantActivity[connectionId] = Time.unscaledTime;
+        }
+
+        bool[] ParticipantActivity()
+        {
+            var active = new bool[RoomPlayers.Length];
+            foreach (var peer in playerIdByConnection)
+            {
+                int index = Array.IndexOf(RoomPlayers, peer.Value);
+                if (index >= 0 && participantActivity.TryGetValue(peer.Key, out float last))
+                    active[index] = Time.unscaledTime - last < 60f;
+            }
+            return active;
+        }
+
         string dedicatedRoomId, dedicatedStatusPath, dedicatedToken;
         Process dedicatedProcess;
         double dedicatedCpuTime;
@@ -48,6 +69,9 @@ namespace Assets.Scripts.Netcode
         {
             public string token;
             public int players, spectators;
+            public string[] playerNames;
+            public bool[] activePlayers;
+            public string admin;
             public bool available, inMatch;
         }
 
@@ -151,6 +175,8 @@ namespace Assets.Scripts.Netcode
                         File.WriteAllText(temporary, JsonUtility.ToJson(new DedicatedStatus
                         {
                             token = dedicatedToken, players = playerIdByConnection.Count,
+                            playerNames = RoomPlayerNames, activePlayers = ParticipantActivity(),
+                            admin = RoomPlayerName(RoomAdminPlayerId),
                             spectators = authenticator is OnlineVersionAuthenticator auth ? auth.SpectatorCount : 0,
                             available = !leavingRoom && AcceptingRoomPlayers,
                             inMatch = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != NetworkLobby.SceneName

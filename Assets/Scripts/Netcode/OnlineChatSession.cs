@@ -121,7 +121,7 @@ namespace Assets.Scripts.Netcode
                 string text = OnlineChatRules.Normalize(message.text);
                 string sender = authenticator is OnlineVersionAuthenticator names ? names.NameForConnection(connection.connectionId) : "";
                 if (text.Length == 0 || !OnlineVersionAuthenticator.ValidPlayerName(sender)) return;
-                if (playerId > 0) RegisterRoomActivity();
+                if (playerId > 0) { RegisterRoomActivity(); MarkParticipantActive(connection.connectionId); }
                 var line = new OnlineChatLineMessage { sender = sender, text = text, nonce = message.nonce, playerId = playerId };
                 // Chat is independent of gameplay readiness and survives coordinated scene loads.
                 foreach (var peer in NetworkServer.connections.Values)

@@ -50,7 +50,7 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
 
     private float PixelWorldStep => (pixelsPerUnit > 0) ? (1f / pixelsPerUnit) : 0.0625f;
 
-    static Bounds ReadFollowBounds(Collider2D area)
+    internal static Bounds ReadFollowBounds(Collider2D area)
     {
         if (Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || area is not BoxCollider2D box || box.enabled && box.gameObject.activeInHierarchy)
             return area.bounds;

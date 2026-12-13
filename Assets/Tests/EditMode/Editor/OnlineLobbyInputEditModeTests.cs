@@ -261,7 +261,7 @@ public sealed class OnlineLobbyInputEditModeTests
         Assert.IsFalse(buttons[1].interactable);
         Assert.IsTrue(buttons[1].gameObject.activeInHierarchy);
         Assert.IsFalse(((UnityEngine.UI.Button)Field(menu, "browseCreateButton")).interactable);
-        var state = buttons[1].transform.Find("RoomState").GetComponent<TextMeshProUGUI>();
+        var state = buttons[1].transform.Find("Header/RoomState").GetComponent<TextMeshProUGUI>();
         StringAssert.Contains(GameTextDatabase.Online.MatchInProgress, state.text);
         browser.Rooms[1].spectatorLimit = 2;
         browser.Rooms[1].spectators = 1;
@@ -310,12 +310,21 @@ public sealed class OnlineLobbyInputEditModeTests
                 browser.Rooms.Add(new OnlineListedRoom { id = "c", creator = "Suporte", name = "Suporte's Room", mode = "BossRush", players = 3, maxPlayers = 4, requiresPassword = true, available = true, uri = "kcp://127.0.0.1:7779" });
                 Call(menu, "Update");
                 var rooms = (System.Collections.Generic.List<UnityEngine.UI.Button>)Field(menu, "roomButtons");
+                browser.Rooms[0].playerNames = new[] { "Mauricio", "Pássaro" };
+                browser.Rooms[0].activePlayers = new[] { true, false };
+                Call(menu, "Update");
+                var header = rooms[0].transform.Find("Header");
+                Assert.AreEqual("Pássaro", header.Find("Participant1").GetComponent<TextMeshProUGUI>().text);
+                var online = header.Find("Activity0").GetComponent<UnityEngine.UI.Image>().color;
+                var idle = header.Find("Activity1").GetComponent<UnityEngine.UI.Image>().color;
+                Assert.Greater(online.g, online.r);
+                Assert.Greater(idle.r, idle.g);
                 SetCursor(menu, rooms[0]);
                 Call(menu, "Update");
                 Assert.AreSame(rooms[1], Neighbour(menu, rooms[0], 0, -1), "Down moves to the next room card.");
                 Assert.AreSame(Field(menu, "leaveButton"), Neighbour(menu, (UnityEngine.UI.Button)Field(menu, "nameButton"), -1, 0), "Footer buttons share a row.");
-                StringAssert.Contains("1/2", rooms[1].transform.Find("RoomState").GetComponent<TextMeshProUGUI>().text);
-                Assert.IsTrue(rooms[2].transform.Find("Lock").gameObject.activeSelf, "Password rooms show a lock tag.");
+                StringAssert.Contains("1/2", rooms[1].transform.Find("Header/RoomState").GetComponent<TextMeshProUGUI>().text);
+                Assert.IsTrue(rooms[2].transform.Find("Header/Lock").gameObject.activeSelf, "Password rooms show a lock tag.");
                 if (capture) Capture(menu, "redesign-browser-rooms" + suffix);
 
                 browser.Rooms.RemoveAt(2);

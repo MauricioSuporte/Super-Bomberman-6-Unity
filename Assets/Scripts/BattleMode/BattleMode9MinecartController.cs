@@ -2303,13 +2303,33 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
                 position,
                 spawnDestructibleBreakPrefab,
                 spawnHiddenObjectFromDestroyedBlock);
-            return;
+        }
+        else
+        {
+            destructibleTilemap.SetTile(cell, null);
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gm != null)
+                gm.OnDestructibleDestroyed(cell);
         }
 
-        destructibleTilemap.SetTile(cell, null);
-        var gm = FindAnyObjectByType<GameManager>();
-        if (gm != null)
-            gm.OnDestructibleDestroyed(cell);
+        // Explosion batches do not include cart impacts. Co-op already replicates
+        // tile changes through its world snapshots, Battle needs the explicit cell.
+        if (Mirror.NetworkServer.active && !Assets.Scripts.Netcode.BombermanNetworkManager.IsCoopStage &&
+            !destructibleTilemap.HasTile(cell))
+        {
+            var fx = currentRider != null ? currentRider.GetComponent<Assets.Scripts.Netcode.NetworkBombFx>() : null;
+            if (fx == null || !fx.isServer || fx.netId == 0)
+            {
+                foreach (var candidate in FindObjectsByType<Assets.Scripts.Netcode.NetworkBombFx>())
+                    if (candidate.isServer && candidate.netId != 0) { fx = candidate; break; }
+            }
+            if (fx != null && fx.isServer && fx.netId != 0)
+            {
+                fx.ServerEmitDestroyed(new[] { cell });
+                if (Debug.isDebugBuild && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-load-test-launchers") >= 0)
+                    Debug.Log("[LoadTest] cart cleared " + cell);
+            }
+        }
     }
 
     void MoveRiderWithCart(MovementController mover, Vector2 position)

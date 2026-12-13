@@ -1,7 +1,7 @@
 """R02 bounded Windows smoke: real disconnect and reconnect of two Development clients through the supported room flow.
 
 Room A runs the native co-op fixture. Client 2 leaves through BombermanNetworkManager.LeaveRoomToBrowser; the dedicated
-room closes for everyone (supported behaviour), client 1 is disconnected and both return to the room browser. Room B is
+room keeps client 1 connected in the lobby. Client 1 then leaves explicitly so both can join room B. Room B is
 then started and both clients join it through the browser's StartClient path (-load-test-rejoin). Room B runs the full
 co-op fixture (pause, stage reload, second pause). Every client stream begin must report no prior samples, removals,
 views or statistics, so no history of another scene or session survives.
@@ -112,10 +112,12 @@ def run(server, client, output, port, scene, seconds, leave_after, rendered, ext
                 (['-load-test-mount-captures', str(output/('client-'+str(index+1)+'-frames')), '-screen-width', '1024', '-screen-height', '896'] if rendered else []) +
                 list(extra_args) + ['-local-diagnostic-name', 'SB6Reconnect'+str(index+1)]))
             time.sleep(1)
-        # Room A closes for everyone once client 2 leaves (dedicated room contract).
+        # The remaining owner leaves only after observing a connected lobby.
         try: room_a.wait(timeout=leave_after + 150)
         except subprocess.TimeoutExpired: raise RuntimeError('room A did not close after the leave')
         if room_a.returncode != 0: raise RuntimeError('room A failed')
+        if 'remaining owner returned connected' not in read(output/'client-1.log'):
+            raise RuntimeError('owner did not see the same connected lobby')
         if any(process.poll() is not None for process in clients): raise RuntimeError('a client quit instead of returning to the browser')
         if host_memory()['availableMiB'] < 1536: raise RuntimeError('RAM reserve reached before room B')
         room_b = room('server-b', port+1)

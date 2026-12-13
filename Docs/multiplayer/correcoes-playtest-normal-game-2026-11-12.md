@@ -726,3 +726,11 @@ Não redimensionar tilemaps para calcular a trajetória. No teste Stage34PunchPr
 Em build Development, usar `-r08-environment -stage34-punch` com `-r06-offline-stage Stage_3-4` ou com `--mode NormalGame --scene Stage_3-4 --coop-world --rendered` e os dois argumentos extras em `smoke_full_clients.py`. O cenário exige o início do soco pela BombPunchAbility e verifica os mapas antes e depois. Comparar também as assinaturas [Punch34] dos clientes. No ensaio com dois clientes, Ground manteve 378 células, Indestructibles 510 e Water 32 em 264 e 265 amostras. A assinatura verifica coordenadas, nomes e limites, sem medir a ordem visual dos sprites.
 
 A câmera livre é local e respeita os limites da sala. O direcional cancela o foco. A, B, C e L selecionam P1 a P4. Morte autoritativa e espectador habilitam os controles. Ao renascer, o jogador volta ao acompanhamento normal. A câmera roteirizada continua tendo prioridade.
+
+## Retorno ao lobby e efeitos de 3-1 em 13/12/2026
+
+No dedicado, sair antes de começar libera a vaga e transfere a administração se necessário. Durante a partida o servidor espera a carga atual e retorna os participantes ao mesmo lobby. A saída de espectador não interrompe a partida. O diretório recebe nomes e atividade por posição, com 60 segundos de tolerância. Start abre a configuração quando o administrador já pode iniciar.
+
+Em Battle 9 e 12 o servidor envia as células removidas pelo carrinho pelo RPC de destruição. O cooperativo 3-2 continua usando os snapshots. Em 3-1, medir as áreas retangulares da chuva mesmo com a física do cliente desativada. O Frog usa o quadro Frog_0 durante o dano com pisca.
+
+A escrita síncrona do diagnóstico de movimento bloqueou o cliente em 3-1. A fila limitada a 1.024 linhas preserva a ordem e contabiliza descarte quando cheia. A gravação roda fora da thread do jogo. A medição longa permanece local, fora da CI.

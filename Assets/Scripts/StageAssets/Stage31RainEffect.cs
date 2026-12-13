@@ -109,7 +109,7 @@ namespace StageAssets
 
         private void Start()
         {
-            if (Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 enabled = false;
                 return;
@@ -240,6 +240,7 @@ namespace StageAssets
                 drop.Age = 0f;
                 drop.Active = true;
                 drop.Transform.position = PixelToWorld(drop.StartX, drop.StartY);
+                drop.Renderer.forceRenderingOff = false;
                 drop.Renderer.enabled = true;
                 return true;
             }
@@ -260,6 +261,7 @@ namespace StageAssets
                 splash.Active = true;
                 splash.Renderer.sprite = splashSprites[0];
                 splash.Transform.position = PixelToWorld(x, y);
+                splash.Renderer.forceRenderingOff = false;
                 splash.Renderer.enabled = true;
                 return;
             }
@@ -323,20 +325,25 @@ namespace StageAssets
 
             if (rainAreas != null && rainAreas.Length > 0)
             {
-                Collider2D area = null;
+                Bounds bounds = default;
+                bool found = false;
                 for (int i = 0; i < rainAreas.Length; i++)
                 {
-                    if (rainAreas[i] != null && rainAreas[i].OverlapPoint(center))
+                    var area = rainAreas[i];
+                    if (area == null || !area.gameObject.activeInHierarchy) continue;
+                    // Pure clients disable scene physics, including the rain rectangles.
+                    bounds = CameraFollowClamp2D.ReadFollowBounds(area);
+                    if (area.enabled ? area.OverlapPoint(center) :
+                        area is BoxCollider2D && bounds.Contains(new Vector3(center.x, center.y, bounds.center.z)))
                     {
-                        area = rainAreas[i];
+                        found = true;
                         break;
                     }
                 }
 
-                if (area == null)
+                if (!found)
                     return false;
 
-                Bounds bounds = area.bounds;
                 view = Rect.MinMaxRect(
                     Mathf.Max(view.xMin, bounds.min.x), Mathf.Max(view.yMin, bounds.min.y),
                     Mathf.Min(view.xMax, bounds.max.x), Mathf.Min(view.yMax, bounds.max.y));

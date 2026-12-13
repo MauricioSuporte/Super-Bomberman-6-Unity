@@ -11,6 +11,11 @@ import activate_release
 
 class ActivationTests(unittest.TestCase):
     def setUp(self):
+        # The runner's temp volume is unrelated to free space on the deployment host.
+        usage = patch.object(activate_release.shutil, "disk_usage")
+        self.disk_usage = usage.start()
+        self.addCleanup(usage.stop)
+        self.disk_usage.return_value.free = 2 * 1024**3
         self.temp = tempfile.TemporaryDirectory()
         self.home = Path(self.temp.name)
         self.base = self.home / "sb6"
@@ -28,6 +33,15 @@ class ActivationTests(unittest.TestCase):
             item = tarfile.TarInfo(name)
             item.size = 4
             archive.addfile(item, io.BytesIO(b"test"))
+
+    def test_low_space_preserves_archive_and_current_release(self):
+        self.disk_usage.return_value.free -= 1
+        with patch.object(activate_release.Path, "home", return_value=self.home), patch.object(activate_release.subprocess, "run") as run:
+            with self.assertRaisesRegex(RuntimeError, "less than 2 GiB"):
+                activate_release.activate("ci-test", "server-ci-test", "backup-ci-test")
+            run.assert_not_called()
+        self.assertTrue(self.archive.exists())
+        self.assertTrue((self.base / "server/current.txt").exists())
 
     def test_activation_proceeds_without_polling_or_waiting_for_rooms(self):
         with patch.object(activate_release.Path, "home", return_value=self.home), patch.object(activate_release.subprocess, "run") as run:

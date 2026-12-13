@@ -103,7 +103,7 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
         var difficulty = BossRushSession.IsActive
             ? (BossRushSession.HardBosses ? Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard : Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
             : SaveSystem.GetActiveNormalGameDifficulty();
-        if (difficulty == Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
+        if (difficulty is Assets.Scripts.SaveSystem.NormalGameDifficulty.Easy or Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
         {
             health.AddLife(1);
             return;

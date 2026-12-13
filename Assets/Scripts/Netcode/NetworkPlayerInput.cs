@@ -320,7 +320,12 @@ namespace Assets.Scripts.Netcode
             if (!NetworkInputHistory.IsNewer(frame.tick, receivedTick)) return;
             receivedTick = frame.tick;
             if (movement == null || movement.isDead || GetComponent<NetworkPlayerState>()?.HasApprovedRevengeReturn == true) { processedTick = receivedTick; return; }
-            if (((frame.held | frame.pressed) & ValidMask) != 0) BombermanNetworkManager.RegisterRoomActivity();
+            if (((frame.held | frame.pressed) & ValidMask) != 0)
+            {
+                BombermanNetworkManager.RegisterRoomActivity();
+                if (connectionToClient != null && NetworkManager.singleton is BombermanNetworkManager manager)
+                    manager.MarkParticipantActive(connectionToClient.connectionId);
+            }
             if (Blocked) { processedTick = frame.tick; return; }
             frame.held &= ValidMask;
             // Direction edges are presentation commands only while L is part

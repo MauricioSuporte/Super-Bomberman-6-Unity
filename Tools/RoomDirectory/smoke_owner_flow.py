@@ -1,4 +1,4 @@
-"""Two full Development clients exercise native owner menus and room shutdown."""
+"""Two full Development clients exercise native owner menus and a guest leaving the owner in the lobby."""
 import argparse
 import json
 import os
@@ -40,6 +40,11 @@ def run(binary, mode, output, port):
             time.sleep(1)
         else:
             raise RuntimeError("server readiness timeout")
+        # Both fresh profiles default to Palette1. The native selector rejects
+        # duplicates, so let the guest confirm a distinct unlocked palette.
+        guest = output / "save-client-2"
+        guest.mkdir()
+        (guest / "save.dat").write_text(json.dumps({"player1SelectedSkin": 2}), encoding="utf-8")
         for i in range(2):
             if host_memory()["availableMiB"] < 1536:
                 raise RuntimeError("RAM reserve reached before launching client")
@@ -60,8 +65,10 @@ def run(binary, mode, output, port):
             for i in (1, 2):
                 path = output / f"client-{i}.log"
                 logs.append(path.read_text(encoding="utf-8-sig", errors="replace") if path.exists() else "")
-            if all(f"[OwnerFlowSmoke] native return destination={destination} disconnected=True" in text
-                   for text, destination in zip(logs, ("OnlineLobby", "TitleScreen"))):
+            if ("[OwnerFlowSmoke] native return destination=OnlineLobby disconnected=False" in logs[0]
+                    and "[OwnerFlowSmoke] native return destination=TitleScreen disconnected=True" in logs[1]):
+                if server.poll() is not None:
+                    raise RuntimeError("room stopped after guest left")
                 break
             if any(process.poll() is not None for process in processes[1:]):
                 raise RuntimeError("client exited unexpectedly")
@@ -95,7 +102,7 @@ def run(binary, mode, output, port):
             raise RuntimeError("owner progress leaked into the guest save")
         result = dict(mode=mode, actualClients=2, rendered=False, isolatedSaveDirectories=True, ownerFixturePersistedToDisk=True,
                       guestSaveUnchanged=True,
-                      nativeMenus=True, nonOwnerClosedRoom=True, bothDisconnected=True,
+                      nativeMenus=True, nonOwnerClosedRoom=False, ownerConnectedInLobby=True, bothDisconnected=False,
                       errors=errors, warnings=[e["message"] for e in events if e.get("level") == "Warning"])
         (output / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         if errors:

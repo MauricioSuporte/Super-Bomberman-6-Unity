@@ -127,7 +127,23 @@ namespace Assets.Scripts.Netcode
         {
             if (!NetSync.ShouldSimulateLocally) yield break;
             string scene = SceneManager.GetActiveScene().name;
-            if (scene == "Stage_3-4")
+            if (scene == "Stage_3-1")
+            {
+                var room = World3RoomProgressionController.FindRoomBounds("Room 3");
+                PlacePlayers(room);
+                yield return new WaitForSecondsRealtime(.5f);
+                var frog = UnityEngine.Object.FindAnyObjectByType<FrogEnemyMovementController>();
+                if (frog == null) throw new InvalidOperationException("Room 3 frog did not activate");
+                var health = frog.GetComponent<CharacterHealth>();
+                health.life = 2;
+                health.TakeDamage(1);
+                var damaged = frog.transform.Find("Damaged").GetComponent<SpriteRenderer>();
+                if (health.life != 1 || !damaged.enabled || damaged.sprite == null || !health.InvulnerabilityBlinks)
+                    throw new InvalidOperationException("Frog did not enter a visible blinking damage pose");
+                Debug.Log("[LoadTest] frog damage sprite=" + damaged.sprite.name);
+                yield return new WaitForSecondsRealtime(2f);
+            }
+            else if (scene == "Stage_3-4")
             {
                 if (PunchProbe) { yield return PunchRoomOne(); yield break; }
                 var barrel = UnityEngine.Object.FindAnyObjectByType<BarrelPillarTrap>();

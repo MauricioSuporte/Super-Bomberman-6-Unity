@@ -39,7 +39,49 @@ public static class GameplayLatencyDiagnostics
     }
 
     static bool initialized, enabled;
-    static StreamWriter writer;
+    // Only the worker touches storage. A stalled drive must not stall simulation
+    // or let a diagnostic capture consume unbounded memory.
+    sealed class CaptureWriter
+    {
+        readonly System.Collections.Concurrent.BlockingCollection<(string line, bool flush)> pending = new(1024);
+        readonly System.Threading.Thread worker;
+        volatile Exception failure;
+
+        public CaptureWriter(string path)
+        {
+            worker = new System.Threading.Thread(() => Drain(path)) { IsBackground = true, Name = "SB6 motion log" };
+            worker.Start();
+        }
+
+        public bool WriteLine(string line, bool flush = false)
+        {
+            if (failure is Exception error) throw new IOException(error.Message, error);
+            return pending.TryAdd((line, flush));
+        }
+
+        void Drain(string path)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                using var output = new StreamWriter(path, false, new UTF8Encoding(false), 32768);
+                foreach (var item in pending.GetConsumingEnumerable())
+                {
+                    output.WriteLine(item.line);
+                    if (item.flush) output.Flush();
+                }
+            }
+            catch (Exception error) { failure = error; }
+        }
+
+        public void Finish(bool wait)
+        {
+            pending.CompleteAdding();
+            if (wait && worker.Join(2000)) pending.Dispose();
+        }
+    }
+
+    static CaptureWriter writer;
     static long bytes;
     static double started, flushAt, budgetWindow;
     static int budgetCount, dropped;
@@ -122,9 +164,8 @@ public static class GameplayLatencyDiagnostics
             if (writer == null)
             {
                 string directory = Path.Combine(Application.persistentDataPath, "Diagnostics", "Movement");
-                Directory.CreateDirectory(directory);
                 CurrentFile = Path.Combine(directory, "motion-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".jsonl");
-                writer = new StreamWriter(CurrentFile, false, new UTF8Encoding(false), 32768);
+                writer = new CaptureWriter(CurrentFile);
                 bytes = 0; started = now; flushAt = now + 1;
                 writer.WriteLine(JsonUtility.ToJson(new Entry { kind = "capture_start", utc = DateTime.UtcNow.ToString("O"),
                     version = Application.version, build = OnlineVersionAuthenticator.BuildIdentity, protocol = OnlineVersionAuthenticator.ProtocolVersion,
@@ -135,7 +176,7 @@ public static class GameplayLatencyDiagnostics
             if (bytes >= MaxBytes || now - started >= MaxSeconds)
             {
                 writer.WriteLine("{\"kind\":\"capture_limit\"}");
-                Close(); enabled = false;
+                writer.Finish(false); writer = null; enabled = false;
                 Debug.Log("[GameplayLatency] Capture stopped at " + (MaxBytes / (1024 * 1024)) + " MiB or 10 minutes. Enable again for another capture.");
                 return;
             }
@@ -153,8 +194,8 @@ public static class GameplayLatencyDiagnostics
             string line = JsonUtility.ToJson(entry);
             bytes += Encoding.UTF8.GetByteCount(line) + 1;
             long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
-            writer.WriteLine(line);
-            if (now >= flushAt) { writer.Flush(); flushAt = now + 1; }
+            if (!writer.WriteLine(line, now >= flushAt)) { dropped++; return; }
+            if (now >= flushAt) flushAt = now + 1;
             FormatTicks += t1 - t0; IoTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t1; RowsWritten++;
         }
         catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -175,8 +216,7 @@ public static class GameplayLatencyDiagnostics
 
     public static void Close()
     {
-        try { writer?.Dispose(); }
-        catch (IOException) { /* Diagnostics must not interrupt gameplay on storage failure. */ }
-        finally { writer = null; }
+        writer?.Finish(true);
+        writer = null;
     }
 }

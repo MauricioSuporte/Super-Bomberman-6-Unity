@@ -1328,9 +1328,23 @@ namespace Assets.Scripts.Netcode
             BombermanNetworkManager.LeaveRoomToBrowser();
         }
 
+        bool observedRejoinStage, rainObserved;
         float nextPunchSample;
         void Update()
         {
+            if (!rainObserved && coopWorld && NetworkClient.isConnected && Time.timeSinceLevelLoad > 6 &&
+                SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null &&
+                SceneManager.GetActiveScene().name == "Stage_3-1" &&
+                FindAnyObjectByType<global::StageAssets.Stage31RainEffect>() is { enabled: true } rain)
+            {
+                foreach (var drop in rain.GetComponentsInChildren<SpriteRenderer>())
+                    if (drop.enabled && drop.isVisible && !drop.forceRenderingOff && drop.sprite != null)
+                    {
+                        rainObserved = true;
+                        Debug.Log("[LoadTest] rain visible " + drop.name);
+                        break;
+                    }
+            }
             if (LocalEnvironmentSmoke.PunchProbe && NetworkClient.active &&
                 SceneManager.GetActiveScene().name == "Stage_3-4" && Time.timeSinceLevelLoad >= 7 &&
                 Time.unscaledTime >= nextPunchSample)
@@ -1373,6 +1387,17 @@ namespace Assets.Scripts.Netcode
                     mechanismCaptureUntil=Time.unscaledTime+(message.phase==1?9f:1f);mechanismCaptureNext=0;
                     Debug.Log("[LoadTest] mechanism phase="+message.phase+" kind="+message.kind);
                 });
+            }
+            if (awaitRejoin && disconnects == 0 && !leftRoom && sawConnection &&
+                SceneManager.GetActiveScene().name.StartsWith("Stage_", StringComparison.Ordinal))
+                observedRejoinStage = true;
+            if (observedRejoinStage && NetworkClient.isConnected && NetworkClient.ready &&
+                SceneManager.GetActiveScene().name == NetworkLobby.SceneName &&
+                BombermanNetworkManager.RoomPlayers.Length == 1 && BombermanNetworkManager.IsRoomAdmin)
+            {
+                observedRejoinStage = false;
+                Debug.Log("[LoadTest] remaining owner returned connected; leaving for second room");
+                BombermanNetworkManager.LeaveRoomToBrowser();
             }
             DriveRoomLeave();
             if (quitAfterDisconnect)
@@ -1743,12 +1768,11 @@ namespace Assets.Scripts.Netcode
                 lastScene = scene;
                 Debug.Log("[OwnerFlowSmoke] scene=" + scene + " player=" + BombermanNetworkManager.LocalRoomPlayerId);
             }
-            // Explicit departure returns the initiator to Title; recipients of
-            // the dedicated room close follow OnClientDisconnect to the browser.
-            if (observedStage && !NetworkClient.active &&
-                (configured ? scene == NetworkLobby.SceneName : scene == "TitleScreen"))
+            bool stayed = configured && NetworkClient.isConnected && NetworkClient.ready &&
+                scene == NetworkLobby.SceneName && BombermanNetworkManager.IsRoomAdmin && BombermanNetworkManager.RoomPlayers.Length == 1;
+            if (observedStage && (stayed || (left && !NetworkClient.active && scene == "TitleScreen")))
             {
-                Debug.Log("[OwnerFlowSmoke] native return destination=" + scene + " disconnected=True");
+                Debug.Log("[OwnerFlowSmoke] native return destination=" + scene + " disconnected=" + !NetworkClient.active);
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-load-test-owner-flow-quit") >= 0) StartCoroutine(QuitAfterNativeReturn());
                 enabled = false; return;
             }
@@ -1766,7 +1790,7 @@ namespace Assets.Scripts.Netcode
                         " difficulty=" + global::SaveSystem.GetActiveNormalGameDifficulty() + " players=" + BombermanNetworkManager.RoomPlayers.Length +
                         " boss=" + BossRushSession.IsActive + " bossDifficulty=" + BossRushSession.CurrentDifficulty);
                 }
-                // The non-owner exercises closing the entire room as requested.
+                // The guest leaves. The owner must remain connected to the same room.
                 bool unlockCase = LocalPredictionSmoke.NormalGamePlaytest && LocalPredictionSmoke.NormalCase == "unlock";
                 if (!left && !BombermanNetworkManager.IsRoomAdmin && Time.unscaledTime - stageAt > (unlockCase ? 45 : 8))
                 {

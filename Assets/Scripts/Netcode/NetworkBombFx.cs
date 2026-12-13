@@ -731,6 +731,8 @@ namespace Assets.Scripts.Netcode
                     bomb.PlayNetworkDestructibleBreak(cells[i]);  // animação de quebra
                 tm.SetTile(cells[i], null);
                 gm.OnDestructibleDestroyed(cells[i]);
+                if (Debug.isDebugBuild && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-load-test-launchers") >= 0)
+                    Debug.Log("[LoadTest] client cleared " + cells[i] + " empty=" + !tm.HasTile(cells[i]));
             }
         }
     }

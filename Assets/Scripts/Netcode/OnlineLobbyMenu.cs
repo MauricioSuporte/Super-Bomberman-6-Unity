@@ -54,7 +54,7 @@ namespace Assets.Scripts.Netcode
         readonly List<OnlineListedRoom> visibleRooms = new();
         bool roomSceneTransition;
         Button cursorButton;
-        bool chooseRoomCursor, wasConnected;
+        bool chooseRoomCursor, wasConnected, startWasAvailable;
         readonly List<Button> navigationButtons = new();
         float nextNavigation;
         TextMeshProUGUI timeoutLabel;
@@ -320,11 +320,13 @@ namespace Assets.Scripts.Netcode
             // Keep keyboard/controller selection inside the scrolling room list.
             var selected = cursorButton != null ? cursorButton.gameObject : null;
             if (selected == null || roomContent == null || selected.transform.parent != roomContent) return;
-            float top = -selected.GetComponent<RectTransform>().anchoredPosition.y - 12;
+            var rect = selected.GetComponent<RectTransform>();
+            float rowHeight = rect.rect.height;
+            float top = -rect.anchoredPosition.y - rowHeight / 2;
             float offset = roomContent.anchoredPosition.y;
             float height = roomScroll.viewport.rect.height;
             if (top < offset) offset = top;
-            else if (top + 24 > offset + height) offset = top + 24 - height;
+            else if (top + rowHeight > offset + height) offset = top + rowHeight - height;
             roomContent.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, Mathf.Max(0, roomContent.rect.height - height)));
         }
 
@@ -432,13 +434,11 @@ namespace Assets.Scripts.Netcode
                 var button = MakeButton(roomContent, "Room" + index, 0, 0, () => JoinListedRoom(index));
                 var rect = button.GetComponent<RectTransform>();
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1);
-                rect.anchoredPosition = new Vector2(0, -16 - index * 30);
-                rect.sizeDelta = new Vector2(208, 24);
                 SetStyle(button, ButtonStyle.Card);
                 roomButtons.Add(button);
                 visibleRooms.Add(null);
             }
-            roomContent.sizeDelta = new Vector2(216, Mathf.Max(92, browser.Rooms.Count * 30 + 2));
+            float rowTop = 4;
             for (int i = 0; i < roomButtons.Count; i++)
             {
                 int index = i;
@@ -446,6 +446,11 @@ namespace Assets.Scripts.Netcode
                 roomButtons[i].gameObject.SetActive(visibleRooms[i] != null);
                 if (visibleRooms[i] == null) continue;
                 var room = visibleRooms[i];
+                float rowHeight = 24 + RosterRows(room) * 10;
+                var row = roomButtons[i].GetComponent<RectTransform>();
+                row.anchoredPosition = new Vector2(0, -rowTop - rowHeight / 2);
+                row.sizeDelta = new Vector2(208, rowHeight);
+                rowTop += rowHeight + 6;
                 roomButtons[i].interactable = room.Enterable;
                 UpdateRoomTableRow(roomButtons[i], room, text);
                 if (OnlineRoomBrowser.PendingInvite == room.id && browser.CanUseOnline && !nameRoot.activeSelf && !passwordOpen)
@@ -457,6 +462,7 @@ namespace Assets.Scripts.Netcode
                     JoinListedRoom(i);
                 }
             }
+            roomContent.sizeDelta = new Vector2(216, Mathf.Max(92, rowTop - 2));
             if (OnlineRoomBrowser.PendingInvite != null && browser.ListingLoaded && !browser.DirectoryFailed &&
                 !browser.Rooms.Exists(room => room.id == OnlineRoomBrowser.PendingInvite))
             {
@@ -493,6 +499,13 @@ namespace Assets.Scripts.Netcode
             AddNavigationButton(discordButton);
             AddNavigationButton(updateButton);
             if (navigationButtons.Count == 0) return;
+            bool canStart = navigationButtons.Contains(configureButton);
+            if (canStart && (!startWasAvailable || chooseRoomCursor))
+            {
+                cursorButton = configureButton;
+                chooseRoomCursor = false;
+            }
+            startWasAvailable = canStart;
             if (chooseRoomCursor)
             {
                 cursorButton = navigationButtons.Find(button => button != leaveButton);
@@ -530,7 +543,13 @@ namespace Assets.Scripts.Netcode
                     else if (cursorButton == spectatorSetting) ToggleSpectators();
                     else MoveCursor(Neighbour(cursorButton, direction, 0));
                 }
-                if (input.GetDown(1, PlayerAction.ActionA) || input.GetDown(1, PlayerAction.Start))
+                if (canStart && input.GetDown(1, PlayerAction.Start))
+                {
+                    cursorButton = configureButton;
+                    PlayLobbySound(confirmSfx);
+                    configureButton.onClick.Invoke();
+                }
+                else if (input.GetDown(1, PlayerAction.ActionA) || input.GetDown(1, PlayerAction.Start))
                 {
                     if (cursorButton != leaveButton) PlayLobbySound(confirmSfx);
                     cursorButton.onClick.Invoke();
@@ -555,6 +574,16 @@ namespace Assets.Scripts.Netcode
         {
             if (from == null) return navigationButtons.Count > 0 ? navigationButtons[0] : null;
             Vector2 origin = PanelPoint(from);
+            if (dy != 0 && from != configureButton && navigationButtons.Contains(configureButton) &&
+                (PanelPoint(configureButton).y - origin.y) * dy > 0)
+            {
+                bool interveningRow = false;
+                foreach (var slot in slotButtons)
+                    if (navigationButtons.Contains(slot) && (PanelPoint(slot).y - origin.y) * dy > 3 &&
+                        (PanelPoint(configureButton).y - PanelPoint(slot).y) * dy > 0)
+                        interveningRow = true;
+                if (!interveningRow) return configureButton;
+            }
             Button best = null, wrap = null;
             float bestScore = float.MaxValue, wrapScore = float.MaxValue;
             foreach (var button in navigationButtons)

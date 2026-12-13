@@ -13,6 +13,8 @@ namespace Assets.Scripts.Netcode
     [Serializable] public sealed class OnlineListedRoom
     {
         public string id, name, creator, uri, mode;
+        public string[] playerNames;
+        public bool[] activePlayers;
         public int maxPlayers;
         public int players, spectators, spectatorLimit;
         public bool Enterable => Joinable || Watchable;

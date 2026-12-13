@@ -400,12 +400,12 @@ namespace Assets.Scripts.Netcode
         {
             if (!leavingRoom) BroadcastChatPresence(conn, false);
             nextChatByConnection.Remove(conn.connectionId);
+            participantActivity.Remove(conn.connectionId);
             roomPresentationByConnection.Remove(conn.connectionId);
             if (authenticator is OnlineVersionAuthenticator names) names.ReleaseName(conn.connectionId);
             bool ownerLeft = playerIdByConnection.TryGetValue(conn.connectionId, out int departedId) &&
                 departedId == RoomAdminPlayerId;
-            if (playerIdByConnection.TryGetValue(conn.connectionId, out _))
-                playerIdByConnection.Remove(conn.connectionId);
+            playerIdByConnection.Remove(conn.connectionId);
 
             if (departedId > 0) PlayerInputManager.Instance?.ClearSyntheticPlayer(departedId);
             Debug.Log($"[Room] disconnect connection={conn.connectionId} player={departedId} owner={ownerLeft}");
@@ -416,14 +416,37 @@ namespace Assets.Scripts.Netcode
             selectionPressed.Clear();
             selectionLastReceived.Clear();
             ClearDedicatedAdminInput();
-            if (departedId > 0 && dedicatedServer && !leavingRoom)
+            if (leavingRoom || !NetworkServer.active) return;
+            if (dedicatedServer && playerIdByConnection.Count == 0 &&
+                !(authenticator is OnlineVersionAuthenticator spectators && spectators.SpectatorCount > 0))
             {
                 leavingRoom = true;
                 StartCoroutine(StopDedicatedRoomAfterDisconnect());
                 return;
             }
-            if (!InLobbyScene() && !leavingRoom) ServerReturnToLobby();
+
+            // Never publish the departing owner's save under the replacement admin's id.
+            if (ownerLeft) ownerFlowConfigured = false;
+            RegisterRoomActivity();
+            if (!returningAfterDeparture && (!InLobbyScene() || NetworkServer.isLoadingScene))
+                StartCoroutine(ReturnAfterDeparture());
             BroadcastRoom();
+        }
+
+        bool returningAfterDeparture;
+
+        System.Collections.IEnumerator ReturnAfterDeparture()
+        {
+            returningAfterDeparture = true;
+            // Finish KCP's disconnect iteration and any outstanding scene load first.
+            yield return null;
+            while (NetworkServer.active && !leavingRoom && NetworkServer.isLoadingScene) yield return null;
+            if (NetworkServer.active && !leavingRoom && !InLobbyScene())
+            {
+                ServerReturnToLobby();
+                while (NetworkServer.active && NetworkServer.isLoadingScene) yield return null;
+            }
+            returningAfterDeparture = false;
         }
 
         int AllocatePlayerId(NetworkConnectionToClient conn)
@@ -434,6 +457,7 @@ namespace Assets.Scripts.Netcode
             int assigned = FindAvailableRoomSlot(new HashSet<int>(playerIdByConnection.Values), RoomCapacity);
             if (assigned == 0) return 0;
             playerIdByConnection[conn.connectionId] = assigned;
+            MarkParticipantActive(conn.connectionId);
             chatDepartedConnections.Remove(conn.connectionId);
             BroadcastChatPresence(conn, true);
             Debug.Log($"[Room] join connection={conn.connectionId} player={assigned}");
