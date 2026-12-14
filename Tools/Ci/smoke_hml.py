@@ -6,7 +6,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -16,8 +16,16 @@ DIRECTORY = "https://sb6.kyvora.dev"
 def directory(path, payload=None):
     request = Request(DIRECTORY + path, data=json.dumps(payload).encode("utf-8") if payload else None,
                       headers={"User-Agent": "SB6-HML-Smoke", "Content-Type": "application/json"})
-    with urlopen(request, timeout=8) as response:
-        return json.load(response)
+    # urllib wraps TLS handshake timeouts in URLError. Only repeat idempotent
+    # reads: a timed-out POST may have already allocated a room.
+    for attempt in range(2):
+        try:
+            with urlopen(request, timeout=8) as response:
+                return json.load(response)
+        except (TimeoutError, URLError) as error:
+            if attempt or request.get_method() != "GET" or not isinstance(getattr(error, "reason", error), TimeoutError):
+                raise
+            time.sleep(1)
 
 
 def confirm_connections(route, processes):

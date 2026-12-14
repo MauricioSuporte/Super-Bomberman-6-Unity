@@ -1,13 +1,21 @@
 import tempfile
 import unittest
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from unittest.mock import Mock, call, patch
 
 import smoke_hml
 
 
 class HmlConnectionConfirmationTests(unittest.TestCase):
+    def test_tls_handshake_retry_is_bounded_and_does_not_duplicate_rooms(self):
+        for payload, count in [(None, 2), ({"name": "test"}, 1)]:
+            with patch.object(smoke_hml, "urlopen", side_effect=URLError(TimeoutError())) as send, \
+                    patch.object(smoke_hml.time, "sleep"):
+                with self.assertRaises(URLError):
+                    smoke_hml.directory("/rooms", payload)
+                self.assertEqual(count, send.call_count)
+
     def test_final_status_retries_one_timeout_and_still_requires_two_clients(self):
         route = "/rooms/test"
         processes = [Mock(**{"poll.return_value": None}) for _ in range(2)]
