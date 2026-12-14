@@ -221,8 +221,7 @@ public class GreenLouieDashAbility : MonoBehaviour, IPlayerAbility
         if (!TryGetComponent<AbilitySystem>(out var abilitySystem) || abilitySystem == null)
             return false;
 
-        abilitySystem.RebuildCache();
-        return abilitySystem.IsEnabled(DestructiblePassAbility.AbilityId);
+        return abilitySystem.TryGetComponent<DestructiblePassAbility>(out var pass) && pass.IsEnabled;
     }
 
     bool HasBombPassEnabled()
@@ -233,8 +232,7 @@ public class GreenLouieDashAbility : MonoBehaviour, IPlayerAbility
         if (!TryGetComponent<AbilitySystem>(out var abilitySystem) || abilitySystem == null)
             return false;
 
-        abilitySystem.RebuildCache();
-        return abilitySystem.IsEnabled(BombPassAbility.AbilityId);
+        return abilitySystem.TryGetComponent<BombPassAbility>(out var pass) && pass.IsEnabled;
     }
 
     bool IsBlocked(Vector2 targetPos, Vector2 dir)

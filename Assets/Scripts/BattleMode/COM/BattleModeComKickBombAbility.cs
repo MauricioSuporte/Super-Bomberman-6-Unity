@@ -63,7 +63,8 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
     private Tilemap destructibleTilemap;
     private Tilemap indestructibleTilemap;
     private ContactFilter2D obstacleFilter;
-    private Collider2D[] ownColliders;
+    private readonly List<Collider2D> ownColliders = new(4);
+    private readonly List<IBattleModeComKickTrajectoryProvider> trajectoryProviders = new(2);
     private readonly Collider2D[] obstacleHits = new Collider2D[12];
     private int explosionMask;
     private float tileSize = 1f;
@@ -152,7 +153,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
         if (kickAbility == null)
             TryGetComponent(out kickAbility);
 
-        ownColliders = GetComponentsInChildren<Collider2D>(true);
+        GetComponentsInChildren(true, ownColliders);
 
         if (movement != null)
         {
@@ -183,20 +184,17 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
     {
         kickTrajectoryProvider = null;
 
-        MonoBehaviour[] behaviours = GetComponents<MonoBehaviour>();
-        for (int i = 0; i < behaviours.Length; i++)
+        GetComponents(trajectoryProviders);
+        for (int i = 0; i < trajectoryProviders.Count; i++)
         {
-            MonoBehaviour behaviour = behaviours[i];
-            if (behaviour == null ||
-                !behaviour.isActiveAndEnabled ||
-                behaviour is not IBattleModeComKickTrajectoryProvider provider)
+            if (trajectoryProviders[i] is MonoBehaviour behaviour &&
+                behaviour != null && behaviour.isActiveAndEnabled)
             {
-                continue;
+                kickTrajectoryProvider = trajectoryProviders[i];
+                break;
             }
-
-            kickTrajectoryProvider = provider;
-            return;
         }
+        trajectoryProviders.Clear();
     }
 
     private IBattleModeComKickTrajectoryProvider GetKickTrajectoryProvider()
@@ -3016,10 +3014,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
 
     private bool IsOwnCollider(Collider2D colliderToCheck)
     {
-        if (ownColliders == null)
-            return false;
-
-        for (int i = 0; i < ownColliders.Length; i++)
+        for (int i = 0; i < ownColliders.Count; i++)
         {
             if (ownColliders[i] == colliderToCheck)
                 return true;

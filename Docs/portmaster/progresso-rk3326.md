@@ -202,3 +202,74 @@ Intervalos entre timestamps de apresentação da SurfaceView (segunda coluna de 
 Cadência próxima de 60 Hz, com intervalos acima do orçamento estrito. A comparação entre versões e partidas diferentes não isola o ganho da IA. Evidências locais em D:/sb6-tools/fps-1212 (frames.json, timestamps, measure.ps1 e PortMaster/sha256.json). APK SHA-256 9aad04cbd62fc8940d0b95395be92249939daa5bc012d53016de50dd38fe3898. Pacote de teste ARM64 alinhado e verificado, ainda sem execução no R36S. Repetir no portátil físico, inclusive com captura de fases COM para distinguir custo de CPU da cadência de apresentação.
 
 Validação da revisão local aefbd5324b68f9ebdbb907cf5096d264ea7dc7d7 com correção posterior apenas no teste de alcance. EditMode 1229/1229 com o diretório de salas local em 127.0.0.1 na porta 18081 (directoryTests.xml). Sem esse serviço houve erros de recarga de domínio. Python 17 + 224 aprovados. Servidor dedicado Windows e dois clientes renderizados com COM e caminhada remota na arena 15 (mirror/result.json). Ainda sem medição online da arena 1 no Android.
+
+## 13/12/2026 — R36H Pro Max, Normal Zone e portabilidade
+
+A meta permanece aberta. O port deve funcionar com os perfis normais do sistema, sem alterar governadores, frequências ou proteções térmicas. Medir cada modelo separadamente e acompanhar a temperatura também na execução prolongada. A identificação do modelo no runtime Android pode ser simulada. Neste teste, a árvore de dispositivos identificou GameConsole R36H ProMax e a tela física operou a 1024×768 e 60 Hz. Nenhum R36S físico foi medido.
+
+Otimização compartilhada: a ordem dos quatro vizinhos na busca de rotas depende dos sinais de deslocamento, do eixo dominante e da direção preferida. A tabela guarda a ordenação original e copia quatro entradas para o espaço do chamador. Não altera profundidade, destinos, desempates, cadência, autoridade nem protocolo. O EditMode comparou 5.445 combinações. No PC, em .NET 10 Release, a mediana de cinco séries de 1.361.250 chamadas foi de 94,69 ms com ordenação e 16,60 ms com a tabela. Esse tempo isolado não mede FPS ou IL2CPP no portátil.
+
+Captura detalhada da versão de 12/12: 21 janelas com seis jogadores e cinco COM, 2.261 quadros de gameplay e 91 acima de 20 ms. ComUpdate médio de 4,23 ms por quadro, pico de 26,88 ms por chamada. Uma explosão chegou a 30,99 ms. Os tempos são inclusivos. O relatório da instrumentação pode consumir até 12,8 ms. Não comparar diretamente com janelas sem captura.
+
+Revisão Android ARM64 de teste 29953189, APK do port SHA-256 71657ca84030b1236c2217880affa38a13115d3be21eb503545736057bf27dd6. Abertura pelo EmulationStation, P1 humano sem movimentação, cinco COM Difícil inicialmente, três vitórias, dois minutos, morte súbita e vingança. Sem captura pesada na arena. Janelas do ua_host64 após a entrada na arena, sem incluir a janela mista inicial. As durações são aproximadas. O número de jogadores vivos pode variar.
+
+| Pedido do launcher | Quadros | Duração | FPS médio | Menor janela | Pior quadro | Pico do SoC na sessão |
+|---|---:|---:|---:|---:|---:|---:|
+| 61 FPS anterior | 2.687 | 46 s | 58,11 | 48,8 | 86,8 ms | 82,7 °C |
+| 60 FPS | 1.189 | 20 s | 59,15 | 56,0 | 51,2 ms | 80,8 °C |
+
+A segunda sessão foi curta por temperatura. Houve pausas de 3,64 s e 5,37 s no carregamento. O log do host agrega janelas de cerca de dois segundos, sem percentis globais ou contagem exata de quadros acima de 16,67 ms. Não atribuir a diferença entre partidas à tabela. Os ensaios com frequência fixa, afinidade ou troca de perfil térmico são exploratórios e ficam fora da aceitação. O launcher do aparelho voltou a usar as escolhas do sistema, com UA_FRAME_RATE=60. Não reproduzir ajustes de sistema no pacote. Uma execução anterior perdeu o SSH e o menu precisou de reinício, sem causa confirmada. Preferir abertura pelo menu e saída com Select + Start.
+
+Evidências locais em D:/SB6-Local/Archive/R36H1213. Comparar novos testes com os dados de candidate e target60. Registrar os intervalos de apresentação, o tempo das explosões, a coleta de itens, as habilidades e o custo com montarias. Repetir com P1 em movimento e conferir no R36S antes de declarar suporte de desempenho.
+
+Validação da revisão de teste 9f89c83cbb90b99052a3db77730f3b57f2e3ea16 sobre d980be5a8, com identificador Android de teste separado. C# sem erros, 56 avisos fora da alteração. EditMode 1.239/1.239, Python 19/19 e 234/234. Builds Android, Windows, servidor e Development concluídas. Smoke de 90 s com processo de servidor e dois clientes Mirror renderizados em BattleMode_15, com COM e caminhada remota, sem erros ou avisos do servidor. O cenário padrão do runner usa a arena 15. Não cobre a arena 1 online, host local, interrupções ou a medição térmica em outros modelos.
+
+### 13/12 — rotas compartilhadas em uma decisão
+
+Build normal 29953272, snapshot isolado 58d20998f19ab30e49a87abbef3b735f7692f8f8, base.apk SHA-256 22d718d9ee5715cbe47dcf3f3517bf47973228d7abd3e8c05e7639c4d4d67101. O COM expande uma camada completa de cada vez e retém todos os primeiros passos de custo mínimo. A ordenação original do destino escolhe o primeiro passo. A busca independente continua para perigo permitido, explosões hipotéticas, outra origem e consultas fora de Think. Não reutilizar o mapa depois da decisão. EditMode passou 1.240/1.240, incluindo 1.470 comparações com o algoritmo anterior, desvios, empate, perigo, limites de busca e coordenadas fora da grade interna. Suítes Python 19/19 e 234/234. C# sem erros, 56 avisos fora da alteração. Em um mapa sintético no PC, 2.048 decisões de oito destinos livres por lote levaram 28,07 ms com buscas separadas e 6,86 ms com reaproveitamento (medianas). Não extrapolar a diferença para a taxa de quadros.
+
+O R36H Pro Max estava carregando. Sem ajustes de SO, um monitor temporário leu os sensores e acionou Select + Start ao observar 78 °C, limite experimental conservador. A abertura comum parou ainda na introdução. Para isolar a cena, a variante exclusiva de QA 29953296 carregou BattleMode_1 diretamente em uma cópia dos saves com Man, Com × 5 Hard, 2 min, Revenge e morte súbita. O registro inicial de zero atores precede o spawn. A captura posterior confirmou seis jogadores e cinco COM em gameplay. Essa sessão com instrumentação parou aos 29 s. A ativação da captura coincidiu com uma pausa de 512 ms.
+
+Na repetição sem captura detalhada, cinco janelas do host depois do carregamento somaram 597 quadros em aproximadamente 10,05 s, 59,42 FPS ponderados, mínimo de 59,0 FPS por janela, seis quadros marcados como atrasados e pior intervalo de 36,4 ms. Não há p95/p99 global nessa coleta. Não foi possível confirmar os seis vivos em todos os quadros. A execução foi interrompida aos 30 s totais com 78,076 °C no SoC e 77,692 °C na GPU. A entrada direta e o monitor não fazem parte do jogo instalado. Meta térmica e 60 FPS sustentados pendentes. Não comparar com ensaios alterando frequências.
+
+No PC, QA isolada de BattleMode_1 com entrada sintética no P1 passou por eliminações e nova rodada, e um ensaio separado confirmou pausa e retomada. Smoke em BattleMode_15 com servidor, COM e dois clientes renderizados por 90 s sem erros nem avisos do servidor. Permanecem sem medição a arena 1 online, host local e outros modelos físicos. Evidências em D:/SB6-Local/Archive/R36H1213/routes. O diretório evidence/routes contém o pacote normal. Os demais builds com harness são apenas para QA.
+
+### 13/12/2026 — consulta do portal durante o planejamento
+
+O COM memoriza a ausência do portal da arena 7 só durante uma decisão síncrona. O MovementController exige AbilitySystem, portanto foi descartada a hipótese de ausência desse componente. Build normal 29953419 instalada, dez hashes e saves conferidos, anterior em game_29953272. QA 29953436 separada com entrada direta, Man + cinco Com Hard, seis jogadores e cinco controladores confirmados no início. Sem mudanças de sistema operacional.
+
+| Ensaio | Quadros após carga | FPS ponderado aproximado | Menor janela | Pior quadro | Atrasos | Corte desde abertura |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| plain | 836 | 59,50 | 57,1 | 80,2 ms | 4 | 35 s a 78,076 °C |
+| second | 478 | 59,50 | 58,9 | 43,5 ms | 6 | 27 s a 79,230 °C |
+
+Janelas completas após 12 s no relógio do host. Pior janela entre 16 e 18 s nas duas execuções. Não há atribuição causal nem ganho comprovado sobre a revisão anterior. O monitor de QA amostrou a cada segundo com corte experimental de 78 °C. Na segunda execução o SoC saltou de 75,384 a 79,230 °C em uma amostra. Suspensos novos ciclos térmicos. Monitor removido, launcher restaurado e menu ativo. A meta de 60 FPS sustentados segue aberta.
+
+C# sem erros, EditMode 1241/1241, Python 19 + 234. Desktop offline com pausa, retomada, eliminação e nova rodada. Servidor dedicado e dois clientes renderizados na arena 15 por 90 s sem erros ou avisos do servidor. Arena 1 online e host local seguem pendentes. Evidências em D:/SB6-Local/Archive/R36H1213/phase3.
+
+### 13/12/2026 — filtragem de ameaças
+
+Snapshot 025e92e697b911e445a247b66bcaef3f30c6e9b3. A revisão evita calcular o raio de bombas fora dos dois eixos, verifica a montaria antes do movimento do tanque e evita WorldToCell quando a morte súbita não iniciou e não há células ativas, em queda ou replicadas. Mantidas as decisões, a dificuldade e a frequência de atualização. Instalada 29953495, dez hashes e saves conferidos, anterior em game_29953419.
+
+QA de entrada direta 29953512. Dois testes com seis personagens e cinco COM Hard no início da arena 1. P1 humano sem movimento. Monitor temporário com espera de 250 ms e corte experimental de 76,5 °C. No ensaio com amostras de CPU, a thread principal chegou a 200 ticks por intervalo de aproximadamente dois segundos na carga (100 ticks/s por núcleo). Houve uma janela completa após a carga com 119 quadros a 59,5 FPS, máximo 29,3 ms. Sem coleta de CPU, duas janelas após a carga, 119 e 120 quadros a 59,5 e 59,6 FPS, um atraso em cada e pior intervalo de 36,7 ms. Ambos encerrados a 76,538 °C após cerca de 25 e 24 s desde o início da guarda. O aparelho indicava carregamento. Sem evidência de estabilização térmica, de ganho de FPS ou do comportamento entre 16 e 18 s nesta revisão. Launcher restaurado, monitor e QA removidos.
+
+C# sem erros, EditMode 1242/1242, Python 19 + 234. Desktop offline validou pausa, retomada, eliminações e nova rodada com entrada sintética. Servidor e dois clientes reais renderizados por 90 s nas arenas 15 e 1, sem erros ou avisos do servidor. A arena 1 usou redirecionamento exclusivo da cópia de QA, confirmado em desktop4/remote/server.log. O contador de recargas do runner busca a arena 15. Host local, cobertura específica de tanques e morte súbita online e sustentação térmica no portátil pendentes. Evidências em D:/SB6-Local/Archive/R36H1213/phase4.
+
+### 14/12/2026 — bateria, montarias e consultas de habilidades
+
+Ensaios em descarga, sem ajustes de SO. Abertura pelo EmulationStation com cópia dos saves e entrada direta no BattleMode_1, Man e cinco Com Hard. O guard temporário amostrou SoC e GPU com espera de 250 ms e encerrou via Select + Start. O sensor da bateria ficou em 18,8 °C mesmo durante aquecimento. Os cortes são critérios de teste, sem garantir segurança da carcaça e bateria. As temperaturas abaixo são leituras do sistema, sem inferência de precisão instrumental.
+
+| QA | P1 | Duração total do monitor | Pico SoC | Quadros após carga | FPS aproximado | Pior janela | Pior intervalo | Atrasos |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| phase4/minute | parado | 60,7 s | 75,8 °C | 2373 | 59,06 | 54,1 | 159,5 ms | 27 |
+| phase5/minute | parado | 60,4 s | 76,2 °C | 2267 | 59,38 | 57,5 | 83,4 ms | 18 |
+| phase5/moving | direcional sintético | 82,4 s | 81,2 °C | 3612 | 57,98 | 53,1 | 90,6 ms | 72 |
+| phase6/moving | direcional sintético | 46,8 s | 76,5 °C | 1424 | 59,05 | 56,5 | 98,7 ms | 19 |
+
+Médias calculadas da contagem dividida pela soma de quadros/FPS de cada janela completa do host após 12 s. No ensaio phase5/moving, o corte de 80 °C foi ultrapassado entre duas amostras, de 76,9 a 81,2 °C. Na revisão seguinte foi antecipado para 76 °C. A captura instrumentada phase4/diagnostics80 foi separada. O custo cresceu nas janelas com mais montarias, com variações de arena, decisões, jogadores vivos e custo do diagnóstico.
+
+Nos primeiros quatro intervalos completos de phase6/moving, entre registros de seis atores e cinco COM, foram 474 quadros a 58,87 FPS, seis atrasos e pior intervalo de 90,1 ms. Em step=20 já havia quatro COM. O resultado global inclui essa eliminação. Não há evidência de ganho causal entre as rodadas nem de sustentação de 60 FPS ou estabilização térmica.
+
+Phase5 reduziu escritas e alocações de renderização e retirou cálculos sem saída em MountVisualController. Phase6 remove reconstruções da lista de habilidades em leituras da luva e das passagens de Louie e reutiliza buffers de consulta de colisores e trajetórias. Mantidos os parâmetros da IA, áudio e resolução. Snapshot c811160063f815a8c0fe0de12e2b712bb9668b93, normal 29953681 instalada, anterior game_29953629, QA 29953694 removida. Dez hashes, launcher e saves conferidos.
+
+C# e Unity compilados, 56 avisos preexistentes no C#, EditMode 1244/1244, Python 19/19 e 234/234. PC offline arena 1 com pausa, retomada, eliminação e nova rodada. Servidor dedicado e dois clientes reais renderizados, ciclos de remontagem na arena 15 e, na cópia isolada com rota da arena 1, caminhada e visuais de montaria com recarga. Sem erros ou avisos de servidor. Host local, aceitação visual no portátil e validação prolongada com controle térmico permanecem pendentes. Evidências e manifestos em D:/SB6-Local/Archive/R36H1213/phase5 e phase6.

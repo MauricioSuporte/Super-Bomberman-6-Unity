@@ -96,16 +96,8 @@ public class BombPunchAbility : MonoBehaviour, IPlayerAbility
 
     private bool IsHoldingBomb()
     {
-        if (!TryGetComponent<AbilitySystem>(out var ab) || ab == null)
-            return false;
-
-        ab.RebuildCache();
-
-        var glove = ab.Get<PowerGloveAbility>(PowerGloveAbility.AbilityId);
-        if (glove != null && glove.IsEnabled && glove.IsHoldingBomb)
-            return true;
-
-        return false;
+        // A read must not invalidate the COM ability list every Update.
+        return TryGetComponent<PowerGloveAbility>(out var glove) && glove.IsEnabled && glove.IsHoldingBomb;
     }
 
     private void Update()

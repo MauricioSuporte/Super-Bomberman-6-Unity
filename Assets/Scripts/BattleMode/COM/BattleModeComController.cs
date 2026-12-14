@@ -185,6 +185,8 @@ public sealed class BattleModeComController : MonoBehaviour
     private readonly List<int> reachableDepths = new(128);
     private int reachableTileCount;
     private int decisionReachableDepth = -1;
+    private readonly ComTileMap<(int depth, int firstSteps)> safeRoutes = new();
+    private int nextReachableIndex;
     private readonly List<IBattleModeComDangerProvider> dangerProviders = new(4);
     private Func<Vector2Int, bool> blocksExplosionCheck;
     private Func<Vector2Int, bool> blocksPierceExplosionCheck;
@@ -217,6 +219,7 @@ public sealed class BattleModeComController : MonoBehaviour
     private IndestructibleTileResolver indestructibleTileResolver;
     private BattleSuddenDeathController suddenDeathController;
     private BattleModeComStage7PortalEscapeAbility stage7PortalAbility;
+    private bool decisionPortalAbsent;
     private BattleModeComStage8PowerGroundAwarenessAbility stage8PowerGroundAbility;
     private bool stage8PowerGroundAbilityResolved;
     private BattleModeComStage9MinecartAbility stage9MinecartAbility;
@@ -1591,6 +1594,7 @@ public sealed class BattleModeComController : MonoBehaviour
         finally
         {
             sceneQuerySnapshotActive = false;
+            decisionPortalAbsent = false;
             decisionReachableDepth = -1;
             decisionWorldDanger.Clear();
             decisionBombsReady = false;
@@ -9638,6 +9642,35 @@ public sealed class BattleModeComController : MonoBehaviour
             return true;
         }
 
+        // Only the current synchronous decision shares a fixed world. Simulated
+        // blasts, unsafe paths and other origins keep their own goal-directed BFS.
+        if (sceneQuerySnapshotActive && avoidDanger && plannedBlastTiles == null &&
+            (decisionReachableDepth < 0 || reachableTiles[0] == start))
+        {
+            if (Manhattan(start, goal) > maxDepth || !IsWalkableTile(goal, start) ||
+                IsTileThreatened(goal, null))
+                return false;
+
+            ExpandSafeRoutes(start, maxDepth, goal);
+            if (!safeRoutes.TryGetValue(goal, out var route) || route.depth > maxDepth)
+                return false;
+
+            // BFS visits the first neighbor's descendants before the second's at
+            // every depth. The original goal ordering at the root breaks all ties
+            // that affect the returned first move. No later steps are requested.
+            Span<Vector2Int> order = stackalloc Vector2Int[4];
+            FillPathDirectionOrder(start, goal, DirectionToTile(currentMoveInput), order);
+            foreach (var step in order)
+            {
+                if ((route.firstSteps & FirstStepBit(step)) == 0)
+                    continue;
+
+                result = new PathResult { Found = true, Distance = route.depth, FirstMove = TileDirectionToVector(step) };
+                return true;
+            }
+            return false;
+        }
+
         visited.Clear();
         open.Clear();
 
@@ -9703,58 +9736,64 @@ public sealed class BattleModeComController : MonoBehaviour
     private void GatherReachableSafeTiles(Vector2Int start, int maxDepth, BattleModeComDifficultySettings settings)
     {
         using var detailSample = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.Pathfinding, playerId);
-        // BFS emits tiles in depth order. Within one Think, walkability and world
-        // danger are fixed, so shallower planners can use the same ordered prefix.
-        if (sceneQuerySnapshotActive && maxDepth >= 0 && decisionReachableDepth >= maxDepth &&
-            reachableTiles[0] == start)
+        ExpandSafeRoutes(start, maxDepth, null);
+        // Keep the caller's prefix stable if a nested path query extends the list.
+        reachableTileCount = reachableTiles.Count;
+        while (reachableTileCount > 1 && reachableDepths[reachableTileCount - 1] > maxDepth)
+            reachableTileCount--;
+    }
+
+    private static int FirstStepBit(Vector2Int step) =>
+        step.y > 0 ? 1 : step.y < 0 ? 2 : step.x < 0 ? 4 : 8;
+
+    private void ExpandSafeRoutes(Vector2Int start, int maxDepth, Vector2Int? goal)
+    {
+        if (!sceneQuerySnapshotActive || decisionReachableDepth < 0 || reachableTiles[0] != start)
         {
-            reachableTileCount = reachableTiles.Count;
-            while (reachableTileCount > 1 && reachableDepths[reachableTileCount - 1] > maxDepth)
-                reachableTileCount--;
-            return;
+            safeRoutes.Clear();
+            reachableTiles.Clear();
+            reachableDepths.Clear();
+            safeRoutes[start] = (0, 0);
+            reachableTiles.Add(start);
+            reachableDepths.Add(0);
+            nextReachableIndex = 0;
+            decisionReachableDepth = 0;
         }
 
-        decisionReachableDepth = -1;
-        reachableTiles.Clear();
-        reachableDepths.Clear();
-        visited.Clear();
-        open.Clear();
-
-        visited[start] = new PathNode { Parent = start, Depth = 0 };
-        open.Enqueue(start);
-        reachableTiles.Add(start);
-        reachableDepths.Add(0);
-
-        while (open.Count > 0)
+        // Finish the entire preceding layer before using a goal: another parent
+        // at the same depth may contribute a different equally short first step.
+        while (decisionReachableDepth < maxDepth && nextReachableIndex < reachableTiles.Count &&
+               (!goal.HasValue || !safeRoutes.ContainsKey(goal.Value)))
         {
-            Vector2Int tile = open.Dequeue();
-            PathNode node = visited[tile];
-            if (node.Depth >= maxDepth)
-                continue;
-
-            for (int i = 0; i < CardinalTiles.Length; i++)
+            int end = reachableTiles.Count;
+            int depth = ++decisionReachableDepth;
+            while (nextReachableIndex < end)
             {
-                Vector2Int next = tile + CardinalTiles[i];
-                if (visited.ContainsKey(next))
-                    continue;
+                Vector2Int tile = reachableTiles[nextReachableIndex++];
+                int steps = safeRoutes[tile].firstSteps;
+                foreach (var direction in CardinalTiles)
+                {
+                    Vector2Int next = tile + direction;
+                    int mask = depth == 1 ? FirstStepBit(direction) : steps;
+                    if (safeRoutes.TryGetValue(next, out var previous))
+                    {
+                        if (previous.depth == depth && (previous.firstSteps & mask) != mask)
+                            safeRoutes[next] = (depth, previous.firstSteps | mask);
+                        continue;
+                    }
 
-                if (!IsWalkableTile(next, start))
-                    continue;
+                    if (!IsWalkableTile(next, start) || IsTileThreatened(next, null))
+                        continue;
 
-                int nextDepth = node.Depth + 1;
-                if (IsTileThreatened(next, null))
-                    continue;
-
-                visited[next] = node.Child(tile, next);
-                reachableTiles.Add(next);
-                reachableDepths.Add(nextDepth);
-                open.Enqueue(next);
+                    safeRoutes[next] = (depth, mask);
+                    reachableTiles.Add(next);
+                    reachableDepths.Add(depth);
+                }
             }
         }
 
-        reachableTileCount = reachableTiles.Count;
-        if (sceneQuerySnapshotActive)
-            decisionReachableDepth = maxDepth;
+        if (!sceneQuerySnapshotActive)
+            decisionReachableDepth = -1;
     }
 
     private Vector2 ReconstructFirstMove(Vector2Int start, Vector2Int goal)
@@ -9770,7 +9809,40 @@ public sealed class BattleModeComController : MonoBehaviour
         return visited.TryGetValue(goal, out PathNode node) ? node.FirstStep : DirectionToTile(goal - start);
     }
 
+    // Manhattan distance changes by exactly one per step. Only the signs of the
+    // delta, its dominant axis and the preferred cardinal direction affect ties.
+    private static readonly Vector2Int[] PathOrders = BuildPathOrders();
+
+    private static Vector2Int[] BuildPathOrders()
+    {
+        var orders = new Vector2Int[5 * 3 * 3 * 3 * 4];
+        Vector2Int[] preferences = { Vector2Int.zero, Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        foreach (var preference in preferences)
+        for (int x = -2; x <= 2; x++)
+        for (int y = -2; y <= 2; y++)
+        {
+            var delta = new Vector2Int(x, y);
+            SortPathDirections(Vector2Int.zero, delta, preference,
+                orders.AsSpan(PathOrderOffset(delta, preference), 4));
+        }
+        return orders;
+    }
+
+    private static int PathOrderOffset(Vector2Int delta, Vector2Int preference)
+    {
+        int preferred = preference == Vector2Int.up ? 1 : preference == Vector2Int.down ? 2 :
+            preference == Vector2Int.left ? 3 : preference == Vector2Int.right ? 4 : 0;
+        int axis = Math.Sign(Mathf.Abs(delta.x) - Mathf.Abs(delta.y));
+        return (((preferred * 3 + axis + 1) * 3 + Math.Sign(delta.x) + 1) * 3 + Math.Sign(delta.y) + 1) * 4;
+    }
+
     internal static void FillPathDirectionOrder(
+        Vector2Int start, Vector2Int goal, Vector2Int preferredDirection, Span<Vector2Int> directions)
+    {
+        PathOrders.AsSpan(PathOrderOffset(goal - start, preferredDirection), 4).CopyTo(directions);
+    }
+
+    internal static void SortPathDirections(
         Vector2Int start, Vector2Int goal, Vector2Int preferredDirection, Span<Vector2Int> directions)
     {
         // Caller-owned storage: nested searches cannot overwrite an outer BFS's directions.
@@ -10713,8 +10785,8 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private BattleModeComStage7PortalEscapeAbility GetStage7PortalAbility()
     {
-        if (stage7PortalAbility == null)
-            TryGetComponent(out stage7PortalAbility);
+        if ((!sceneQuerySnapshotActive || !decisionPortalAbsent) && stage7PortalAbility == null && !TryGetComponent(out stage7PortalAbility))
+            decisionPortalAbsent = sceneQuerySnapshotActive;
 
         return stage7PortalAbility;
     }
@@ -11000,6 +11072,9 @@ public sealed class BattleModeComController : MonoBehaviour
                 continue;
 
             Vector2Int bombTile = WorldToTile(bomb.GetLogicalPosition());
+            if (bombTile.x != tile.x && bombTile.y != tile.y)
+                continue;
+
             int radius = bomb.Owner != null ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb)) : 2;
             if (!IsBombBlastReachingTile(bomb, bombTile, tile, radius))
                 continue;
@@ -11204,6 +11279,9 @@ public sealed class BattleModeComController : MonoBehaviour
                 continue;
 
             Vector2Int bombTile = WorldToTile(bomb.GetLogicalPosition());
+            if (bombTile.x != tile.x && bombTile.y != tile.y)
+                continue;
+
             int radius = bomb.Owner != null ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb)) : 2;
             if (!IsBombBlastReachingTile(bomb, bombTile, tile, radius))
                 continue;

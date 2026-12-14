@@ -402,13 +402,13 @@ public class AnimatedSpriteRenderer : MonoBehaviour
         ApplyFrame();
     }
 
+    // ApplyFrame has already resolved the targets for this update.
     void SetSprite(Sprite s)
     {
-        EnsureTargets();
-
         if (spriteRenderer != null)
         {
-            spriteRenderer.sprite = s;
+            if (!ReferenceEquals(spriteRenderer.sprite, s))
+                spriteRenderer.sprite = s;
             return;
         }
 
@@ -459,7 +459,8 @@ public class AnimatedSpriteRenderer : MonoBehaviour
         if (runtimeLockX && !(hasExternalBase && externalBaseOverridesRuntimeOffset))
             pos.x = runtimeLockedLocalX;
 
-        visualTransform.localPosition = pos;
+        if (!visualTransform.localPosition.Equals(pos))
+            visualTransform.localPosition = pos;
     }
 
     void ResetOffset()
@@ -473,7 +474,8 @@ public class AnimatedSpriteRenderer : MonoBehaviour
         if (runtimeLockX && !(hasExternalBase && externalBaseOverridesRuntimeOffset))
             pos.x = runtimeLockedLocalX;
 
-        visualTransform.localPosition = pos;
+        if (!visualTransform.localPosition.Equals(pos))
+            visualTransform.localPosition = pos;
     }
 
     public void SetRuntimeBaseLocalY(float desiredLocalY)

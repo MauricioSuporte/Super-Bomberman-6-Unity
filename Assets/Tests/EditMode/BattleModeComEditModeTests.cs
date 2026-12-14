@@ -8,6 +8,197 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
+    public void PunchGloveQuery_FollowsLiveComponentsWithoutInvalidatingComAbilities()
+    {
+        var root = new GameObject("Punch glove query");
+        root.SetActive(false);
+        try
+        {
+            root.AddComponent<BoxCollider2D>();
+            var punch = root.AddComponent<BombPunchAbility>();
+            var system = root.GetComponent<AbilitySystem>();
+            system.RebuildCache();
+            int version = system.Version;
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var query = typeof(BombPunchAbility).GetMethod("IsHoldingBomb", flags);
+            bool Holding() => (bool)query.Invoke(punch, null);
+            Assert.IsFalse(Holding());
+            var glove = root.AddComponent<PowerGloveAbility>();
+            typeof(PowerGloveAbility).GetField("isHoldingBomb", flags).SetValue(glove, true);
+            Assert.IsFalse(Holding());
+            glove.Enable();
+            Assert.IsTrue(Holding());
+            Object.DestroyImmediate(glove);
+            Assert.IsFalse(Holding());
+            Assert.AreEqual(version, system.Version);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void MountedBranches_RepairIndependentSpriteVisibilityAndPreserveFootSprites()
+    {
+        var root = new GameObject("Mounted renderer test");
+        root.SetActive(false);
+        try
+        {
+            root.AddComponent<BoxCollider2D>();
+            var movement = root.AddComponent<MovementController>();
+            AnimatedSpriteRenderer Branch(string name)
+            {
+                var child = new GameObject(name, typeof(SpriteRenderer));
+                child.transform.SetParent(root.transform, false);
+                return child.AddComponent<AnimatedSpriteRenderer>();
+            }
+
+            var mounted = Branch("mounted");
+            var foot = Branch("foot");
+            movement.mountedSpriteDown = mounted;
+            movement.spriteRendererDown = foot;
+            var disable = typeof(MovementController).GetMethod("DisableAllMountedSprites",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            disable.Invoke(movement, null);
+            Assert.IsFalse(mounted.enabled);
+            var sprite = mounted.GetComponent<SpriteRenderer>();
+            sprite.enabled = true;
+            disable.Invoke(movement, null);
+            Assert.IsFalse(sprite.enabled);
+            Assert.IsTrue(foot.enabled);
+            Assert.IsTrue(foot.GetComponent<SpriteRenderer>().enabled);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void SuddenDeathQuery_TracksFallingCellsBeforeLocalTimelineStarts()
+    {
+        var root = new GameObject("Sudden death query", typeof(Grid));
+        root.SetActive(false);
+        try
+        {
+            var child = new GameObject("Indestructible");
+            child.transform.SetParent(root.transform, false);
+            var map = child.AddComponent<Tilemap>();
+            var controller = root.AddComponent<BattleSuddenDeathController>();
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var type = controller.GetType();
+            type.GetField("indestructibleTilemap", flags).SetValue(controller, map);
+            var times = (Dictionary<Vector3Int, float>)type.GetField("activeFallingCellApplyTimes", flags)
+                .GetValue(controller);
+            Vector2 position = new Vector2(1.5f, 2.5f);
+            Assert.IsFalse(controller.TryGetSecondsUntilSuddenDeathWorldPosition(position, out float seconds));
+            Assert.IsTrue(float.IsPositiveInfinity(seconds));
+            times[map.WorldToCell(position)] = Time.time + 2f;
+            Assert.IsTrue(controller.TryGetSecondsUntilSuddenDeathWorldPosition(position, out seconds));
+            Assert.AreEqual(2f, seconds, 0.01f);
+            times.Clear();
+            Assert.IsFalse(controller.TryGetSecondsUntilSuddenDeathWorldPosition(position, out _));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void PortalLookup_RechecksAfterDecision()
+    {
+        var player = new GameObject("COM portal lookup");
+        player.SetActive(false);
+        player.AddComponent<BoxCollider2D>();
+        try
+        {
+            var controller = player.AddComponent<BattleModeComController>();
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var type = controller.GetType();
+            var lookup = type.GetMethod("GetStage7PortalAbility", flags);
+            var active = type.GetField("sceneQuerySnapshotActive", flags);
+            active.SetValue(controller, true);
+            Assert.IsNull(lookup.Invoke(controller, null));
+            Assert.IsTrue((bool)type.GetField("decisionPortalAbsent", flags).GetValue(controller));
+            active.SetValue(controller, false);
+            var portal = player.AddComponent<BattleModeComStage7PortalEscapeAbility>();
+            Assert.AreSame(portal, lookup.Invoke(controller, null));
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+        }
+    }
+
+    [Test]
+    public void SharedSafeRoutes_MatchGoalDirectedSearchWithTiesHazardsAndChangingDepth()
+    {
+        var player = new GameObject("COM route comparison");
+        player.SetActive(false);
+        player.AddComponent<BoxCollider2D>();
+        try
+        {
+            var controller = player.AddComponent<BattleModeComController>();
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var type = controller.GetType();
+            var search = type.GetMethod("TryFindPath", flags);
+            var gather = type.GetMethod("GatherReachableSafeTiles", flags);
+            var preference = type.GetField("currentMoveInput", flags);
+            var depth = type.GetField("decisionReachableDepth", flags);
+            var walk = (ComTileMap<byte>)type.GetField("decisionWalkability", flags).GetValue(controller);
+            var danger = (ComTileMap<float>)type.GetField("decisionWorldDanger", flags).GetValue(controller);
+            type.GetField("sceneQuerySnapshotActive", flags).SetValue(controller, true);
+            var emptyPlan = new List<Vector2Int>();
+
+            (bool found, int distance, Vector2 first) Search(Vector2Int origin, Vector2Int goal, int limit,
+                List<Vector2Int> plan)
+            {
+                object[] args = { origin, goal, limit, true, null, plan, null };
+                bool found = (bool)search.Invoke(controller, args);
+                var result = args[6];
+                return (found, (int)result.GetType().GetField("Distance").GetValue(result),
+                    (Vector2)result.GetType().GetField("FirstMove").GetValue(result));
+            }
+
+            foreach (var origin in new[] { Vector2Int.zero, new Vector2Int(33, -31) })
+            {
+                depth.SetValue(controller, -1);
+                walk.Clear();
+                danger.Clear();
+                for (int x = -4; x <= 4; x++)
+                for (int y = -4; y <= 4; y++)
+                {
+                    var tile = origin + new Vector2Int(x, y);
+                    bool wall = Mathf.Abs(x) == 4 || Mathf.Abs(y) == 4 || (x == 2 && y == 0);
+                    walk[tile] = wall ? (byte)1 : (byte)17;
+                    danger[tile] = x == -1 && y == -1 ? 0.3f : float.PositiveInfinity;
+                }
+
+                gather.Invoke(controller, new object[] { origin, 1, null });
+                foreach (var direction in new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.left, Vector2.down })
+                {
+                    preference.SetValue(controller, direction);
+                    for (int x = -3; x <= 3; x++)
+                    for (int y = -3; y <= 3; y++)
+                    foreach (int limit in new[] { 1, 7, 3 })
+                    {
+                        var goal = origin + new Vector2Int(x, y);
+                        // An empty hypothetical blast uses the original, uncached BFS.
+                        Assert.AreEqual(Search(origin, goal, limit, emptyPlan), Search(origin, goal, limit, null),
+                            $"origin={origin} goal={goal} limit={limit} preferred={direction}");
+                    }
+                }
+                Assert.AreEqual(5, type.GetField("reachableTileCount", flags).GetValue(controller));
+                Assert.IsFalse(Search(origin, origin + Vector2Int.up, 3, new List<Vector2Int> { origin + Vector2Int.up }).found);
+                Assert.IsTrue(Search(origin, origin + Vector2Int.up, 3, null).found);
+            }
+        }
+        finally { Object.DestroyImmediate(player); }
+    }
+
+    [Test]
     public void ReachableTilesReuseOnlyTheRequestedDepthAndOriginWithinDecision()
     {
         var player = new GameObject("COM reachability");
@@ -949,6 +1140,23 @@ public abstract class BattleModeComEditModeTests
         Assert.IsFalse(BattleModeComController.CanDistanceScoredCandidateImprove(2, 1000f, 0f, 980f));
         Assert.IsTrue(BattleModeComController.CanDistanceScoredCandidateImprove(2, 2000f, 0f, 980f));
         Assert.IsTrue(BattleModeComController.CanDistanceScoredCandidateImprove(20, 0.3f, 0f, float.NegativeInfinity));
+    }
+
+    [Test]
+    public void PathDirectionOrder_MatchesOriginalScoringAcrossArena()
+    {
+        var start = new Vector2Int(-3, 5);
+        var expected = new Vector2Int[4];
+        var actual = new Vector2Int[4];
+        foreach (var preference in new[] { Vector2Int.zero, Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+        for (int x = -16; x <= 16; x++)
+        for (int y = -16; y <= 16; y++)
+        {
+            var goal = start + new Vector2Int(x, y);
+            BattleModeComController.SortPathDirections(start, goal, preference, expected);
+            BattleModeComController.FillPathDirectionOrder(start, goal, preference, actual);
+            CollectionAssert.AreEqual(expected, actual, $"goal={goal} preference={preference}");
+        }
     }
 
     [Test]

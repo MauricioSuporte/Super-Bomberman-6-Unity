@@ -673,14 +673,14 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
             if (player == null || player == identity || IsAlly(player.playerId))
                 continue;
 
-            if (!player.TryGetComponent(out MovementController tankMovement) ||
-                tankMovement == null ||
-                tankMovement.isDead)
-                continue;
-
             if (!player.TryGetComponent(out PlayerMountCompanion mount) ||
                 mount == null ||
                 mount.GetMountedLouieType() != MountedType.Tank)
+                continue;
+
+            if (!player.TryGetComponent(out MovementController tankMovement) ||
+                tankMovement == null ||
+                tankMovement.isDead)
                 continue;
 
             if (!player.TryGetComponent(out TankMountShootAbility shootAbility) ||

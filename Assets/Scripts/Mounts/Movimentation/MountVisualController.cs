@@ -114,12 +114,6 @@ public class MountVisualController : MonoBehaviour
     private AnimatedSpriteRenderer activeLouieInactivityRenderer;
     private AnimatedSpriteRenderer activeExternalStunRenderer;
     private Vector3 externalStunShakeOffset;
-    private float debugWalkAnimationNextLogTime;
-    private int debugWalkAnimationLastLouieFrame = -1;
-    private int debugWalkAnimationLastOwnerFrame = -1;
-    private float debugWalkAnimationLastLouieFrameTime = -1f;
-    private AnimatedSpriteRenderer debugWalkAnimationLastRenderer;
-    private Vector2 debugWalkAnimationLastFaceDir = Vector2.zero;
     private bool hasLastWalkAnimationState;
     private Vector2 lastWalkAnimationFaceDir = Vector2.down;
     private bool lastWalkAnimationWasIdle = true;
@@ -580,95 +574,6 @@ public class MountVisualController : MonoBehaviour
         ApplyBlinkSyncFromOwnerIfNeeded();
         ApplyExternalTintIfNeeded();
         ApplyPlayerEffectTintIfNeeded();
-        LogWalkAnimationFramesIfNeeded();
-    }
-
-    private void LogWalkAnimationFramesIfNeeded()
-    {
-        if (owner == null || active == null)
-            return;
-
-        if (playingEndStage || playingInactivity || playingCornered || playingExternalStun || playingJump || playingCartHeadOnly)
-            return;
-
-        AnimatedSpriteRenderer ownerRenderer = owner.ActiveSpriteRenderer;
-        int louieFrame = active.CurrentFrame;
-        int ownerFrame = ownerRenderer != null ? ownerRenderer.CurrentFrame : -1;
-        int louieFrameCount = GetAnimationFrameCount(active);
-
-        Vector2 ownerDir = owner.Direction;
-        bool isIdle = ownerDir == Vector2.zero;
-        Vector2 faceDir = isIdle ? owner.FacingDirection : ownerDir;
-
-        bool rendererChanged = debugWalkAnimationLastRenderer != null && active != debugWalkAnimationLastRenderer;
-        bool faceChanged = debugWalkAnimationLastFaceDir != Vector2.zero && faceDir != debugWalkAnimationLastFaceDir;
-        bool louieFrameChanged = louieFrame != debugWalkAnimationLastLouieFrame;
-        bool ownerFrameChanged = ownerFrame != debugWalkAnimationLastOwnerFrame;
-        bool frameChanged = louieFrameChanged || ownerFrameChanged;
-
-        if (!frameChanged && !rendererChanged && !faceChanged && Time.unscaledTime < debugWalkAnimationNextLogTime)
-            return;
-
-        float now = Time.unscaledTime;
-        bool sameAnimationStream =
-            !rendererChanged &&
-            !faceChanged &&
-            debugWalkAnimationLastLouieFrame >= 0 &&
-            debugWalkAnimationLastRenderer == active;
-
-        int framesAdvanced = sameAnimationStream && louieFrameChanged
-            ? GetLoopedFrameAdvance(debugWalkAnimationLastLouieFrame, louieFrame, louieFrameCount)
-            : 0;
-
-        int skippedFrames = Mathf.Max(0, framesAdvanced - 1);
-        float frameDelta = debugWalkAnimationLastLouieFrameTime >= 0f
-            ? now - debugWalkAnimationLastLouieFrameTime
-            : 0f;
-
-        float expectedFrameTime = Mathf.Max(0.0001f, active.animationTime);
-        float expectedSteps = frameDelta > 0f ? frameDelta / expectedFrameTime : 0f;
-
-        debugWalkAnimationLastLouieFrame = louieFrame;
-        debugWalkAnimationLastOwnerFrame = ownerFrame;
-        debugWalkAnimationLastRenderer = active;
-        debugWalkAnimationLastFaceDir = faceDir;
-        debugWalkAnimationNextLogTime = now;
-
-        if (louieFrameChanged || rendererChanged || faceChanged)
-            debugWalkAnimationLastLouieFrameTime = now;
-    }
-
-    private static int GetLoopedFrameAdvance(int previousFrame, int currentFrame, int frameCount)
-    {
-        frameCount = Mathf.Max(1, frameCount);
-
-        if (currentFrame >= previousFrame)
-            return currentFrame - previousFrame;
-
-        return currentFrame + frameCount - previousFrame;
-    }
-
-    private static string GetRendererDebug(AnimatedSpriteRenderer renderer)
-    {
-        if (renderer == null)
-            return "null";
-
-        int frameCount = GetAnimationFrameCount(renderer);
-        string spriteName = "null";
-        bool flipX = false;
-        Vector3 localPos = renderer.transform.localPosition;
-
-        if (renderer.TryGetComponent<SpriteRenderer>(out var sr) && sr != null)
-        {
-            spriteName = sr.sprite != null ? sr.sprite.name : "null";
-            flipX = sr.flipX;
-            localPos = sr.transform.localPosition;
-        }
-
-        return $"{renderer.name} frame:{renderer.CurrentFrame}/{frameCount} sprite:{spriteName} " +
-               $"animTime:{renderer.animationTime:F4} timer:{renderer.DebugFrameTimer:F4} " +
-               $"idle:{renderer.idle} loop:{renderer.loop} flipX:{flipX} " +
-               $"localPos:{localPos} enabled:{renderer.isActiveAndEnabled}";
     }
 
     private void ApplyExternalTintIfNeeded()
@@ -918,7 +823,9 @@ public class MountVisualController : MonoBehaviour
         if (externalStunShakeActive)
             offset += externalStunShakeOffset;
 
-        transform.localPosition = offset;
+        var mountTransform = transform;
+        if (!mountTransform.localPosition.Equals(offset))
+            mountTransform.localPosition = offset;
     }
 
     private void EnsureExternalStunExclusive()
@@ -1023,7 +930,8 @@ public class MountVisualController : MonoBehaviour
             if (ownerAlpha.HasValue)
                 c.a = ownerAlpha.Value;
 
-            louieSr.color = c;
+            if (!louieSr.color.Equals(c))
+                louieSr.color = c;
         }
     }
 
@@ -1268,17 +1176,18 @@ public class MountVisualController : MonoBehaviour
         if (!on)
             r.SetManualAnimationUpdate(false);
 
-        r.enabled = on;
+        if (r.enabled != on)
+            r.enabled = on;
 
         // Runs several times per frame for every mount: reuse the query buffers.
         r.GetComponentsInChildren(true, branchRenderers);
         for (int i = 0; i < branchRenderers.Count; i++)
-            if (branchRenderers[i] != null)
+            if (branchRenderers[i] != null && branchRenderers[i].enabled != on)
                 branchRenderers[i].enabled = on;
 
         r.GetComponentsInChildren(true, branchAnimations);
         for (int i = 0; i < branchAnimations.Count; i++)
-            if (branchAnimations[i] != null)
+            if (branchAnimations[i] != null && branchAnimations[i].enabled != on)
                 branchAnimations[i].enabled = on;
     }
 

@@ -709,9 +709,11 @@ public partial class MovementController : MonoBehaviour, IKillable
     {
         if (r == null) return;
 
-        r.enabled = on;
+        if (r.enabled != on)
+            r.enabled = on;
 
-        if (r.TryGetComponent(out SpriteRenderer sr) && sr != null)
+        // The sprite may have been hidden independently of its animation.
+        if (r.TryGetComponent(out SpriteRenderer sr) && sr != null && sr.enabled != on)
             sr.enabled = on;
     }
 
@@ -733,14 +735,23 @@ public partial class MovementController : MonoBehaviour, IKillable
 
     private void DisableAllFootSprites()
     {
-        SetMany(false, spriteRendererUp, spriteRendererDown, spriteRendererLeft, spriteRendererRight, spriteRendererBall);
+        SetAnimEnabled(spriteRendererUp, false);
+        SetAnimEnabled(spriteRendererDown, false);
+        SetAnimEnabled(spriteRendererLeft, false);
+        SetAnimEnabled(spriteRendererRight, false);
+        SetAnimEnabled(spriteRendererBall, false);
     }
 
     private void DisableAllMountedSprites()
     {
-        SetMany(false,
-            mountedSpriteUp, mountedSpriteDown, mountedSpriteLeft, mountedSpriteRight,
-            headOnlyUp, headOnlyDown, headOnlyLeft, headOnlyRight);
+        SetAnimEnabled(mountedSpriteUp, false);
+        SetAnimEnabled(mountedSpriteDown, false);
+        SetAnimEnabled(mountedSpriteLeft, false);
+        SetAnimEnabled(mountedSpriteRight, false);
+        SetAnimEnabled(headOnlyUp, false);
+        SetAnimEnabled(headOnlyDown, false);
+        SetAnimEnabled(headOnlyLeft, false);
+        SetAnimEnabled(headOnlyRight, false);
     }
 
     private void EnableOnlyPlayerSpriteOutsideMountVisual(AnimatedSpriteRenderer keep)

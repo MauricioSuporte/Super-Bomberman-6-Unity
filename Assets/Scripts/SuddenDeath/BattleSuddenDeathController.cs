@@ -124,6 +124,12 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
         if (indestructibleTilemap == null)
             return false;
 
+        // Before the first drop there is no cell to resolve. Replicated or lingering
+        // cells still matter even when the local timeline has not started.
+        if (!suddenDeathStarted && activeFallingCellApplyTimes.Count == 0 &&
+            damageCoroutines.Count == 0 && networkAppliedCells.Count == 0)
+            return false;
+
         return TryGetSecondsUntilSuddenDeathCell(indestructibleTilemap.WorldToCell(worldPosition), out seconds);
     }
 

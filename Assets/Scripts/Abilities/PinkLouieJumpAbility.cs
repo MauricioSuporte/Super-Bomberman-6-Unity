@@ -761,8 +761,7 @@ public class PinkLouieJumpAbility : MonoBehaviour, IPlayerAbility
         if (abilitySystem == null && !TryGetComponent(out abilitySystem))
             return false;
 
-        abilitySystem.RebuildCache();
-        return abilitySystem.IsEnabled(DestructiblePassAbility.AbilityId);
+        return abilitySystem.TryGetComponent<DestructiblePassAbility>(out var pass) && pass.IsEnabled;
     }
 
     bool HasBombPassEnabled()
@@ -773,8 +772,7 @@ public class PinkLouieJumpAbility : MonoBehaviour, IPlayerAbility
         if (abilitySystem == null && !TryGetComponent(out abilitySystem))
             return false;
 
-        abilitySystem.RebuildCache();
-        return abilitySystem.IsEnabled(BombPassAbility.AbilityId);
+        return abilitySystem.TryGetComponent<BombPassAbility>(out var pass) && pass.IsEnabled;
     }
 
     int GetPlayerId()
