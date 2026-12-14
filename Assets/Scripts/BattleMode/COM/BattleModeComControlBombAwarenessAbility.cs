@@ -50,7 +50,6 @@ public sealed class BattleModeComControlBombAwarenessAbility : MonoBehaviour, IB
     private Tilemap destructibleTilemap;
     private Tilemap indestructibleTilemap;
     private ContactFilter2D obstacleFilter;
-    private Collider2D[] ownColliders;
     private readonly Collider2D[] obstacleHits = new Collider2D[12];
     private float tileSize = 1f;
 
@@ -104,8 +103,6 @@ public sealed class BattleModeComControlBombAwarenessAbility : MonoBehaviour, IB
         if (movement == null) TryGetComponent(out movement);
         if (bombController == null) TryGetComponent(out bombController);
         if (abilitySystem == null) TryGetComponent(out abilitySystem);
-
-        ownColliders = GetComponentsInChildren<Collider2D>(true);
 
         if (movement != null)
         {
@@ -590,16 +587,7 @@ public sealed class BattleModeComControlBombAwarenessAbility : MonoBehaviour, IB
 
     private bool IsOwnCollider(Collider2D colliderToCheck)
     {
-        if (ownColliders == null)
-            return false;
-
-        for (int i = 0; i < ownColliders.Length; i++)
-        {
-            if (ownColliders[i] == colliderToCheck)
-                return true;
-        }
-
-        return false;
+        return colliderToCheck != null && colliderToCheck.transform.IsChildOf(transform);
     }
 
     private Vector2Int WorldToTile(Vector2 world)

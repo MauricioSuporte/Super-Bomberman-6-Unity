@@ -40,7 +40,20 @@ public static class OnlineClientBuild
         "Build/ServerBenchmark/Windows/SB6.exe", BuildOptions.Development);
 
     [MenuItem("Build/Online Client (Android)")]
-    public static void BuildAndroid()
+    public static void BuildAndroid() => BuildApk("Build/OnlineClient/Android/SB6-Android.apk");
+
+    public static void BuildPortMaster()
+    {
+        var previous = PlayerSettings.Android.blitType;
+        try
+        {
+            PlayerSettings.Android.blitType = AndroidBlitType.Never;
+            BuildApk("Build/OnlineClient/PortMaster/SB6-PortMaster.apk");
+        }
+        finally { PlayerSettings.Android.blitType = previous; }
+    }
+
+    static void BuildApk(string destination)
     {
         if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
             throw new BuildFailedException("Install Android Build Support first.");
@@ -64,7 +77,7 @@ public static class OnlineClientBuild
         scenes.Remove(EntryScene); scenes.Insert(0, EntryScene);
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = scenes.ToArray(), locationPathName = "Build/OnlineClient/Android/SB6-Android.apk",
+            scenes = scenes.ToArray(), locationPathName = destination,
             target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android
         });
         if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors > 0)

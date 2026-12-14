@@ -54,7 +54,6 @@ public sealed class BattleModeComHazardAwarenessAbility : MonoBehaviour, IBattle
     private Tilemap destructibleTilemap;
     private Tilemap indestructibleTilemap;
     private ContactFilter2D obstacleFilter;
-    private Collider2D[] ownColliders;
     private readonly Collider2D[] obstacleHits = new Collider2D[12];
     private float tileSize = 1f;
 
@@ -84,8 +83,6 @@ public sealed class BattleModeComHazardAwarenessAbility : MonoBehaviour, IBattle
         if (identity == null) TryGetComponent(out identity);
         if (movement == null) TryGetComponent(out movement);
         if (bombController == null) TryGetComponent(out bombController);
-
-        ownColliders = GetComponentsInChildren<Collider2D>(true);
 
         if (movement != null)
         {
@@ -376,13 +373,7 @@ public sealed class BattleModeComHazardAwarenessAbility : MonoBehaviour, IBattle
             Collider2D col = obstacleHits[i];
             if (col == null) continue;
 
-            bool isOwn = false;
-            for (int j = 0; j < ownColliders.Length; j++)
-            {
-                if (ownColliders[j] == col) { isOwn = true; break; }
-            }
-
-            if (!isOwn) return false;
+            if (!col.transform.IsChildOf(transform)) return false;
         }
 
         return true;

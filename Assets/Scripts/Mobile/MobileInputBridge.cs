@@ -12,6 +12,7 @@ public class MobileInputBridge : MonoBehaviour
 
     private Vector2 moveVector;
     private bool moveVectorActive;
+    private bool pendingPress;
 
     public Vector2 MoveVector => moveVectorActive ? moveVector : Vector2.zero;
     public bool HasMoveVector => moveVectorActive && moveVector.sqrMagnitude > 0f;
@@ -35,14 +36,19 @@ public class MobileInputBridge : MonoBehaviour
 
     void LateUpdate()
     {
+        if (!pendingPress) return;
+        pendingPress = false;
         for (int i = 0; i < Actions.Length; i++)
             down[Actions[i]] = false;
     }
 
     public void Press(PlayerAction action)
     {
-        if (!held[action])
+        if (!Get(action))
+        {
             down[action] = true;
+            pendingPress = true;
+        }
 
         held[action] = true;
     }
@@ -76,6 +82,7 @@ public class MobileInputBridge : MonoBehaviour
 
     public void ClearAll()
     {
+        pendingPress = false;
         foreach (var action in Actions) { held[action] = false; down[action] = false; }
         ClearMoveVector();
     }

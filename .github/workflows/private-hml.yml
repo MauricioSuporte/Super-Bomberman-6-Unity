@@ -21,6 +21,7 @@ jobs:
     env:
       SB6_RELEASE_PROFILE: ${{ github.ref == 'refs/heads/main' && 'full' || 'quick' }}
       SB6_RELEASE_TARGET: both
+      SB6_BUILD_PORTMASTER: '1'
       PYTHONUNBUFFERED: '1'
     defaults:
       run:
@@ -116,6 +117,13 @@ jobs:
             $archive.Dispose()
           }
           if (!$installerFound) { throw 'Android APK does not define the update installer' }
+      - name: Package and verify PortMaster ARM64
+        timeout-minutes: 15
+        run: |
+          $env:PYTHONPATH = Join-Path $env:RUNNER_TEMP "sb6-port-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python -m pip install --disable-pip-version-check --target "$env:PYTHONPATH" UnityPy==1.25.4
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to install PortMaster packaging tools' }
+          python Tools/Ci/package_portmaster.py
       - name: Deploy and publish the private update
         id: publish
         if: github.ref == 'refs/heads/v0.5.0'

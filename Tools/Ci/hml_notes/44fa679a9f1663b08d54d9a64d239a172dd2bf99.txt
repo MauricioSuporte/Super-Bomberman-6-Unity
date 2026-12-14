@@ -1,0 +1,6 @@
+HML-EN: CPU players now reuse safe routes when comparing destinations during a Battle Mode decision.
+HML-EN: CPU players skip blast calculations for bombs outside their row and column.
+HML-EN: Reduced repeated checks for tank attacks and portals while CPU players plan their moves.
+HML-EN: Sudden Death now skips tile checks before blocks start falling unless a tile is already dangerous.
+HML-EN: Reduced repeated sprite updates while players ride Louies or other mounts.
+HML-EN: Punching, Green Louie dashes and Pink Louie jumps now check the abilities they need without rebuilding the full ability list.

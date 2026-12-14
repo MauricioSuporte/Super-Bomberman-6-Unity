@@ -69,6 +69,7 @@ def main():
         ("package", "url", "sha256", r"SB6-Windows-[0-9_-]+[.]zip"),
         ("linuxPackage", "linuxUrl", "linuxSha256", r"SB6-Linux-[0-9a-f]{40}[.]zip"),
         ("androidPackage", "androidUrl", "androidSha256", r"SB6-Android-[0-9a-f]{40}[.]apk"),
+        ("portMasterPackage", "portMasterUrl", "portMasterSha256", rf"SB6-PortMaster-{commit}[.]zip"),
     ):
         name = update.pop(key)
         if not re.fullmatch(pattern, name):
@@ -76,7 +77,12 @@ def main():
         package = release.REPORTS / name
         if release.sha(package) != update[digest_key]:
             raise RuntimeError("updater artifact checksum mismatch")
-        if package.suffix == ".zip":
+        if key == "portMasterPackage":
+            with ZipFile(package) as archive:
+                info = json.loads(archive.read("superbomberman6/game/build-info.json"))
+                if info != dict(sourceCommit=commit, protocol=deploy["protocol"], format=1):
+                    raise RuntimeError("PortMaster build does not match server")
+        elif package.suffix == ".zip":
             channel_path = update["folder"] + "/update-channel.txt" if key == "package" else "update-channel.txt"
             with ZipFile(package) as archive:
                 if archive.read(channel_path).decode("utf-8").strip() != channel:
@@ -97,7 +103,7 @@ def main():
         release.retry_ssh([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
         verify = [*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)]
         expected = dict(zip((file.name for file in artifacts),
-                            (update["sha256"], update["linuxSha256"], update["androidSha256"])))
+                            (update["sha256"], update["linuxSha256"], update["androidSha256"], update["portMasterSha256"])))
 
         def matches(result):
             if result.returncode:

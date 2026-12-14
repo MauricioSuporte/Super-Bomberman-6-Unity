@@ -70,7 +70,6 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
     private Tilemap destructibleTilemap;
     private Tilemap indestructibleTilemap;
     private ContactFilter2D obstacleFilter;
-    private Collider2D[] ownColliders;
     private readonly Collider2D[] obstacleHits = new Collider2D[16];
     private readonly List<PlayerIdentity> activePlayers = new(6);
     private readonly List<TankThreat> activeThreats = new(8);
@@ -169,9 +168,6 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
 
         if (abilitySystem == null)
             TryGetComponent(out abilitySystem);
-
-        if (ownColliders == null)
-            ownColliders = GetComponentsInChildren<Collider2D>(true);
 
         if (movement != null)
         {
@@ -1349,16 +1345,7 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
 
     private bool IsOwnCollider(Collider2D colliderToCheck)
     {
-        if (ownColliders == null)
-            return false;
-
-        for (int i = 0; i < ownColliders.Length; i++)
-        {
-            if (ownColliders[i] == colliderToCheck)
-                return true;
-        }
-
-        return false;
+        return colliderToCheck != null && colliderToCheck.transform.IsChildOf(transform);
     }
 
     private static bool IsDestructibleCollider(Collider2D collider)

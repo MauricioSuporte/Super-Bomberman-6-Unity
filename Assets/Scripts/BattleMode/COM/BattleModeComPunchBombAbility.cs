@@ -120,7 +120,6 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
     private Tilemap indestructibleTilemap;
     private BattleMode7PortalController portalController;
     private ContactFilter2D obstacleFilter;
-    private Collider2D[] ownColliders;
     private readonly Collider2D[] obstacleHits = new Collider2D[12];
     private float tileSize = 1f;
     private int explosionMask;
@@ -152,8 +151,6 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
     private void Awake() => CacheReferences();
     private void OnEnable() => CacheReferences();
 
-    private int ownCollidersFrame = -1;
-
     private void CacheReferences()
     {
         if (identity == null) TryGetComponent(out identity);
@@ -163,12 +160,6 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
         if (mountCompanion == null) TryGetComponent(out mountCompanion);
         if (portalController == null)
             portalController = ComSceneObjects<BattleMode7PortalController>.First();
-
-        if (!Application.isPlaying || ownColliders == null || ownCollidersFrame != Time.frameCount)
-        {
-            ownCollidersFrame = Time.frameCount;
-            ownColliders = GetComponentsInChildren<Collider2D>(true);
-        }
 
         if (movement != null)
         {
@@ -1432,10 +1423,7 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
         {
             Collider2D col = obstacleHits[i];
             if (col == null) continue;
-            bool isOwn = false;
-            for (int j = 0; j < ownColliders.Length; j++)
-                if (ownColliders[j] == col) { isOwn = true; break; }
-            if (!isOwn) return false;
+            if (!col.transform.IsChildOf(transform)) return false;
         }
         return true;
     }

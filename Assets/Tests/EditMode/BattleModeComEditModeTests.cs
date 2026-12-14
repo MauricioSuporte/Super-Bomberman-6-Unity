@@ -7,6 +7,45 @@ using UnityEngine.Tilemaps;
 
 public abstract class BattleModeComEditModeTests
 {
+    [TestCase(typeof(BattleModeComBombPassAbility))]
+    [TestCase(typeof(BattleModeComControlBombAbility))]
+    [TestCase(typeof(BattleModeComControlBombAwarenessAbility))]
+    [TestCase(typeof(BattleModeComDestructiblePassAbility))]
+    [TestCase(typeof(BattleModeComKickBombAbility))]
+    [TestCase(typeof(BattleModeComMagnetBombAwarenessAbility))]
+    [TestCase(typeof(BattleModeComPierceBombAwarenessAbility))]
+    [TestCase(typeof(BattleModeComPinkLouieJumpAbility))]
+    [TestCase(typeof(BattleModeComPurpleLouieBombLineAbility))]
+    [TestCase(typeof(BattleModeComRubberBombAwarenessAbility))]
+    [TestCase(typeof(BattleModeComTankThreatAwarenessAbility))]
+    public void ComColliderOwnership_MatchesHierarchyAfterReparenting(System.Type plannerType)
+    {
+        var player = new GameObject("COM body");
+        var mount = new GameObject("Detached mount");
+        player.SetActive(false);
+        mount.SetActive(false);
+        try
+        {
+            var body = player.AddComponent<BoxCollider2D>();
+            var child = mount.AddComponent<CircleCollider2D>();
+            var planner = player.AddComponent(plannerType);
+            var query = plannerType.GetMethod("IsOwnCollider", BindingFlags.NonPublic | BindingFlags.Instance);
+            bool Owns(Collider2D hit) => (bool)query.Invoke(planner, new object[] { hit });
+            Assert.IsTrue(Owns(body));
+            Assert.IsFalse(Owns(null));
+            Assert.IsFalse(Owns(child));
+            mount.transform.SetParent(player.transform, false);
+            Assert.IsTrue(Owns(child));
+            mount.transform.SetParent(null, false);
+            Assert.IsFalse(Owns(child));
+        }
+        finally
+        {
+            Object.DestroyImmediate(mount);
+            Object.DestroyImmediate(player);
+        }
+    }
+
     [Test]
     public void PunchGloveQuery_FollowsLiveComponentsWithoutInvalidatingComAbilities()
     {

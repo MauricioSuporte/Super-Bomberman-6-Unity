@@ -11322,7 +11322,12 @@ public sealed class BattleModeComController : MonoBehaviour
         BattleModeComDifficultySettings settings,
         List<Vector2Int> plannedBlastTiles)
     {
-        float dangerSeconds = GetDangerSeconds(tile, plannedBlastTiles);
+        return DangerAtArrival(GetDangerSeconds(tile, plannedBlastTiles), arrivalSeconds, settings);
+    }
+
+    private static bool DangerAtArrival(
+        float dangerSeconds, float arrivalSeconds, BattleModeComDifficultySettings settings)
+    {
         if (float.IsInfinity(dangerSeconds))
             return false;
 
@@ -11335,7 +11340,12 @@ public sealed class BattleModeComController : MonoBehaviour
         BattleModeComDifficultySettings settings,
         List<Vector2Int> plannedBlastTiles)
     {
-        float dangerSeconds = GetDangerSeconds(tile, plannedBlastTiles);
+        return SurvivalMargin(GetDangerSeconds(tile, plannedBlastTiles), arrivalSeconds, settings);
+    }
+
+    private static float SurvivalMargin(
+        float dangerSeconds, float arrivalSeconds, BattleModeComDifficultySettings settings)
+    {
         if (float.IsInfinity(dangerSeconds))
             return 999f;
 
@@ -11451,25 +11461,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         if (currentAction == BattleModeComActionType.KickBomb)
         {
-            float kickCurrentDanger = GetDangerSeconds(currentTile, null);
-            float kickNextDanger = GetDangerSeconds(nextTile, null);
-            float kickNextArrivalSeconds = EstimateFirstMoveTraversalSeconds(DirectionToTile(requestedMove));
-            bool kickNextWalkable = IsWalkableTile(
-                nextTile,
-                currentTile,
-                allowStage7Portal: committedPortalMove);
-            float kickNextMargin = GetSurvivalMarginSeconds(nextTile, kickNextArrivalSeconds, settings, null);
-
-            LogKickBombRiskDiagnostic(
-                "SAFETY_BYPASS",
-                currentTile,
-                kickCurrentDanger,
-                $"requested:{FirstMoveDescription(requestedMove)} next:{nextTile} nextWalkable:{kickNextWalkable} " +
-                $"nextDanger:{FormatDanger(kickNextDanger)} nextArrival:{kickNextArrivalSeconds:F2}s " +
-                $"nextMargin:{kickNextMargin:F2}s target:{(hasCurrentTarget ? currentTargetTile.ToString() : "none")} " +
-                $"reason:{currentReason} input:{currentInputDescription} abilities:{FormatCurrentAbilityTraces()} " +
-                $"activeBombs:{FormatActiveBombThreats(currentTile)} activeExplosions:{FormatActiveExplosionThreats(currentTile)}");
-            LogKickLoadDiagnostic($"allow KickBomb move {currentTile}->{nextTile} input:{FirstMoveDescription(requestedMove)} reason:{currentReason}");
+            LogKickSafetyBypass(settings, currentTile, nextTile, requestedMove, committedPortalMove);
             return requestedMove;
         }
 
@@ -11502,7 +11494,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
         float currentDanger = GetDangerSeconds(currentTile, null);
         float nextDanger = GetDangerSeconds(nextTile, null);
-        float nextArrivalSecondsForOwnChain = EstimateFirstMoveTraversalSeconds(DirectionToTile(requestedMove));
+        float nextArrivalSeconds = EstimateFirstMoveTraversalSeconds(DirectionToTile(requestedMove));
 
         if (ShouldAllowHardLouieSecurePickupMove(currentTile, nextTile))
             return requestedMove;
@@ -11519,7 +11511,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 minecartAbility.CanTraverseCommittedRailTile(
                 currentTile,
                 nextTile,
-                nextArrivalSecondsForOwnChain,
+                nextArrivalSeconds,
                 out string minecartTrace);
             if (canTraverseMinecartRail)
             {
@@ -11539,7 +11531,7 @@ public sealed class BattleModeComController : MonoBehaviour
             }
         }
 
-        if (ShouldAllowOwnChainTimedMove(nextTile, nextArrivalSecondsForOwnChain, settings))
+        if (ShouldAllowOwnChainTimedMove(nextDanger, nextArrivalSeconds, settings))
             return requestedMove;
 
         if (TryGetComponent(out BattleModeComStage4SpringEscapeAbility springAbility))
@@ -11567,8 +11559,7 @@ public sealed class BattleModeComController : MonoBehaviour
             !string.IsNullOrEmpty(currentReason) &&
             currentReason.StartsWith("escape stage 4 spring", StringComparison.Ordinal))
         {
-            float springArrivalSeconds =
-                EstimateFirstMoveTraversalSeconds(DirectionToTile(requestedMove));
+            float springArrivalSeconds = nextArrivalSeconds;
             if ((float.IsInfinity(currentDanger) ||
                  currentDanger > springArrivalSeconds + DangerTimingMarginSeconds) &&
                 (float.IsInfinity(nextDanger) ||
@@ -11582,9 +11573,7 @@ public sealed class BattleModeComController : MonoBehaviour
         {
             if (committedPortalMove)
             {
-                float portalArrivalSeconds =
-                    EstimateFirstMoveTraversalSeconds(
-                        DirectionToTile(requestedMove));
+                float portalArrivalSeconds = nextArrivalSeconds;
                 if (portalAbility.IsPortalExitSafe(
                         nextTile,
                         portalArrivalSeconds,
@@ -11607,15 +11596,14 @@ public sealed class BattleModeComController : MonoBehaviour
 
         if (!float.IsInfinity(currentDanger))
         {
-            float nextArrivalSeconds = EstimateFirstMoveTraversalSeconds(DirectionToTile(requestedMove));
             if (currentMoveFollowsEscapeRoute &&
                 currentDanger > nextArrivalSeconds + DangerTimingMarginSeconds &&
-                !IsDangerousAt(nextTile, nextArrivalSeconds, settings, null))
+                !DangerAtArrival(nextDanger, nextArrivalSeconds, settings))
             {
                 return requestedMove;
             }
 
-            float nextMargin = GetSurvivalMarginSeconds(nextTile, nextArrivalSeconds, settings, null);
+            float nextMargin = SurvivalMargin(nextDanger, nextArrivalSeconds, settings);
             float currentMargin = currentDanger - settings.dangerReactionSeconds;
             if (currentMargin <= 0f)
             {
@@ -11661,7 +11649,7 @@ public sealed class BattleModeComController : MonoBehaviour
             LogPostPlantEscapeDiagnostic(
                 "SAFETY_BLOCK_UNSAFE_NEXT",
                 currentTile,
-                GetDangerSeconds(currentTile, null),
+                currentDanger,
                 $"requested:{FirstMoveDescription(requestedMove)} next:{nextTile} nextDanger:{FormatDanger(nextDanger)}");
             if (Time.time - lastSafetyHoldLogTime >= SafetyHoldLogIntervalSeconds)
             {
@@ -11673,7 +11661,7 @@ public sealed class BattleModeComController : MonoBehaviour
                     currentTile,
                     $"blocked unsafe move to {nextTile}",
                     "none",
-                    GetDangerSeconds(currentTile, null),
+                    currentDanger,
                     "safetyGate");
             }
 
@@ -11683,8 +11671,33 @@ public sealed class BattleModeComController : MonoBehaviour
         return requestedMove;
     }
 
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEBUG")]
+    private void LogKickSafetyBypass(BattleModeComDifficultySettings settings, Vector2Int currentTile,
+        Vector2Int nextTile, Vector2 requestedMove, bool committedPortalMove)
+    {
+        float kickCurrentDanger = GetDangerSeconds(currentTile, null);
+        float kickNextDanger = GetDangerSeconds(nextTile, null);
+        float kickNextArrivalSeconds = EstimateFirstMoveTraversalSeconds(DirectionToTile(requestedMove));
+        bool kickNextWalkable = IsWalkableTile(
+            nextTile,
+            currentTile,
+            allowStage7Portal: committedPortalMove);
+        float kickNextMargin = GetSurvivalMarginSeconds(nextTile, kickNextArrivalSeconds, settings, null);
+
+        LogKickBombRiskDiagnostic(
+            "SAFETY_BYPASS",
+            currentTile,
+            kickCurrentDanger,
+            $"requested:{FirstMoveDescription(requestedMove)} next:{nextTile} nextWalkable:{kickNextWalkable} " +
+            $"nextDanger:{FormatDanger(kickNextDanger)} nextArrival:{kickNextArrivalSeconds:F2}s " +
+            $"nextMargin:{kickNextMargin:F2}s target:{(hasCurrentTarget ? currentTargetTile.ToString() : "none")} " +
+            $"reason:{currentReason} input:{currentInputDescription} abilities:{FormatCurrentAbilityTraces()} " +
+            $"activeBombs:{FormatActiveBombThreats(currentTile)} activeExplosions:{FormatActiveExplosionThreats(currentTile)}");
+        LogKickLoadDiagnostic($"allow KickBomb move {currentTile}->{nextTile} input:{FirstMoveDescription(requestedMove)} reason:{currentReason}");
+    }
+
     private bool ShouldAllowOwnChainTimedMove(
-        Vector2Int nextTile,
+        float nextDanger,
         float arrivalSeconds,
         BattleModeComDifficultySettings settings)
     {
@@ -11703,7 +11716,7 @@ public sealed class BattleModeComController : MonoBehaviour
             return false;
         }
 
-        float margin = GetSurvivalMarginSeconds(nextTile, arrivalSeconds, settings, null);
+        float margin = SurvivalMargin(nextDanger, arrivalSeconds, settings);
         return margin >= OwnChainUnsafeMoveMarginSeconds;
     }
 

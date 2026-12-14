@@ -61,6 +61,7 @@ public sealed class OnlineRoomText
     public string RoomLimitReached => LanguageText("ROOM LIMIT REACHED", "ルーム数が上限です", "LÍMITE DE SALAS ALCANZADO", "LIMITE DE SALAS ATINGIDO");
     public string UpdateChecking => LanguageText("CHECKING UPDATE...", "更新を確認中...", "BUSCANDO ACTUALIZACIÓN...", "VERIFICANDO ATUALIZAÇÃO...");
     public string UpdateDownloading => LanguageText("DOWNLOADING", "ダウンロード中", "DESCARGANDO", "BAIXANDO");
+    public string PortUpdateInstall => LanguageText("CLOSING GAME TO INSTALL UPDATE", "ゲームを終了して更新します", "CERRANDO EL JUEGO PARA ACTUALIZAR", "FECHANDO O JOGO PARA ATUALIZAR");
     public string UpdateInstall => LanguageText("CONFIRM INSTALLATION ON ANDROID", "Androidでインストールを確認してください", "CONFIRMA LA INSTALACIÓN EN ANDROID", "CONFIRME A INSTALAÇÃO NO ANDROID");
     public string UpdatePermission => LanguageText("ALLOW INSTALL UNKNOWN APPS, RETURN AND UPDATE AGAIN", "不明なアプリのインストールを許可し、戻って再度更新してください", "PERMITE INSTALAR APPS DESCONOCIDAS, VUELVE E INTÉNTALO DE NUEVO", "PERMITA INSTALAR APPS DESCONHECIDOS, VOLTE E ATUALIZE NOVAMENTE");
     public string UpdateBuiltPlayer => LanguageText("RUN THE UPDATER IN THE BUILT GAME", "ビルドしたゲームから更新してください", "ACTUALIZA DESDE EL JUEGO COMPILADO", "EXECUTE O ATUALIZADOR NO JOGO COMPILADO");

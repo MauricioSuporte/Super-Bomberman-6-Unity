@@ -1,0 +1,27 @@
+{
+  "apk": "base.apk",
+  "meta_data": {
+    "unity.splash-mode": "0",
+    "unity.splash-enable": "true",
+    "unity.requested-visible-insets": "",
+    "unity.system-bars-behavior": "ShowTransientBarsBySwipe",
+    "unity.render-outside-safearea": "true",
+    "notch.config": "portrait|landscape",
+    "unity.auto-report-fully-drawn": "true",
+    "unity.strip-engine-code": "true",
+    "unity.run-without-focus": "true",
+    "unity.auto-set-game-state": "true"
+  },
+  "min_sdk": 26,
+  "target_sdk": 36,
+  "abi": "arm64-v8a",
+  "backend": "il2cpp",
+  "unity_version": "6000.6.0f1",
+  "source": "apk",
+  "il2cpp_metadata": 108,
+  "plugins": [
+    "lib_burst_generated.so",
+    "libc++_shared.so",
+    "libswappywrapper.so"
+  ]
+}

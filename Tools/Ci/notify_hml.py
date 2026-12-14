@@ -2,12 +2,13 @@
 import http.client
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 
 
-# Use fixed labels when the comparison has no publishable subjects.
+# Paths identify scope only. Never infer a fix or performance gain from a filename.
 AREAS = (
     ("Battle Mode AI", "/battlemode/com/"),
     ("Battle Mode", "/battlemode", "/battlerevenge/", "/suddendeath/"),
@@ -49,10 +50,34 @@ def summary(paths):
                 break
     if "Battle Mode AI" in areas:
         areas.discard("Battle Mode")
+    if len(areas) > 1:
+        areas.discard("Gameplay")
+    if len(areas) > 1:
+        areas.discard("Game assets")
     labels = [label for label, *_ in AREAS if label in areas]
-    if not labels:
-        return ""
-    return "\n".join("- " + label for label in labels)
+    # Describe known responsibilities without claiming a specific improvement.
+    descriptions = {
+        "Battle Mode AI": "Updated how CPU players make decisions in Battle Mode.",
+        "Movement": "Updated how the game handles player movement.",
+        "Items and abilities": "Updated how players use items and abilities.",
+        "Mounts": "Updated how the game handles mounts and riders.",
+        "Mobile controls": "Updated touch controls on mobile devices.",
+        "Online multiplayer": "Updated online multiplayer functionality.",
+        "Build pipeline": "Updated how game builds are prepared and verified.",
+        "Chat": "Updated the in-game chat interface.",
+    }
+    return "\n".join("- " + descriptions.get(label, f"Updated {label}.") for label in labels[:8])
+
+
+def reviewed_notes(commit):
+    # Allow reviewed notes for an already committed change without rewriting history.
+    sha = commit.get("sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return []
+    path = Path(__file__).with_name("hml_notes") / (sha + ".txt")
+    if not path.is_file():
+        return []
+    return path.read_text(encoding="utf-8-sig").splitlines()
 
 
 def english_notes(commits):
@@ -60,7 +85,7 @@ def english_notes(commits):
         lines = commit.get("commit", {}).get("message", "").splitlines()
         # Only opt-in English notes are public. Subjects and legacy HML: lines
         # may be in any language and must never be forwarded to Discord.
-        for line in lines[1:]:
+        for line in reviewed_notes(commit) or lines[1:]:
             if line.startswith("HML-EN: "):
                 yield line.removeprefix("HML-EN: ")
 

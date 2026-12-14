@@ -11,6 +11,30 @@ using UnityEngine.TestTools;
 
 public sealed class OnlineChatEditModeTests
 {
+    [Test]
+    public void TouchPressExpiresOnceAndCanBePressedAgainAfterHiding()
+    {
+        var go = new GameObject("Touch press lifetime");
+        try
+        {
+            var bridge = go.AddComponent<MobileInputBridge>();
+            bridge.Press(PlayerAction.ActionA);
+            Assert.IsTrue(bridge.GetDown(PlayerAction.ActionA));
+            typeof(MobileInputBridge).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(bridge, null);
+            Assert.IsFalse(bridge.GetDown(PlayerAction.ActionA));
+            Assert.IsTrue(bridge.Get(PlayerAction.ActionA));
+            bridge.Press(PlayerAction.ActionA);
+            Assert.IsFalse(bridge.GetDown(PlayerAction.ActionA));
+            bridge.SetMoveVector(Vector2.up);
+            bridge.ClearAll();
+            Assert.AreEqual(Vector2.zero, bridge.MoveVector);
+            Assert.IsFalse(bridge.Get(PlayerAction.ActionA));
+            bridge.Press(PlayerAction.ActionA);
+            Assert.IsTrue(bridge.GetDown(PlayerAction.ActionA));
+        }
+        finally { Object.DestroyImmediate(go); }
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void MobileChatUsesTheOuterGutterAndAvoidsTouchControls(bool portrait)

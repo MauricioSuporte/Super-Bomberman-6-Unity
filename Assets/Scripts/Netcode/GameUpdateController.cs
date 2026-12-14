@@ -17,11 +17,28 @@ namespace Assets.Scripts.Netcode
         static string UpdateChannel => Resources.Load<TextAsset>("OnlineUpdateChannel")?.text.Trim() ?? "";
         static string UpdateApi => UpdateChannel.Length == 0 ? ReleaseApi : UpdateChannel + "release.json";
         [Serializable] sealed class Release { public string body = ""; }
-        [Serializable] sealed class Manifest { public string androidUrl = "", androidSha256 = "", sourceCommit = ""; }
+        [Serializable] sealed class Manifest { public string androidUrl = "", androidSha256 = "", portMasterUrl = "", portMasterSha256 = "", sourceCommit = ""; }
         static GameUpdateController active;
         public static bool IsOpen => active != null;
         TextMeshProUGUI status;
         bool finished;
+
+        public static bool ValidPortPackage(string channel, string url, string hash, string commit) =>
+            !string.IsNullOrEmpty(channel) && ValidCommit(commit) && ValidHash(hash) &&
+            string.Equals(url, channel + commit + "/SB6-PortMaster-" + commit + ".zip", StringComparison.Ordinal);
+
+        public static void ConfirmPortBoot()
+        {
+            if (!MobileControlsAutoBootstrap.IsPortMaster) return;
+            string marker = Path.Combine(Application.persistentDataPath, "sb6-pending");
+            try
+            {
+                if (File.Exists(marker) && File.ReadAllText(marker).Trim() == OnlineVersionAuthenticator.BuildIdentity)
+                    File.Delete(marker);
+            }
+            catch (IOException) { Debug.LogWarning("[Updater] Could not confirm PortMaster startup."); }
+            catch (UnauthorizedAccessException) { Debug.LogWarning("[Updater] PortMaster storage is read-only."); }
+        }
 
         public static IEnumerator CheckAvailability(Action<bool> completed)
         {
@@ -50,6 +67,7 @@ namespace Assets.Scripts.Netcode
                 if (end <= begin) return false;
                 var manifest = JsonUtility.FromJson<Manifest>(body.Substring(begin + marker.Length, end - begin - marker.Length));
                 return manifest != null && ValidCommit(manifest.sourceCommit) &&
+                    (!MobileControlsAutoBootstrap.IsPortMaster || ValidPortPackage(UpdateChannel, manifest.portMasterUrl, manifest.portMasterSha256, manifest.sourceCommit)) &&
                     !string.Equals(manifest.sourceCommit, current, StringComparison.OrdinalIgnoreCase);
             }
             catch (ArgumentException) { return false; }
@@ -155,6 +173,14 @@ namespace Assets.Scripts.Netcode
                 if (end > begin) manifest = JsonUtility.FromJson<Manifest>(body.Substring(begin + marker.Length, end - begin - marker.Length));
             }
             catch (ArgumentException) { }
+            if (MobileControlsAutoBootstrap.IsPortMaster)
+            {
+                if (manifest == null || !ValidPortPackage(UpdateChannel, manifest.portMasterUrl, manifest.portMasterSha256, manifest.sourceCommit) ||
+                    !TrustedDownload(manifest.portMasterUrl) || manifest.sourceCommit == OnlineVersionAuthenticator.BuildIdentity)
+                { Fail(GameTextDatabase.Online.UpdateMissing); yield break; }
+                yield return DownloadPort(manifest);
+                yield break;
+            }
             if (manifest == null || !TrustedDownload(manifest.androidUrl) || !ValidHash(manifest.androidSha256))
             { Fail(GameTextDatabase.Online.UpdateMissing); yield break; }
             using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
@@ -195,6 +221,47 @@ namespace Assets.Scripts.Netcode
             yield break;
 #endif
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        IEnumerator DownloadPort(Manifest manifest)
+        {
+            string folder = Application.persistentDataPath;
+            string archive = Path.Combine(folder, "sb6-update.zip");
+            string marker = Path.Combine(folder, "sb6-update.ready");
+            if (!File.Exists(Path.Combine(folder, "sb6-updater-v1")) || File.Exists(marker))
+            { Fail(GameTextDatabase.Online.UpdateMissing); yield break; }
+            using (var download = UnityWebRequest.Get(manifest.portMasterUrl))
+            {
+                download.downloadHandler = new DownloadHandlerFile(archive) { removeFileOnAbort = true };
+                download.redirectLimit = 0;
+                download.timeout = 1800;
+                var operation = download.SendWebRequest();
+                while (!operation.isDone)
+                {
+                    status.text = GameTextDatabase.Online.UpdateDownloading + " " + Mathf.FloorToInt(download.downloadProgress * 100) + "%";
+                    yield return null;
+                }
+                if (download.result != UnityWebRequest.Result.Success)
+                { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
+            }
+            // The launcher rechecks this digest after Unity closes, before extracting anything.
+            try
+            {
+                using var sha = SHA256.Create();
+                using var stream = File.OpenRead(archive);
+                string actual = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
+                if (!string.Equals(actual, manifest.portMasterSha256, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("PortMaster checksum mismatch");
+                File.WriteAllText(marker + ".tmp", manifest.sourceCommit + " " + actual.ToLowerInvariant());
+                File.Move(marker + ".tmp", marker);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
+            status.text = GameTextDatabase.Online.PortUpdateInstall;
+            yield return new WaitForSecondsRealtime(2);
+            Application.Quit();
+        }
+#endif
 
         static bool TrustedDownload(string value) => Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
             uri.Scheme == "https" && (UpdateChannel.Length > 0

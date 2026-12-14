@@ -15,7 +15,7 @@ public sealed class FpsCounterOverlay : MonoBehaviour
     int sampledFrames;
     float sampledSeconds;
     string displayedText = string.Empty;
-    GUIStyle labelStyle;
+    FpsCounterDisplay display;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Bootstrap()
@@ -60,7 +60,9 @@ public sealed class FpsCounterOverlay : MonoBehaviour
         sampledSeconds = 0f;
     }
 
-    void OnGUI()
+    GUIStyle labelStyle;
+
+    internal void DrawCounter()
     {
         if (!isVisible)
             return;
@@ -102,10 +104,30 @@ public sealed class FpsCounterOverlay : MonoBehaviour
 
     void SetVisible(bool visible)
     {
+        if (visible && display == null)
+        {
+            display = gameObject.AddComponent<FpsCounterDisplay>();
+            display.Owner = this;
+        }
+        if (display != null)
+            display.enabled = visible;
         isVisible = visible;
         sampledFrames = 0;
         sampledSeconds = 0f;
         displayedText = isVisible ? "FPS: ..." : string.Empty;
+    }
+}
+
+internal sealed class FpsCounterDisplay : MonoBehaviour
+{
+    internal FpsCounterOverlay Owner { get; set; }
+
+    void Awake() => useGUILayout = false;
+
+    void OnGUI()
+    {
+        if (Owner != null && Owner.isActiveAndEnabled)
+            Owner.DrawCounter();
     }
 }
 

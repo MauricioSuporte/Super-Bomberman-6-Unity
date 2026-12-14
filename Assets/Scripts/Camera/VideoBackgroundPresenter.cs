@@ -27,8 +27,6 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
         targetCamera = GetComponent<Camera>();
     }
 
-    void OnEnable() => captureRoutine = StartCoroutine(CaptureBackground());
-
     void OnDisable()
     {
         if (captureRoutine != null)
@@ -69,7 +67,7 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
         while (true)
         {
             yield return endOfFrame;
-            if (!OwnsOutput || SaveSystem.GetVideoSettings().background != 1)
+            if (SaveSystem.GetVideoSettings().background != 1 || !OwnsOutput)
             {
                 ReleaseBuffers();
                 continue;
@@ -149,14 +147,25 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!OwnsOutput)
+        int background = Mathf.Clamp(SaveSystem.GetVideoSettings().background, 0, 10);
+        bool ownsOutput = background != 0 && OwnsOutput;
+        if (background == 1 && ownsOutput)
+        {
+            if (captureRoutine == null)
+                captureRoutine = StartCoroutine(CaptureBackground());
+        }
+        else if (captureRoutine != null)
+        {
+            StopCoroutine(captureRoutine);
+            captureRoutine = null;
+            ReleaseBuffers();
+        }
+        if (!ownsOutput && background != 0)
         {
             HideBackground();
             return;
         }
-
-        int background = Mathf.Clamp(SaveSystem.GetVideoSettings().background, 0, 10);
-        Rect viewport = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
+        if (background == 0 && loadedBackground == 0) return;
         if (loadedBackground != background)
         {
             if (image != null)
@@ -171,7 +180,14 @@ public sealed class VideoBackgroundPresenter : MonoBehaviour
         }
 
         Texture texture = background == 1 ? cropped : image;
-        if (texture == null || !HasBars(viewport))
+        if (texture == null)
+        {
+            HideBackground();
+            return;
+        }
+
+        Rect viewport = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
+        if (!HasBars(viewport))
         {
             HideBackground();
             return;

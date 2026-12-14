@@ -17,6 +17,9 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
     PixelPerfectCamera legacyPixelPerfectCamera;
     CommandBuffer blackBars;
     bool alignedView;
+    bool overrideAspect;
+    bool aspectInitialized;
+    StageEdgeMarkerOverlay markers;
 
     void Awake()
     {
@@ -37,6 +40,14 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void OnEnable()
     {
+        aspectInitialized = false;
+        if (gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal))
+        {
+            if (markers == null)
+                markers = gameObject.AddComponent<StageEdgeMarkerOverlay>();
+            markers.Owner = this;
+            markers.enabled = true;
+        }
         RenderPipelineManager.beginCameraRendering += AlignViewToOutputPixels;
         RenderPipelineManager.endCameraRendering += RestoreView;
         RenderPipelineManager.beginCameraRendering += ClearBlackBars;
@@ -45,6 +56,8 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void OnDisable()
     {
+        if (markers != null)
+            markers.enabled = false;
         RenderPipelineManager.beginCameraRendering -= AlignViewToOutputPixels;
         RenderPipelineManager.endCameraRendering -= RestoreView;
         RestoreView(default, targetCamera);
@@ -71,7 +84,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         return true;
     }
 
-    void OnGUI()
+    internal void DrawMarkers()
     {
         if (Event.current.type != EventType.Repaint || targetCamera == null || !targetCamera.isActiveAndEnabled ||
             targetCamera.targetTexture != null || !gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal) ||
@@ -126,6 +139,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void OnDestroy()
     {
+        if (markers != null) Destroy(markers);
         blackBars?.Release();
         blackBars = null;
     }
@@ -142,17 +156,31 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         float screenWidth = Mathf.Max(1f, Screen.width);
         float screenHeight = Mathf.Max(1f, Screen.height);
 
-        targetCamera.forceIntoRenderTexture = false;
-        targetCamera.rect = new Rect(
+        if (targetCamera.forceIntoRenderTexture)
+            targetCamera.forceIntoRenderTexture = false;
+        Rect viewport = new Rect(
             outputRect.xMin / screenWidth,
             outputRect.yMin / screenHeight,
             outputRect.width / screenWidth,
             outputRect.height / screenHeight);
-        targetCamera.ResetAspect();
-        if (SaveSystem.GetVideoSettings().displayMode == 2)
-            targetCamera.aspect = (float)Mathf.Max(1, legacyPixelPerfectCamera.refResolutionX) /
+        if (!targetCamera.rect.Equals(viewport))
+            targetCamera.rect = viewport;
+
+        bool stretch = SaveSystem.GetVideoSettings().displayMode == 2;
+        if (stretch)
+        {
+            float aspect = (float)Mathf.Max(1, legacyPixelPerfectCamera.refResolutionX) /
                 Mathf.Max(1, legacyPixelPerfectCamera.refResolutionY);
-        targetCamera.orthographicSize = ResolveOrthographicSize(outputRect);
+            if (!overrideAspect || !Mathf.Approximately(targetCamera.aspect, aspect))
+                targetCamera.aspect = aspect;
+        }
+        else if (!aspectInitialized || overrideAspect)
+            targetCamera.ResetAspect();
+        aspectInitialized = true;
+        overrideAspect = stretch;
+        float size = ResolveOrthographicSize(outputRect);
+        if (!Mathf.Approximately(targetCamera.orthographicSize, size))
+            targetCamera.orthographicSize = size;
     }
 
     float ResolveOrthographicSize(Rect outputRect)
@@ -237,5 +265,19 @@ public static class UrpPixelPerfectCameraFallbackBootstrap
             if (pixelPerfectCamera != null && pixelPerfectCamera.GetComponent<UrpPixelPerfectCameraFallback>() == null)
                 pixelPerfectCamera.gameObject.AddComponent<UrpPixelPerfectCameraFallback>();
         }
+    }
+}
+
+// Menus and battle arenas never draw campaign markers. Keep IMGUI out of those scenes.
+internal sealed class StageEdgeMarkerOverlay : MonoBehaviour
+{
+    internal UrpPixelPerfectCameraFallback Owner { get; set; }
+
+    void Awake() => useGUILayout = false;
+
+    void OnGUI()
+    {
+        if (Owner != null)
+            Owner.DrawMarkers();
     }
 }

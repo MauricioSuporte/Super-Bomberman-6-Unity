@@ -22,6 +22,8 @@ public class MobileControlsRoot : MonoBehaviour
     public static bool Editing { get; private set; }
     public int SelectedControl { get; set; }
     private CanvasGroup visibility;
+    private Canvas touchCanvas;
+    private UnityEngine.UI.GraphicRaycaster touchRaycaster;
     private RectTransform chatButton;
     private TMPro.TextMeshProUGUI chatLabel;
     private MobileDynamicJoystick joystick;
@@ -151,8 +153,9 @@ public class MobileControlsRoot : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnSceneChanged;
         DontDestroyOnLoad(gameObject);
 
-        var canvas = GetComponentInChildren<Canvas>(true);
-        visibility = canvas.gameObject.AddComponent<CanvasGroup>();
+        touchCanvas = GetComponentInChildren<Canvas>(true);
+        touchRaycaster = touchCanvas.GetComponent<UnityEngine.UI.GraphicRaycaster>();
+        visibility = touchCanvas.gameObject.AddComponent<CanvasGroup>();
         NotifyTouch();
         CacheContextButtonsAndSprites();
         ApplyPlatformVisibility();
@@ -175,11 +178,25 @@ public class MobileControlsRoot : MonoBehaviour
         if (visibility == null) return;
         bool show = Editing || ((!showOnlyOnMobile || Application.isMobilePlatform) &&
             SaveSystem.GetMobileTouchButtonsVisible() && !settingsOpen);
-        bool idle = SaveSystem.GetTouchControls().autoHide &&
-            Time.unscaledTime - lastTouch > SaveSystem.GetTouchControls().hideDelay;
-        visibility.alpha = show && (!idle || Editing) ? SaveSystem.GetTouchControls().opacity : 0;
-        visibility.blocksRaycasts = show;
-        if (!show) MobileInputBridge.Instance?.ClearAll();
+        // Auto-hide still needs hit testing so the first touch can wake the controls.
+        if (touchCanvas.enabled != show) touchCanvas.enabled = show;
+        if (touchRaycaster != null && touchRaycaster.enabled != show) touchRaycaster.enabled = show;
+        if (visibility.blocksRaycasts != show)
+        {
+            visibility.blocksRaycasts = show;
+            if (!show)
+            {
+                joystick?.Release();
+                if (joystick != null)
+                    foreach (var button in GetComponentsInChildren<MobileButton>(true)) button.Release();
+                MobileInputBridge.Instance?.ClearAll();
+            }
+        }
+        if (!show) return;
+        var settings = SaveSystem.GetTouchControls();
+        bool idle = settings.autoHide && Time.unscaledTime - lastTouch > settings.hideDelay;
+        float alpha = idle && !Editing ? 0f : settings.opacity;
+        if (visibility.alpha != alpha) visibility.alpha = alpha;
     }
 
     void OnSceneChanged(UnityEngine.SceneManagement.Scene oldScene, UnityEngine.SceneManagement.Scene newScene)
@@ -192,6 +209,7 @@ public class MobileControlsRoot : MonoBehaviour
 
     void OnDestroy()
     {
+        UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= OnSceneChanged;
         if (Instance == this)
             Instance = null;
     }
@@ -207,6 +225,7 @@ public class MobileControlsRoot : MonoBehaviour
         var touch = UnityEngine.InputSystem.Touchscreen.current;
         if (touch != null && touch.primaryTouch.press.isPressed) NotifyTouch();
         ApplyPlatformVisibility();
+        if (!visibility.blocksRaycasts) return;
         RefreshContextIcons();
         RefreshChatButton();
     }

@@ -35,16 +35,36 @@ class HmlNotifications(unittest.TestCase):
             content = notify_hml.message("owner/project", "b" * 40, "a" * 40)
             logged.assert_called_once_with(content.partition("\n")[2], flush=True)
         self.assertIn("compare/" + "a" * 40 + "..." + "b" * 40, content)
-        self.assertEqual(content.splitlines()[1:], ["- Battle Mode AI", "- Mobile controls", "- Online multiplayer", "- Build pipeline"])
+        self.assertEqual(content.splitlines()[1:], [
+            "- Updated how CPU players make decisions in Battle Mode.",
+            "- Updated touch controls on mobile devices.",
+            "- Updated online multiplayer functionality.",
+            "- Updated how game builds are prepared and verified.",
+        ])
         self.assertNotIn("@", content)
-        self.assertLess(len(content), 250)
+        self.assertLess(len(content), 2000)
 
     def test_legacy_portuguese_notes_fall_back_to_english(self):
         commit = {"commit": {"message": "Ajusta chat\n\nHML: Ampliado o histórico ao apertar T."},
                   "files": [{"filename": "Assets/Scripts/Netcode/OnlineChatOverlay.cs"}]}
         for previous in (False, True):
             data = dict(commit, commits=[commit]) if previous else commit
-            self.assertEqual(notify_hml.topics(data, previous), "- Chat")
+            self.assertEqual(notify_hml.topics(data, previous), "- Updated the in-game chat interface.")
+
+    def test_reviewed_notes_for_existing_commit_and_comparison(self):
+        commit = {"sha": "44fa679a9f1663b08d54d9a64d239a172dd2bf99",
+                  "commit": {"message": "Private subject"}, "files": [{"filename": "Assets/Scripts/Abilities/A.cs"}]}
+        notes = notify_hml.topics(commit, False)
+        self.assertEqual(len(notes.splitlines()), 6)
+        self.assertIn("reuse safe routes", notes)
+        self.assertNotIn("Private", notes)
+        self.assertEqual(notes, notify_hml.topics({"commits": [commit]}, True))
+        self.assertEqual(notify_hml.reviewed_notes({"sha": "../private"}), [])
+
+    @patch("notify_hml.reviewed_notes", return_value=["HML-EN: @everyone", "HML-EN: https://private",
+                                                     "HML-EN: Fixed scrolling.", "HML-EN: Fixed scrolling."])
+    def test_reviewed_notes_use_the_same_filters(self, reviewed):
+        self.assertEqual(notify_hml.topics({}, False), "- Fixed scrolling.")
 
     def test_only_explicit_english_notes_are_published(self):
         data = {"commits": [{"commit": {"message": "Ajusta áudio\nHML: Volume geral\nHML-EN: Added master volume."}},

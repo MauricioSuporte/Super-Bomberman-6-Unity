@@ -41,6 +41,12 @@ public static class DedicatedServerBuild
         timer.Restart();
         OnlineClientBuild.BuildAndroid();
         Debug.Log($"[ReleaseTiming] Android client: {timer.Elapsed.TotalSeconds:F1}s");
+        if (System.Environment.GetEnvironmentVariable("SB6_BUILD_PORTMASTER") == "1")
+        {
+            timer.Restart();
+            OnlineClientBuild.BuildPortMaster();
+            Debug.Log($"[ReleaseTiming] PortMaster client: {timer.Elapsed.TotalSeconds:F1}s");
+        }
     }
 
     static void Build(BuildTarget target, string outputPath, StandaloneBuildSubtarget subtarget,

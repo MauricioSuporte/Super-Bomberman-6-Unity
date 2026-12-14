@@ -63,7 +63,6 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
     private Tilemap destructibleTilemap;
     private Tilemap indestructibleTilemap;
     private ContactFilter2D obstacleFilter;
-    private readonly List<Collider2D> ownColliders = new(4);
     private readonly List<IBattleModeComKickTrajectoryProvider> trajectoryProviders = new(2);
     private readonly Collider2D[] obstacleHits = new Collider2D[12];
     private int explosionMask;
@@ -152,8 +151,6 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
 
         if (kickAbility == null)
             TryGetComponent(out kickAbility);
-
-        GetComponentsInChildren(true, ownColliders);
 
         if (movement != null)
         {
@@ -3014,13 +3011,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
 
     private bool IsOwnCollider(Collider2D colliderToCheck)
     {
-        for (int i = 0; i < ownColliders.Count; i++)
-        {
-            if (ownColliders[i] == colliderToCheck)
-                return true;
-        }
-
-        return false;
+        return colliderToCheck != null && colliderToCheck.transform.IsChildOf(transform);
     }
 
     private Vector3Int WorldToCell(Tilemap tilemap, Vector2Int tile)

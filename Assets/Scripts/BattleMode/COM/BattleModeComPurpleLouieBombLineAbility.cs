@@ -66,7 +66,6 @@ public sealed class BattleModeComPurpleLouieBombLineAbility : MonoBehaviour, IBa
     private Tilemap destructibleTilemap;
     private Tilemap indestructibleTilemap;
     private ContactFilter2D obstacleFilter;
-    private Collider2D[] ownColliders;
     private readonly Collider2D[] obstacleHits = new Collider2D[12];
     private readonly List<PlayerIdentity> activePlayers = new List<PlayerIdentity>(6);
     private readonly List<PlayerIdentity> occupancyPlayers = new List<PlayerIdentity>(6);
@@ -190,8 +189,6 @@ public sealed class BattleModeComPurpleLouieBombLineAbility : MonoBehaviour, IBa
         if (bombController == null) TryGetComponent(out bombController);
         if (abilitySystem == null) TryGetComponent(out abilitySystem);
         if (itemAbility == null) TryGetComponent(out itemAbility);
-
-        ownColliders = GetComponentsInChildren<Collider2D>(true);
 
         if (movement != null)
         {
@@ -1557,16 +1554,7 @@ public sealed class BattleModeComPurpleLouieBombLineAbility : MonoBehaviour, IBa
 
     private bool IsOwnCollider(Collider2D colliderToCheck)
     {
-        if (ownColliders == null)
-            return false;
-
-        for (int i = 0; i < ownColliders.Length; i++)
-        {
-            if (ownColliders[i] == colliderToCheck)
-                return true;
-        }
-
-        return false;
+        return colliderToCheck != null && colliderToCheck.transform.IsChildOf(transform);
     }
 
     private Vector2Int ReconstructFirstStep(Vector2Int start, Vector2Int goal)

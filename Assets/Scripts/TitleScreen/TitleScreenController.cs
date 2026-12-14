@@ -1634,6 +1634,7 @@ public class TitleScreenController : MonoBehaviour
         }
 
         ShowTitleScreenNow();
+        Assets.Scripts.Netcode.GameUpdateController.ConfirmPortBoot();
 
         if (hideMenuAfterIntro)
         {

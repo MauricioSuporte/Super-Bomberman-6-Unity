@@ -74,6 +74,28 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.AreEqual(Vector2.left, MobileDynamicJoystick.ResolvePad(new Vector2(-.7f, .72f), .18f, true, Vector2.left));
     }
 
+    [Test]
+    public void PortMasterUpdateBindsPackageToChannelAndServerIdentity()
+    {
+        string commit = new string('a', 40);
+        string digest = new string('b', 64);
+        const string channel = "https://sb6.kyvora.dev/updates/test/";
+        string url = channel + commit + "/SB6-PortMaster-" + commit + ".zip";
+        Assert.IsTrue(Assets.Scripts.Netcode.GameUpdateController.ValidPortPackage(channel, url, digest, commit));
+        Assert.IsFalse(Assets.Scripts.Netcode.GameUpdateController.ValidPortPackage(channel, url, digest, new string('c', 40)));
+        Assert.IsFalse(Assets.Scripts.Netcode.GameUpdateController.ValidPortPackage(channel, url + "/../x", digest, commit));
+        Assert.IsFalse(Assets.Scripts.Netcode.GameUpdateController.ValidPortPackage(channel, url, "short", commit));
+    }
+
+    [Test]
+    public void GameplayCameraAndHiddenCounterDoNotRunImmediateModeGui()
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        Assert.IsNull(typeof(UrpPixelPerfectCameraFallback).GetMethod("OnGUI", flags));
+        Assert.IsNull(typeof(FpsCounterOverlay).GetMethod("OnGUI", flags));
+    }
+
     [TestCase(-1f, .5f, 10, 70)]
     [TestCase(2f, .5f, 210, 70)]
     [TestCase(.5f, 2f, 110, 20)]
