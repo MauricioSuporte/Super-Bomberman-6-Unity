@@ -245,3 +245,11 @@ This file gives repository-specific guidance for AI coding agents working on
 - Do not clean unrelated untracked files or recovery scenes unless asked.
 - If a task touches both code and Unity content, mention any scene or prefab
   follow-up that could not be validated from the terminal alone.
+
+## Private HML changelog
+
+For player-facing releases, write one complete English sentence per change in
+the commit body, prefixed with `HML-EN: `. Describe the specific behavior players
+will notice. Avoid bare category labels and unverified performance claims.
+For commits already created, reviewed lines in the same format can be supplied
+in `Tools/Ci/hml_notes/<full-commit-sha>.txt` before publication.
