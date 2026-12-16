@@ -42,6 +42,7 @@ public class PlayerInputProfile
     void BuildDefaultBindingsForPlayer(int id)
     {
         defaultBindings.Clear();
+        defaultBindings[PlayerAction.ActionL2] = id == 1 ? Binding.FromKey(KeyCode.T) : Binding.Empty();
 
         if (id == 1 && MobileControlsAutoBootstrap.IsPortMaster)
         {
@@ -107,6 +108,7 @@ public class PlayerInputProfile
         PlayerAction.ActionC => Binding.FromJoyButton(index, 2),
         PlayerAction.ActionL => Binding.FromJoyButton(index, 4),
         PlayerAction.ActionR => Binding.FromJoyButton(index, 5),
+        PlayerAction.ActionL2 => Binding.FromJoyButton(index, 6),
         PlayerAction.Start => Binding.FromJoyButton(index, 8),
         PlayerAction.Select => Binding.FromJoyButton(index, 9),
         _ => Binding.Empty()

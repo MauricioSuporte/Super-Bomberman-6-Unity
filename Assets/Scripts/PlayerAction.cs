@@ -14,5 +14,6 @@
     ActionL,
     ActionR,
 
-    Select
+    Select,
+    ActionL2
 }

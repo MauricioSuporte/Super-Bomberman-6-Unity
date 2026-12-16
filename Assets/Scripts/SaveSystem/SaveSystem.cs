@@ -28,7 +28,8 @@ public static partial class SaveSystem
         PlayerAction.ActionC,
         PlayerAction.ActionL,
         PlayerAction.ActionR,
-        PlayerAction.Select
+        PlayerAction.Select,
+        PlayerAction.ActionL2
     };
 
     public static SaveData Data

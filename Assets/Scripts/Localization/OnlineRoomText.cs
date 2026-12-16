@@ -24,11 +24,12 @@ public sealed class OnlineRoomText
     public string MasterVolume => LanguageText("MASTER", "全体", "GENERAL", "GERAL");
     public string WaitingPlayers => LanguageText("WAITING", "待機中", "EN ESPERA", "AGUARDANDO");
     public string ChatButton => LanguageText("L2 CHAT", "L2 チャット", "L2 CHAT", "L2 CHAT");
+    public string ChatToggle => LanguageText("OPEN/CLOSE ONLINE CHAT", "オンラインチャット開閉", "ABRIR/CERRAR CHAT ONLINE", "ABRIR/FECHAR CHAT ONLINE");
     public string ChatPadHelp => LanguageText(
-        "L TYPE  R ERASE  L2 SPACE  {0} SEND  {1} BACK",
-        "L 入力  R 削除  L2 空白  {0} 送信  {1} 戻る",
-        "L LETRA  R BORRAR  L2 ESPACIO  {0} ENVIAR  {1} ATRÁS",
-        "L LETRA  R APAGA  L2 ESPAÇO  {0} ENVIA  {1} VOLTA");
+        "{0} TYPE  {1} ERASE  {2} SPACE\n{3} Aa  {4} SEND  {5} CLOSE",
+        "{0} 入力  {1} 削除  {2} 空白\n{3} Aa  {4} 送信  {5} 閉じる",
+        "{0} LETRA  {1} BORRAR  {2} ESPACIO\n{3} Aa  {4} ENVIAR  {5} CERRAR",
+        "{0} LETRA  {1} APAGA  {2} ESPAÇO\n{3} Aa  {4} ENVIA  {5} FECHA");
     public string ChatPublic => LanguageText("PUBLIC CHAT", "全体チャット", "CHAT GENERAL", "CHAT GERAL");
     public string ChatRoom => LanguageText("ROOM CHAT", "ルームチャット", "CHAT DE SALA", "CHAT DA SALA");
     public string ChatPresence(string name, bool joined, bool you) => you

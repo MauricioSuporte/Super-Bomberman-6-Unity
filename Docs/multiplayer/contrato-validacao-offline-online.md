@@ -57,7 +57,7 @@ O servidor envia o resultado ao participante elegível por conexão. Em Battle M
 
 ### Controles locais, chat e câmera
 
-O pareamento automático é temporário. Reservar primeiro os perfis com botões ou direções de controle configurados e manter as teclas do perfil ao aplicar o padrão Nintendo. O ID de dispositivo vale para a sessão. Na reconexão, conferir produto e porta. A entrada física online usa o slot local 1. Confirmar à direita e voltar embaixo, incluindo o teclado do chat aberto pelo gatilho esquerdo. Ao transferir a interface durante a saída da sala, preservar também os elementos do teclado. A câmera livre após a morte só recebe comandos online.
+O pareamento automático é temporário. Reservar primeiro os perfis com botões ou direções de controle configurados e manter as teclas do perfil ao aplicar o padrão Nintendo. O ID de dispositivo vale para a sessão. Na reconexão, conferir produto e porta. A entrada física online usa o slot local 1. Nos menus, confirmar à direita e voltar embaixo. A ação local ActionL2 foi anexada após Select para manter os índices antigos. No teclado virtual do chat, L2 alterna a abertura, A insere, B apaga, Y inclui espaço, X alterna a caixa e Start envia (posições Nintendo). Verificar o atalho remapeado e a liberação ao fechar. ControlsTextFitsEveryScreen mede as linhas do TMP nos quatro idiomas, incluindo mensagens de conflito, rodapé e edição de toque. Ao transferir a interface durante a saída da sala, preservar também os elementos do teclado. A câmera livre após a morte só recebe comandos online.
 
 ### Bombas atingidas no mesmo quadro
 

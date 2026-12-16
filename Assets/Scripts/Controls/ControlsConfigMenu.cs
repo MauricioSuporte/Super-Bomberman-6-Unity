@@ -233,7 +233,8 @@ public class ControlsConfigMenu : MonoBehaviour
         PlayerAction.ActionB,
         PlayerAction.ActionC,
         PlayerAction.ActionL,
-        PlayerAction.ActionR
+        PlayerAction.ActionR,
+        PlayerAction.ActionL2
     };
 
     struct PointerState
@@ -524,7 +525,7 @@ public class ControlsConfigMenu : MonoBehaviour
         bool hasBlockedMessage = Time.unscaledTime < blockedMessageUntil && !string.IsNullOrEmpty(blockedMessageLine);
         return state switch
         {
-            MenuState.BulkRemap => hasBlockedMessage ? 11 : 10,
+            MenuState.BulkRemap => hasBlockedMessage ? 13 : 11,
             MenuState.SelectPlayer => hasBlockedMessage ? 5 : 4,
             MenuState.WaitForInput => 1,
             _ => 3
@@ -918,6 +919,7 @@ public class ControlsConfigMenu : MonoBehaviour
                AnyPlayerHeld(PlayerAction.ActionR) ||
                AnyPlayerHeld(PlayerAction.Start) ||
                AnyPlayerHeld(PlayerAction.Select) ||
+               AnyPlayerHeld(PlayerAction.ActionL2) ||
                AnyPlayerHeld(PlayerAction.MoveUp) ||
                AnyPlayerHeld(PlayerAction.MoveDown) ||
                AnyPlayerHeld(PlayerAction.MoveLeft) ||
@@ -1371,6 +1373,8 @@ public class ControlsConfigMenu : MonoBehaviour
                 var dpad = ReadAnyDpadDownThisFrame();
                 var joyBtn = ReadAnyGamepadButtonDownThisFrame();
                 KeyCode? key = ReadAnyKeyboardKeyDownNoMouse();
+                if (CurrentBulkAction() == PlayerAction.ActionL2 && dpad.HasValue)
+                    dpad = null;
                 bool heldBack = false;
                 if (joyBtn.HasValue && joyBtn.Value.btn == 0)
                 {
@@ -1808,12 +1812,15 @@ public class ControlsConfigMenu : MonoBehaviour
                 $"<color={colorHint}>{text.Start}:</color> <color={colorWhite}>{text.Pause}</color>\n" +
                 $"<color={colorHint}>{text.Select} ({text.Riding}):</color> <color={colorWhite}>{text.Dismount}</color>\n" +
                 $"<color={colorHint}>L + {text.Directional}:</color> <color={colorWhite}>{text.Emote}</color>\n" +
-                $"<color={colorHint}>R:</color> <color={colorWhite}>{text.StopKickedBombs}</color>" +
+                $"<color={colorHint}>R:</color> <color={colorWhite}>{text.StopKickedBombs}</color>\n" +
+                $"<color={colorHint}>L2:</color> <color={colorWhite}>{GameTextDatabase.Online.ChatToggle}</color>" +
                 $"</size></align>";
         }
 
+        menuText.fontSize = bodySize;
         menuText.text = header + body;
         SetFooterText(footer);
+        FitTextToViewport();
 
         if (state == MenuState.SelectPlayer)
         {
@@ -1842,7 +1849,55 @@ public class ControlsConfigMenu : MonoBehaviour
             return;
 
         footerText.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        footerText.fontSize = ScaledFont(EffectiveFooterFontSize);
         footerText.text = text ?? string.Empty;
+    }
+
+    // Measure actual TMP lines after localization, including fallbacks and key conflicts.
+    // Scale both blocks together so inline column positions stay aligned at fractional scales.
+    void FitTextToViewport()
+    {
+        if (footerText == null || !usePixelPerfectMenuLayout) return;
+        Vector2 viewport = GetReferenceRectSize();
+        float unit = Mathf.Min(viewport.x / referenceWidth, viewport.y / referenceHeight);
+        if (unit <= 0f) return;
+        var body = MeasureLines(menuText);
+        var hints = MeasureLines(footerText);
+        float halfWidth = Mathf.Max(body.extents.x + Mathf.Abs(body.center.x),
+            hints.extents.x + Mathf.Abs(hints.center.x));
+        float available = (referenceHeight - 12f) * unit;
+        float gap = 5f * unit;
+        float fit = Mathf.Min(1f, (referenceWidth * .5f - 6f) * unit / Mathf.Max(1f, halfWidth),
+            (available - gap) / Mathf.Max(1f, body.size.y + hints.size.y));
+        var main = menuText.rectTransform;
+        var footer = footerText.rectTransform;
+        main.localScale = footer.localScale = Vector3.one * fit;
+        float top = Mathf.Min(available * .5f, Mathf.Max(body.max.y * fit,
+            (body.size.y + hints.size.y) * fit + gap - available * .5f));
+        main.anchoredPosition = Vector2.up * (top - body.max.y * fit);
+        footer.anchoredPosition = Vector2.down * (available * .5f + hints.min.y * fit);
+        ApplyCursorScale();
+        if (cursorRenderer != null && scaleCursorWithUi)
+            cursorRenderer.transform.localScale *= fit;
+    }
+
+    static Bounds MeasureLines(TMP_Text label)
+    {
+        label.ForceMeshUpdate(true);
+        var info = label.textInfo;
+        Bounds bounds = default;
+        bool started = false;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            var ch = info.characterInfo[i];
+            if (!ch.isVisible) continue;
+            var bottom = new Vector3(ch.origin, ch.descender);
+            if (!started) bounds = new Bounds(bottom, Vector3.zero);
+            started = true;
+            bounds.Encapsulate(bottom);
+            bounds.Encapsulate(new Vector3(ch.xAdvance, ch.ascender));
+        }
+        return bounds;
     }
 
     void AppendPlayerSelectRow(ref string body, int index, int gridSize)
@@ -1876,8 +1931,8 @@ public class ControlsConfigMenu : MonoBehaviour
         if (p == null)
             return;
 
-        float labelX = ScaledFloat(250f);
-        float valueX = ScaledFloat(480f);
+        float labelX = ScaledFloat(142f);
+        float valueX = ScaledFloat(520f);
 
         body += "<align=left>";
 
@@ -2070,6 +2125,8 @@ public class ControlsConfigMenu : MonoBehaviour
         if (!foundAny)
             return;
 
+        bestLocalPos = menuText.rectTransform.localPosition +
+            Vector3.Scale(bestLocalPos, menuText.rectTransform.localScale);
         if (roundCursorToWholePixels)
         {
             bestLocalPos.x = Mathf.Round(bestLocalPos.x);
@@ -2173,6 +2230,7 @@ public class ControlsConfigMenu : MonoBehaviour
             PlayerAction.ActionC => text.ActionC,
             PlayerAction.ActionL => text.ActionL,
             PlayerAction.ActionR => text.ActionR,
+            PlayerAction.ActionL2 => "L2",
             _ => a.ToString().ToUpperInvariant(),
         };
     }

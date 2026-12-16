@@ -9,7 +9,7 @@ public class PlayerInputManager : MonoBehaviour
 {
     private const int MinSupportedPlayerId = 1;
     private const int MaxSupportedPlayerId = 6;
-    private const int PlayerActionCount = (int)PlayerAction.Select + 1;
+    private const int PlayerActionCount = (int)PlayerAction.ActionL2 + 1;
 
     public static PlayerInputManager Instance { get; private set; }
 
@@ -859,6 +859,26 @@ public class PlayerInputManager : MonoBehaviour
         manualPads[profile.playerId] || assignedPads[profile.playerId] == null
             ? profile.GetBinding(action)
             : PlayerInputProfile.NintendoBinding(action, profile.playerId);
+
+    // Chat reads raw input even while its overlay blocks gameplay.
+    public int ChatButton(InputDevice device, PlayerAction action, int fallback)
+    {
+        for (int id = 1; id <= MaxSupportedPlayerId; id++)
+        {
+            if (assignedPads[id] != device || !manualPads[id]) continue;
+            var binding = players[id].GetBinding(action);
+            if (binding.kind == BindKind.JoyButton) return binding.joyButton;
+            break;
+        }
+        return fallback;
+    }
+
+    public bool ChatKeyHeld(Keyboard keyboard)
+    {
+        var binding = GetPlayer(1).GetBinding(PlayerAction.ActionL2);
+        var key = binding.kind == BindKind.Key ? binding.key : KeyCode.T;
+        return TryGetKeyControl(key, keyboard, out var control) && control.isPressed;
+    }
 
     static bool ReadKeyHeld(KeyCode k)
     {

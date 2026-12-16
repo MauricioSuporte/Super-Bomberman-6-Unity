@@ -42,6 +42,10 @@ public sealed class OnlineChatEditModeTests
             Assert.AreSame(first, pads[2]);
             Assert.AreSame(second, pads[1]);
             Assert.AreEqual(3, p2.GetBinding(PlayerAction.ActionA).joyButton);
+            Assert.AreEqual(6, PlayerInputProfile.NintendoBinding(PlayerAction.ActionL2, 1).joyButton);
+            p2.SetBinding(PlayerAction.ActionL2, Binding.FromJoyButton(1, 7));
+            Assert.AreEqual(7, manager.ChatButton(first, PlayerAction.ActionL2, 6));
+            Assert.AreEqual(6, manager.ChatButton(second, PlayerAction.ActionL2, 6));
             Assert.AreEqual(1, PlayerInputProfile.NintendoBinding(PlayerAction.ActionA, 1).joyButton);
             Assert.AreEqual(0, PlayerInputProfile.NintendoBinding(PlayerAction.ActionB, 1).joyButton);
         }
@@ -307,23 +311,30 @@ public sealed class OnlineChatEditModeTests
         yield return null;
         Assert.IsTrue(OnlineChatOverlay.BlocksLocalInput, "L2 opens controller chat");
         SetPad(chat, new GamepadState().WithButton(GamepadButton.DpadRight));
-        SetPad(chat, new GamepadState().WithButton(GamepadButton.LeftShoulder));
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.East));
         StringAssert.Contains("> B", entry.text);
         SetPad(chat, new GamepadState().WithButton(GamepadButton.South));
+        StringAssert.DoesNotContain("> B", entry.text);
+        Assert.IsTrue(OnlineChatOverlay.BlocksLocalInput);
+        SetPad(chat, new GamepadState { leftTrigger = 1 });
         SetPad(chat, default);
         yield return WaitForFrameAfter(Time.frameCount);
         Assert.IsFalse(OnlineChatOverlay.BlocksLocalInput);
         StringAssert.DoesNotContain(OnlineChatRules.FormatLine("CHAT_TEST", "B", 1), history.text);
         SetPad(chat, new GamepadState { leftTrigger = 1 });
-        SetPad(chat, new GamepadState().WithButton(GamepadButton.LeftShoulder));
         SetPad(chat, new GamepadState().WithButton(GamepadButton.East));
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.West));
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.North));
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.East));
+        StringAssert.Contains("> A a", entry.text);
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.Start));
         SetPad(chat, default);
         yield return WaitForFrameAfter(Time.frameCount);
         Assert.IsFalse(OnlineChatOverlay.BlocksLocalInput);
         deadline = Time.realtimeSinceStartup + 3;
-        while (!history.text.Contains(OnlineChatRules.FormatLine("CHAT_TEST", "A", 1)) && Time.realtimeSinceStartup < deadline)
+        while (!history.text.Contains(OnlineChatRules.FormatLine("CHAT_TEST", "A a", 1)) && Time.realtimeSinceStartup < deadline)
             yield return null;
-        StringAssert.Contains(OnlineChatRules.FormatLine("CHAT_TEST", "A", 1), history.text);
+        StringAssert.Contains(OnlineChatRules.FormatLine("CHAT_TEST", "A a", 1), history.text);
         SetChatKeys(chat, keyboard, Key.Z);
         yield return null; yield return null;
         Assert.IsFalse(OnlineChatOverlay.BlocksLocalInput, "Z must remain a gameplay key.");

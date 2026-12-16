@@ -14,6 +14,155 @@ using UnityEngine.TestTools;
 
 public sealed class OnlineLobbyInputEditModeTests
 {
+    const BindingFlags LayoutFields = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    static void SetLayoutField(object target, string name, object value) =>
+        target.GetType().GetField(name, LayoutFields).SetValue(target, value);
+
+    static void CheckControlsText(Transform parent, Vector2 size, string context, params TMP_Text[] labels)
+    {
+        var lines = new System.Collections.Generic.List<Rect>();
+        foreach (var label in labels)
+        {
+            label.ForceMeshUpdate(true);
+            var info = label.textInfo;
+            Assert.IsFalse(label.isTextTruncated, context + label.text);
+            Assert.Positive(info.characterCount, context);
+            // Preview canvases have zero world scale until the first render.
+            Assert.AreSame(parent, label.transform.parent);
+            var matrix = Matrix4x4.TRS(label.transform.localPosition, label.transform.localRotation, label.transform.localScale);
+            for (int row = 0; row < info.lineCount; row++)
+            {
+                var line = info.lineInfo[row];
+                float right = float.NegativeInfinity;
+                Rect box = default;
+                for (int i = line.firstCharacterIndex; i <= line.lastCharacterIndex; i++)
+                {
+                    var c = info.characterInfo[i];
+                    if (!c.isVisible) continue;
+                    if (c.origin < right - .1f) Assert.Fail($"{context} overlapping columns on row {row} at {c.character}");
+                    right = c.xAdvance;
+                    var min = matrix.MultiplyPoint3x4(new Vector3(c.origin, c.descender));
+                    var max = matrix.MultiplyPoint3x4(new Vector3(c.xAdvance, c.ascender));
+                    box = box.width == 0 ? Rect.MinMaxRect(min.x, min.y, max.x, max.y) :
+                        Rect.MinMaxRect(Mathf.Min(box.xMin, min.x), Mathf.Min(box.yMin, min.y),
+                        Mathf.Max(box.xMax, max.x), Mathf.Max(box.yMax, max.y));
+                }
+                if (box.width <= 0) continue;
+                if (box.xMin < -size.x / 2 - .1f || box.xMax > size.x / 2 + .1f ||
+                    box.yMin < -size.y / 2 - .1f || box.yMax > size.y / 2 + .1f)
+                    Assert.Fail($"{context} outside viewport: {box}, {label.name}, row {row}");
+                foreach (var other in lines)
+                    if (Mathf.Min(box.xMax, other.xMax) - Mathf.Max(box.xMin, other.xMin) > .1f &&
+                        Mathf.Min(box.yMax, other.yMax) - Mathf.Max(box.yMin, other.yMin) > .1f)
+                        Assert.Fail($"{context} overlap: {box} vs {other}, {label.name}, row {row}");
+                lines.Add(box);
+            }
+        }
+        Assert.IsNotEmpty(lines, context);
+    }
+
+    [TestCase(GameLanguage.English)]
+    [TestCase(GameLanguage.PortugueseBr)]
+    [TestCase(GameLanguage.Spanish)]
+    [TestCase(GameLanguage.Japanese)]
+    public void ControlsTextFitsEveryScreen(GameLanguage language)
+    {
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/Scenes/ControlsMenu.unity");
+        var singleton = typeof(PlayerInputManager).GetProperty("Instance");
+        var previous = singleton.GetValue(null);
+        var oldLanguage = SaveSystem.Data.language;
+        var actor = new GameObject("Layout profiles");
+        actor.SetActive(false);
+        try
+        {
+            SaveSystem.Data.language = (int)language;
+            var input = actor.AddComponent<PlayerInputManager>();
+            singleton.SetValue(null, input);
+            var profile = input.GetPlayer(1);
+            profile.SetBinding(PlayerAction.ActionL2, Binding.FromJoyButton(11, 12));
+            ControlsConfigMenu menu = null;
+            foreach (var root in scene.GetRootGameObjects())
+                if ((menu = root.GetComponentInChildren<ControlsConfigMenu>(true)) != null) break;
+            Assert.IsNotNull(menu);
+            var type = typeof(ControlsConfigMenu);
+            T Field<T>(string name) => (T)type.GetField(name, LayoutFields).GetValue(menu);
+            var main = Field<TMP_Text>("menuText");
+            for (var tr = main.transform; tr != null; tr = tr.parent) tr.gameObject.SetActive(true);
+            SetLayoutField(menu, "cursorRenderer", null);
+            SetLayoutField(menu, "targetPlayerId", 1);
+            SetLayoutField(menu, "_menuTextBaseCaptured", true);
+            main.textWrappingMode = TextWrappingModes.NoWrap;
+            main.overflowMode = TextOverflowModes.Overflow;
+            main.fontStyle |= FontStyles.Bold;
+            main.verticalAlignment = VerticalAlignmentOptions.Top;
+            var frame = Field<RectTransform>("referenceRect");
+            frame.anchorMin = frame.anchorMax = Vector2.one * .5f;
+            var states = type.GetField("state", LayoutFields);
+            var actions = (PlayerAction[])type.GetField("BulkActions", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            Assert.Contains(PlayerAction.ActionL2, actions);
+            foreach (var size in new[] { new Vector2(256,224), new Vector2(320,240), new Vector2(640,480),
+                new Vector2(720,1600), new Vector2(1366,768), new Vector2(1920,1080), new Vector2(3440,1440), new Vector2(3840,2160) })
+            {
+                frame.sizeDelta = size;
+                Assert.AreEqual(size, frame.rect.size);
+                foreach (var state in System.Enum.GetValues(states.FieldType))
+                foreach (float scale in new[] { .5f, .75f, 1f, 1.25f, 2f, 4f, 10f })
+                {
+                    states.SetValue(menu, state);
+                    SetLayoutField(menu, "_currentUiScale", scale);
+                    bool bulk = state.ToString() == "BulkRemap";
+                    int count = bulk ? actions.Length : 1;
+                    for (int step = 0; step < count; step++)
+                    {
+                        SetLayoutField(menu, "bulkStep", step);
+                        SetLayoutField(menu, "blockedMessageUntil", step % 2 == 0 ? float.MaxValue : 0f);
+                        SetLayoutField(menu, "blockedMessageLine", string.Format(GameTextDatabase.Controls.KeyAlreadyInUse, "RIGHT CONTROL") +
+                            "\n" + GameTextDatabase.Controls.PleasePressAnotherKey);
+                        type.GetMethod("RefreshText", LayoutFields).Invoke(menu, null);
+                        var footer = Field<TMP_Text>("footerText");
+                        if (bulk) StringAssert.Contains(GameTextDatabase.Online.ChatToggle, footer.text);
+                        CheckControlsText(main.transform.parent, size, $"{language} {state} {size} x{scale} #{step}", main, footer);
+                    }
+                }
+            }
+            CheckTouchScreens(main, language);
+        }
+        finally
+        {
+            singleton.SetValue(null, previous);
+            SaveSystem.Data.language = oldLanguage;
+            Object.DestroyImmediate(actor);
+            UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    static void CheckTouchScreens(TMP_Text source, GameLanguage language)
+    {
+        foreach (var size in new[] { new Vector2(720, 1600), new Vector2(960, 720), new Vector2(1920, 1080) })
+        for (int page = 1; page <= 19; page++)
+        {
+            var go = new GameObject("Touch preview", typeof(RectTransform));
+            try
+            {
+                var panel = (RectTransform)go.transform;
+                panel.SetParent(source.transform.parent, false);
+                panel.sizeDelta = size;
+                var menu = go.AddComponent<TouchControlsMenu>();
+                SetLayoutField(menu, "font", source.font);
+                SetLayoutField(menu, "textMaterial", source.fontSharedMaterial);
+                SetLayoutField(menu, "panel", panel);
+                SetLayoutField(menu, "first", Mathf.Min(page, 10));
+                SetLayoutField(menu, "confirmReset", page == 11);
+                SetLayoutField(menu, "editing", page > 11);
+                typeof(TouchControlsMenu).GetMethod("DrawContent", LayoutFields).Invoke(menu,
+                    new object[] { size.y > size.x, Mathf.Max(0, page - 12) });
+                CheckControlsText(panel, size, $"Touch {language} {size} #{page}", go.GetComponentsInChildren<TMP_Text>());
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+    }
+
     [TestCase(NetSync.NetMode.Host)]
     [TestCase(NetSync.NetMode.Client)]
     public void BigBomberAvailabilityFollowsTheActivePlayer(NetSync.NetMode mode)

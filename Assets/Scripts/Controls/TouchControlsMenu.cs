@@ -319,14 +319,19 @@ public sealed class TouchControlsMenu : MonoBehaviour, IBeginDragHandler, IDragH
             backdrop.raycastTarget = false;
         }
         bg.raycastTarget = !editing;
+        var root = MobileControlsRoot.Instance;
+        DrawContent(root != null && root.Portrait, root != null ? root.SelectedControl : 0);
+    }
+
+    void DrawContent(bool portrait, int selectedControl)
+    {
         if (editing)
         {
-            var root = MobileControlsRoot.Instance;
-            lastSelectedControl = root.SelectedControl;
-            var layout = Settings.Layout(root.Portrait)[lastSelectedControl];
+            lastSelectedControl = selectedControl;
+            var layout = Settings.Layout(portrait)[lastSelectedControl];
             Label(T(20), .02f, .82f, .98f, .99f, 20);
-            Button(T(24) + " " + ControlName(lastSelectedControl) + " / " + T(root.Portrait ? 22 : 23), .02f, .73f, .50f, .82f,
-                () => { root.SelectedControl = (root.SelectedControl + 1) % 8; moveSound?.Invoke(); Draw(); });
+            Button(T(24) + " " + ControlName(lastSelectedControl) + " / " + T(portrait ? 22 : 23), .02f, .73f, .50f, .82f,
+                () => { var root = MobileControlsRoot.Instance; root.SelectedControl = (root.SelectedControl + 1) % 8; moveSound?.Invoke(); Draw(); });
             Button("−", .51f, .73f, .61f, .82f, () => Resize(-0.1f));
             Label(T(25) + " " + layout.scale.ToString("0.0"), .62f, .73f, .78f, .82f, 18);
             Button("+", .79f, .73f, .89f, .82f, () => Resize(0.1f));
@@ -352,8 +357,10 @@ public sealed class TouchControlsMenu : MonoBehaviour, IBeginDragHandler, IDragH
             label.color = available ? NormalText : Color.gray;
             label.alignment = TextAlignmentOptions.MidlineLeft;
             label.rectTransform.anchorMin = new Vector2(TextInset, top - .089f);
+            string valueText = Value(row);
+            if (string.IsNullOrEmpty(valueText)) continue;
             label.rectTransform.anchorMax = new Vector2(.60f, top - .006f);
-            var value = Label(Value(row), numeric ? .81f : .62f, top - .089f, 1f - TextInset, top - .006f, 23);
+            var value = Label(valueText, numeric ? .81f : .62f, top - .089f, 1f - TextInset, top - .006f, 23);
             value.color = available ? HintText : Color.gray;
             value.alignment = TextAlignmentOptions.MidlineRight;
             if (numeric)
@@ -397,7 +404,7 @@ public sealed class TouchControlsMenu : MonoBehaviour, IBeginDragHandler, IDragH
         text.color = NormalText;
         text.text = value;
         text.fontSize = size;
-        text.enableAutoSizing = true; text.fontSizeMin = 12; text.fontSizeMax = size;
+        text.enableAutoSizing = true; text.fontSizeMin = 1; text.fontSizeMax = size;
         text.alignment = TextAlignmentOptions.Center; text.raycastTarget = false;
         LocalizedTmpFontFallback.Apply(text);
         return text;

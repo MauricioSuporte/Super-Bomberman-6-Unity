@@ -75,7 +75,7 @@ namespace Assets.Scripts.Netcode
         float lastActivity;
         static OnlineChatOverlay active;
         public static bool BlocksLocalInput => active != null && (active.typing || active.releaseKeys ||
-            active.consumedFrame == Time.frameCount || (Keyboard.current != null && Keyboard.current.tKey.isPressed &&
+            active.consumedFrame == Time.frameCount || (OpenKeyHeld(Keyboard.current) &&
             (active.previousKeys & 1) == 0 && active.Available && !active.ModalOpen));
         bool ModalOpen => SceneManager.GetActiveScene().name == NetworkLobby.SceneName && lobby != null && lobby.ChatModalOpen;
         bool InRoom => NetworkClient.isConnected && NetworkClient.connection != null && NetworkClient.connection.isAuthenticated;
@@ -142,12 +142,20 @@ namespace Assets.Scripts.Netcode
 
         const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?";
         InputDevice chatPad, releasingPad;
-        bool triggerHeld;
+        bool triggerHeld, lowerCase;
+
+        static bool OpenKeyHeld(Keyboard kb) => kb != null && (PlayerInputManager.Instance != null
+            ? PlayerInputManager.Instance.ChatKeyHeld(kb) : kb.tKey.isPressed);
+
+        static int ToggleButton(InputDevice device) => PlayerInputManager.Instance != null
+            ? PlayerInputManager.Instance.ChatButton(device, PlayerAction.ActionL2, 6) : 6;
+
+        char CurrentLetter(int index) => lowerCase ? char.ToLowerInvariant(Letters[index]) : Letters[index];
         [Flags]
         enum ChatKey
         {
-            Space = 1, Send = 2, Back = 4, Up = 8, Down = 16, Left = 32, Right = 64,
-            Insert = 128, Erase = 256
+            Toggle = 1, Send = 2, Shift = 4, Up = 8, Down = 16, Left = 32, Right = 64,
+            Insert = 128, Erase = 256, Space = 512
         }
         ChatKey previousPad;
         int cursor;
@@ -160,11 +168,15 @@ namespace Assets.Scripts.Netcode
                 out bool up, out bool down, out bool left, out bool right);
             ChatKey mask = (up ? ChatKey.Up : 0) | (down ? ChatKey.Down : 0) |
                 (left ? ChatKey.Left : 0) | (right ? ChatKey.Right : 0);
-            if (UniversalControllerInput.ReadButtonHeld(device, 6)) mask |= ChatKey.Space;
-            if (UniversalControllerInput.ReadButtonHeld(device, 1)) mask |= ChatKey.Send;
-            if (UniversalControllerInput.ReadButtonHeld(device, 0)) mask |= ChatKey.Back;
-            if (UniversalControllerInput.ReadButtonHeld(device, 4)) mask |= ChatKey.Insert;
-            if (UniversalControllerInput.ReadButtonHeld(device, 5)) mask |= ChatKey.Erase;
+            int toggle = ToggleButton(device);
+            // If chat was moved to a face button, swap its keyboard role onto L2.
+            bool Held(int button) => UniversalControllerInput.ReadButtonHeld(device, button == toggle ? 6 : button);
+            if (UniversalControllerInput.ReadButtonHeld(device, toggle)) mask |= ChatKey.Toggle;
+            if (Held(1)) mask |= ChatKey.Insert;
+            if (Held(0)) mask |= ChatKey.Erase;
+            if (Held(2)) mask |= ChatKey.Space;
+            if (Held(3)) mask |= ChatKey.Shift;
+            if (Held(8)) mask |= ChatKey.Send;
             return mask;
         }
 
@@ -177,12 +189,13 @@ namespace Assets.Scripts.Netcode
                 for (int i = 0; i < devices.Count; i++)
                 {
                     var device = devices[i];
-                    if (!UniversalControllerInput.ReadButtonHeld(device, 6)) continue;
+                    if (!UniversalControllerInput.ReadButtonHeld(device, ToggleButton(device))) continue;
                     if (!triggerHeld && !releaseKeys && consumedFrame != Time.frameCount)
                     {
                         chatPad = device;
                         previousPad = PadMask(device);
                         cursor = 0;
+                        lowerCase = false;
                         if (!typing) Open();
                         DrawKeys();
                     }
@@ -194,11 +207,11 @@ namespace Assets.Scripts.Netcode
             }
             if (!chatPad.added || !chatPad.enabled) { Close(); return; }
             var held = PadMask(chatPad);
-            triggerHeld = (held & ChatKey.Space) != 0;
+            triggerHeld = (held & ChatKey.Toggle) != 0;
             var edge = held & ~previousPad;
             previousPad = held;
             if (edge == 0) return;
-            if ((edge & ChatKey.Back) != 0) { Close(); return; }
+            if ((edge & ChatKey.Toggle) != 0) { Close(); return; }
             if ((edge & ChatKey.Send) != 0) { Submit(); return; }
             int x = cursor % 10, y = cursor / 10;
             if ((edge & ChatKey.Up) != 0) y = (y + 3) % 4;
@@ -206,7 +219,8 @@ namespace Assets.Scripts.Netcode
             if ((edge & ChatKey.Left) != 0) x = (x + 9) % 10;
             if ((edge & ChatKey.Right) != 0) x = (x + 1) % 10;
             cursor = y * 10 + x;
-            if ((edge & ChatKey.Insert) != 0) Type(Letters[cursor]);
+            if ((edge & ChatKey.Shift) != 0) lowerCase = !lowerCase;
+            if ((edge & ChatKey.Insert) != 0) Type(CurrentLetter(cursor));
             if ((edge & ChatKey.Erase) != 0) Type('\b');
             if ((edge & ChatKey.Space) != 0) Type(' ');
             DrawKeys();
@@ -220,18 +234,30 @@ namespace Assets.Scripts.Netcode
             {
                 if (i > 0 && i % 10 == 0) keys.Append('\n');
                 if (i == cursor) keys.Append("<mark=#AC337AFF>");
-                keys.Append(Letters[i]);
+                keys.Append(CurrentLetter(i));
                 if (i == cursor) keys.Append("</mark>");
             }
             padKeys.text = keys.Append("</mspace>").ToString();
-            string help = GameTextDatabase.Online.ChatPadHelp;
-            padHelp.text = chatPad switch
+            int toggle = ToggleButton(chatPad);
+            string KeyLabel(int button) => ButtonName(chatPad, button == toggle ? 6 : button);
+            padHelp.text = string.Format(GameTextDatabase.Online.ChatPadHelp,
+                KeyLabel(1), KeyLabel(0), KeyLabel(2), KeyLabel(3), KeyLabel(8), ButtonName(chatPad, toggle));
+            LocalizedTmpFontFallback.Apply(padHelp, true);
+        }
+
+        static string ButtonName(InputDevice pad, int button)
+        {
+            bool xbox = pad is UnityEngine.InputSystem.XInput.XInputController;
+            bool ps = pad is UnityEngine.InputSystem.DualShock.DualShockGamepad;
+            return button switch
             {
-                UnityEngine.InputSystem.DualShock.DualShockGamepad => string.Format(help, "O", "X"),
-                UnityEngine.InputSystem.XInput.XInputController => string.Format(help, "B", "A"),
-                _ => string.Format(help, "A", "B")
+                0 => ps ? "X" : xbox ? "A" : "B",
+                1 => ps ? "O" : xbox ? "B" : "A",
+                2 => ps ? "SQR" : xbox ? "X" : "Y",
+                3 => ps ? "TRI" : xbox ? "Y" : "X",
+                4 => "L", 5 => "R", 6 => xbox ? "LT" : "L2", 7 => xbox ? "RT" : "R2",
+                8 => "START", 9 => "SELECT", _ => $"BTN {button}"
             };
-            LocalizedTmpFontFallback.Apply(padHelp);
         }
 
         void RefreshInput()
@@ -248,7 +274,7 @@ namespace Assets.Scripts.Netcode
             // Track transitions locally: manual updates and newly connected keyboards
             // do not always expose the same wasPressedThisFrame update counter.
             int keys = keyboard == null ? 0 :
-                (keyboard.tKey.isPressed ? 1 : 0) |
+                (OpenKeyHeld(keyboard) ? 1 : 0) |
                 (keyboard.enterKey.isPressed || keyboard.numpadEnterKey.isPressed ? 2 : 0) |
                 (keyboard.escapeKey.isPressed ? 4 : 0) |
                 (keyboard.pageUpKey.isPressed ? 8 : 0) |
@@ -315,12 +341,12 @@ namespace Assets.Scripts.Netcode
 
         void Type(char c)
         {
-            // The opening T arrives before MonoBehaviour.Update. Consume only that
+            // The opening shortcut arrives before MonoBehaviour.Update. Consume only that
             // character, preserving all subsequent text events in the same frame.
             if (touchKeyboard != null) return;
             if (!typing)
             {
-                if ((c == 't' || c == 'T') && Available && !ModalOpen && !releaseKeys) Open();
+                if (OpenKeyHeld(Keyboard.current) && Available && !ModalOpen && !releaseKeys) Open();
                 return;
             }
             if (c == '\b')
@@ -616,6 +642,9 @@ namespace Assets.Scripts.Netcode
             padKeys.alignment = TextAlignmentOptions.Center;
             padHelp = Label("PadHelp", panel, 0, 186, 244, 24, 7);
             padHelp.alignment = TextAlignmentOptions.Center;
+            padHelp.enableAutoSizing = true;
+            padHelp.fontSizeMin = 5;
+            padHelp.fontSizeMax = 7;
             status = Label("Status", panel, 0, 14, 200, 8, 4);
             status.color = new Color32(255, 150, 150, 255);
         }
