@@ -1643,8 +1643,9 @@ presenters, separately from input recovery diagnostics. No wire changes.
 Hall entry and return retain RouteCoopScene; swap/blackout simulation entrypoints
 retain ShouldSimulateLocally. Broad manual room/held-bomb comparisons remain QA.
 
-Stage3-4 additionally includes the runtime-loaded BigWorm sheet in its generated
-co-op catalog. Its generated one-pixel sand grain remains CPU-readable for the
+Stage3-4 additionally includes the runtime-loaded Big Worm sheet
+(`Resources/StageAssets/Worm.png`, 56 frames `Worm_0..55`, 112x112 centred at
+world (1, 0); left reuses right flipped) in its generated co-op catalog. Its generated one-pixel sand grain remains CPU-readable for the
 existing dynamic sprite transport; disabling the effect before Start tolerates
 uninitialized grains. No generic sprite fallback or new wire format was added.
 

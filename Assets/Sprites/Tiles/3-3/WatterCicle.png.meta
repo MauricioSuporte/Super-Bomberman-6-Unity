@@ -1,7 +1,10 @@
 fileFormatVersion: 2
-guid: d61f567e19bd459eb4cdb99a05489264
+guid: 2cf1f4664b270ca438f8452380a3eaa1
 TextureImporter:
-  internalIDToNameTable: []
+  internalIDToNameTable:
+  - first:
+      213: 3372683685538475009
+    second: WatterCicle_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -87,7 +90,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,7 +103,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -112,78 +115,34 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: BigWorm_0
+      name: WatterCicle_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 66
+        x: 0
+        y: 48
         width: 16
-        height: 13
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: 5ab4e0327d91d3047ba9e7d5417506c3
-      internalID: -553830687
+      spriteID: 10ca64851fd2ece20800000000000000
+      internalID: 3372683685538475009
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_1
+      name: WatterCicle_1
       rect:
         serializedVersion: 2
         x: 16
-        y: 66
-        width: 18
-        height: 13
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 68981c964b2cc3d4289651a68abf6110
-      internalID: -682593960
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: BigWorm_2
-      rect:
-        serializedVersion: 2
-        x: 34
-        y: 65
-        width: 15
-        height: 15
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e6977c5d0435fce40983196ef115315f
-      internalID: 1381788393
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: BigWorm_3
-      rect:
-        serializedVersion: 2
-        x: 49
-        y: 64
-        width: 20
+        y: 48
+        width: 16
         height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -193,19 +152,19 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e3d150b0fa79e0d4e84f71328b5fa86f
-      internalID: 1652153991
+      spriteID: 648559bab13f6cd46978fbb911b7c650
+      internalID: -836429494
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_4
+      name: WatterCicle_2
       rect:
         serializedVersion: 2
-        x: 69
-        y: 64
-        width: 22
+        x: 32
+        y: 48
+        width: 16
         height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -215,20 +174,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8b7bfbfd997a679439d587edfd8ecddc
-      internalID: -1779513447
+      spriteID: 0b0104829a82e8f418438b33ede30043
+      internalID: -1332370326
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_5
+      name: WatterCicle_3
       rect:
         serializedVersion: 2
-        x: 2
-        y: 41
-        width: 14
-        height: 22
+        x: 48
+        y: 48
+        width: 16
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -237,20 +196,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 700f40a87b8753545864e5b93d2d724c
-      internalID: -1355657226
+      spriteID: 2574d0f7f773d29499fc0330d5851292
+      internalID: 1440370421
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_6
+      name: WatterCicle_4
       rect:
         serializedVersion: 2
-        x: 18
-        y: 42
-        width: 14
-        height: 22
+        x: 0
+        y: 32
+        width: 16
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -259,20 +218,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: ba199e16437540b46b61fcd76c2bda0e
-      internalID: 2087002131
+      spriteID: f53d2ca7d8a1f3a4eafb5d57d9a71e1f
+      internalID: 236267605
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_7
+      name: WatterCicle_5
       rect:
         serializedVersion: 2
-        x: 33
-        y: 42
-        width: 14
-        height: 22
+        x: 16
+        y: 32
+        width: 16
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -281,20 +240,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 41e6dc79990778a41bd0fc4f7d10f796
-      internalID: 278846207
+      spriteID: 40435411a6eec8f48a90ada2c0ac5987
+      internalID: 1118669978
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_8
+      name: WatterCicle_6
       rect:
         serializedVersion: 2
-        x: 49
-        y: 41
-        width: 14
-        height: 22
+        x: 32
+        y: 32
+        width: 16
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -303,20 +262,130 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e1914c6dcadde384abd21e2cf7fa6186
-      internalID: -792333625
+      spriteID: 03018049ccdec924baf2abed6ec89224
+      internalID: 1044465053
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_9
+      name: WatterCicle_7
       rect:
         serializedVersion: 2
-        x: 3
+        x: 48
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7eba1d21e11d0a64d87a25fc3ce3a62c
+      internalID: 2143605055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WatterCicle_8
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97b438afcc1d7ee449737d68f13ce98b
+      internalID: 1966449106
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WatterCicle_9
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bcc2a07366e2a0b47a39ac93e0f154f1
+      internalID: 1200456196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WatterCicle_10
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 74548bba20b7c774284c57b68bf86fbe
+      internalID: 35261347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WatterCicle_11
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad5a6215cd839ca4489be85b9ed23ab9
+      internalID: 907390883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WatterCicle_12
+      rect:
+        serializedVersion: 2
+        x: 0
         y: 0
-        width: 14
-        height: 22
+        width: 16
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -325,20 +394,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: c2cf7726da5910d4886e1e57845e719b
-      internalID: 2066217881
+      spriteID: a9ba1fa35327b6946a9d7008815558b6
+      internalID: 1754682977
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_10
+      name: WatterCicle_13
       rect:
         serializedVersion: 2
-        x: 17
+        x: 16
         y: 0
-        width: 14
-        height: 22
+        width: 16
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -347,20 +416,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 045e4ed310746f44dbe37bc0534e01dc
-      internalID: -1274512763
+      spriteID: c931407ae82beca4394e0bbb974b6295
+      internalID: 1485356972
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BigWorm_11
+      name: WatterCicle_14
       rect:
         serializedVersion: 2
-        x: 33
+        x: 32
         y: 0
-        width: 14
-        height: 22
+        width: 16
+        height: 16
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -369,30 +438,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 30262514fff345349944e6ee778fcb31
-      internalID: 313573786
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: BigWorm_12
-      rect:
-        serializedVersion: 2
-        x: 49
-        y: 2
-        width: 14
-        height: 22
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 5a8f2d37470b37c45b17d73f3f821225
-      internalID: -781754969
+      spriteID: 0f7d68e6ebdafd1409c5664e4d5ca7eb
+      internalID: 1469085370
       vertices: []
       indices: 
       edges: []
@@ -401,7 +448,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: ca9cb5e33a360174e817d90d04c5cc5e
     internalID: 0
     vertices: []
     indices: 
@@ -409,21 +456,25 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      BigWorm_0: -553830687
-      BigWorm_1: -682593960
-      BigWorm_10: -1274512763
-      BigWorm_11: 313573786
-      BigWorm_12: -781754969
-      BigWorm_2: 1381788393
-      BigWorm_3: 1652153991
-      BigWorm_4: -1779513447
-      BigWorm_5: -1355657226
-      BigWorm_6: 2087002131
-      BigWorm_7: 278846207
-      BigWorm_8: -792333625
-      BigWorm_9: 2066217881
+      WatterCicle_0: 3372683685538475009
+      WatterCicle_1: -836429494
+      WatterCicle_10: 35261347
+      WatterCicle_11: 907390883
+      WatterCicle_12: 1754682977
+      WatterCicle_13: 1485356972
+      WatterCicle_14: 1469085370
+      WatterCicle_2: -1332370326
+      WatterCicle_3: 1440370421
+      WatterCicle_4: 236267605
+      WatterCicle_5: 1118669978
+      WatterCicle_6: 1044465053
+      WatterCicle_7: 2143605055
+      WatterCicle_8: 1966449106
+      WatterCicle_9: 1200456196
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

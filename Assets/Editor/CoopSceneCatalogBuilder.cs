@@ -32,7 +32,7 @@ public sealed class CoopSceneCatalogBuilder : IPreprocessBuildWithReport
             var runtimeResources = scene.path.EndsWith("/Stage_3-3.unity", StringComparison.Ordinal)
                 ? new[] { "Assets/Resources/StageAssets/Stage33BubbleAnimations.asset" }
                 : scene.path.EndsWith("/Stage_3-4.unity", StringComparison.Ordinal)
-                    ? new[] { "Assets/Resources/StageAssets/BigWorm.png" } : Array.Empty<string>();
+                    ? new[] { "Assets/Resources/StageAssets/Worm.png" } : Array.Empty<string>();
             var dependencies = AssetDatabase.GetDependencies(new[] { scene.path }.Concat(shared).Concat(runtimeResources).ToArray(), true);
             // Chameleons select any active player's generated sheet at runtime.
             // These textures are not necessarily readable and cannot use pixel fallback.

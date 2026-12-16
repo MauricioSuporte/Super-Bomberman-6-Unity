@@ -14,9 +14,21 @@ namespace StageAssets
     {
         private const string StageSceneName = "Stage_3-4";
         private const string RoomName = "Room 1";
-        private const string SpriteSheetPath = "StageAssets/BigWorm";
+        private const string SpriteSheetPath = "StageAssets/Worm";
+        private const string SpritePrefix = "Worm_";
         private const string AttackSfxPath = "Sounds/Worm Attack";
         private const float TelegraphDuration = 1f;
+        private const float EmergeFrameDuration = 0.1f;
+        private const int RetreatFrameCount = 4;
+        private const float RetreatFrameDuration = 0.08f;
+        private const int EyeFrameCount = 5;
+        private const int EmergeFrameCount = 3;
+        // Every 112x112 frame is authored around the shared hole at world (1, 0).
+        private static readonly Vector2 SpriteCenter = new(1f, 0f);
+        private const int DownFirstFrame = 0, DownFrameCount = 19;
+        private const int RightFirstFrame = 19, RightFrameCount = 18;
+        private const int UpFirstFrame = 37, UpFrameCount = 19;
+        private const int SheetFrameCount = UpFirstFrame + UpFrameCount;
         private const float AttackDuration = 0.5f;
         private const float AttackPeriod = 10f;
         private const float DamageRadius = 0.3f;
@@ -28,8 +40,6 @@ namespace StageAssets
             new(new Vector2(2.5f, 0.5f), new Vector2(3f, 0f), Direction.Right),
             new(new Vector2(1.5f, -0.5f), new Vector2(1f, -2f), Direction.Down)
         };
-        private static readonly int[] LateralAttackSequence = { 2, 3, 4, 3, 2 };
-        private static readonly int[] VerticalAttackSequence = { 2, 3, 2 };
 
         private static bool sceneHooked;
 
@@ -168,11 +178,11 @@ namespace StageAssets
 
         private IEnumerator AttackRoutine(AttackPoint point)
         {
-            transform.position = GetVisualPosition(point);
+            transform.position = SpriteCenter;
             spriteRenderer.flipX = point.Direction == Direction.Left;
 
             Sprite[] sprites = GetSprites(point.Direction);
-            if (sprites == null || sprites.Length < 4)
+            if (sprites == null || sprites.Length <= EyeFrameCount + EmergeFrameCount)
             {
                 Debug.LogError($"[BigWorm] Sequência de sprites inválida para {point.Direction}.");
                 Hide();
@@ -181,9 +191,11 @@ namespace StageAssets
 
             PositionDamageArea(point);
 
-            float telegraphEndsAt = Time.time + TelegraphDuration;
-            int telegraphFrame = 0;
-            while (Time.time < telegraphEndsAt)
+            // The warning keeps its original 1 s: eyes first, then the worm
+            // emerging, and only afterwards the damaging strike.
+            float telegraphStartedAt = Time.time;
+            float eyesDuration = TelegraphDuration - EmergeFrameDuration * EmergeFrameCount;
+            while (Time.time - telegraphStartedAt < TelegraphDuration)
             {
                 if (!IsRoomOccupied())
                 {
@@ -191,9 +203,12 @@ namespace StageAssets
                     yield break;
                 }
 
-                Show(sprites[telegraphFrame % 2]);
-                telegraphFrame++;
-                yield return new WaitForSeconds(0.1f);
+                float elapsed = Time.time - telegraphStartedAt;
+                int frame = elapsed < eyesDuration
+                    ? Mathf.Min(EyeFrameCount - 1, (int)(elapsed / (eyesDuration / EyeFrameCount)))
+                    : EyeFrameCount + Mathf.Min(EmergeFrameCount - 1, (int)((elapsed - eyesDuration) / EmergeFrameDuration));
+                Show(sprites[frame]);
+                yield return null;
             }
 
             if (!IsRoomOccupied())
@@ -208,9 +223,10 @@ namespace StageAssets
             // source's clip playback so it can end exactly with the 0.5 s hit.
             GameAudioSettings.PlaySfxClip(audioSource, attackSfx);
 
-            int[] attackSequence = sprites.Length == 5 ? LateralAttackSequence : VerticalAttackSequence;
-            float attackFrameDuration = AttackDuration / attackSequence.Length;
-            for (int i = 0; i < attackSequence.Length; i++)
+            int firstAttackFrame = EyeFrameCount + EmergeFrameCount;
+            int attackFrameCount = sprites.Length - firstAttackFrame;
+            float attackStartedAt = Time.time;
+            while (Time.time - attackStartedAt < AttackDuration)
             {
                 if (!IsRoomOccupied())
                 {
@@ -219,11 +235,26 @@ namespace StageAssets
                     yield break;
                 }
 
-                Show(sprites[attackSequence[i]]);
-                yield return new WaitForSeconds(attackFrameDuration);
+                float elapsed = Time.time - attackStartedAt;
+                int frame = Mathf.Min(attackFrameCount - 1, (int)(elapsed / (AttackDuration / attackFrameCount)));
+                Show(sprites[firstAttackFrame + frame]);
+                yield return null;
             }
 
             audioSource.Stop();
+            if (damageAreaCollider != null)
+                damageAreaCollider.enabled = false;
+
+            // Retreat without damage: the 4 frames after the eyes, reversed.
+            for (int frame = EyeFrameCount + RetreatFrameCount - 1; frame >= EyeFrameCount; frame--)
+            {
+                if (!IsRoomOccupied())
+                    break;
+
+                Show(sprites[frame]);
+                yield return new WaitForSeconds(RetreatFrameDuration);
+            }
+
             Hide();
         }
 
@@ -342,15 +373,6 @@ namespace StageAssets
                 gameObject.layer = enemyLayer;
         }
 
-        private static Vector2 GetVisualPosition(AttackPoint point) => point.Direction switch
-        {
-            Direction.Up => new Vector2(1f, 1.75f),
-            Direction.Down => new Vector2(1f, -1.5f),
-            Direction.Right => new Vector2(2.72f, 0.1f),
-            Direction.Left => new Vector2(-0.75f, 0.1f),
-            _ => point.WorldPosition
-        };
-
         private Sprite[] GetSprites(Direction direction) => direction switch
         {
             Direction.Down => downSprites,
@@ -394,7 +416,7 @@ namespace StageAssets
                 return;
             }
 
-            Sprite[] indexedSprites = new Sprite[13];
+            Sprite[] indexedSprites = new Sprite[SheetFrameCount];
             for (int i = 0; i < importedSprites.Length; i++)
             {
                 Sprite sprite = importedSprites[i];
@@ -406,13 +428,16 @@ namespace StageAssets
 
             if (Array.Exists(indexedSprites, sprite => sprite == null))
             {
-                Debug.LogError($"[BigWorm] O sheet precisa expor BigWorm_0 a BigWorm_12. Foram carregados {importedSprites.Length} sprites.");
+                Debug.LogError($"[BigWorm] O sheet precisa expor {SpritePrefix}0 a {SpritePrefix}{SheetFrameCount - 1}. Foram carregados {importedSprites.Length} sprites.");
                 return;
             }
 
-            rightSprites = new[] { indexedSprites[0], indexedSprites[1], indexedSprites[2], indexedSprites[3], indexedSprites[4] };
-            downSprites = new[] { indexedSprites[5], indexedSprites[6], indexedSprites[7], indexedSprites[8] };
-            upSprites = new[] { indexedSprites[9], indexedSprites[10], indexedSprites[11], indexedSprites[12] };
+            downSprites = new Sprite[DownFrameCount];
+            Array.Copy(indexedSprites, DownFirstFrame, downSprites, 0, DownFrameCount);
+            rightSprites = new Sprite[RightFrameCount];
+            Array.Copy(indexedSprites, RightFirstFrame, rightSprites, 0, RightFrameCount);
+            upSprites = new Sprite[UpFrameCount];
+            Array.Copy(indexedSprites, UpFirstFrame, upSprites, 0, UpFrameCount);
         }
 
         private bool TryResolveRoomBounds()
@@ -435,12 +460,11 @@ namespace StageAssets
 
         private static bool TryGetSpriteIndex(string spriteName, out int index)
         {
-            const string prefix = "BigWorm_";
             index = -1;
-            if (string.IsNullOrEmpty(spriteName) || !spriteName.StartsWith(prefix, StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(spriteName) || !spriteName.StartsWith(SpritePrefix, StringComparison.Ordinal))
                 return false;
 
-            return int.TryParse(spriteName.Substring(prefix.Length), out index) && index >= 0 && index <= 12;
+            return int.TryParse(spriteName.Substring(SpritePrefix.Length), out index) && index >= 0 && index < SheetFrameCount;
         }
 
         private void Show(Sprite sprite)

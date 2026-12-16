@@ -13,13 +13,23 @@ MonoBehaviour:
   m_Name: WaterMoveHorario
   m_EditorClassIdentifier: 
   m_AnimatedSprites:
-  - {fileID: -922855616, guid: 58443404c5f3ea14fb392352856d023e, type: 3}
-  - {fileID: 1398966097, guid: 58443404c5f3ea14fb392352856d023e, type: 3}
-  - {fileID: 1686707430, guid: 58443404c5f3ea14fb392352856d023e, type: 3}
-  - {fileID: -968933721, guid: 58443404c5f3ea14fb392352856d023e, type: 3}
-  - {fileID: -2139467825, guid: 58443404c5f3ea14fb392352856d023e, type: 3}
-  m_MinSpeed: 5
-  m_MaxSpeed: 5
+  - {fileID: 3372683685538475009, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: -836429494, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: -1332370326, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1440370421, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 236267605, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1118669978, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1044465053, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 2143605055, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1966449106, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1200456196, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 35261347, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 907390883, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1754682977, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1485356972, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  - {fileID: 1469085370, guid: 2cf1f4664b270ca438f8452380a3eaa1, type: 3}
+  m_MinSpeed: 80
+  m_MaxSpeed: 80
   m_AnimationStartTime: 0
   UseSpecifiedTime: 0
   SpecifiedTime: 0.25

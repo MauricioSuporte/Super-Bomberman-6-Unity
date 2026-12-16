@@ -14,8 +14,8 @@ public sealed partial class OnlineRoomEditModeTests
     {
         CoopSceneCatalogBuilder.Generate();
         var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CoopSceneCatalog>("Assets/Resources/CoopScenes/Stage_3-4.asset");
-        var frames = Resources.LoadAll<Sprite>("StageAssets/BigWorm");
-        Assert.AreEqual(13, frames.Length);
+        var frames = Resources.LoadAll<Sprite>("StageAssets/Worm");
+        Assert.AreEqual(56, frames.Length);
         foreach (var frame in frames) CollectionAssert.Contains(catalog.sprites, frame);
     }
 
