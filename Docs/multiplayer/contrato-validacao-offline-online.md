@@ -54,3 +54,11 @@ Atualizar o teste de regressão e a seção relevante das notas/skills quando ho
 ### Conquistas por participante
 
 O servidor envia o resultado ao participante elegível por conexão. Em Battle Mode, somente humanos vencedores recebem a vitória da partida, inclusive companheiros da equipe vencedora. Na campanha e no Boss Rush, o resultado é da equipe participante. O código secreto usa entrada física local. Para uma nova conquista, registrar um ID estável e um predicado sobre o perfil em `AchievementCatalog`. A comparação antes/depois, a persistência da primeira conquista e o aviso padrão são automáticos. Quando faltar uma estatística, atualizá-la em `PersonalAchievementEvent.ApplyTo` e guardá-la em `PersonalAchievementData`. Um novo tipo de ação individual deve identificar o participante no servidor. A lista de conquistas lê `SaveSystem.PersonalProfile`. Testar com históricos diferentes, palco repetido e snapshot do dono recebido depois da conquista.
+
+### Controles locais, chat e câmera
+
+O pareamento automático é temporário. Reservar primeiro os perfis com botões ou direções de controle configurados e manter as teclas do perfil ao aplicar o padrão Nintendo. O ID de dispositivo vale para a sessão. Na reconexão, conferir produto e porta. A entrada física online usa o slot local 1. Confirmar à direita e voltar embaixo, incluindo o teclado do chat aberto pelo gatilho esquerdo. Ao transferir a interface durante a saída da sala, preservar também os elementos do teclado. A câmera livre após a morte só recebe comandos online.
+
+### Bombas atingidas no mesmo quadro
+
+A autoridade agenda um intervalo por elo da reação. Acertos simultâneos independem da ordem de agendamento, inclusive quando as bombas anteriores terminam pelo próprio pavio. Testar o pouso após Punch sobre uma fileira e preservar a supressão de colisões durante o arco.

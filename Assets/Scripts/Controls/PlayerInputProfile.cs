@@ -45,17 +45,8 @@ public class PlayerInputProfile
 
         if (id == 1 && MobileControlsAutoBootstrap.IsPortMaster)
         {
-            defaultBindings[PlayerAction.MoveUp] = Binding.FromDpad(1, 0);
-            defaultBindings[PlayerAction.MoveDown] = Binding.FromDpad(1, 1);
-            defaultBindings[PlayerAction.MoveLeft] = Binding.FromDpad(1, 2);
-            defaultBindings[PlayerAction.MoveRight] = Binding.FromDpad(1, 3);
-            defaultBindings[PlayerAction.ActionA] = Binding.FromJoyButton(1, 1);
-            defaultBindings[PlayerAction.ActionB] = Binding.FromJoyButton(1, 0);
-            defaultBindings[PlayerAction.ActionC] = Binding.FromJoyButton(1, 2);
-            defaultBindings[PlayerAction.ActionL] = Binding.FromJoyButton(1, 4);
-            defaultBindings[PlayerAction.ActionR] = Binding.FromJoyButton(1, 5);
-            defaultBindings[PlayerAction.Start] = Binding.FromJoyButton(1, 8);
-            defaultBindings[PlayerAction.Select] = Binding.FromJoyButton(1, 9);
+            foreach (PlayerAction action in Enum.GetValues(typeof(PlayerAction)))
+                defaultBindings[action] = NintendoBinding(action, 1);
             return;
         }
 
@@ -93,6 +84,33 @@ public class PlayerInputProfile
         defaultBindings[PlayerAction.ActionL] = Binding.Empty();
         defaultBindings[PlayerAction.ActionR] = Binding.Empty();
     }
+
+    public bool HasControllerBindings
+    {
+        get
+        {
+            foreach (var binding in bindings.Values)
+                if (binding.kind is BindKind.DPad or BindKind.JoyButton)
+                    return true;
+            return false;
+        }
+    }
+
+    public static Binding NintendoBinding(PlayerAction action, int index) => action switch
+    {
+        PlayerAction.MoveUp => Binding.FromDpad(index, 0),
+        PlayerAction.MoveDown => Binding.FromDpad(index, 1),
+        PlayerAction.MoveLeft => Binding.FromDpad(index, 2),
+        PlayerAction.MoveRight => Binding.FromDpad(index, 3),
+        PlayerAction.ActionA => Binding.FromJoyButton(index, 1),
+        PlayerAction.ActionB => Binding.FromJoyButton(index, 0),
+        PlayerAction.ActionC => Binding.FromJoyButton(index, 2),
+        PlayerAction.ActionL => Binding.FromJoyButton(index, 4),
+        PlayerAction.ActionR => Binding.FromJoyButton(index, 5),
+        PlayerAction.Start => Binding.FromJoyButton(index, 8),
+        PlayerAction.Select => Binding.FromJoyButton(index, 9),
+        _ => Binding.Empty()
+    };
 
     public Binding GetBinding(PlayerAction action) => bindings[action];
 

@@ -111,6 +111,7 @@ public class PlayerInputManager : MonoBehaviour
         using var performanceSample = BattleModePerformanceMarkers.InputUpdate.Auto();
 
         EnsureProfilesForPlayerCount();
+        AssignControllers(UniversalControllerInput.ConnectedControllers);
         RefreshPlayerStateCache(forcePlayersMapRefresh: false);
 
         for (int id = MinSupportedPlayerId; id <= MaxSupportedPlayerId; id++)
@@ -655,8 +656,10 @@ public class PlayerInputManager : MonoBehaviour
         var p = GetPlayer(playerId);
         var b = p.GetBinding(action);
 
-        if (b.kind == BindKind.Key)
-            return ReadKeyHeld(b.key);
+        if (b.kind == BindKind.Key && ReadKeyHeld(b.key))
+            return true;
+
+        b = ControllerBinding(p, action);
 
         if (b.kind == BindKind.DPad)
         {
@@ -702,8 +705,10 @@ public class PlayerInputManager : MonoBehaviour
         var p = GetPlayer(playerId);
         var b = p.GetBinding(action);
 
-        if (b.kind == BindKind.Key)
-            return ReadKeyDown(b.key);
+        if (b.kind == BindKind.Key && ReadKeyDown(b.key))
+            return true;
+
+        b = ControllerBinding(p, action);
 
         if (b.kind == BindKind.DPad)
         {
@@ -780,10 +785,80 @@ public class PlayerInputManager : MonoBehaviour
             out right);
     }
 
-    static InputDevice ResolvePlayerInputDevice(PlayerInputProfile p)
+    readonly InputDevice[] assignedPads = new InputDevice[MaxSupportedPlayerId + 1];
+    readonly bool[] manualPads = new bool[MaxSupportedPlayerId + 1];
+    readonly HashSet<InputDevice> claimedPads = new();
+
+    // Keep automatic assignments out of saved profiles. Device ids are session-local.
+    void AssignControllers(IReadOnlyList<InputDevice> devices)
     {
-        return UniversalControllerInput.ResolveProfileDevice(p);
+        claimedPads.Clear();
+        for (int id = 1; id <= MaxSupportedPlayerId; id++)
+        {
+            var profile = players[id];
+            manualPads[id] = profile.HasControllerBindings;
+            if (!manualPads[id]) continue;
+            assignedPads[id] = null;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                var device = devices[i];
+                bool named = !string.IsNullOrEmpty(profile.gamepadProduct);
+                if (named && !string.Equals(profile.gamepadProduct, UniversalControllerInput.GetDeviceProduct(device),
+                    StringComparison.OrdinalIgnoreCase)) continue;
+                if (profile.gamepadDeviceId >= 0 ? device.deviceId != profile.gamepadDeviceId : i + 1 != profile.joyIndex)
+                    continue;
+                if (claimedPads.Add(device))
+                {
+                    assignedPads[id] = device;
+                    break;
+                }
+            }
+        }
+        // A saved model may have moved to another port since the last launch.
+        for (int id = 1; id <= MaxSupportedPlayerId; id++)
+        {
+            if (!manualPads[id] || assignedPads[id] != null) continue;
+            var profile = players[id];
+            int preferred = profile.joyIndex - 1;
+            for (int offset = 0; offset < devices.Count; offset++)
+            {
+                int i = (Mathf.Max(0, preferred) + offset) % devices.Count;
+                if ((string.IsNullOrEmpty(profile.gamepadProduct) ? i == preferred :
+                    string.Equals(profile.gamepadProduct, UniversalControllerInput.GetDeviceProduct(devices[i]),
+                        StringComparison.OrdinalIgnoreCase)) && claimedPads.Add(devices[i]))
+                {
+                    assignedPads[id] = devices[i];
+                    break;
+                }
+            }
+        }
+        // Unplugging one controller should not move the others mid-round.
+        for (int id = 1; id <= MaxSupportedPlayerId; id++)
+        {
+            if (manualPads[id]) continue;
+            var pad = assignedPads[id];
+            if (pad == null || !pad.added || !pad.enabled || !claimedPads.Add(pad))
+                assignedPads[id] = null;
+        }
+        for (int id = 1; id <= MaxSupportedPlayerId; id++)
+        {
+            if (manualPads[id] || assignedPads[id] != null) continue;
+            for (int i = 0; i < devices.Count; i++)
+                if (claimedPads.Add(devices[i]))
+                {
+                    assignedPads[id] = devices[i];
+                    break;
+                }
+        }
     }
+
+    InputDevice ResolvePlayerInputDevice(PlayerInputProfile p) =>
+        p.playerId != 1 && Assets.Scripts.Netcode.NetSync.IsOnline ? null : assignedPads[p.playerId];
+
+    Binding ControllerBinding(PlayerInputProfile profile, PlayerAction action) =>
+        manualPads[profile.playerId] || assignedPads[profile.playerId] == null
+            ? profile.GetBinding(action)
+            : PlayerInputProfile.NintendoBinding(action, profile.playerId);
 
     static bool ReadKeyHeld(KeyCode k)
     {
@@ -911,14 +986,14 @@ public class PlayerInputManager : MonoBehaviour
         for (int id = MinSupportedPlayerId; id <= MaxSupportedPlayerId; id++)
         {
             var profile = GetPlayer(id);
-            var binding = profile.GetBinding(action);
+            var binding = ControllerBinding(profile, action);
             if (binding.kind == BindKind.JoyButton && ReadGamepadButtonDown(profile, binding.joyButton)) return true;
             if (binding.kind == BindKind.DPad && ReadDownRawUncached(id, action)) return true;
         }
         return false;
     }
 
-    static bool ReadGamepadButtonHeld(PlayerInputProfile p, int btn)
+    bool ReadGamepadButtonHeld(PlayerInputProfile p, int btn)
     {
         var device = ResolvePlayerInputDevice(p);
         if (device == null)
@@ -927,7 +1002,7 @@ public class PlayerInputManager : MonoBehaviour
         return UniversalControllerInput.ReadButtonHeld(device, btn);
     }
 
-    static bool ReadGamepadButtonDown(PlayerInputProfile p, int btn)
+    bool ReadGamepadButtonDown(PlayerInputProfile p, int btn)
     {
         var device = ResolvePlayerInputDevice(p);
         if (device == null)

@@ -12,6 +12,48 @@ using UnityEngine.TestTools;
 public sealed class OnlineChatEditModeTests
 {
     [Test]
+    public void AutomaticPadsRespectManualOwnershipAndKeepKeyboard()
+    {
+        var go = new GameObject("Automatic pad test");
+        go.SetActive(false);
+        var first = InputSystem.AddDevice<Gamepad>();
+        var second = InputSystem.AddDevice<Gamepad>();
+        try
+        {
+            var manager = go.AddComponent<PlayerInputManager>();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var assign = typeof(PlayerInputManager).GetMethod("AssignControllers", flags);
+            var pads = (InputDevice[])typeof(PlayerInputManager).GetField("assignedPads", flags).GetValue(manager);
+            for (int i = 1; i <= 6; i++) manager.GetPlayer(i);
+            var p1 = manager.GetPlayer(1);
+            foreach (PlayerAction action in System.Enum.GetValues(typeof(PlayerAction)))
+                p1.SetBinding(action, Binding.Empty());
+            p1.SetBinding(PlayerAction.ActionA, Binding.FromKey(KeyCode.C));
+            var p2 = manager.GetPlayer(2);
+            var devices = new InputDevice[] { first, second };
+            assign.Invoke(manager, new object[] { devices });
+            Assert.AreSame(first, pads[1]);
+            Assert.AreSame(second, pads[2]);
+            Assert.AreEqual(KeyCode.C, p1.GetBinding(PlayerAction.ActionA).key);
+            Assert.AreEqual(-1, p1.gamepadDeviceId);
+            p2.BindToGamepad(first);
+            p2.SetBinding(PlayerAction.ActionA, Binding.FromJoyButton(1, 3));
+            assign.Invoke(manager, new object[] { devices });
+            Assert.AreSame(first, pads[2]);
+            Assert.AreSame(second, pads[1]);
+            Assert.AreEqual(3, p2.GetBinding(PlayerAction.ActionA).joyButton);
+            Assert.AreEqual(1, PlayerInputProfile.NintendoBinding(PlayerAction.ActionA, 1).joyButton);
+            Assert.AreEqual(0, PlayerInputProfile.NintendoBinding(PlayerAction.ActionB, 1).joyButton);
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(first);
+            InputSystem.RemoveDevice(second);
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
     public void TouchPressExpiresOnceAndCanBePressedAgainAfterHiding()
     {
         var go = new GameObject("Touch press lifetime");
@@ -69,6 +111,16 @@ public sealed class OnlineChatEditModeTests
     string savedChatName;
     bool restoreChatName;
     Keyboard testKeyboard;
+    Gamepad testPad;
+
+    void SetPad(OnlineChatOverlay chat, GamepadState state)
+    {
+        // Batchmode has no focused Game view to receive gamepad events.
+        InputState.Change(testPad, state);
+        typeof(OnlineChatOverlay).GetMethod("RefreshInput", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic).Invoke(chat, null);
+        Assert.AreEqual(state.leftTrigger > .5f, testPad.leftTrigger.isPressed);
+    }
     InputSettings.UpdateMode savedInputUpdateMode;
     bool restoreInputUpdateMode;
 
@@ -108,6 +160,8 @@ public sealed class OnlineChatEditModeTests
     [UnityTearDown]
     public System.Collections.IEnumerator RestoreChatSession()
     {
+        if (testPad != null && testPad.added) InputSystem.RemoveDevice(testPad);
+        testPad = null;
         if (testKeyboard != null && testKeyboard.added) InputSystem.RemoveDevice(testKeyboard);
         testKeyboard = null;
         if (restoreInputUpdateMode) InputSystem.settings.updateMode = savedInputUpdateMode;
@@ -245,6 +299,31 @@ public sealed class OnlineChatEditModeTests
         yield return WaitForFrameAfter(escapeFrame);
         Assert.IsFalse(OnlineChatOverlay.BlocksLocalInput);
         Assert.IsFalse(GamePauseController.IsPaused, "Esc used to close chat must not pause.");
+        testPad = InputSystem.AddDevice<Gamepad>();
+        InputSystem.EnableDevice(testPad);
+        SetPad(chat, default);
+        yield return null;
+        SetPad(chat, new GamepadState { leftTrigger = 1 });
+        yield return null;
+        Assert.IsTrue(OnlineChatOverlay.BlocksLocalInput, "L2 opens controller chat");
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.DpadRight));
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.LeftShoulder));
+        StringAssert.Contains("> B", entry.text);
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.South));
+        SetPad(chat, default);
+        yield return WaitForFrameAfter(Time.frameCount);
+        Assert.IsFalse(OnlineChatOverlay.BlocksLocalInput);
+        StringAssert.DoesNotContain(OnlineChatRules.FormatLine("CHAT_TEST", "B", 1), history.text);
+        SetPad(chat, new GamepadState { leftTrigger = 1 });
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.LeftShoulder));
+        SetPad(chat, new GamepadState().WithButton(GamepadButton.East));
+        SetPad(chat, default);
+        yield return WaitForFrameAfter(Time.frameCount);
+        Assert.IsFalse(OnlineChatOverlay.BlocksLocalInput);
+        deadline = Time.realtimeSinceStartup + 3;
+        while (!history.text.Contains(OnlineChatRules.FormatLine("CHAT_TEST", "A", 1)) && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        StringAssert.Contains(OnlineChatRules.FormatLine("CHAT_TEST", "A", 1), history.text);
         SetChatKeys(chat, keyboard, Key.Z);
         yield return null; yield return null;
         Assert.IsFalse(OnlineChatOverlay.BlocksLocalInput, "Z must remain a gameplay key.");

@@ -11,6 +11,72 @@ using Mirror;
 public sealed partial class OnlineRoomEditModeTests
 {
     [Test]
+    public void OfflineCameraDropsSpectatorControlOnDisconnect()
+    {
+        var previous = NetSync.Mode;
+        var go = new GameObject("Offline spectator");
+        go.SetActive(false);
+        try
+        {
+            NetSync.Mode = NetSync.NetMode.Offline;
+            var camera = go.AddComponent<CameraFollowClamp2D>();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var owner = typeof(CameraFollowClamp2D).GetField("cameraOperator", flags);
+            owner.SetValue(camera, 1);
+            Assert.IsFalse((bool)typeof(CameraFollowClamp2D).GetMethod("UpdateSpectatorCamera", flags).Invoke(camera, null));
+            Assert.AreEqual(0, owner.GetValue(camera));
+        }
+        finally
+        {
+            NetSync.Mode = previous;
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    [UnityTest]
+    public System.Collections.IEnumerator LandedPunchSharesTheFirstChainStepWithSimultaneousHits()
+    {
+        yield return new EnterPlayMode();
+        Assert.IsFalse(NetSync.IsOnline);
+        var actor = new GameObject("Offline chain owner", typeof(BoxCollider2D));
+        actor.SetActive(false);
+        var controller = actor.AddComponent<BombController>();
+        var line = new List<Bomb>();
+        for (int i = 0; i < 9; i++)
+        {
+            var go = new GameObject("Line bomb");
+            go.layer = LayerMask.NameToLayer("Bomb");
+            go.transform.position = new Vector3(i, 0);
+            go.AddComponent<Rigidbody2D>();
+            go.AddComponent<BoxCollider2D>();
+            var bomb = go.AddComponent<Bomb>();
+            bomb.Initialize(controller);
+            line.Add(bomb);
+        }
+        var punched = line[0];
+        Assert.IsTrue(punched.StartPunch(Vector2.right, 1, 3, LayerMask.GetMask("Bomb"), null));
+        float deadline = Time.realtimeSinceStartup + 8;
+        while (punched.IsBeingPunched && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsFalse(punched.IsBeingPunched);
+        Assert.AreEqual(9f, punched.GetLogicalPosition().x, .01f);
+        Assert.IsTrue(punched.GetComponent<Collider2D>().enabled);
+        // The rest of the line receives hits and expires on its own fuse in this frame.
+        for (int i = 1; i < line.Count; i++)
+        {
+            controller.ExplodeBombChained(line[i].gameObject);
+            line[i].MarkAsExploded();
+        }
+        controller.ExplodeBombChained(punched.gameObject);
+        float end = Time.time + .3f;
+        deadline = Time.realtimeSinceStartup + 3;
+        while (Time.time < end && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsTrue(punched == null || punched.HasExploded, "The ninth hit must not wait nine chain steps.");
+        foreach (var bomb in line) if (bomb != null) Object.Destroy(bomb.gameObject);
+        Object.Destroy(actor);
+        yield return new ExitPlayMode();
+    }
+
+    [Test]
     public void Stage31RainUsesAuthoredRectangleOnPureClient()
     {
         var area = new GameObject("Rain bounds", typeof(BoxCollider2D));

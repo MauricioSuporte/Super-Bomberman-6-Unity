@@ -235,7 +235,7 @@ public class MobileControlsRoot : MonoBehaviour
         var go = new GameObject("OnlineChat", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
         go.transform.SetParent(visibility.transform, false);
         chatButton = go.GetComponent<RectTransform>();
-        go.GetComponent<UnityEngine.UI.Image>().color = new Color32(30, 22, 61, 230);
+        go.GetComponent<UnityEngine.UI.Image>().color = new Color32(98, 55, 150, 230);
         go.GetComponent<UnityEngine.UI.Button>().onClick.AddListener(Assets.Scripts.Netcode.OnlineChatOverlay.OpenTouchChat);
         var label = new GameObject("Label", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
         label.transform.SetParent(go.transform, false);
@@ -260,7 +260,7 @@ public class MobileControlsRoot : MonoBehaviour
             return;
         }
 
-        chatButton.sizeDelta = new Vector2(180, 120);
+        chatButton.sizeDelta = new Vector2(196, 80);
         var size = ReadScreenRect(chatButton).size;
         float gap = Mathf.Max(2, size.y / 10f);
         Rect viewport = PixelPerfectViewport.ResolveFinalPixelRect(Camera.main);

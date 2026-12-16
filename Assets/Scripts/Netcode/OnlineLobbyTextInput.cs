@@ -15,7 +15,7 @@ namespace Assets.Scripts.Netcode
         static bool ValidRoomName(string value) => !string.IsNullOrWhiteSpace(value) &&
             value.Length <= MaxRoomNameLength && value.All(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' or '\'');
         bool TextInputDown(PlayerAction action) => PlayerInputManager.Instance != null && PlayerInputManager.Instance.GetTextDialogDown(action);
-        bool TextConfirm => touchConfirm || keyboardConfirm || TextInputDown(PlayerAction.Start);
+        bool TextConfirm => touchConfirm || keyboardConfirm || TextInputDown(PlayerAction.Start) || TextInputDown(PlayerAction.ActionA);
         bool TextCancel => touchCancel || keyboardCancel || TextInputDown(PlayerAction.ActionB);
         static int TextKeys => Keyboard.current == null ? 0 :
             (Keyboard.current.enterKey.isPressed || Keyboard.current.numpadEnterKey.isPressed ? 1 : 0) |

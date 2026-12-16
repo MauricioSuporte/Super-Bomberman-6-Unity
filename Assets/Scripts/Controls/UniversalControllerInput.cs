@@ -46,54 +46,13 @@ public static class UniversalControllerInput
             : Mathf.Clamp(GetJoyIndex(device), 1, MaxControllerCount);
     }
 
-    public static InputDevice ResolveProfileDevice(PlayerInputProfile profile)
+    public static IReadOnlyList<InputDevice> ConnectedControllers
     {
-        if (profile == null)
-            return null;
-
-        RefreshControllerCache();
-
-        if (profile.gamepadDeviceId >= 0)
+        get
         {
-            for (int i = 0; i < controllerDevices.Count; i++)
-            {
-                var device = controllerDevices[i];
-                if (device == null)
-                    continue;
-
-                if (device.deviceId == profile.gamepadDeviceId)
-                {
-                    profile.joyIndex = Mathf.Clamp(i + 1, 1, MaxControllerCount);
-                    return device;
-                }
-            }
+            RefreshControllerCache();
+            return controllerDevices;
         }
-
-        if (!string.IsNullOrEmpty(profile.gamepadProduct))
-        {
-            for (int i = 0; i < controllerDevices.Count; i++)
-            {
-                var device = controllerDevices[i];
-                if (device == null)
-                    continue;
-
-                if (string.Equals(GetDeviceProduct(device), profile.gamepadProduct, StringComparison.OrdinalIgnoreCase))
-                {
-                    BindProfileToDevice(profile, device, i + 1);
-                    return device;
-                }
-            }
-        }
-
-        int idx = Mathf.Clamp(profile.joyIndex, 1, MaxControllerCount) - 1;
-        if (idx < 0 || idx >= controllerDevices.Count)
-            return null;
-
-        var resolved = controllerDevices[idx];
-        if (resolved != null)
-            BindProfileToDevice(profile, resolved, idx + 1);
-
-        return resolved;
     }
 
     public static bool TryReadAnyDpadDownThisFrame(out DpadHit hit)

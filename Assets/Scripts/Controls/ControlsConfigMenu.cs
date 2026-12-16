@@ -198,6 +198,7 @@ public class ControlsConfigMenu : MonoBehaviour
     bool warnedMissingLanguageFallback;
     Coroutine cursorPulseRoutine;
     Dictionary<PlayerAction, Binding> bulkSnapshot;
+    (int index, int device, string product) bulkDevice;
 
     Vector2 menuLayoutRootBasePos;
     bool menuLayoutRootCached;
@@ -934,6 +935,7 @@ public class ControlsConfigMenu : MonoBehaviour
 
         var p = PlayerInputManager.Instance.GetPlayer(targetPlayerId);
         bulkSnapshot = p.CloneBindings();
+        bulkDevice = (p.joyIndex, p.gamepadDeviceId, p.gamepadProduct);
         bulkStep = 0;
         state = MenuState.BulkRemap;
         blockedMessageUntil = 0f;
@@ -1321,7 +1323,8 @@ public class ControlsConfigMenu : MonoBehaviour
                 var joyBtn = ReadAnyGamepadButtonDownThisFrame();
                 KeyCode? key = ReadAnyKeyboardKeyDownNoMouse();
 
-                bool rawGamepadActionBCancel = joyBtn.HasValue && !MobileControlsAutoBootstrap.IsPortMaster && joyBtn.Value.btn == 1;
+                bool startByMappedInput = TryGetAnyPlayerDownEither(PlayerAction.Start, PlayerAction.ActionA, out int pidStart);
+                bool rawGamepadActionBCancel = !startByMappedInput && joyBtn.HasValue && joyBtn.Value.btn == 0;
                 bool rawKeyboardEscCancel = key.HasValue && key.Value == KeyCode.Escape;
 
                 if (escCancel || actionBCancel || mouseCancel || rawGamepadActionBCancel || rawKeyboardEscCancel)
@@ -1336,7 +1339,6 @@ public class ControlsConfigMenu : MonoBehaviour
                     continue;
                 }
 
-                bool startByMappedInput = TryGetAnyPlayerDownEither(PlayerAction.Start, PlayerAction.ActionA, out int pidStart);
                 bool startByMouse = leftClick &&
                                     TryGetPointerHoveredLinkId(pointer.screenPosition, out string clickedWaitLink) &&
                                     clickedWaitLink == LINK_WAIT_START;
@@ -1370,7 +1372,7 @@ public class ControlsConfigMenu : MonoBehaviour
                 var joyBtn = ReadAnyGamepadButtonDownThisFrame();
                 KeyCode? key = ReadAnyKeyboardKeyDownNoMouse();
                 bool heldBack = false;
-                if (MobileControlsAutoBootstrap.IsPortMaster && joyBtn.HasValue && joyBtn.Value.btn == 0)
+                if (joyBtn.HasValue && joyBtn.Value.btn == 0)
                 {
                     var device = InputSystem.GetDeviceById(joyBtn.Value.deviceId);
                     float pressedAt = Time.unscaledTime;
@@ -1385,7 +1387,10 @@ public class ControlsConfigMenu : MonoBehaviour
                 if (escCancel || mouseCancel || heldBack)
                 {
                     if (bulkSnapshot != null)
+                    {
                         p.ApplyBindings(bulkSnapshot);
+                        (p.joyIndex, p.gamepadDeviceId, p.gamepadProduct) = bulkDevice;
+                    }
 
                     bulkSnapshot = null;
                     bulkStep = 0;

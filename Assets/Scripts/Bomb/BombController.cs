@@ -44,8 +44,6 @@ public partial class BombController : MonoBehaviour
     [SerializeField] private float chainBombDelaySeconds = 0.1f;
     private readonly HashSet<GameObject> scheduledChainBombs = new();
     private readonly Dictionary<GameObject, Vector2> scheduledChainBombSnapPositions = new();
-    private int _lastChainScheduleFrame = -1;
-    private int _chainIndexThisFrame = 0;
 
     private int bombsRemaining = 0;
     public int BombsRemaining => bombsRemaining;
@@ -2152,25 +2150,16 @@ public partial class BombController : MonoBehaviour
             scheduledChainBombSnapPositions[bomb] = SnapToTileCenter(snapTm, chainHitWorldPosition.Value);
         }
 
-        if (Time.frameCount != _lastChainScheduleFrame)
-        {
-            _lastChainScheduleFrame = Time.frameCount;
-            _chainIndexThisFrame = 0;
-        }
-
-        _chainIndexThisFrame++;
-
-        float queuedDelay = Mathf.Max(0f, chainBombDelaySeconds) * _chainIndexThisFrame;
-
-        float delay = queuedDelay;
+        // Each hit already follows its source explosion. Simultaneous hits share one step.
+        float delay = Mathf.Max(0f, chainBombDelaySeconds);
         if (bombComp != null)
-            delay = Mathf.Max(delay, Mathf.Max(0f, bombComp.chainStepDelay));
+            delay = Mathf.Max(delay, bombComp.chainStepDelay);
 
         LogBombChainRuntime(
             "SCHEDULE",
             bomb,
             chainHitWorldPosition ?? bomb.transform.position,
-            $"delay:{delay:F2}s queued:{queuedDelay:F2}s index:{_chainIndexThisFrame} owner:P{playerId}");
+            $"delay:{delay:F2}s owner:P{playerId}");
 
         StartSafeCoroutine(ExplodeBombAfterDelay(bomb, delay));
     }

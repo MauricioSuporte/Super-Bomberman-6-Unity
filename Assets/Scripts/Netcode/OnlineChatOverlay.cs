@@ -140,6 +140,100 @@ namespace Assets.Scripts.Netcode
             if (!departing && Application.isPlaying && isActiveAndEnabled && InputState.currentUpdateType != InputUpdateType.Editor) RefreshInput();
         }
 
+        const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?";
+        InputDevice chatPad, releasingPad;
+        bool triggerHeld;
+        [Flags]
+        enum ChatKey
+        {
+            Space = 1, Send = 2, Back = 4, Up = 8, Down = 16, Left = 32, Right = 64,
+            Insert = 128, Erase = 256
+        }
+        ChatKey previousPad;
+        int cursor;
+        TextMeshProUGUI padKeys, padHelp;
+
+        static ChatKey PadMask(InputDevice device)
+        {
+            if (device == null || !device.added || !device.enabled) return 0;
+            UniversalControllerInput.ReadDirectionalDigital(device, .5f, false,
+                out bool up, out bool down, out bool left, out bool right);
+            ChatKey mask = (up ? ChatKey.Up : 0) | (down ? ChatKey.Down : 0) |
+                (left ? ChatKey.Left : 0) | (right ? ChatKey.Right : 0);
+            if (UniversalControllerInput.ReadButtonHeld(device, 6)) mask |= ChatKey.Space;
+            if (UniversalControllerInput.ReadButtonHeld(device, 1)) mask |= ChatKey.Send;
+            if (UniversalControllerInput.ReadButtonHeld(device, 0)) mask |= ChatKey.Back;
+            if (UniversalControllerInput.ReadButtonHeld(device, 4)) mask |= ChatKey.Insert;
+            if (UniversalControllerInput.ReadButtonHeld(device, 5)) mask |= ChatKey.Erase;
+            return mask;
+        }
+
+        void ReadChatPad()
+        {
+            if (chatPad == null)
+            {
+                // Manual updates and newly connected pads can miss wasPressedThisFrame.
+                var devices = UniversalControllerInput.ConnectedControllers;
+                for (int i = 0; i < devices.Count; i++)
+                {
+                    var device = devices[i];
+                    if (!UniversalControllerInput.ReadButtonHeld(device, 6)) continue;
+                    if (!triggerHeld && !releaseKeys && consumedFrame != Time.frameCount)
+                    {
+                        chatPad = device;
+                        previousPad = PadMask(device);
+                        cursor = 0;
+                        if (!typing) Open();
+                        DrawKeys();
+                    }
+                    triggerHeld = true;
+                    return;
+                }
+                triggerHeld = false;
+                return;
+            }
+            if (!chatPad.added || !chatPad.enabled) { Close(); return; }
+            var held = PadMask(chatPad);
+            triggerHeld = (held & ChatKey.Space) != 0;
+            var edge = held & ~previousPad;
+            previousPad = held;
+            if (edge == 0) return;
+            if ((edge & ChatKey.Back) != 0) { Close(); return; }
+            if ((edge & ChatKey.Send) != 0) { Submit(); return; }
+            int x = cursor % 10, y = cursor / 10;
+            if ((edge & ChatKey.Up) != 0) y = (y + 3) % 4;
+            if ((edge & ChatKey.Down) != 0) y = (y + 1) % 4;
+            if ((edge & ChatKey.Left) != 0) x = (x + 9) % 10;
+            if ((edge & ChatKey.Right) != 0) x = (x + 1) % 10;
+            cursor = y * 10 + x;
+            if ((edge & ChatKey.Insert) != 0) Type(Letters[cursor]);
+            if ((edge & ChatKey.Erase) != 0) Type('\b');
+            if ((edge & ChatKey.Space) != 0) Type(' ');
+            DrawKeys();
+        }
+
+        void DrawKeys()
+        {
+            if (padKeys == null) return;
+            var keys = new StringBuilder("<mspace=14>");
+            for (int i = 0; i < Letters.Length; i++)
+            {
+                if (i > 0 && i % 10 == 0) keys.Append('\n');
+                if (i == cursor) keys.Append("<mark=#AC337AFF>");
+                keys.Append(Letters[i]);
+                if (i == cursor) keys.Append("</mark>");
+            }
+            padKeys.text = keys.Append("</mspace>").ToString();
+            string help = GameTextDatabase.Online.ChatPadHelp;
+            padHelp.text = chatPad switch
+            {
+                UnityEngine.InputSystem.DualShock.DualShockGamepad => string.Format(help, "O", "X"),
+                UnityEngine.InputSystem.XInput.XInputController => string.Format(help, "B", "A"),
+                _ => string.Format(help, "A", "B")
+            };
+            LocalizedTmpFontFallback.Apply(padHelp);
+        }
+
         void RefreshInput()
         {
             if (keyboard != Keyboard.current)
@@ -149,7 +243,8 @@ namespace Assets.Scripts.Netcode
                 previousKeys = 0;
                 if (keyboard != null) keyboard.onTextInput += Type;
             }
-            if (!AnyKeyboardKeyHeld()) releaseKeys = false;
+            if (PadMask(releasingPad) == 0) releasingPad = null;
+            if (releasingPad == null && !AnyKeyboardKeyHeld()) releaseKeys = false;
             // Track transitions locally: manual updates and newly connected keyboards
             // do not always expose the same wasPressedThisFrame update counter.
             int keys = keyboard == null ? 0 :
@@ -186,8 +281,9 @@ namespace Assets.Scripts.Netcode
             focused |= LocalPredictionSmoke.ChatInputReproduction;
 #endif
             if (!Available || ModalOpen || (!focused && touchKeyboard == null && !Application.isBatchMode)) Close();
-            else if (keyboard != null && touchKeyboard == null)
+            else if (touchKeyboard == null)
             {
+                ReadChatPad();
                 if (!typing && (pressed & 1) != 0)
                     Open();
                 else if (typing)
@@ -211,7 +307,7 @@ namespace Assets.Scripts.Netcode
             typing = true;
             touchScene = SceneManager.GetActiveScene();
             draft = "";
-            if (Application.isMobilePlatform && TouchScreenKeyboard.isSupported)
+            if (chatPad == null && Application.isMobilePlatform && TouchScreenKeyboard.isSupported)
                 touchKeyboard = OpenTouchKeyboard(draft);
             scroll = 0;
             RefreshEntry();
@@ -248,8 +344,14 @@ namespace Assets.Scripts.Netcode
 
         void Close()
         {
-            if (typing) { consumedFrame = Time.frameCount; releaseKeys = AnyKeyboardKeyHeld(); }
+            if (typing)
+            {
+                consumedFrame = Time.frameCount;
+                releasingPad = chatPad;
+                releaseKeys = releasingPad != null || AnyKeyboardKeyHeld();
+            }
             typing = false;
+            chatPad = null;
             if (touchKeyboard != null) touchKeyboard.active = false;
             touchKeyboard = null;
             draft = "";
@@ -342,6 +444,7 @@ namespace Assets.Scripts.Netcode
             view.canvasRoot = canvasRoot; view.safe = safe; view.panel = panel; view.backgroundRoot = backgroundRoot;
             view.viewport = viewport; view.group = group; view.history = history; view.contrastNames = contrastNames;
             view.entry = entry; view.status = status; view.localSfx = localSfx;
+            view.padKeys = padKeys; view.padHelp = padHelp;
             view.textBackgrounds.AddRange(textBackgrounds);
             view.roomLines.AddRange(roomLines);
             canvasRoot.transform.SetParent(root.transform, false);
@@ -508,6 +611,11 @@ namespace Assets.Scripts.Netcode
             contrastNames.outlineColor = Color.white;
             entry = Label("Entry", panel, 0, 0, 200, 14, 6);
             entry.color = new Color32(175, 255, 175, 255);
+            padKeys = Label("PadKeys", panel, 0, 128, 244, 58, 10);
+            padKeys.richText = true;
+            padKeys.alignment = TextAlignmentOptions.Center;
+            padHelp = Label("PadHelp", panel, 0, 186, 244, 24, 7);
+            padHelp.alignment = TextAlignmentOptions.Center;
             status = Label("Status", panel, 0, 14, 200, 8, 4);
             status.color = new Color32(255, 150, 150, 255);
         }
@@ -551,6 +659,9 @@ namespace Assets.Scripts.Netcode
             float width = expanded ? 244 : 200;
             float height = expanded ? 190 : 65;
             panel.sizeDelta = backgroundRoot.sizeDelta = new Vector2(width, height + 23);
+            padKeys.gameObject.SetActive(chatPad != null);
+            padHelp.gameObject.SetActive(chatPad != null);
+            if (chatPad != null) height = 102;
             history.rectTransform.sizeDelta = contrastNames.rectTransform.sizeDelta = new Vector2(width, height);
             history.fontSize = contrastNames.fontSize = ChatSize;
             LocalizedTmpFontFallback.Apply(contrastNames);
@@ -601,6 +712,11 @@ namespace Assets.Scripts.Netcode
             AddTextBackgrounds(history, ref used);
             if (entry.gameObject.activeSelf) AddTextBackgrounds(entry, ref used);
             if (status.gameObject.activeSelf) AddTextBackgrounds(status, ref used);
+            if (chatPad != null)
+            {
+                AddTextBackgrounds(padKeys, ref used);
+                AddTextBackgrounds(padHelp, ref used);
+            }
             for (int i = used; i < textBackgrounds.Count; i++) textBackgrounds[i].gameObject.SetActive(false);
         }
 

@@ -180,6 +180,15 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
 
     bool UpdateSpectatorCamera()
     {
+        if (!NetSync.IsOnline)
+        {
+            if (cameraOperator != 0)
+            {
+                cameraOperator = focusId = 0;
+                ForceSnapNow();
+            }
+            return false;
+        }
         if ((Mirror.NetworkServer.active && !Mirror.NetworkClient.active) || !cam.isActiveAndEnabled ||
             !gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal)) return false;
         if (GamePauseController.IsPaused || Time.timeScale == 0f ||
@@ -191,18 +200,17 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
                 (knownPlayers[identity.playerId] == null || knownPlayers[identity.playerId].gameObject != identity.gameObject))
                 knownPlayers[identity.playerId] = identity.GetComponent<MovementController>();
 
-        bool online = NetSync.IsOnline;
-        bool spectator = online && OnlineVersionAuthenticator.RequestSpectator;
+        bool spectator = OnlineVersionAuthenticator.RequestSpectator;
         int localId = BombermanNetworkManager.LocalRoomPlayerId;
         bool retained = false;
         for (int id = 1; id <= 4; id++)
         {
-            if (online && id != (spectator ? 1 : localId)) continue;
+            if (id != (spectator ? 1 : localId)) continue;
             var player = knownPlayers[id];
             if (!spectator && (player == null || !IsConfiguredPlayerActive(id) ||
-                !(player.isDead || (online && player.TryGetComponent<NetworkPlayerState>(out var state) && state.IsDeadForCamera)))) continue;
+                !(player.isDead || (player.TryGetComponent<NetworkPlayerState>(out var state) && state.IsDeadForCamera)))) continue;
 
-            int slot = online ? 1 : id;
+            const int slot = 1;
             if (cameraOperator == id) retained = true;
             if (OnlineChatOverlay.BlocksLocalInput) continue;
             Vector2 pan = new(
