@@ -38,8 +38,8 @@ Shader "SuperBomberman/World Blackout"
                 float4 _RoomLightCircles[16];
             CBUFFER_END
 
-            struct Attributes { float3 positionOS : POSITION; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 worldPosition : TEXCOORD0; };
+            struct Attributes { float3 positionOS : POSITION; half4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 worldPosition : TEXCOORD0; half opacity : TEXCOORD1; };
 
             Varyings Vert(Attributes input)
             {
@@ -47,13 +47,14 @@ Shader "SuperBomberman/World Blackout"
                 float3 world = TransformObjectToWorld(input.positionOS);
                 output.positionCS = TransformWorldToHClip(world);
                 output.worldPosition = world.xy;
+                output.opacity = input.color.a;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 #if defined(ROOM_SHADOW_SPANS)
-                return _Color;
+                return half4(_Color.rgb, _Color.a * input.opacity);
                 #elif defined(ROOM_COVERAGE_ONLY)
                 // Point sampling selects the same cell as floor(world * PPU).
                 float2 coverageUV = (input.worldPosition * _PixelsPerUnit - _CoverageRect.xy) * _CoverageRect.zw;

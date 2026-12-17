@@ -112,7 +112,11 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             {
                 var target = cameraData.cameraTargetDescriptor;
                 float pixels = MobileControlsAutoBootstrap.IsPortMaster ? Mathf.Max(scale, target.height / 224f) : 1f;
-                material.SetVector(HeatUvId, new Vector4(pixels / target.width, pixels / target.height, 0, 0));
+                bool sameRows = renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing &&
+                    MobileControlsAutoBootstrap.IsPortMaster && target.height == Screen.height &&
+                    resourceData.backBufferColor.IsValid() &&
+                    Mathf.Abs(material.GetFloat("_DistortionPixels")) * .18f * pixels < .499f;
+                material.SetVector(HeatUvId, new Vector4(pixels / target.width, sameRows ? 0 : pixels / target.height, 0, 0));
             }
             material.SetFloat(LogicalPixelOriginYId, StageHeatDistortionRendererFeature.ResolveLogicalPixelOriginY(cameraData.camera));
             if (renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing &&

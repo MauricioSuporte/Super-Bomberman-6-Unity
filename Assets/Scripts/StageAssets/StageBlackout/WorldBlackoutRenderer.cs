@@ -35,6 +35,8 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     private MeshFilter outputFilter;
     private Mesh shadowMesh;
     private bool drawingSpans;
+    private bool clippedSpans;
+    private readonly System.Collections.Generic.List<Color32> spanColors = new();
     private readonly System.Collections.Generic.List<Vector3> spanVertices = new();
     private readonly System.Collections.Generic.List<int> spanIndices = new();
     private readonly Vector2Int[] rowIntervals = new Vector2Int[22];
@@ -275,10 +277,12 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
             bool validCoverage = roomBounds.transform.rotation == Quaternion.identity &&
                 roomBounds.transform.lossyScale.x > 0 && roomBounds.transform.lossyScale.y > 0 &&
                 BuildShadowSpans(pixelsPerUnit, count, lights);
-            bool useSpans = validCoverage && occlusionSpots == 0;
+            bool useSpans = validCoverage;
+#if SB6_PORTMASTER_FPS
+            if (occlusionSpots > 0) PortMasterSceneFps.LastBlastFrame = Time.frameCount;
+#endif
             maskCamera = camera;
-            canOcclude = validCoverage && (useSpans || (explosionCenters != null &&
-                occlusionSpots <= explosionCenters.Length && occlusionSpots <= explosionHalfSizes.Length)) &&
+            canOcclude = validCoverage &&
                 camera && camera.orthographic && !Mirror.NetworkServer.active &&
                 !Mirror.NetworkClient.active && runtimeMaterial.GetColor("_Color").a >= 1f;
             if (useSpans != drawingSpans)
@@ -304,7 +308,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     }
 
     // Merge the lit intervals on each source-pixel row. Only the gaps draw
-    // darkness. Clip partial edge cells to the collider. Explosions use the original pass.
+    // darkness. Clip partial edge cells to the collider.
     private bool BuildShadowSpans(float ppu, int players, int lights)
     {
         Bounds bounds = RoomWorldBounds;
@@ -316,7 +320,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         float width = max.x - min.x;
         int count = players + lights;
         if (width <= 0 || height <= 0 || end.y - origin.y > 16000 / (count + 1)) return false;
-        bool rebuild = !shadowMesh || count != spanCount || !bounds.Equals(spanBounds) || ppu != spanPpu;
+        bool rebuild = clippedSpans || occlusionSpots > 0 || !shadowMesh || count != spanCount || !bounds.Equals(spanBounds) || ppu != spanPpu;
         for (int i = 0; i < count; i++)
         {
             Vector4 circle = i < players ? playerCircles[i] : roomLightCircles[i - players];
@@ -397,11 +401,71 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
             (previousSpans, currentSpans) = (currentSpans, previousSpans);
             previousCount = currentCount;
         }
+        // Restore unclipped geometry on the first frame after the blast, even
+        // when every circle is stationary. Keep the R8 fallback for dense chains.
+        clippedSpans = occlusionSpots > 0;
+        spanColors.Clear();
+        for (int i = 0; i < spanVertices.Count; i++) spanColors.Add(new Color32(255, 255, 255, 255));
+        if (clippedSpans && !ClipBlastSpans(min, width, height, ppu)) return false;
         shadowMesh.Clear(false);
         shadowMesh.SetVertices(spanVertices);
+        shadowMesh.SetColors(spanColors);
         shadowMesh.SetTriangles(spanIndices, 0, false);
         shadowMesh.bounds = mesh.bounds;
         return true;
+    }
+
+    // A span is an axis-aligned quad. Split only intersecting quads, keeping
+    // the minimum remaining opacity when two partially faded blasts overlap.
+    private bool ClipBlastSpans(Vector2 min, float width, float height, float ppu)
+    {
+        if (explosionCenters == null || occlusionSpots > 12 ||
+            occlusionSpots > explosionCenters.Length || occlusionSpots > explosionHalfSizes.Length ||
+            occlusionSpots > explosionIntensities.Length) return false;
+        for (int i = 0; i < occlusionSpots; i++)
+        {
+            Vector4 c = explosionCenters[i], h = explosionHalfSizes[i];
+            float left = (Mathf.Ceil((c.x - h.x) * ppu - .5f) - min.x) / width - .5f;
+            float right = (Mathf.Floor((c.x + h.x) * ppu - .5f) + 1 - min.x) / width - .5f;
+            float bottom = (Mathf.Ceil((c.y - h.y) * ppu - .5f) - min.y) / height - .5f;
+            float top = (Mathf.Floor((c.y + h.y) * ppu - .5f) + 1 - min.y) / height - .5f;
+            byte opacity = (byte)(255 - Mathf.RoundToInt(255 * Mathf.Clamp01(explosionIntensities[i])));
+            int limit = spanVertices.Count;
+            for (int v = 0; v < limit; v += 4)
+            {
+                Color32 original = spanColors[v];
+                if (original.a <= opacity) continue;
+                Vector3 lo = spanVertices[v], hi = spanVertices[v + 2];
+                float x0 = Mathf.Max(left, lo.x), x1 = Mathf.Min(right, hi.x);
+                float y0 = Mathf.Max(bottom, lo.y), y1 = Mathf.Min(top, hi.y);
+                if (x1 <= x0 || y1 <= y0) continue;
+                if (spanVertices.Count > 65512) return false;
+                AddShadowPiece(lo.x, lo.y, x0, hi.y, original);
+                AddShadowPiece(x1, lo.y, hi.x, hi.y, original);
+                AddShadowPiece(x0, lo.y, x1, y0, original);
+                AddShadowPiece(x0, y1, x1, hi.y, original);
+                spanVertices[v] = new Vector3(x0, y0);
+                spanVertices[v + 1] = new Vector3(x0, y1);
+                spanVertices[v + 2] = new Vector3(x1, y1);
+                spanVertices[v + 3] = new Vector3(x1, y0);
+                original.a = opacity;
+                for (int j = 0; j < 4; j++) spanColors[v + j] = original;
+            }
+        }
+        return true;
+    }
+
+    private void AddShadowPiece(float x0, float y0, float x1, float y1, Color32 color)
+    {
+        if (x1 <= x0 || y1 <= y0) return;
+        int v = spanVertices.Count;
+        spanVertices.Add(new Vector3(x0, y0));
+        spanVertices.Add(new Vector3(x0, y1));
+        spanVertices.Add(new Vector3(x1, y1));
+        spanVertices.Add(new Vector3(x1, y0));
+        for (int i = 0; i < 4; i++) spanColors.Add(color);
+        spanIndices.Add(v); spanIndices.Add(v + 1); spanIndices.Add(v + 2);
+        spanIndices.Add(v); spanIndices.Add(v + 2); spanIndices.Add(v + 3);
     }
 
     private int UpdateRoomLights(float pixelsPerUnit)
@@ -448,7 +512,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
 
     // WorldBlackout evaluates each circle at the center of a 1/PPU cell.
     // Rasterize those same cells once instead of repeating all circle tests
-    // for every display pixel. Explosion rectangles still run in the shader.
+    // for every display pixel. This is also the fallback for dense blast chains.
     private Texture2D lightMask;
     private byte[] coverage;
     private static readonly int MaskId = Shader.PropertyToID("_RoomCoverage");
@@ -509,9 +573,6 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
             }
         }
         int spots = runtimeMaterial.GetInt("_SpotlightCount");
-#if SB6_PORTMASTER_FPS
-        if (spots > 0) PortMasterSceneFps.LastBlastFrame = Time.frameCount;
-#endif
         bool paint = spots == 0 || (explosionCenters != null && spots <= explosionCenters.Length &&
             spots <= explosionHalfSizes.Length && spots <= explosionIntensities.Length);
         if (paint)

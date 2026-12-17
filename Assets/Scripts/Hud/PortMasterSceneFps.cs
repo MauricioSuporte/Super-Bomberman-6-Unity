@@ -343,6 +343,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     players[0].transform.position = lower;
                     Physics2D.SyncTransforms();
                 }
+                bool captureBlast = blastTest && File.Exists(Path.Combine(root, "fps-blast-image.flag"));
                 double duration = blastTest ? 6 : SampleSeconds;
                 int litFrames = 0, litSlow = 0;
                 double litMs = 0, worstLit = 0;
@@ -378,6 +379,15 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     if (blastTest && LastBlastFrame == Time.frameCount - 1)
                     {
                         litFrames++;
+                        if (captureBlast && litFrames == 3)
+                        {
+                            // Screenshot readback stalls rendering. Never score this run.
+                            status = "INVALID";
+                            yield return new WaitForEndOfFrame();
+                            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+                            File.WriteAllBytes(Path.Combine(root, label + ".blast.png"), shot.EncodeToPNG());
+                            Destroy(shot);
+                        }
                         litMs += ms;
                         worstLit = System.Math.Max(worstLit, ms);
                         if (ms > 25) litSlow++;

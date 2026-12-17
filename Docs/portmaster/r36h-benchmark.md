@@ -736,3 +736,40 @@ de 802,5 ms, ainda sem causa confirmada. As três seguintes tiveram
 46,1 / 45,0 / 39,5 ms máximos e 42,2 / 44,0 / 42,2 FPS durante a abertura.
 Não há 60 estáveis. Investigar primeira execução após instalação e separar
 CPU da detonação e custo da máscara antes de publicar. GPU sem tempo válido.
+
+## Retomada Opt33 — 17/12/2026, 3-2 e 3-4
+
+Base publicada a5024692b. Opt33 local instalada em SB6 FPS, sem alterar
+o jogo normal. QA fps4p1216, Unity 6000.6.0f1, 1024×768 Estender, quatro
+humanos simulados, carregando. Pico na última rodada 76.9 °C no chip.
+Em D:/SB6-Local/Archive/ consultar world3-opt33/source.csv e deployed.sha256,
+world3-opt32-six, world3-opt33-six e world3-opt33-repeat (CSV e .timing).
+Amostra de 2,25 s por sala, exceto 6 s para a bomba. Sem aprovação online.
+
+| Sala | Opt32 | Opt33 | Opt33 repetição | p99 ms repetição |
+|---|---:|---:|---:|---:|
+| 3-2#1 | 56,81 | 59,86 | 59,80 | 19,80 |
+| 3-2#2 | 57,90 | 59,80 | 60,26 | 20,45 |
+| 3-2#3 | 50,16 | 52,98 | 51,08 | 31,02 |
+| 3-4#1 | 60,08 | 60,12 | 59,98 | 19,20 |
+| 3-4#2 | 47,19 | 46,52 | 47,62 | 32,95 |
+| 3-4#3 | 60,07 | 60,14 | 60,02 | 20,16 |
+
+O calor evita calcular a onda vertical quando o deslocamento é inferior a
+meio texel no blit direto 1:1. Ver world3-opt33-image/Stage_3-2#3.png.
+A escuridão recorta os retângulos da malha, mantendo o maior brilho por
+sobreposição e a máscara R8 para cadeias densas. Sem ganho conclusivo na
+sala 2. Abertura ativa mediu 43,52 / 45,34 / 44,83 FPS respectivamente.
+
+Prioridade seguinte: colocar a bomba no centro visível da câmera na 3-4#2.
+A captura world3-opt33-image/Stage_3-4#2.blast.png mostra P1 na borda
+esquerda após o deslocamento. A contagem atual mede luz ativa mesmo fora
+da tela. Usar fps-blast-image.flag junto com fps-world3-explosions.flag
+somente para conferir o recorte (INVALID proposital). Desligar a captura
+antes de medir. Na 3-2#3 investigar o pico de câmera em torno de 0,65 s.
+Repetir com fps-world3-timing.flag e fps-world3-explosions.flag usando
+a seleção Stage_3-2#1,Stage_3-2#2,Stage_3-2#3,Stage_3-4#1,Stage_3-4#2,Stage_3-4#3.
+Usar D:/SB6-Local/r36h_sb6.py para SSH e D:/SB6-Local/r36h_fps.py com
+--charging e a opção correspondente ao cursor. A última rodada usou
+--sb6-selected. Remover flags de diagnóstico no fim. Não alterar Player.prefab
+ou Stage_3-6.unity, que eram alterações locais anteriores.
