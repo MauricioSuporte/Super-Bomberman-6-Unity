@@ -87,9 +87,9 @@ public sealed class GogaMovementController : JunctionTurningEnemyMovementControl
     {
         MovementController closest = null;
         float bestDistance = float.PositiveInfinity;
-        foreach (var player in FindObjectsByType<MovementController>())
+        foreach (var player in StageAssets.World3RoomProgressionController.GetPlayers())
         {
-            if (!player.isActiveAndEnabled || player.isDead || !player.CompareTag("Player"))
+            if (!player || !player.isActiveAndEnabled || player.isDead || !player.CompareTag("Player"))
                 continue;
 
             float distance = ((Vector2)player.transform.position - rb.position).sqrMagnitude;

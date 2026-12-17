@@ -19,7 +19,7 @@ Shader "SuperBomberman/World Blackout"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 3.5
-            #pragma multi_compile_local_fragment _ ROOM_COVERAGE_ONLY
+            #pragma multi_compile_local_fragment _ ROOM_COVERAGE_ONLY ROOM_SHADOW_SPANS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             TEXTURE2D(_RoomCoverage);
@@ -52,7 +52,9 @@ Shader "SuperBomberman/World Blackout"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                #if defined(ROOM_COVERAGE_ONLY)
+                #if defined(ROOM_SHADOW_SPANS)
+                return _Color;
+                #elif defined(ROOM_COVERAGE_ONLY)
                 // Point sampling selects the same cell as floor(world * PPU).
                 float2 coverageUV = (input.worldPosition * _PixelsPerUnit - _CoverageRect.xy) * _CoverageRect.zw;
                 half coverage = SAMPLE_TEXTURE2D_LOD(_RoomCoverage, sampler_RoomCoverage, coverageUV, 0).r;

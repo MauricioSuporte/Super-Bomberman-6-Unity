@@ -211,3 +211,492 @@ O pico reapareceu sem carregar a 3-1 e antes da próxima linha periódica de FPS
 A 3-4#2 marcou 43,53 FPS, p99 e máximo 32,76 ms. Para distinguir os dois problemas,
 medir tempo por fase do PlayerLoop e guardar o quadro mais lento separado da média.
 A Opt4 permanece somente em SB6 FPS. Validação online e visual ainda pendente.
+
+## 17/12/2026 — Mundo 3 com efeitos em tela cheia
+
+A referência é **world3-opt10**, instalada em SB6 FPS. O jogo normal e o save dele continuam separados.
+O aparelho estava carregando. Quatro humanos com entradas sintéticas, 1024×768, modo 2,
+sem alteração do SO ou da escala de renderização. A amostra de 2,25 s serve para triagem.
+Aprovação exige média ≥ 59,5 FPS, p99 ≤ 20 ms e máximo ≤ 25 ms.
+
+**Atenção à comparação.** Na Opt7 o registro por sala comprovou que a URP 2D não executava
+a refração em tela cheia. As médias antigas da 3-2 e da 3-3 nesse modo não comprovam desempenho
+com todos os efeitos. A Opt8 passou a solicitar ScriptableRenderPassInput.Color, pois a decisão
+de criar cameraColor no Renderer2D consulta pass.input. A ausência de fps-no-refraction.flag
+sozinha não comprova que o shader rodou. A Opt9 registrava a simulação de areia/neve mas
+as partículas não eram visíveis nas imagens. A Opt10 corrigiu a posição e os limites da malha,
+o teste de profundidade e o interpolador de cor. Conferir ParticleMesh e as imagens.
+
+- 3-1 usa Rain. 3-2 usa Heat. 3-3 usa Ripple.
+- 3-4 usa Sand e ParticleMesh em 1 e 3, Darkness e ShadowSpans em 2. Explosões mantêm o
+  caminho da máscara de cobertura com holofotes. A origem fracionária da sala exige recortar as bordas.
+- 3-5 usa Snow e ParticleMesh. As demais cenas não têm os seis efeitos observados por esse contador.
+- Em world3-opt5-device/cost.csv a finalização da renderização chegou a 163,3 ms no pior
+  quadro da 3-2#3 e média de 14,1 ms na 3-4#2. A instrumentação temporária foi removida.
+  A pausa de cerca de 200 ms deixou de aparecer após antecipar a preparação das etiquetas P1–P6.
+- A Opt6 com rotação de texturas não resolveu o custo da 3-4#2. A Opt9 com tentativa de
+  desligar o SRP Batcher continuou registrando srp=True. Não concluir nada desse A/B.
+- Não instalar a Opt11. A passagem procedural por linhas deixou metade da imagem preta no GLES.
+  Foi revertida no projeto, na cópia de QA e no aparelho. O SHA-256 da Opt10 é
+  87906C502A6059DDF56B5E7DE4C707E6E073825BE3BDFBB7AAE6A76848ACD631.
+- Para registrar imagens apenas no diagnóstico, criar fps-world3-images.flag no diretório
+  sb6fps/game/data/external. É gerado um PNG por sala após a coleta. Retirar a flag depois.
+  A rodada de referência abaixo não usou capturas. Guardar as imagens isoladas em
+  D:/SB6-Local/Archive/world3-opt10-verified. Não publicar antes das validações pendentes.
+
+Relatório fps-20261217-043947-015.csv. Pico dos sensores do chip de 83.1 °C. Aprovadas 3/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 58,77 | 22,97 | 24,21 | SLOW |
+| Stage_3-1#2 | 54,10 | 22,43 | 22,92 | SLOW |
+| Stage_3-1#3 | 60,08 | 18,83 | 18,90 | OK |
+| Stage_3-2#1 | 48,65 | 24,77 | 26,59 | SLOW |
+| Stage_3-2#2 | 46,12 | 32,64 | 36,44 | SLOW |
+| Stage_3-2#3 | 48,38 | 31,43 | 40,16 | SLOW |
+| Stage_3-3#1 | 41,10 | 39,53 | 39,53 | SLOW |
+| Stage_3-3#2 | 45,31 | 34,23 | 35,06 | SLOW |
+| Stage_3-3#3 | 41,84 | 95,78 | 95,78 | SLOW |
+| Stage_3-4#1 | 59,94 | 19,93 | 23,93 | OK |
+| Stage_3-4#2 | 42,49 | 35,34 | 35,34 | SLOW |
+| Stage_3-4#3 | 59,70 | 25,05 | 27,20 | SLOW |
+| Stage_3-5#1 | 59,52 | 22,57 | 26,45 | SLOW |
+| Stage_3-5#2 | 54,12 | 24,89 | 30,31 | SLOW |
+| Stage_3-5#3 | 57,42 | 25,18 | 25,47 | SLOW |
+| Stage_3-6#1 | 59,62 | 22,61 | 26,09 | SLOW |
+| Stage_3-6#2 | 54,16 | 26,19 | 33,61 | SLOW |
+| Stage_3-6#3 | 57,59 | 27,05 | 27,14 | SLOW |
+| Stage_3-7 | 58,71 | 40,10 | 46,33 | SLOW |
+| Stage_3-8 | 60,03 | 18,02 | 18,03 | OK |
+
+## 17/12/2026 — Continuação após a Opt10
+
+Manter a Opt10 como referência recuperável. Os pacotes descartados das Opt5-device,
+6–9, 11 e 12–15 foram removidos depois de registrar os hashes em
+`world3-opt10-verified/archived-build-hashes.csv` e `world3-opt16/retired-12-15.csv`
+na raiz de arquivo D:/SB6-Local/Archive. Os relatórios foram mantidos.
+
+- Opt12 não conseguiu agrupar as texturas com SpriteAtlasAsset. A Opt13 usa
+  SpriteAtlas temporário durante o build PortMaster. O contador na 3-2 passou
+  de 16 texturas para 3. A Opt14 ampliou a cobertura e simplificou a máscara.
+- A tentativa de alterar a renderização individual e dos tilemaps na Opt15
+  foi descartada. Opt16 incluiu oclusão de sprites cobertos pela escuridão,
+  apenas offline no PortMaster. Resultado de 4/20, 46,04 na 3-4#2 e 55,51 na 3-2#3.
+- Opt17 foi instrumentada apenas no QA. Não distribuir. Ver world3-opt17/cost.csv.
+  Na 3-3#3, Goga.FixedUpdate chegou a 70,5 ms em um quadro de 93,6 ms.
+  Na 3-7, SearchBomb.Update atingiu 22,1 ms. O custo de renderização
+  na 3-4#2 foi 11,06 ms em média, antes de contabilizar os scripts.
+- Opt18 saiu sem essa instrumentação. Reutiliza as coleções de A*, evita testar
+  de novo células já consultadas na mesma busca e compartilha os resultados de
+  passagem entre rotas de uma única varredura da bomba. O pior quadro da 3-3#3
+  foi de 26,34 ms nesta amostra. Os dois builds têm sobrecargas diferentes.
+  Nenhuma mudança deliberada nas regras de escolha de rota.
+- Mesmas condições de triagem no R36H carregando, quatro humanos, Estender,
+  1024×768, sem reduzir escala, sem flags para suprimir efeitos. O log registrou
+  Rain, Heat, Ripple, Sand nas salas 1 e 3 da 3-4, Darkness na sala 2 e Snow na 3-5.
+  A coleta não substitui teste prolongado nem validação online. Não publicar.
+
+Opt18, relatório fps-20261217-102213-218.csv. Pico dos sensores do chip de 77.3 °C. Aprovadas 1/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,87 | 21,26 | 26,11 | SLOW |
+| Stage_3-1#2 | 59,98 | 21,55 | 21,72 | SLOW |
+| Stage_3-1#3 | 59,43 | 22,47 | 32,40 | SLOW |
+| Stage_3-2#1 | 57,95 | 22,10 | 22,63 | SLOW |
+| Stage_3-2#2 | 57,05 | 22,52 | 29,50 | SLOW |
+| Stage_3-2#3 | 57,63 | 24,43 | 38,99 | SLOW |
+| Stage_3-3#1 | 53,02 | 25,42 | 25,61 | SLOW |
+| Stage_3-3#2 | 50,74 | 33,07 | 45,67 | SLOW |
+| Stage_3-3#3 | 51,02 | 25,25 | 26,34 | SLOW |
+| Stage_3-4#1 | 60,07 | 21,97 | 22,49 | SLOW |
+| Stage_3-4#2 | 46,58 | 32,85 | 41,40 | SLOW |
+| Stage_3-4#3 | 59,97 | 23,66 | 27,80 | SLOW |
+| Stage_3-5#1 | 60,05 | 20,86 | 21,36 | SLOW |
+| Stage_3-5#2 | 59,92 | 24,39 | 27,36 | SLOW |
+| Stage_3-5#3 | 59,17 | 27,98 | 28,20 | SLOW |
+| Stage_3-6#1 | 59,65 | 22,93 | 23,38 | SLOW |
+| Stage_3-6#2 | 59,70 | 28,35 | 39,34 | SLOW |
+| Stage_3-6#3 | 59,88 | 26,92 | 29,67 | SLOW |
+| Stage_3-7 | 59,76 | 26,73 | 33,02 | SLOW |
+| Stage_3-8 | 60,02 | 18,98 | 19,84 | OK |
+
+### Opt19 — Atualização das máscaras e animações
+
+A máscara de escuridão evita reescrever propriedades idênticas, a mosca reutiliza
+a lista de animações e a ordenação dos núcleos evita reatribuições. A 3-4#2
+passou de 46,58 para 51,21 FPS, mas a 3-2#3 teve um pico de 51,10 ms.
+Capturas separadas em world3-opt19-images mostram os seis efeitos em 1024×768.
+Amostras curtas variam entre rodadas. A captura da 3-4#2 registrou 49,08 FPS.
+A Opt17 de diagnóstico foi descartada após registrar hashes em world3-opt17/retired-17.csv.
+
+Opt19, relatório fps-20261217-104139-016.csv. Pico dos sensores do chip de 78.1 °C. Aprovadas 6/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,93 | 24,20 | 25,20 | SLOW |
+| Stage_3-1#2 | 60,14 | 19,34 | 24,44 | OK |
+| Stage_3-1#3 | 60,05 | 18,80 | 19,34 | OK |
+| Stage_3-2#1 | 57,95 | 23,70 | 24,55 | SLOW |
+| Stage_3-2#2 | 56,77 | 22,60 | 24,28 | SLOW |
+| Stage_3-2#3 | 53,04 | 41,19 | 51,10 | SLOW |
+| Stage_3-3#1 | 48,60 | 24,84 | 25,18 | SLOW |
+| Stage_3-3#2 | 49,53 | 27,65 | 27,78 | SLOW |
+| Stage_3-3#3 | 50,15 | 24,86 | 24,87 | SLOW |
+| Stage_3-4#1 | 60,05 | 20,82 | 21,38 | SLOW |
+| Stage_3-4#2 | 51,21 | 24,96 | 25,21 | SLOW |
+| Stage_3-4#3 | 60,13 | 22,10 | 22,60 | SLOW |
+| Stage_3-5#1 | 60,02 | 19,95 | 20,50 | OK |
+| Stage_3-5#2 | 58,60 | 24,15 | 26,34 | SLOW |
+| Stage_3-5#3 | 60,08 | 19,34 | 19,77 | OK |
+| Stage_3-6#1 | 59,99 | 19,93 | 20,01 | OK |
+| Stage_3-6#2 | 59,70 | 23,43 | 34,07 | SLOW |
+| Stage_3-6#3 | 59,94 | 24,00 | 25,68 | SLOW |
+| Stage_3-7 | 59,99 | 26,23 | 31,59 | SLOW |
+| Stage_3-8 | 60,02 | 18,34 | 19,33 | OK |
+
+### Opt20 — Experimento descartado
+
+Setas de tela e atalhos de shader da água e do calor não melhoraram o conjunto.
+Foram revertidos antes da Opt21. A execução complementar world3-opt20-clock
+selecionou três salas únicas. Em world3-opt20/clock.log, as cinco amostras
+imediatamente anteriores a cada atualização do CSV mostram GPU a 520 MHz,
+38–51% na 3-2#3, 13–41% na 3-3#3 e 1–22% na 3-4#2. A amostragem de ~0,52 s
+pode incluir transições. Não permite concluir o custo exato de um quadro.
+Os pacotes substituídos 16, 18 e 20 foram descartados com hashes em
+world3-opt19/retired-16-18-20.csv. Manter Opt10 e Opt19.
+
+Opt20, relatório fps-20261217-110241-232.csv. Pico dos sensores do chip de 80.0 °C. Aprovadas 3/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,82 | 23,84 | 24,58 | SLOW |
+| Stage_3-1#2 | 60,07 | 19,21 | 19,57 | OK |
+| Stage_3-1#3 | 59,80 | 18,79 | 20,85 | OK |
+| Stage_3-2#1 | 53,81 | 21,10 | 27,52 | SLOW |
+| Stage_3-2#2 | 55,34 | 23,95 | 25,19 | SLOW |
+| Stage_3-2#3 | 55,52 | 27,25 | 38,36 | SLOW |
+| Stage_3-3#1 | 51,74 | 24,40 | 25,54 | SLOW |
+| Stage_3-3#2 | 49,62 | 24,18 | 25,43 | SLOW |
+| Stage_3-3#3 | 50,19 | 27,80 | 41,30 | SLOW |
+| Stage_3-4#1 | 59,87 | 22,35 | 24,30 | SLOW |
+| Stage_3-4#2 | 48,43 | 29,98 | 30,94 | SLOW |
+| Stage_3-4#3 | 59,90 | 24,98 | 27,56 | SLOW |
+| Stage_3-5#1 | 60,07 | 22,75 | 22,96 | SLOW |
+| Stage_3-5#2 | 59,64 | 21,59 | 22,04 | SLOW |
+| Stage_3-5#3 | 59,62 | 24,84 | 25,02 | SLOW |
+| Stage_3-6#1 | 60,05 | 20,36 | 20,38 | SLOW |
+| Stage_3-6#2 | 59,66 | 23,30 | 39,91 | SLOW |
+| Stage_3-6#3 | 60,31 | 23,89 | 24,59 | SLOW |
+| Stage_3-7 | 60,04 | 26,19 | 32,09 | SLOW |
+| Stage_3-8 | 60,00 | 19,71 | 20,55 | OK |
+
+### Opt21 — Compilação Master descartada
+
+Mesma base da Opt19, com configuração Master para IL2CPP Android só no build
+PortMaster. Levou mais de meia hora e não melhorou o total de salas aprovadas.
+O ganho na 3-3 não se repetiu na sala escura. Configuração removida do código.
+Não comparar temperaturas como prova de eficiência, pois o teste começou mais frio.
+
+Opt21, relatório fps-20261217-114551-998.csv. Pico dos sensores do chip de 75.8 °C. Aprovadas 6/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,93 | 20,55 | 22,41 | SLOW |
+| Stage_3-1#2 | 59,89 | 19,86 | 20,60 | OK |
+| Stage_3-1#3 | 59,00 | 26,32 | 26,55 | SLOW |
+| Stage_3-2#1 | 58,44 | 23,68 | 23,70 | SLOW |
+| Stage_3-2#2 | 57,97 | 21,14 | 22,54 | SLOW |
+| Stage_3-2#3 | 54,84 | 24,02 | 43,00 | SLOW |
+| Stage_3-3#1 | 53,87 | 28,46 | 30,91 | SLOW |
+| Stage_3-3#2 | 51,20 | 27,15 | 27,63 | SLOW |
+| Stage_3-3#3 | 50,13 | 22,30 | 24,90 | SLOW |
+| Stage_3-4#1 | 60,11 | 20,00 | 20,06 | OK |
+| Stage_3-4#2 | 47,87 | 31,32 | 32,76 | SLOW |
+| Stage_3-4#3 | 59,93 | 21,17 | 22,26 | SLOW |
+| Stage_3-5#1 | 60,09 | 19,17 | 19,32 | OK |
+| Stage_3-5#2 | 59,12 | 22,51 | 24,18 | SLOW |
+| Stage_3-5#3 | 60,04 | 19,53 | 19,61 | OK |
+| Stage_3-6#1 | 60,06 | 19,14 | 19,43 | OK |
+| Stage_3-6#2 | 59,63 | 26,54 | 35,34 | SLOW |
+| Stage_3-6#3 | 59,99 | 23,99 | 25,05 | SLOW |
+| Stage_3-7 | 60,03 | 26,75 | 33,57 | SLOW |
+| Stage_3-8 | 60,01 | 19,30 | 21,30 | OK |
+
+### Opt22 — Diagnóstico sem Swappy descartado
+
+A repetição da Opt19, world3-opt19-repeat, registrou 54,48 na 3-2#3,
+48,63 na 3-3#3 e 47,10 na 3-4#2. Amostragem auxiliar world3-opt19/cpu2.log
+com contadores de /proc por thread e janelas de cerca de dois segundos antes
+de cada linha do CSV (world3-opt19-threads) indicou uso da thread principal
+de 66%, 58% e 69% de um núcleo, respectivamente. UnityGfxDeviceW usou
+52%, 50% e 67%. As coletas com SSH adicional não são usadas para aprovação.
+
+A Opt22 desativou optimizedFramePacing no build PortMaster. A Unity omitiu
+libswappywrapper.so e libc++_shared.so. O empacotador de produção rejeitou
+corretamente a lista diferente. Foi usada uma cópia isolada no QA com lista
+explícita dos quatro plugins restantes apenas para este teste. Sem Swappy no
+log, 0/20 aprovadas. Mudança revertida. Não distribuir a Opt22.
+Manifesto das builds retiradas em world3-opt19/retired-1-4-perf16-21.csv.
+
+Opt22, relatório fps-20261217-122517-016.csv. Pico dos sensores do chip de 76.5 °C. Aprovadas 0/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,31 | 26,36 | 32,47 | SLOW |
+| Stage_3-1#2 | 59,50 | 24,47 | 24,96 | SLOW |
+| Stage_3-1#3 | 60,01 | 20,89 | 21,16 | SLOW |
+| Stage_3-2#1 | 56,70 | 24,17 | 24,46 | SLOW |
+| Stage_3-2#2 | 58,23 | 24,73 | 25,61 | SLOW |
+| Stage_3-2#3 | 55,54 | 29,11 | 32,73 | SLOW |
+| Stage_3-3#1 | 53,01 | 25,31 | 26,23 | SLOW |
+| Stage_3-3#2 | 48,87 | 31,63 | 34,40 | SLOW |
+| Stage_3-3#3 | 48,02 | 26,40 | 32,78 | SLOW |
+| Stage_3-4#1 | 60,06 | 25,19 | 27,06 | SLOW |
+| Stage_3-4#2 | 47,98 | 28,18 | 29,25 | SLOW |
+| Stage_3-4#3 | 60,14 | 24,23 | 25,23 | SLOW |
+| Stage_3-5#1 | 60,15 | 23,20 | 24,65 | SLOW |
+| Stage_3-5#2 | 57,88 | 25,31 | 25,61 | SLOW |
+| Stage_3-5#3 | 60,02 | 20,66 | 20,96 | SLOW |
+| Stage_3-6#1 | 60,13 | 25,49 | 26,09 | SLOW |
+| Stage_3-6#2 | 59,72 | 26,37 | 37,75 | SLOW |
+| Stage_3-6#3 | 59,87 | 26,89 | 27,64 | SLOW |
+| Stage_3-7 | 60,00 | 26,89 | 31,32 | SLOW |
+| Stage_3-8 | 60,03 | 20,58 | 20,90 | SLOW |
+
+### Opt23 — Atlas único para o mundo 3
+
+O atlas temporário reúne 316 entradas, sem compressão, rotação ou mipmaps,
+com filtragem pontual e limite de 4096. As texturas de tiles observadas
+na 3-2, 3-3 e 3-4 caíram de três para duas. Pico de RSS dos logs
+de 563 MB contra 555 MB na Opt19. A melhora das médias da 3-3 não
+bastou para aprovar a estabilidade. A 3-4#2 continua crítica.
+A Opt22 foi retirada após registrar world3-opt22/retired-22.csv.
+
+Opt23, relatório fps-20261217-124130-501.csv. Pico dos sensores do chip de 76.2 °C. Aprovadas 0/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 60,07 | 20,22 | 23,60 | SLOW |
+| Stage_3-1#2 | 59,86 | 22,79 | 23,91 | SLOW |
+| Stage_3-1#3 | 59,97 | 23,07 | 23,33 | SLOW |
+| Stage_3-2#1 | 59,71 | 21,71 | 21,73 | SLOW |
+| Stage_3-2#2 | 59,89 | 21,75 | 21,98 | SLOW |
+| Stage_3-2#3 | 55,51 | 28,29 | 42,42 | SLOW |
+| Stage_3-3#1 | 56,55 | 23,05 | 23,14 | SLOW |
+| Stage_3-3#2 | 53,33 | 23,12 | 23,89 | SLOW |
+| Stage_3-3#3 | 52,48 | 23,45 | 23,80 | SLOW |
+| Stage_3-4#1 | 60,19 | 24,15 | 24,37 | SLOW |
+| Stage_3-4#2 | 46,48 | 31,95 | 34,66 | SLOW |
+| Stage_3-4#3 | 59,98 | 21,99 | 22,08 | SLOW |
+| Stage_3-5#1 | 60,01 | 20,22 | 25,30 | SLOW |
+| Stage_3-5#2 | 60,18 | 22,47 | 23,79 | SLOW |
+| Stage_3-5#3 | 59,96 | 21,96 | 22,26 | SLOW |
+| Stage_3-6#1 | 60,09 | 22,40 | 22,59 | SLOW |
+| Stage_3-6#2 | 59,77 | 24,58 | 33,13 | SLOW |
+| Stage_3-6#3 | 59,09 | 28,41 | 33,54 | SLOW |
+| Stage_3-7 | 59,84 | 31,12 | 33,59 | SLOW |
+| Stage_3-8 | 59,85 | 20,73 | 21,39 | SLOW |
+
+### Opt24 — Máscara com retângulos contíguos
+
+Linhas escuras com os mesmos limites de X são unidas verticalmente. Os sprites
+inativos deixam de consultar bounds e a oclusão reutiliza os limites da fonte.
+As seis imagens ficaram em world3-opt24-images. A 3-4#2 apresentou 50,74 FPS
+na coleta principal e 47,59 na captura separada. Novos ensaios devem considerar
+a variação entre execuções e confirmar o recorte das áreas iluminadas.
+
+Opt24, relatório fps-20261217-125914-699.csv. Pico dos sensores do chip de 79.2 °C. Aprovadas 5/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,52 | 22,40 | 22,96 | SLOW |
+| Stage_3-1#2 | 59,79 | 19,41 | 19,67 | OK |
+| Stage_3-1#3 | 60,04 | 19,86 | 21,82 | OK |
+| Stage_3-2#1 | 57,58 | 22,60 | 30,71 | SLOW |
+| Stage_3-2#2 | 58,76 | 23,45 | 29,42 | SLOW |
+| Stage_3-2#3 | 55,61 | 25,85 | 40,07 | SLOW |
+| Stage_3-3#1 | 56,78 | 22,31 | 22,91 | SLOW |
+| Stage_3-3#2 | 54,45 | 24,92 | 25,00 | SLOW |
+| Stage_3-3#3 | 52,19 | 24,32 | 29,17 | SLOW |
+| Stage_3-4#1 | 60,12 | 19,54 | 20,45 | OK |
+| Stage_3-4#2 | 50,74 | 25,03 | 27,83 | SLOW |
+| Stage_3-4#3 | 60,07 | 21,01 | 23,53 | SLOW |
+| Stage_3-5#1 | 60,06 | 18,40 | 18,51 | OK |
+| Stage_3-5#2 | 60,05 | 21,57 | 23,45 | SLOW |
+| Stage_3-5#3 | 60,07 | 20,02 | 22,32 | SLOW |
+| Stage_3-6#1 | 60,01 | 19,87 | 19,98 | OK |
+| Stage_3-6#2 | 59,45 | 22,59 | 34,27 | SLOW |
+| Stage_3-6#3 | 60,10 | 24,73 | 27,03 | SLOW |
+| Stage_3-7 | 59,61 | 25,60 | 34,74 | SLOW |
+| Stage_3-8 | 60,34 | 19,75 | 25,52 | SLOW |
+
+### Opt25 — Materiais compartilhados descartados
+
+O compartilhamento de materiais dos olhos sem recorte específico deu 49,97 na
+3-4#2, contra 50,74 na Opt24. Não mostrou ganho e foi revertido. Todos os
+arquivos da base coincidem com world3-opt24/source.csv. Os fontes do ensaio
+estão em world3-opt25. Pacotes descartados em world3-opt24/retired-23-25.csv.
+
+O Gradle do Windows esgotou C: ao criar transforms apesar de TMP e TEMP em D:.
+O build foi concluído com assembleRelease offline no projeto Gradle da cópia QA,
+com cache isolado. Ver world3-opt25/gradle-d.log. Arquivos de dados dos transforms
+de QA identificados pelos GUID das builds 19, 23, 24 e 25 foram compactados em
+NTFS. Para liberar o espaço inicial, um arquivo da tentativa interrompida foi
+movido temporariamente e restaurado no mesmo caminho com SHA-256 conferido.
+Preservar os caches compartilhados. Usar GRADLE_USER_HOME em
+D:/SB6-Local/Temp/gradle-fps4p1216 além de TMP e TEMP em D: para as próximas builds.
+
+Opt25, relatório fps-20261217-140648-848.csv. Pico dos sensores do chip de 76.2 °C. Aprovadas 7/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,64 | 25,80 | 29,45 | SLOW |
+| Stage_3-1#2 | 59,90 | 19,42 | 19,71 | OK |
+| Stage_3-1#3 | 60,09 | 18,81 | 19,11 | OK |
+| Stage_3-2#1 | 58,89 | 21,98 | 23,71 | SLOW |
+| Stage_3-2#2 | 58,83 | 21,68 | 22,20 | SLOW |
+| Stage_3-2#3 | 55,01 | 26,34 | 37,44 | SLOW |
+| Stage_3-3#1 | 55,03 | 23,55 | 26,89 | SLOW |
+| Stage_3-3#2 | 51,75 | 22,80 | 24,91 | SLOW |
+| Stage_3-3#3 | 48,62 | 35,26 | 46,97 | SLOW |
+| Stage_3-4#1 | 60,15 | 19,49 | 19,66 | OK |
+| Stage_3-4#2 | 49,97 | 25,74 | 27,56 | SLOW |
+| Stage_3-4#3 | 59,74 | 23,33 | 33,94 | SLOW |
+| Stage_3-5#1 | 60,05 | 19,77 | 20,19 | OK |
+| Stage_3-5#2 | 60,22 | 19,05 | 23,73 | OK |
+| Stage_3-5#3 | 59,76 | 20,66 | 23,00 | SLOW |
+| Stage_3-6#1 | 60,21 | 19,86 | 21,55 | OK |
+| Stage_3-6#2 | 59,55 | 24,00 | 33,20 | SLOW |
+| Stage_3-6#3 | 59,90 | 23,60 | 33,37 | SLOW |
+| Stage_3-7 | 59,83 | 27,25 | 32,49 | SLOW |
+| Stage_3-8 | 60,03 | 18,41 | 18,42 | OK |
+
+### Opt26 — Agrupamento de blocos apenas em QA
+
+Base da Opt24 com uma alteração apenas na cópia QA de PortMasterSceneFps.cs
+(arquivo preservado em world3-opt26, hash em qa-override.csv). Sem a opção
+fps-chunks.flag a 3-2#3 marcou 57,85, a 3-3#3 marcou 50,89 e a 3-4#2 marcou
+48,59. Com a opção foram 57,46, 54,79 e 49,94, respectivamente. As capturas
+em world3-opt26-images não garantem a sobreposição correta em todos os casos
+de sprites na mesma ordem com ordenação por Y. Opção removida do aparelho.
+Resultados completos do agrupamento em world3-opt26-all abaixo.
+
+Opt26, relatório fps-20261217-143218-670.csv. Pico dos sensores do chip de 80.4 °C. Aprovadas 7/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 60,40 | 21,55 | 21,65 | SLOW |
+| Stage_3-1#2 | 60,06 | 19,92 | 21,38 | OK |
+| Stage_3-1#3 | 60,05 | 18,79 | 19,18 | OK |
+| Stage_3-2#1 | 59,55 | 25,56 | 26,15 | SLOW |
+| Stage_3-2#2 | 60,03 | 19,15 | 19,50 | OK |
+| Stage_3-2#3 | 57,89 | 21,98 | 35,87 | SLOW |
+| Stage_3-3#1 | 56,27 | 22,21 | 22,57 | SLOW |
+| Stage_3-3#2 | 54,99 | 24,29 | 26,27 | SLOW |
+| Stage_3-3#3 | 52,11 | 23,67 | 26,92 | SLOW |
+| Stage_3-4#1 | 60,13 | 19,72 | 20,19 | OK |
+| Stage_3-4#2 | 49,76 | 30,52 | 31,25 | SLOW |
+| Stage_3-4#3 | 60,42 | 22,85 | 23,62 | SLOW |
+| Stage_3-5#1 | 60,03 | 19,46 | 20,46 | OK |
+| Stage_3-5#2 | 59,90 | 25,30 | 26,60 | SLOW |
+| Stage_3-5#3 | 60,08 | 18,61 | 20,37 | OK |
+| Stage_3-6#1 | 60,09 | 21,49 | 25,43 | SLOW |
+| Stage_3-6#2 | 60,01 | 24,66 | 36,37 | SLOW |
+| Stage_3-6#3 | 60,04 | 24,91 | 30,75 | SLOW |
+| Stage_3-7 | 60,04 | 30,13 | 32,60 | SLOW |
+| Stage_3-8 | 60,03 | 18,77 | 18,81 | OK |
+
+### Opt27 — HUD e animações de voo descartados
+
+O ensaio evitou recalcular âncoras do HUD e limpar o deslocamento de animações
+que já estavam sem deslocamento. Só a 3-8 passou nas duas rodadas. Não manter
+essas mudanças sem evidência de ganho. Na repetição world3-opt27-repeat
+(fps-20261217-150052-152.csv), 54,74 na 3-2#3, 51,21 na 3-3#3 e 46,58 na
+3-4#2. Pico dos sensores do chip 80,38 °C com alimentação externa. O sensor
+da bateria continua indicando 18,8 °C e não permite avaliar o aquecimento dela.
+O relatório abaixo cobre a primeira rodada.
+
+Opt27, relatório fps-20261217-145456-682.csv. Pico dos sensores do chip de 78.5 °C. Aprovadas 1/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 59,40 | 25,91 | 29,58 | SLOW |
+| Stage_3-1#2 | 58,67 | 23,70 | 25,26 | SLOW |
+| Stage_3-1#3 | 60,17 | 23,45 | 24,41 | SLOW |
+| Stage_3-2#1 | 59,94 | 20,43 | 21,56 | SLOW |
+| Stage_3-2#2 | 59,98 | 21,76 | 22,80 | SLOW |
+| Stage_3-2#3 | 57,29 | 24,20 | 39,39 | SLOW |
+| Stage_3-3#1 | 56,14 | 23,77 | 24,86 | SLOW |
+| Stage_3-3#2 | 54,53 | 21,58 | 21,75 | SLOW |
+| Stage_3-3#3 | 52,65 | 24,24 | 25,70 | SLOW |
+| Stage_3-4#1 | 60,13 | 21,22 | 21,49 | SLOW |
+| Stage_3-4#2 | 49,51 | 28,80 | 31,11 | SLOW |
+| Stage_3-4#3 | 59,95 | 24,77 | 26,81 | SLOW |
+| Stage_3-5#1 | 60,05 | 22,57 | 27,07 | SLOW |
+| Stage_3-5#2 | 60,08 | 21,91 | 22,75 | SLOW |
+| Stage_3-5#3 | 60,26 | 20,41 | 20,42 | SLOW |
+| Stage_3-6#1 | 60,13 | 22,89 | 23,16 | SLOW |
+| Stage_3-6#2 | 59,59 | 24,37 | 36,52 | SLOW |
+| Stage_3-6#3 | 60,00 | 31,39 | 31,97 | SLOW |
+| Stage_3-7 | 59,77 | 28,45 | 32,82 | SLOW |
+| Stage_3-8 | 60,02 | 18,57 | 19,25 | OK |
+
+### Opt24 — Reinstalação após a Opt27
+
+A cópia ativa do SB6 FPS voltou a usar a Opt24 (SHA-256 do ZIP
+FD1D11B00A6B2538C1FE46DC46AF7A81A5E074D38FABC6DC393C716AE4618708).
+Os fontes conferem com world3-opt24/source.csv. Preservadas as Opt10, 19 e 24.
+As versões 26 e 27 foram retiradas com registro em world3-opt24/retired-26-27.csv.
+A instalação normal e os saves não fazem parte do pacote de diagnóstico.
+
+A mesma Opt24 deu resultados diferentes entre a primeira medição e a repetição.
+A rodada abaixo, em world3-opt24-restored, começou em 65 °C na abertura, carregando.
+Não inferir throttling ou segurança da bateria a partir desses dados. A prioridade
+continua sendo a 3-4#2 após a câmera avançar e a 3-2#3 em ~0,65 s de amostra.
+A 3-3 permanece lenta mesmo sem movimento da câmera. As otimizações 25–27
+não resolveram o tempo da renderização. Evitar repetir essas tentativas sem
+novas medições. Não houve validação online ou aprovação para publicação.
+
+Opt24, relatório fps-20261217-150911-999.csv. Pico dos sensores do chip de 82.7 °C. Aprovadas 0/20.
+
+| Sala | FPS | p99 ms | Máx. ms | Resultado |
+|---|---:|---:|---:|---|
+| Stage_3-1#1 | 60,07 | 21,62 | 22,48 | SLOW |
+| Stage_3-1#2 | 60,04 | 20,25 | 20,29 | SLOW |
+| Stage_3-1#3 | 59,71 | 21,48 | 22,56 | SLOW |
+| Stage_3-2#1 | 59,21 | 22,18 | 33,09 | SLOW |
+| Stage_3-2#2 | 60,11 | 21,29 | 21,95 | SLOW |
+| Stage_3-2#3 | 54,70 | 31,79 | 40,40 | SLOW |
+| Stage_3-3#1 | 52,75 | 25,34 | 26,11 | SLOW |
+| Stage_3-3#2 | 53,68 | 24,81 | 24,95 | SLOW |
+| Stage_3-3#3 | 50,26 | 27,79 | 28,18 | SLOW |
+| Stage_3-4#1 | 60,42 | 22,27 | 24,84 | SLOW |
+| Stage_3-4#2 | 48,97 | 30,23 | 37,86 | SLOW |
+| Stage_3-4#3 | 60,07 | 21,87 | 21,88 | SLOW |
+| Stage_3-5#1 | 59,64 | 21,58 | 24,62 | SLOW |
+| Stage_3-5#2 | 58,59 | 25,32 | 25,83 | SLOW |
+| Stage_3-5#3 | 60,04 | 20,54 | 21,19 | SLOW |
+| Stage_3-6#1 | 60,17 | 22,61 | 25,40 | SLOW |
+| Stage_3-6#2 | 59,54 | 24,06 | 39,06 | SLOW |
+| Stage_3-6#3 | 60,08 | 28,41 | 30,76 | SLOW |
+| Stage_3-7 | 59,89 | 28,35 | 32,28 | SLOW |
+| Stage_3-8 | 60,06 | 20,25 | 20,57 | SLOW |
+
+Comparativo consolidado em world3-opt24-restored/comparativo.csv. As colunas
+p99, máximo, resultado e percurso referem-se à última execução. A Opt24
+restaurada teve 13/20 médias ≥ 59,5, mas 0/20 na avaliação completa.
+O pico de 82,692 °C ocorreu no sensor 1 com oito linhas já registradas.
+Comparação dos primeiros e últimos 30 quadros dentro de cada amostra:
+
+| Sala | FPS iniciais | FPS finais | Início do pior quadro |
+|---|---:|---:|---:|
+| 3-2 sala 3 | 59,90 | 54,46 | 644 ms |
+| 3-3 sala 3 | 53,43 | 48,62 | 913 ms |
+| 3-4 sala 2 | 57,88 | 46,36 | 1.070 ms |
+
+Para isolar a alimentação, comparar o mesmo pacote Opt24 sem carregador.
+Manter os quatro jogadores, os comandos e a direção da câmera. Não há
+evidência de que a temperatura sozinha explique o resultado. Para repetir
+o empacotamento da Opt24, recompilar primeiro. A saída de compilação no
+diretório de QA é a última tentativa, diferente do ZIP restaurado.

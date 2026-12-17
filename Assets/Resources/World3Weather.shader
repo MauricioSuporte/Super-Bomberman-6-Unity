@@ -4,6 +4,7 @@ Shader "SuperBomberman/World3Weather"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
         ZWrite Off
+        ZTest Always
         Cull Off
         Blend SrcAlpha OneMinusSrcAlpha
         Pass
@@ -13,7 +14,7 @@ Shader "SuperBomberman/World3Weather"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            struct Varyings { float4 position : SV_POSITION; half4 color : COLOR; };
+            struct Varyings { float4 position : SV_POSITION; half4 color : TEXCOORD0; };
             Varyings Vert(float3 position : POSITION, half4 color : COLOR)
             {
                 Varyings output;

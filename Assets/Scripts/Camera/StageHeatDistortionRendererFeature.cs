@@ -49,6 +49,9 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             data.resolveFinalTarget && !data.postProcessEnabled && data.camera.targetTexture == null &&
             data.camera.rect == new Rect(0, 0, 1, 1) && QualitySettings.activeColorSpace == ColorSpace.Gamma;
         pass.renderPassEvent = direct ? RenderPassEvent.AfterRenderingPostProcessing : injectionPoint;
+        // Renderer2D checks pass.input when deciding whether to create cameraColor.
+        // requiresIntermediateTexture alone leaves a fullscreen camera on the backbuffer.
+        pass.ConfigureInput(ScriptableRenderPassInput.Color);
         pass.Setup(distortionMaterial, sceneName == Stage33SceneName);
         renderer.EnqueuePass(pass);
     }
@@ -92,6 +95,9 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
 
             TextureHandle source = resourceData.activeColorTexture;
             LogStage33LeftEdgeCorrection(cameraData.camera);
+#if SB6_PORTMASTER_FPS
+            PortMasterSceneFps.ObservedEffects |= isStage33Ripple ? PortMasterSceneFps.Effect.Ripple : PortMasterSceneFps.Effect.Heat;
+#endif
 
             // Time.time is scaled by Time.timeScale, so the water freezes together
             // with gameplay while GamePauseController pauses the game.

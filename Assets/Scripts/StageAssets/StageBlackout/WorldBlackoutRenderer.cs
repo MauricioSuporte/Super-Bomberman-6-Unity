@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.U2D;
+using UnityEngine.Rendering;
 
 /// <summary>Sortable, room-bounded output for StageBlackout. Light coordinates are world units.</summary>
 [DisallowMultipleComponent]
@@ -31,7 +32,24 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     private readonly Vector4[] roomLightCircles = new Vector4[16];
     private Material runtimeMaterial;
     private Mesh mesh;
+    private MeshFilter outputFilter;
+    private Mesh shadowMesh;
+    private bool drawingSpans;
+    private readonly System.Collections.Generic.List<Vector3> spanVertices = new();
+    private readonly System.Collections.Generic.List<int> spanIndices = new();
+    private readonly Vector2Int[] rowIntervals = new Vector2Int[22];
+    private readonly Vector4[] spanCircles = new Vector4[22];
+    // Each row has at most one more shadow interval than light intervals.
+    private Vector3Int[] previousSpans = new Vector3Int[23];
+    private Vector3Int[] currentSpans = new Vector3Int[23];
+    private int spanCount = -1;
+    private Bounds spanBounds;
+    private float spanPpu;
     private MeshRenderer overlayRenderer;
+    private readonly System.Collections.Generic.List<SpriteRenderer> coveredSources = new();
+    private Camera maskCamera;
+    private bool canOcclude;
+    private bool hidingSources;
     private bool visible;
     private Vector4[] approvedRoomLights;
     private bool approvedRoomActive;
@@ -98,6 +116,11 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
 
     public void Initialize(Material material)
     {
+        if (runtimeMaterial != material)
+        {
+            drawingSpans = false;
+            if (outputFilter) outputFilter.sharedMesh = mesh;
+        }
         runtimeMaterial = material;
         if (overlayRenderer != null || roomBounds == null || material == null) return;
 
@@ -112,7 +135,8 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         };
         mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
         mesh.RecalculateBounds();
-        overlay.AddComponent<MeshFilter>().sharedMesh = mesh;
+        outputFilter = overlay.AddComponent<MeshFilter>();
+        outputFilter.sharedMesh = mesh;
         overlayRenderer = overlay.AddComponent<MeshRenderer>();
         overlayRenderer.sharedMaterial = material;
         overlayRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -128,8 +152,61 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         if (overlayRenderer != null) overlayRenderer.enabled = value && isActiveAndEnabled;
     }
 
+    private void OnEnable()
+    {
+        if (!MobileControlsAutoBootstrap.IsPortMaster || gameObject.scene.name != "Stage_3-4") return;
+        RenderPipelineManager.beginCameraRendering += HideCoveredSources;
+        RenderPipelineManager.endCameraRendering += RestoreCoveredSources;
+    }
+
+    // Only skip the original artwork for an opaque room with no active explosion.
+    // The independently sorted eyes and other reveals are still submitted.
+    internal void CheckCoveredSprite(SpriteRenderer source, Bounds area)
+    {
+        if (!canOcclude || source.sortingLayerID != overlayRenderer.sortingLayerID ||
+            source.sortingOrder >= sortingOrder || source.maskInteraction != SpriteMaskInteraction.None) return;
+        // Include a full source pixel of slack for rounding at light and room edges.
+        area.Expand(2f / spanPpu);
+        if (area.min.x < spanBounds.min.x || area.min.y < spanBounds.min.y ||
+            area.max.x > spanBounds.max.x || area.max.y > spanBounds.max.y) return;
+        Vector3 center = area.center;
+        Vector3 extents = area.extents;
+        for (int i = 0; i < spanCount; i++)
+        {
+            Vector4 light = spanCircles[i];
+            float dx = Mathf.Max(0, Mathf.Abs(center.x - light.x) - extents.x);
+            float dy = Mathf.Max(0, Mathf.Abs(center.y - light.y) - extents.y);
+            if (dx * dx + dy * dy <= light.z * light.z) return;
+        }
+        coveredSources.Add(source);
+    }
+
+    private void HideCoveredSources(ScriptableRenderContext context, Camera camera)
+    {
+        if (!canOcclude || camera != maskCamera || hidingSources || !overlayRenderer.enabled ||
+            (camera.cullingMask & (1 << overlayRenderer.gameObject.layer)) == 0) return;
+        hidingSources = true;
+        for (int i = 0; i < coveredSources.Count; i++)
+        {
+            var source = coveredSources[i];
+            if (!source || source.forceRenderingOff) coveredSources[i] = null;
+            else source.forceRenderingOff = true;
+        }
+    }
+
+    private void RestoreCoveredSources(ScriptableRenderContext context, Camera camera)
+    {
+        if (!hidingSources || camera != maskCamera) return;
+        foreach (var source in coveredSources)
+            if (source) source.forceRenderingOff = false;
+        hidingSources = false;
+    }
+
     private void LateUpdate()
     {
+        RestoreCoveredSources(default, maskCamera);
+        coveredSources.Clear();
+        canOcclude = false;
         if (overlayRenderer == null || runtimeMaterial == null) return;
         overlayRenderer.enabled = visible && roomBounds != null;
         if (!overlayRenderer.enabled) return;
@@ -186,7 +263,135 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         runtimeMaterial.SetFloat(PixelsPerUnitId, pixelsPerUnit);
         int lights = UpdateRoomLights(pixelsPerUnit);
         if (MobileControlsAutoBootstrap.IsPortMaster && gameObject.scene.name == "Stage_3-4")
-            UpdateLightMask(pixelsPerUnit, count, lights);
+        {
+            bool useSpans = runtimeMaterial.GetInt("_SpotlightCount") == 0 &&
+                roomBounds.transform.rotation == Quaternion.identity &&
+                roomBounds.transform.lossyScale.x > 0 && roomBounds.transform.lossyScale.y > 0 &&
+                BuildShadowSpans(pixelsPerUnit, count, lights);
+            maskCamera = camera;
+            canOcclude = useSpans && camera && camera.orthographic && !Mirror.NetworkServer.active &&
+                !Mirror.NetworkClient.active && runtimeMaterial.GetColor("_Color").a >= 1f;
+            if (useSpans != drawingSpans)
+            {
+                drawingSpans = useSpans;
+                outputFilter.sharedMesh = useSpans ? shadowMesh : mesh;
+                if (useSpans)
+                {
+                    runtimeMaterial.DisableKeyword("ROOM_COVERAGE_ONLY");
+                    runtimeMaterial.EnableKeyword("ROOM_SHADOW_SPANS");
+                }
+                else runtimeMaterial.DisableKeyword("ROOM_SHADOW_SPANS");
+            }
+            if (!useSpans) UpdateLightMask(pixelsPerUnit, count, lights);
+#if SB6_PORTMASTER_FPS
+            if (overlayRenderer.isVisible)
+            {
+                PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.Darkness;
+                if (useSpans) PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.ShadowSpans;
+            }
+#endif
+        }
+    }
+
+    // Merge the lit intervals on each source-pixel row. Only the gaps draw
+    // darkness. Clip partial edge cells to the collider. Explosions use the original pass.
+    private bool BuildShadowSpans(float ppu, int players, int lights)
+    {
+        Bounds bounds = RoomWorldBounds;
+        Vector2 min = (Vector2)bounds.min * ppu;
+        Vector2 max = (Vector2)bounds.max * ppu;
+        Vector2Int origin = Vector2Int.FloorToInt(min);
+        Vector2Int end = Vector2Int.CeilToInt(max);
+        float height = max.y - min.y;
+        float width = max.x - min.x;
+        int count = players + lights;
+        if (width <= 0 || height <= 0 || end.y - origin.y > 16000 / (count + 1)) return false;
+        bool rebuild = !shadowMesh || count != spanCount || !bounds.Equals(spanBounds) || ppu != spanPpu;
+        for (int i = 0; i < count; i++)
+        {
+            Vector4 circle = i < players ? playerCircles[i] : roomLightCircles[i - players];
+            rebuild |= !circle.Equals(spanCircles[i]);
+            spanCircles[i] = circle;
+        }
+        if (!rebuild) return true;
+        spanCount = count;
+        spanBounds = bounds;
+        spanPpu = ppu;
+        if (!shadowMesh)
+        {
+            shadowMesh = new Mesh { name = "World 3 darkness spans" };
+            shadowMesh.MarkDynamic();
+        }
+        spanVertices.Clear();
+        spanIndices.Clear();
+        int previousCount = 0;
+        for (int y = origin.y; y < end.y; y++)
+        {
+            int used = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Vector4 circle = spanCircles[i];
+                float dy = y + .5f - circle.y * ppu;
+                float radius = circle.z * ppu;
+                if (Mathf.Abs(dy) > radius) continue;
+                float dx = Mathf.Sqrt(Mathf.Max(0, radius * radius - dy * dy));
+                float cx = circle.x * ppu - .5f;
+                int left = Mathf.Max(origin.x, Mathf.CeilToInt(cx - dx));
+                int right = Mathf.Min(end.x, Mathf.FloorToInt(cx + dx) + 1);
+                if (left >= right) continue;
+                int j = used++;
+                while (j > 0 && rowIntervals[j - 1].x > left)
+                {
+                    rowIntervals[j] = rowIntervals[j - 1];
+                    j--;
+                }
+                rowIntervals[j] = new Vector2Int(left, right);
+            }
+            int cursor = origin.x;
+            int currentCount = 0;
+            int previousIndex = 0;
+            for (int i = 0; i <= used; i++)
+            {
+                int next = i < used ? rowIntervals[i].x : end.x;
+                if (cursor < next)
+                {
+                    // Sorted, non-overlapping spans allow a linear merge with the previous row.
+                    while (previousIndex < previousCount && previousSpans[previousIndex].x < cursor)
+                        previousIndex++;
+                    float y1 = Mathf.Min(height, y + 1 - min.y) / height - .5f;
+                    int v;
+                    if (previousIndex < previousCount && previousSpans[previousIndex].x == cursor &&
+                        previousSpans[previousIndex].y == next)
+                    {
+                        v = previousSpans[previousIndex].z;
+                        spanVertices[v + 1] = new Vector3(spanVertices[v].x, y1);
+                        spanVertices[v + 2] = new Vector3(spanVertices[v + 3].x, y1);
+                    }
+                    else
+                    {
+                        float x0 = Mathf.Max(0, cursor - min.x) / width - .5f;
+                        float x1 = Mathf.Min(width, next - min.x) / width - .5f;
+                        float y0 = Mathf.Max(0, y - min.y) / height - .5f;
+                        v = spanVertices.Count;
+                        spanVertices.Add(new Vector3(x0, y0));
+                        spanVertices.Add(new Vector3(x0, y1));
+                        spanVertices.Add(new Vector3(x1, y1));
+                        spanVertices.Add(new Vector3(x1, y0));
+                        spanIndices.Add(v); spanIndices.Add(v + 1); spanIndices.Add(v + 2);
+                        spanIndices.Add(v); spanIndices.Add(v + 2); spanIndices.Add(v + 3);
+                    }
+                    currentSpans[currentCount++] = new Vector3Int(cursor, next, v);
+                }
+                if (i < used) cursor = Mathf.Max(cursor, rowIntervals[i].y);
+            }
+            (previousSpans, currentSpans) = (currentSpans, previousSpans);
+            previousCount = currentCount;
+        }
+        shadowMesh.Clear(false);
+        shadowMesh.SetVertices(spanVertices);
+        shadowMesh.SetTriangles(spanIndices, 0, false);
+        shadowMesh.bounds = mesh.bounds;
+        return true;
     }
 
     private int UpdateRoomLights(float pixelsPerUnit)
@@ -296,7 +501,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     {
         Transform output = overlayRenderer.transform;
         // Follow the authored collider, including its offset, without relying on the active camera.
-        output.SetParent(roomBounds.transform, false);
+        if (output.parent != roomBounds.transform) output.SetParent(roomBounds.transform, false);
         output.localPosition = new Vector3(roomBounds.offset.x, roomBounds.offset.y, 0f);
         output.localRotation = Quaternion.identity;
         output.localScale = new Vector3(roomBounds.size.x, roomBounds.size.y, 1f);
@@ -319,6 +524,10 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
 
     private void OnDisable()
     {
+        RenderPipelineManager.beginCameraRendering -= HideCoveredSources;
+        RenderPipelineManager.endCameraRendering -= RestoreCoveredSources;
+        RestoreCoveredSources(default, maskCamera);
+        canOcclude = false;
         System.Array.Clear(lightOwners, 0, lightOwners.Length);
         if (overlayRenderer != null) overlayRenderer.enabled = false;
     }
@@ -327,6 +536,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     {
         if (overlayRenderer != null) Destroy(overlayRenderer.gameObject);
         if (lightMask) Destroy(lightMask);
+        if (shadowMesh) Destroy(shadowMesh);
         if (mesh != null) Destroy(mesh);
     }
 }

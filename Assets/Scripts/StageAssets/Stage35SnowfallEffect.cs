@@ -91,6 +91,9 @@ namespace StageAssets
                 ApplyPosition(flake, i);
             }
             batch?.Submit();
+#if SB6_PORTMASTER_FPS
+            PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.Snow;
+#endif
         }
 
         private void OnDisable()
@@ -207,7 +210,7 @@ namespace StageAssets
             int y = Mathf.FloorToInt(flake.yPixels);
             float localY = (y + flakeSizePixels * 0.5f - viewportHeightPixels * 0.5f) / pixelsPerUnit;
             if (batch != null)
-                batch.Place(index, localX, localY, OverlayDistance, (float)flakeSizePixels / pixelsPerUnit);
+                batch.Place(index, localX, localY, (float)flakeSizePixels / pixelsPerUnit);
             else
                 flake.transform.localPosition = new Vector3(localX, localY, OverlayDistance);
         }

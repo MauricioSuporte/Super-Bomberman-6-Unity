@@ -4,6 +4,7 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.U2D;
 using UnityEngine;
 
 /// <summary>
@@ -52,13 +53,63 @@ public static class OnlineClientBuild
     static void BuildPortMasterPlayer(bool benchmark)
     {
         var previous = PlayerSettings.Android.blitType;
+        var temporaryAtlases = new System.Collections.Generic.List<string>();
         try
         {
             PlayerSettings.Android.blitType = AndroidBlitType.Never;
+            BuildWorld3TileAtlases(temporaryAtlases);
             BuildApk(benchmark ? "Build/PortMasterFps/SB6-Fps.apk" :
                 "Build/OnlineClient/PortMaster/SB6-PortMaster.apk", benchmark);
         }
-        finally { PlayerSettings.Android.blitType = previous; }
+        finally
+        {
+            PlayerSettings.Android.blitType = previous;
+            foreach (var path in temporaryAtlases)
+                AssetDatabase.DeleteAsset(path);
+        }
+    }
+
+    static void BuildWorld3TileAtlases(System.Collections.Generic.List<string> temporaryAtlases)
+    {
+        var scenes = Enumerable.Range(1, 6).Select(i => $"Assets/Scenes/Stage_3-{i}.unity").ToArray();
+        var prefabs = AssetDatabase.GetDependencies(scenes, false)
+            .Where(path => path.StartsWith("Assets/Prefabs/Enemies/", System.StringComparison.Ordinal)).ToArray();
+        var enemies = AssetDatabase.GetDependencies(prefabs, false)
+            .Where(path => path.StartsWith("Assets/Sprites/Enemies/", System.StringComparison.Ordinal))
+            .Concat(AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Sprites/StageAssets/World 3/CoreMechanisms" })
+                .Select(AssetDatabase.GUIDToAssetPath)).Distinct().ToArray();
+        var folders = Enumerable.Range(1, 6).SelectMany(stage => new[]
+            { $"Assets/Sprites/Tiles/3-{stage}", $"Assets/Sprites/StageAssets/World 3/3-{stage}" }).ToArray();
+        var sources = enemies.Concat(AssetDatabase.FindAssets("t:Texture2D", folders)
+            .Select(AssetDatabase.GUIDToAssetPath)).Distinct();
+        var textures = sources
+            .Where(path => AssetImporter.GetAtPath(path) is TextureImporter importer &&
+                importer.textureType == TextureImporterType.Sprite && !importer.isReadable &&
+                importer.filterMode == FilterMode.Point && !importer.mipmapEnabled && importer.sRGBTexture)
+            .OrderBy(path => path, System.StringComparer.Ordinal)
+            .Select(AssetDatabase.LoadAssetAtPath<Texture2D>).Where(t => t).ToArray();
+        if (textures.Length < 2) return;
+        string path = AssetDatabase.GenerateUniqueAssetPath("Assets/SB6World3.spriteatlas");
+        var atlas = new UnityEngine.U2D.SpriteAtlas();
+        atlas.Add(textures);
+        var packing = atlas.GetPackingSettings();
+        packing.enableRotation = false;
+        packing.enableTightPacking = false;
+        packing.padding = 4;
+        atlas.SetPackingSettings(packing);
+        var settings = atlas.GetTextureSettings();
+        settings.filterMode = FilterMode.Point;
+        settings.generateMipMaps = false;
+        atlas.SetTextureSettings(settings);
+        var platform = atlas.GetPlatformSettings("DefaultTexturePlatform");
+        platform.textureCompression = TextureImporterCompression.Uncompressed;
+        platform.maxTextureSize = 4096;
+        atlas.SetPlatformSettings(platform);
+        atlas.SetIncludeInBuild(true);
+        AssetDatabase.CreateAsset(atlas, path);
+        temporaryAtlases.Add(path);
+        AssetDatabase.SaveAssetIfDirty(atlas);
+        Debug.Log($"SB6 atlas World3 inputs={textures.Length}");
     }
 
     static void BuildApk(string destination, bool benchmark = false)

@@ -242,6 +242,9 @@ namespace StageAssets
                 drop.Transform.position = PixelToWorld(drop.StartX, drop.StartY);
                 drop.Renderer.forceRenderingOff = false;
                 drop.Renderer.enabled = true;
+#if SB6_PORTMASTER_FPS
+                PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.Rain;
+#endif
                 return true;
             }
 

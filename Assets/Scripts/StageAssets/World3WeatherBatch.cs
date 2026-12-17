@@ -24,6 +24,8 @@ namespace StageAssets
         {
             var go = new GameObject("World 3 weather");
             go.transform.SetParent(camera.transform, false);
+            // Keep both the pivot and culling bounds inside the camera frustum.
+            go.transform.localPosition = Vector3.forward * Mathf.Max(1f, camera.nearClipPlane + .5f);
             renderer = go.AddComponent<MeshRenderer>();
             renderer.sortingOrder = 100;
             material = new Material(shader);
@@ -50,10 +52,15 @@ namespace StageAssets
             mesh.triangles = indices;
         }
 
-        internal void SetCamera(Camera camera) => renderer.transform.SetParent(camera.transform, false);
-        internal void SetVisible(bool visible) => renderer.enabled = visible;
-        internal void Place(int index, float x, float y, float z, float size)
+        internal void SetCamera(Camera camera)
         {
+            renderer.transform.SetParent(camera.transform, false);
+            renderer.transform.localPosition = Vector3.forward * Mathf.Max(1f, camera.nearClipPlane + .5f);
+        }
+        internal void SetVisible(bool visible) => renderer.enabled = visible;
+        internal void Place(int index, float x, float y, float size)
+        {
+            const float z = 0;
             int v = 4 * index;
             float r = .5f * size;
             vertices[v] = new Vector3(x - r, y - r, z);
@@ -62,7 +69,15 @@ namespace StageAssets
             vertices[v + 3] = new Vector3(x + r, y - r, z);
         }
 
-        internal void Submit() => mesh.SetVertices(vertices);
+        internal void Submit()
+        {
+            mesh.SetVertices(vertices);
+            mesh.RecalculateBounds();
+#if SB6_PORTMASTER_FPS
+            if (renderer.isVisible)
+                PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.ParticleMesh;
+#endif
+        }
 
         internal void Dispose()
         {

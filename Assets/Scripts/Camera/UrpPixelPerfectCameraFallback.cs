@@ -77,6 +77,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     private readonly Rect[] markerRects = new Rect[6];
     private GUIStyle markerLabel;
+    private int preparedLabelSize;
     private static readonly string[] PlayerLabels = { "", "P1", "P2", "P3", "P4", "P5", "P6" };
 
     public static bool TryGetEdgeMarker(Vector2 viewport, Rect area, out Vector2 edge)
@@ -94,11 +95,24 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
     {
         if (Event.current.type != EventType.Repaint || targetCamera == null || !targetCamera.isActiveAndEnabled ||
             targetCamera.targetTexture != null || !gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal) ||
-            GamePauseController.IsPaused || StageIntroTransition.Instance is { IntroRunning: true } or { EndingRunning: true }) return;
+            GamePauseController.IsPaused) return;
 
         Rect screen = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
         if (screen.width < 1 || screen.height < 1) return;
         float scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(screen.width / 256f, screen.height / 224f)));
+        // Prepare the exact IMGUI glyphs before a scrolling room first needs an edge indicator.
+        if (MobileControlsAutoBootstrap.IsPortMaster && StageAssets.World3RoomProgressionController.HasActiveRooms &&
+            preparedLabelSize != Mathf.RoundToInt(8 * scale))
+        {
+            PrepareMarkerStyle(scale);
+            preparedLabelSize = markerLabel.fontSize;
+            Font font = markerLabel.font ? markerLabel.font : GUI.skin.font;
+            if (font && font.dynamic)
+                font.RequestCharactersInTexture("P123456", preparedLabelSize, markerLabel.fontStyle);
+            for (int id = 1; id < PlayerLabels.Length; id++)
+                markerLabel.CalcSize(new GUIContent(PlayerLabels[id]));
+        }
+        if (StageIntroTransition.Instance is { IntroRunning: true } or { EndingRunning: true }) return;
         Rect area = new(screen.x + 12 * scale, Screen.height - screen.yMax + 24 * scale,
             screen.width - 24 * scale, screen.height - 36 * scale);
         if (area.width <= 0 || area.height <= 0) return;
@@ -123,11 +137,16 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         }
     }
 
-    void DrawPlayerMarker(Rect badge, Vector2 direction, float scale, int id)
+    void PrepareMarkerStyle(float scale)
     {
         markerLabel ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold,
             padding = new RectOffset(), normal = { textColor = Color.white } };
         markerLabel.fontSize = Mathf.RoundToInt(8 * scale);
+    }
+
+    void DrawPlayerMarker(Rect badge, Vector2 direction, float scale, int id)
+    {
+        PrepareMarkerStyle(scale);
         Color previous = GUI.color;
         Matrix4x4 matrix = GUI.matrix;
         GUI.color = new Color(0.04f, 0.03f, 0.12f, 0.94f);

@@ -14,6 +14,9 @@ public sealed class PortMasterSceneFps : MonoBehaviour
     int playerCount;
     bool Battle => playerCount == 6;
     internal static bool MeasureWithoutRefraction { get; private set; }
+    [Flags]
+    internal enum Effect { Rain = 1, Heat = 2, Ripple = 4, Sand = 8, Darkness = 16, Snow = 32, ShadowSpans = 64, ParticleMesh = 128 }
+    internal static Effect ObservedEffects { get; set; }
     const double SampleSeconds = 2.25;
     const string Quick = "Stage_1-1,BattleMode_1";
     static readonly PlayerAction[] directions = {
@@ -79,6 +82,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
     {
         string root = Application.persistentDataPath;
         MeasureWithoutRefraction = File.Exists(Path.Combine(root, "fps-no-refraction.flag"));
+        bool capture = File.Exists(Path.Combine(root, "fps-world3-images.flag"));
         string config = Path.Combine(root, "fps-scenes.txt");
         string selection = File.Exists(config) ? File.ReadAllText(config).Trim() : "quick";
         if (selection == "rooms" || selection.StartsWith("Stage_3-", StringComparison.Ordinal))
@@ -129,6 +133,18 @@ public sealed class PortMasterSceneFps : MonoBehaviour
             if (duel || SceneManager.GetActiveScene().buildIndex != index)
                 yield return SceneManager.LoadSceneAsync(index);
             yield return new WaitForSecondsRealtime(gameplay ? .25f : 2f);
+            if (multi)
+            {
+                var textures = new System.Collections.Generic.HashSet<Texture2D>();
+                foreach (var map in FindObjectsByType<UnityEngine.Tilemaps.Tilemap>())
+                {
+                    var tiles = new UnityEngine.Tilemaps.TileBase[map.GetUsedTilesCount()];
+                    map.GetUsedTilesNonAlloc(tiles);
+                    foreach (var tile in tiles)
+                        if (tile is UnityEngine.Tilemaps.Tile item && item.sprite) textures.Add(item.sprite.texture);
+                }
+                Debug.Log($"SB6 tiles {scene} textures={textures.Count}");
+            }
             if (gameplay)
             {
                 do
@@ -188,6 +204,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 if (pan) follow.BenchmarkPan = true;
                 Debug.Log($"SB6 FPS {label} {Screen.width}x{Screen.height} displayMode={SaveSystem.GetVideoSettings().displayMode}");
                 float travel = 0;
+                ObservedEffects = 0;
                 double start = Time.realtimeSinceStartupAsDouble;
                 double previous = start;
                 int count = 0, over = 0, slow = 0, step = -1;
@@ -227,6 +244,13 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 double fps = seconds > 0 ? count / seconds : 0;
                 if (seconds < SampleSeconds || SceneManager.GetActiveScene().buildIndex != index || (gameplay && !Ready()))
                     status = "INVALID";
+                if (multi)
+                {
+                    var samples = new System.Text.StringBuilder();
+                    for (int i = 0; i < count; i++)
+                        samples.Append(i == 0 ? "" : ",").Append(frames[i].ToString("F2", CultureInfo.InvariantCulture));
+                    Debug.Log($"SB6 times {label} {samples}");
+                }
                 Array.Sort(frames, 0, count);
                 double Percentile(double q) => count == 0 ? 0 : frames[(int)Math.Ceiling(q * count) - 1];
                 if (status == "OK" && (fps < 59.5 || Percentile(.99) > 20 || slow > 0)) status = "SLOW";
@@ -243,6 +267,17 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     "{0},{1},{2},{3:F3},{4},{5:F3},{6:F3},{7:F3},{8:F3},{9:F3},{10},{11},{12},{13},{14},{15:F1}\n",
                     label, mode, status, start - load, count, seconds, fps, Percentile(.95), Percentile(.99),
                     Percentile(1), over, slow, active, hard, pan ? 1 : 0, travel));
+                Debug.Log($"SB6 effects {label} {ObservedEffects}");
+                if (multi && capture)
+                {
+                    yield return new WaitForEndOfFrame();
+                    var image = ScreenCapture.CaptureScreenshotAsTexture();
+                    if (image)
+                    {
+                        File.WriteAllBytes(Path.Combine(root, label + ".png"), image.EncodeToPNG());
+                        Destroy(image);
+                    }
+                }
                 tested++;
             }
         }

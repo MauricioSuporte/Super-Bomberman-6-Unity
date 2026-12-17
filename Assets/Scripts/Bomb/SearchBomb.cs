@@ -25,6 +25,8 @@ public sealed class SearchBomb : MonoBehaviour
     private Bomb bomb;
     private Collider2D target;
     private bool pursuitSuspended;
+    // Only shared by candidate routes in one synchronous scan.
+    private readonly Dictionary<Vector2Int, bool> scanWalkability = new();
     private float nextScanTime;
 
     public int DetectionRangeTiles => Mathf.Min(3, detectionRangeTiles);
@@ -52,6 +54,7 @@ public sealed class SearchBomb : MonoBehaviour
             destination.AddRange(targetTrail);
             return true;
         }
+        scanWalkability.Clear();
         if (!TryFindDirection(origin, goal, tileSize, out _))
             return false;
         Vector2Int cell = goal;
@@ -189,6 +192,7 @@ public sealed class SearchBomb : MonoBehaviour
             return;
 
         nextScanTime = Time.time + scanInterval;
+        scanWalkability.Clear();
         if (!IsValidTarget(target))
         {
             target = FindTarget(origin, tileSize);
@@ -327,6 +331,16 @@ public sealed class SearchBomb : MonoBehaviour
         return !rules.UsesTeams || rules.GetTeamForPlayer(opponentId) != rules.GetTeamForPlayer(owner.PlayerId);
     }
 
+    private bool CanEnter(Vector2Int cell, float tileSize)
+    {
+        if (!scanWalkability.TryGetValue(cell, out bool allowed))
+        {
+            allowed = bomb.CanSearchMoveTo((Vector2)cell * tileSize, tileSize);
+            scanWalkability.Add(cell, allowed);
+        }
+        return allowed;
+    }
+
     private bool TryFindDirection(Vector2Int origin, Vector2Int destination, float tileSize, out Vector2 direction)
     {
         direction = Vector2.zero;
@@ -355,7 +369,7 @@ public sealed class SearchBomb : MonoBehaviour
                     return true;
                 }
                 if (Mathf.Abs(next.x - origin.x) + Mathf.Abs(next.y - origin.y) > 12 ||
-                    !bomb.CanSearchMoveTo((Vector2)next * tileSize, tileSize))
+                    !CanEnter(next, tileSize))
                     continue;
                 previousCells[next] = cell;
                 firstSteps[next] = first;

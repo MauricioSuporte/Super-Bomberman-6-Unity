@@ -42,6 +42,14 @@ Shader "Hidden/Stage Heat Distortion"
                 float verticalWave = sin(uv.y * _WaveScale * 6.2831853 + time * 1.7);
                 float horizontalWave = sin(uv.x * (_WaveScale * 0.65) - time * 1.15);
 
+                // Point sampling at texel centers cannot change rows for a
+                // vertical displacement below half a texel (0.135 in Stage 3-2).
+                UNITY_BRANCH
+                if (abs(_DistortionPixels) * 0.18 < 0.499)
+                {
+                    float dx = (verticalWave * 0.75 + horizontalWave * 0.25) * _DistortionPixels;
+                    return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv + float2(dx * _BlitTexture_TexelSize.x, 0), 0);
+                }
                 float2 offsetPixels = float2(
                     verticalWave * 0.75 + horizontalWave * 0.25,
                     sin(uv.x * _WaveScale * 0.45 + time * 0.8) * 0.18);

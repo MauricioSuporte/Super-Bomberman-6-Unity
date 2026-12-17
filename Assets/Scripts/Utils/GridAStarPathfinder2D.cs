@@ -1,8 +1,15 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class GridAStarPathfinder2D
 {
+    private static readonly Vector2[] Directions = { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
+    private readonly List<Collider2D> hits = new(8);
+    private readonly List<int> open = new(128);
+    private readonly List<Node> nodes = new(256);
+    private readonly Dictionary<Vector2, int> openMap = new(256);
+    private readonly HashSet<Vector2> closed = new();
+
     private struct Node
     {
         public Vector2 Pos;
@@ -40,10 +47,10 @@ public sealed class GridAStarPathfinder2D
             return dx + dy;
         }
 
-        var open = new List<int>(128);
-        var nodes = new List<Node>(256);
-        var openMap = new Dictionary<Vector2, int>(256);
-        var closed = new HashSet<Vector2>();
+        open.Clear();
+        nodes.Clear();
+        openMap.Clear();
+        closed.Clear();
 
         nodes.Add(new Node { Pos = start, Parent = -1, G = 0, F = Heur(start, goal) });
         open.Add(0);
@@ -86,33 +93,50 @@ public sealed class GridAStarPathfinder2D
                 return null;
             }
 
-            Vector2[] neighbors =
-            {
-                cur + Vector2.up * tile,
-                cur + Vector2.down * tile,
-                cur + Vector2.left * tile,
-                cur + Vector2.right * tile
-            };
-
-            for (int i = 0; i < neighbors.Length; i++)
-            {
-                ProcessNeighbor(
-                    neighbors[i],
-                    bestNodeIndex,
-                    goal,
-                    tile,
-                    obstacleMask,
-                    selfToIgnore,
-                    overlapBoxScale,
-                    nodes,
-                    open,
-                    openMap,
-                    closed,
-                    Heur);
-            }
+            foreach (var direction in Directions)
+                ProcessNeighbor(cur + direction * tile, bestNodeIndex);
         }
 
         return null;
+
+        void ProcessNeighbor(Vector2 np, int parent)
+        {
+            if (closed.Contains(np)) return;
+
+            int newG = nodes[parent].G + 1;
+
+            if (openMap.TryGetValue(np, out int existing))
+            {
+                if (newG < nodes[existing].G)
+                {
+                    var up = nodes[existing];
+                    up.G = newG;
+                    up.F = newG + Heur(np, goal);
+                    up.Parent = parent;
+                    nodes[existing] = up;
+                }
+                return;
+            }
+
+            if (IsSolidAtWorld(np, tile, obstacleMask, selfToIgnore, overlapBoxScale))
+            {
+                closed.Add(np);
+                return;
+            }
+
+            int idx = nodes.Count;
+            nodes.Add(new Node
+            {
+                Pos = np,
+                Parent = parent,
+                G = newG,
+                F = newG + Heur(np, goal)
+            });
+
+            open.Add(idx);
+            openMap[np] = idx;
+        }
+
     }
 
     private static List<Vector2> Reconstruct(List<Node> nodes, int endIndex)
@@ -130,52 +154,7 @@ public sealed class GridAStarPathfinder2D
         return path;
     }
 
-    private static void ProcessNeighbor(
-        Vector2 np,
-        int parent,
-        Vector2 goal,
-        float tile,
-        LayerMask obstacleMask,
-        GameObject selfToIgnore,
-        float overlapBoxScale,
-        List<Node> nodes,
-        List<int> open,
-        Dictionary<Vector2, int> openMap,
-        HashSet<Vector2> closed,
-        System.Func<Vector2, Vector2, int> heur)
-    {
-        if (closed.Contains(np)) return;
-        if (IsSolidAtWorld(np, tile, obstacleMask, selfToIgnore, overlapBoxScale)) return;
-
-        int newG = nodes[parent].G + 1;
-
-        if (openMap.TryGetValue(np, out int existing))
-        {
-            if (newG < nodes[existing].G)
-            {
-                var up = nodes[existing];
-                up.G = newG;
-                up.F = newG + heur(np, goal);
-                up.Parent = parent;
-                nodes[existing] = up;
-            }
-            return;
-        }
-
-        int idx = nodes.Count;
-        nodes.Add(new Node
-        {
-            Pos = np,
-            Parent = parent,
-            G = newG,
-            F = newG + heur(np, goal)
-        });
-
-        open.Add(idx);
-        openMap[np] = idx;
-    }
-
-    private static bool IsSolidAtWorld(
+    private bool IsSolidAtWorld(
         Vector2 worldPos,
         float tile,
         LayerMask obstacleMask,
@@ -183,13 +162,14 @@ public sealed class GridAStarPathfinder2D
         float overlapBoxScale)
     {
         Vector2 size = Vector2.one * (tile * Mathf.Clamp(overlapBoxScale, 0.1f, 1f));
-        var hits = Physics2D.OverlapBoxAll(worldPos, size, 0f, obstacleMask);
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(obstacleMask);
+        Physics2D.OverlapBox(worldPos, size, 0f, filter, hits);
 
-        for (int i = 0; i < hits.Length; i++)
+        for (int i = 0; i < hits.Count; i++)
         {
             var hit = hits[i];
             if (!hit) continue;
-            if (hit.isTrigger) continue;
             if (selfToIgnore && hit.gameObject == selfToIgnore) continue;
 
             return true;

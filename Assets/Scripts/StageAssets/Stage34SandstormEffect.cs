@@ -96,6 +96,9 @@ namespace StageAssets
                 ApplyPosition(grain, i);
             }
             batch?.Submit();
+#if SB6_PORTMASTER_FPS
+            PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.Sand;
+#endif
         }
 
         private void OnDisable()
@@ -240,7 +243,7 @@ namespace StageAssets
             int y = Mathf.FloorToInt(grain.yPixels);
             float localY = (y + 0.5f - viewportHeightPixels * 0.5f) / pixelsPerUnit;
             if (batch != null)
-                batch.Place(index, localX, localY, OverlayDistance, 1f / pixelsPerUnit);
+                batch.Place(index, localX, localY, 1f / pixelsPerUnit);
             else
                 grain.transform.localPosition = new Vector3(localX, localY, OverlayDistance);
         }

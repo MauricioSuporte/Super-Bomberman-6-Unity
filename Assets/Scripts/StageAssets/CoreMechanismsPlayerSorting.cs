@@ -192,8 +192,10 @@ public sealed class CoreMechanismsPlayerSorting : MonoBehaviour
             if (renderers[i] == null || i >= originalSortingOrders.Length || i >= originalSortingLayerIds.Length)
                 continue;
 
-            renderers[i].sortingLayerID = originalSortingLayerIds[i];
-            renderers[i].sortingOrder = originalSortingOrders[i];
+            if (renderers[i].sortingLayerID != originalSortingLayerIds[i])
+                renderers[i].sortingLayerID = originalSortingLayerIds[i];
+            if (renderers[i].sortingOrder != originalSortingOrders[i])
+                renderers[i].sortingOrder = originalSortingOrders[i];
         }
     }
 

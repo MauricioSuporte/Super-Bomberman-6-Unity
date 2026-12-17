@@ -15,6 +15,12 @@ public class FlyMovimentController : JunctionTurningGhostEnemyMovementController
     [SerializeField] private Vector2 shadowOffset = Vector2.zero;
 
     private GameObject shadow;
+    private AnimatedSpriteRenderer[] hoverSprites;
+
+    private void OnTransformChildrenChanged() => hoverSprites = null;
+
+    private AnimatedSpriteRenderer[] HoverSprites =>
+        hoverSprites ??= GetComponentsInChildren<AnimatedSpriteRenderer>(true);
 
     protected override void Start()
     {
@@ -51,7 +57,7 @@ public class FlyMovimentController : JunctionTurningGhostEnemyMovementController
 
     private void ApplyHoverOffset()
     {
-        foreach (AnimatedSpriteRenderer animatedSprite in GetComponentsInChildren<AnimatedSpriteRenderer>(true))
+        foreach (AnimatedSpriteRenderer animatedSprite in HoverSprites)
         {
             if (animatedSprite == null || animatedSprite == activeSprite)
                 continue;
@@ -68,7 +74,7 @@ public class FlyMovimentController : JunctionTurningGhostEnemyMovementController
 
     private void ClearHoverOffset()
     {
-        foreach (AnimatedSpriteRenderer animatedSprite in GetComponentsInChildren<AnimatedSpriteRenderer>(true))
+        foreach (AnimatedSpriteRenderer animatedSprite in HoverSprites)
         {
             if (animatedSprite != null)
                 animatedSprite.ClearExternalBase();

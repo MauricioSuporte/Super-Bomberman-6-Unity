@@ -67,11 +67,17 @@ Shader "SuperBomberman/Blackout Visible Parts"
                 clip(input.worldPosition - _RoomBounds.xy);
                 clip(_RoomBounds.zw - input.worldPosition);
                 half4 raw = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                // Reject transparent texels before checking the reveal palette.
+                clip(raw.a - 0.00001);
                 float matches = _VisibleColorCount == 0 ? 1 : 0;
                 for (int i = 0; i < _VisibleColorCount; i++)
                 {
                     float3 delta = abs(raw.rgb - _VisibleColors[i].rgb);
-                    matches = max(matches, step(max(delta.r, max(delta.g, delta.b)), _ColorTolerance));
+                    if (max(delta.r, max(delta.g, delta.b)) <= _ColorTolerance)
+                    {
+                        matches = 1;
+                        break;
+                    }
                 }
                 clip(matches - 0.5);
                 if (_BarrelOcclusion > 0.5)
