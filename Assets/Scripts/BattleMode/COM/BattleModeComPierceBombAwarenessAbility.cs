@@ -902,7 +902,7 @@ public sealed class BattleModeComPierceBombAwarenessAbility : MonoBehaviour, IBa
     /// fuse efetivo da própria pierce, se a IA está em cima dela e qual o perigo
     /// pierce-aware no tile atual. Diagnóstico do caso "planta pierce e fica parada".
     /// </summary>
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogOwnPierceContext(string phase, Vector2Int myTile, float nativeDanger)
     {
         if (!EnablePierceAwarenessDiagnostics) return;
@@ -941,7 +941,7 @@ public sealed class BattleModeComPierceBombAwarenessAbility : MonoBehaviour, IBa
             force: true);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnablePierceAwarenessDiagnostics) return;

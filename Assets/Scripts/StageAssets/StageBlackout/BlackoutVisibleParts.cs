@@ -164,7 +164,7 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
                 int colorCount = Mathf.Min(selectedColors != null ? selectedColors.Length : 0, colorBuffer.Length);
                 for (int i = 0; i < colorCount; i++)
                     colorBuffer[i] = QualitySettings.activeColorSpace == ColorSpace.Linear ? selectedColors[i].linear : selectedColors[i];
-                part.material.SetInt("_VisibleColorCount", colorCount);
+                part.material.SetInteger("_VisibleColorCount", colorCount);
                 part.material.SetVectorArray("_VisibleColors", colorBuffer);
                 part.material.SetFloat("_ColorTolerance", part.EffectiveTolerance);
                 part.lastColors = selectedColors;

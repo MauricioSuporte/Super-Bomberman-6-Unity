@@ -18,6 +18,7 @@ namespace Mirror.Examples.Common.Controllers.Tank
             public Text keyTextShoot;
         }
 
+        [System.Serializable]
         public struct OtherTexts
         {
             public Text keyTextShoot;

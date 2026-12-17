@@ -9,7 +9,7 @@ historical integration worktrees, now retired.
 
 ## Rendering and engine
 
-The inspected checkout uses Unity 6000.6.0f1; repository instructions/old plans
+The inspected checkout uses Unity 6000.7.1f1; repository instructions/old plans
 may mention earlier versions. Resolve the live version from ProjectVersion.
 The game uses URP with the 2D renderer, not Built-in. Graphics/Quality point to
 `Assets/Settings/SuperBombermanURP.asset`; the renderer is
@@ -22,9 +22,10 @@ Safe-frame UI uses `PixelPerfectViewport` and `UICameraViewportFitter`, not
 Camera.rect alone. New/migrated shaders use URP-compatible HLSL. New raster
 assets use Default compression None with platform overrides disabled.
 
-Unity 6000.5+ deprecates GetInstanceID and FindObjectsSortMode overloads:
-follow the project convention `GetEntityId().GetHashCode()` for int keys and
-`FindObjectsByType<T>()` (or the inactive overload when intentionally required).
+Deprecated Unity APIs and their replacements (GetInstanceID, FindObjectsSortMode,
+DEVELOPMENT_BUILD, Assembly.Location/CodeBase, non-[Serializable] fields) are
+tracked in the "Deprecated Unity APIs" table of AGENTS.md; keep compiler
+warnings at zero and add new rows there when an upgrade deprecates more.
 Do not rewrite unrelated assets merely to address these warnings.
 
 ## Online and offline coexist

@@ -1064,7 +1064,7 @@ public sealed class BattleModeComBlackLouieDashPushAbility : MonoBehaviour, IBat
         return $"{seconds:F2}";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableBlackLouiePushDiagnostics) return;

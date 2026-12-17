@@ -1614,7 +1614,7 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
             _ => normal
         };
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableDefensivePunchDiagnostics) return;
@@ -1635,7 +1635,7 @@ public sealed class BattleModeComPunchBombAbility : MonoBehaviour, IBattleModeCo
         Debug.Log($"[BattleCOMPunch][P{id}] tile:{tile} state:{sequenceState} {key} {message}", this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogOffensiveSurgical(string key, string message, bool force = false)
     {
         if (!EnableOffensivePunchDiagnostics) return;

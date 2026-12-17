@@ -15,7 +15,7 @@ namespace Edgegap
         [Tooltip("How long to wait for the relay to be assigned after starting a lobby")]
         public float lobbyWaitTimeout = 60;
 
-        public LobbyApi Api;
+        [System.NonSerialized] public LobbyApi Api;
         private LobbyCreateRequest? _request;
         private string _lobbyId;
         private string _playerId;

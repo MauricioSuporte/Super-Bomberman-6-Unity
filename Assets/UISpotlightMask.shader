@@ -9,6 +9,7 @@ Shader "UI/SpotlightMask"
         _Softness ("Softness", Float) = 0.03
         _EllipseX ("Ellipse X", Float) = 1
         _EllipseY ("Ellipse Y", Float) = 1
+        [HideInInspector] _SpotlightCount ("Spotlight count", Integer) = 0
     }
 
     SubShader

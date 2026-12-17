@@ -16,7 +16,7 @@
   "target_sdk": 36,
   "abi": "arm64-v8a",
   "backend": "il2cpp",
-  "unity_version": "6000.6.0f1",
+  "unity_version": "6000.7.1f1",
   "source": "apk",
   "il2cpp_metadata": 108,
   "plugins": [

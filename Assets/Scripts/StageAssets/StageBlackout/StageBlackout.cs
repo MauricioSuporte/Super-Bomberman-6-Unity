@@ -330,7 +330,7 @@ public sealed partial class StageBlackout : MonoBehaviour
                 worldCount++;
             }
             worldOverlay.SetExplosionCoverage(_spotlightCentersCache, _spotlightHalfSizeCache, _spotlightIntensityCache);
-            _matInstance.SetInt(IdSpotlightCount, worldCount);
+            _matInstance.SetInteger(IdSpotlightCount, worldCount);
             _matInstance.SetVectorArray(IdSpotlightCenters, _spotlightCentersCache);
             _matInstance.SetVectorArray(IdSpotlightHalfSize, _spotlightHalfSizeCache);
             _matInstance.SetFloatArray(IdSpotlightIntensity, _spotlightIntensityCache);
@@ -340,7 +340,7 @@ public sealed partial class StageBlackout : MonoBehaviour
         Camera worldCam = _worldCamera != null ? _worldCamera : (_worldCamera = Camera.main);
         if (worldCam == null || _blackoutRect == null)
         {
-            _matInstance.SetInt(IdSpotlightCount, 0);
+            _matInstance.SetInteger(IdSpotlightCount, 0);
             return;
         }
 
@@ -402,7 +402,7 @@ public sealed partial class StageBlackout : MonoBehaviour
             count++;
         }
 
-        _matInstance.SetInt(IdSpotlightCount, count);
+        _matInstance.SetInteger(IdSpotlightCount, count);
         _matInstance.SetVectorArray(IdSpotlightCenters, _spotlightCentersCache);
         _matInstance.SetVectorArray(IdSpotlightHalfSize, _spotlightHalfSizeCache);
         _matInstance.SetFloatArray(IdSpotlightSoftness, _spotlightSoftnessCache);
@@ -412,7 +412,7 @@ public sealed partial class StageBlackout : MonoBehaviour
     void ClearExplosionSpotlights()
     {
         if (_matInstance == null) return;
-        _matInstance.SetInt(IdSpotlightCount, 0);
+        _matInstance.SetInteger(IdSpotlightCount, 0);
     }
 
     bool IsTargetStage()

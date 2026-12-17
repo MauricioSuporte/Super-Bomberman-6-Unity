@@ -13,7 +13,7 @@ This file gives repository-specific guidance for AI coding agents working on
 
 ## Project baseline
 
-- Engine: Unity `6000.4.5f1`
+- Engine: Unity `6000.7.1f1` (resolve the live version from `ProjectSettings/ProjectVersion.txt`)
 - Language: C#
 - Game type: 2D Bomberman-style action game
 - Important packages already present:
@@ -231,13 +231,7 @@ This file gives repository-specific guidance for AI coding agents working on
 - Avoid editing generated files under `Library/` or `Temp/`.
 - Avoid moving or renaming assets casually, because Unity `.meta` pairing
   matters.
-- Unity 6000.5 deprecates `UnityEngine.Object.GetInstanceID()`: use
-  `GetEntityId()` instead. When an `int` key is required, use
-  `GetEntityId().GetHashCode()` (the established project convention).
-- Unity 6000.5 deprecates `FindObjectsSortMode` and
-  `FindObjectsByType<T>(FindObjectsSortMode)`: use `FindObjectsByType<T>()`,
-  or `FindObjectsByType<T>(FindObjectsInactive)` only when inactive objects
-  are intentionally required.
+- Never reintroduce an API listed in "Deprecated Unity APIs" below.
 - Before finalizing C# changes, check that every added or retained private
   field is read by runtime code. Remove obsolete serialized fields from their
   scene or prefab YAML at the same time, so CS0414 warnings do not conceal
@@ -245,6 +239,21 @@ This file gives repository-specific guidance for AI coding agents working on
 - Do not clean unrelated untracked files or recovery scenes unless asked.
 - If a task touches both code and Unity content, mention any scene or prefab
   follow-up that could not be validated from the terminal alone.
+
+## Deprecated Unity APIs
+
+Compiler warnings must stay at zero after every change. Use the replacement
+column instead of the deprecated form, including in new code and in edits of
+the embedded Mirror package.
+
+| Since | Deprecated (warning) | Use instead |
+| --- | --- | --- |
+| 6000.5 | `UnityEngine.Object.GetInstanceID()` | `GetEntityId()`; for an `int` key, `GetEntityId().GetHashCode()` (project convention) |
+| 6000.5 | `FindObjectsSortMode`, `FindObjectsByType<T>(FindObjectsSortMode)` | `FindObjectsByType<T>()`, or `FindObjectsByType<T>(FindObjectsInactive)` only when inactive objects are intentionally required |
+| 6000.7 | `DEVELOPMENT_BUILD` symbol, e.g. `[Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]` (UAC0009) | `[System.Diagnostics.Conditional("DEBUG")]` (Unity defines `DEBUG` exactly for Editor or Development players); `Debug.isDebugBuild` for runtime checks |
+| 6000.7 | `Assembly.Location` / `Assembly.CodeBase` (UAC0007, empty because Unity loads assemblies from streams) | `UnityEngine.AssemblyExtension.GetLoadedAssemblyPath(assembly)` |
+| 6000.7 | `Material.SetInt`/`GetInt` on HLSL `int` uniforms, and any `Material.Get*` of a uniform that exists only in the `CBUFFER` (logs "doesn't have a float/int property"; the read fails) | Declare every uniform C# reads or writes in the shader `Properties` block (`[HideInInspector] _Count ("Count", Integer) = 0`; `Float`/`Vector` for others) and use `SetInteger`/`GetInteger` for `int`. `BlackoutShaderPropertiesRoundTripWithoutErrors` guards the blackout shaders |
+| 6000.7 | `[SerializeField]` or public field whose type lacks `[Serializable]` (UAC1001/UAC1010) | Add `[System.Serializable]` to the type when it should be serialized, or `[System.NonSerialized]` to a runtime-only field |
 
 ## Private HML changelog
 

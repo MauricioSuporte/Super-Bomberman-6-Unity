@@ -1602,7 +1602,7 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
         committedDodgeExpiresTime = -10f;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableTankThreatDiagnostics)

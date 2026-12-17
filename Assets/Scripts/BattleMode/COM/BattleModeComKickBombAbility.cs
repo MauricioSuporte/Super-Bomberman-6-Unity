@@ -3291,7 +3291,7 @@ public class BattleModeComKickBombAbility : MonoBehaviour, IBattleModeComAbility
             $"{tile}/solid:{bomb.IsSolid}/can:{bomb.CanBeKicked}/early:{bomb.CanBeKickedEarly}/moving:{bomb.IsBeingKicked}/fuse:{FormatDanger(bomb.RemainingFuseSeconds)}";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogKickSurgical(string key, string message, bool force = false)
     {
         bool useRiskTag = EnableKickBombRiskDiagnostics;

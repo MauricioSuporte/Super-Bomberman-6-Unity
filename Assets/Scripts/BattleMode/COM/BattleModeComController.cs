@@ -1071,7 +1071,7 @@ public sealed class BattleModeComController : MonoBehaviour
     // spam (ex.: ActionC repetido do PurpleLouie).
     private static readonly bool EnableInputTapDiagnostics = false;
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogInputTapDiagnostic(
         string action,
         string reason,
@@ -1087,7 +1087,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogControlBombLoadDiagnostic(string message)
     {
         if (!BattleModeComControlBombAbility.EnableControlBombDiagnostics)
@@ -1103,7 +1103,7 @@ public sealed class BattleModeComController : MonoBehaviour
         Debug.LogWarning($"[BattleCOMControlBomb][P{playerId}] LOAD {message}", this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogDestructiblePassLoadDiagnostic(string message)
     {
         if (!BattleModeComDestructiblePassAbility.EnableDestructiblePassDiagnostics)
@@ -1119,7 +1119,7 @@ public sealed class BattleModeComController : MonoBehaviour
         Debug.LogWarning($"[BattleCOMDestructiblePass][P{playerId}] LOAD {message}", this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogBombPassLoadDiagnostic(string message)
     {
         if (!BattleModeComBombPassAbility.EnableBombPassEscapeDiagnostics)
@@ -1135,7 +1135,7 @@ public sealed class BattleModeComController : MonoBehaviour
         Debug.LogWarning($"[BattleCOMBombPass][P{playerId}] LOAD {message}", this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogKickLoadDiagnostic(string message)
     {
         if (!BattleModeComKickBombAbility.EnableKickBombLoadDiagnostics)
@@ -3282,7 +3282,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return candidate.Weight > 0;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void AppendAbilityTrace(IBattleModeComAbility ability, string phase)
     {
         if (!IsComAbilityAlive(ability))
@@ -3296,7 +3296,7 @@ public sealed class BattleModeComController : MonoBehaviour
         rejectedActions.Add($"Ability/{phase}/{name}:{trace}");
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void AppendAbilityTrace(string phase, string name, string trace)
     {
         rejectedActions.Add($"Ability/{phase}/{name}:{trace}");
@@ -3357,7 +3357,7 @@ public sealed class BattleModeComController : MonoBehaviour
             $"trace:{(string.IsNullOrWhiteSpace(trace) ? "no trace" : trace)}";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogAbilityDecisionTrace(
         string phase,
         Vector2Int myTile,
@@ -3472,7 +3472,7 @@ public sealed class BattleModeComController : MonoBehaviour
             candidatesText += " | " + entry;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogEscapeAbilityChanceDiagnostic(
         string chanceTrace,
         Vector2Int myTile,
@@ -3526,7 +3526,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return false;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogPostPlantEscapeDiagnostic(
         string key,
         Vector2Int myTile,
@@ -3571,7 +3571,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogKickBombRiskDiagnostic(
         string key,
         Vector2Int myTile,
@@ -3610,7 +3610,7 @@ public sealed class BattleModeComController : MonoBehaviour
                playerId == BattleModeComKickBombAbility.DiagnosticPlayerIdFilter;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogEscapeDiagnostic(string key, Vector2Int myTile, float dangerSeconds, string message, bool force = false)
     {
         if (!EnableEscapeDiagnostics)
@@ -3646,7 +3646,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return joined.Length <= 420 ? joined : joined.Substring(0, 420) + "...";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogHardLouieSecurePickupDiagnostic(
         string key,
         Vector2Int myTile,
@@ -7571,7 +7571,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return true;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogChainBombDiagnostic(string key, Vector2Int myTile, float currentDangerSeconds, string message, bool force = false)
     {
         if (!EnableChainBombDiagnostics)
@@ -7600,7 +7600,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogPostPlantActionDiagnostic(
         string eventName,
         Vector2Int myTile,
@@ -7642,7 +7642,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogBombOverItemDecision(
         BattleModeComDifficultySettings settings,
         Vector2Int myTile,
@@ -7691,7 +7691,7 @@ public sealed class BattleModeComController : MonoBehaviour
         }
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogItemPriorityDiagnostic(
         string key,
         Vector2Int myTile,
@@ -7926,7 +7926,7 @@ public sealed class BattleModeComController : MonoBehaviour
             rejectedActions.RemoveAt(rejectedActions.Count - 1);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void AddChainRejectSample(ref string samples, string sample)
     {
         if (string.IsNullOrEmpty(sample))
@@ -7980,7 +7980,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return count > 0 ? result : "none";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogPatrolDiagnostic(Vector2Int myTile, Vector2Int targetTile, Vector2 move, string reason)
     {
         if (!EnablePatrolDiagnostics)
@@ -8539,7 +8539,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogDecision(
         BattleModeComDifficultySettings settings,
         Vector2Int myTile,
@@ -8571,7 +8571,7 @@ public sealed class BattleModeComController : MonoBehaviour
             PushDecision($"[BattleCOM][P{playerId}] {detail}");
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogSurgicalDecisionTrace(
         Vector2Int myTile,
         float dangerSeconds,
@@ -8896,7 +8896,7 @@ public sealed class BattleModeComController : MonoBehaviour
                playerId == OpeningFarmDiagnosticPlayerIdFilter;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogOpeningFarmDiagnostic(
         string eventName,
         Vector2Int myTile,
@@ -8934,7 +8934,7 @@ public sealed class BattleModeComController : MonoBehaviour
             this);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogOpeningFarmMovementPipeline(
         Vector2Int myTile,
         float dangerSeconds,
@@ -9007,7 +9007,7 @@ public sealed class BattleModeComController : MonoBehaviour
         rejectedActions.Add($"{action}:{reason}");
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void RejectVerbose(string reason)
     {
         rejectedActions.Add(reason);
@@ -10080,7 +10080,7 @@ public sealed class BattleModeComController : MonoBehaviour
         return false;
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private static void AppendSecondBombBranchSummary(
         ref string summary,
         Vector2Int direction,
@@ -10092,7 +10092,7 @@ public sealed class BattleModeComController : MonoBehaviour
         summary += $"{DirectionLabel(direction)}:{result}";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void RejectSecondBombSafety(string reason)
     {
         int samples = 0;

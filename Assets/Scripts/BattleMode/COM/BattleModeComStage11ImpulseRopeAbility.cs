@@ -666,7 +666,7 @@ public sealed class BattleModeComStage11ImpulseRopeAbility :
         end = new Vector2Int(-7, 4);
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogDiagnostic(
         string key,
         string message,

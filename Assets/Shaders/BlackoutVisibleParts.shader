@@ -5,6 +5,16 @@ Shader "SuperBomberman/Blackout Visible Parts"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _BarrelTex ("Barrel Occlusion Texture", 2D) = "white" {}
+        [HideInInspector] _SpriteBounds ("Sprite bounds", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _VisibleRegion ("Visible region", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RoomBounds ("Room bounds", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _VisibleColorCount ("Visible color count", Integer) = 0
+        [HideInInspector] _ColorTolerance ("Color tolerance", Float) = 0
+        [HideInInspector] _BarrelOcclusion ("Barrel occlusion", Float) = 0
+        [HideInInspector] _BarrelBounds ("Barrel bounds", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _BarrelUV ("Barrel UV", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _BarrelFlip ("Barrel flip", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _BarrelAlpha ("Barrel alpha", Float) = 0
     }
     SubShader
     {

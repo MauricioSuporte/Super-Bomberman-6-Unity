@@ -187,7 +187,7 @@ namespace Assets.Scripts.Netcode
             if (!coopBlackoutMasks.TryGetValue(id, out var source)) return null;
             if (source.instance == null) return new CoopBlackoutMask { template = -1 };
             var material = source.instance;
-            int count = Mathf.Clamp(material.GetInt("_VisibleColorCount"), 0, 8);
+            int count = Mathf.Clamp(material.GetInteger("_VisibleColorCount"), 0, 8);
             var values = count > 0 ? material.GetVectorArray("_VisibleColors") : null;
             var colors = new Vector4[count];
             if (values != null) Array.Copy(values, colors, Mathf.Min(values.Length, count));
@@ -218,7 +218,7 @@ namespace Assets.Scripts.Netcode
             var instance = material.instance; view.sharedMaterial = instance;
             instance.SetVector("_SpriteBounds", recipe.spriteBounds); instance.SetVector("_VisibleRegion", recipe.region);
             instance.SetVector("_RoomBounds", recipe.roomBounds); instance.SetFloat("_ColorTolerance", recipe.tolerance);
-            instance.SetInt("_VisibleColorCount", recipe.colors.Length);
+            instance.SetInteger("_VisibleColorCount", recipe.colors.Length);
             // Unity cannot grow an array after its first SetVectorArray call.
             // Always submit the shader capacity, even when this palette is empty.
             Array.Clear(coopMaskColorBuffer, 0, coopMaskColorBuffer.Length);

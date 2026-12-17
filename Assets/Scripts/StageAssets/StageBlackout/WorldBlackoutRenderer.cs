@@ -267,13 +267,13 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         }
         for (int slot = 0; slot < lightOwners.Length; slot++)
             if ((activeSlots & (1 << slot)) == 0) lightOwners[slot] = null;
-        runtimeMaterial.SetInt(PlayerCountId, count);
+        runtimeMaterial.SetInteger(PlayerCountId, count);
         runtimeMaterial.SetVectorArray(PlayerCirclesId, playerCircles);
         runtimeMaterial.SetFloat(PixelsPerUnitId, pixelsPerUnit);
         int lights = UpdateRoomLights(pixelsPerUnit);
         if (MobileControlsAutoBootstrap.IsPortMaster && gameObject.scene.name == "Stage_3-4")
         {
-            occlusionSpots = runtimeMaterial.GetInt("_SpotlightCount");
+            occlusionSpots = runtimeMaterial.GetInteger("_SpotlightCount");
             bool validCoverage = roomBounds.transform.rotation == Quaternion.identity &&
                 roomBounds.transform.lossyScale.x > 0 && roomBounds.transform.lossyScale.y > 0 &&
                 BuildShadowSpans(pixelsPerUnit, count, lights);
@@ -480,7 +480,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
                     Mathf.Round(light.y * pixelsPerUnit) / pixelsPerUnit));
                 roomLightCircles[i] = new Vector4(center.x, center.y, light.z, 0);
             }
-            runtimeMaterial.SetInt(RoomLightCountId, length);
+            runtimeMaterial.SetInteger(RoomLightCountId, length);
             runtimeMaterial.SetVectorArray(RoomLightCirclesId, roomLightCircles);
             return length;
         }
@@ -505,7 +505,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
             roomLightCircles[count++] = new Vector4(center.x, center.y,
                 torch != null ? torch.LightRadius : roomLightRadius, 0f);
         }
-        runtimeMaterial.SetInt(RoomLightCountId, count);
+        runtimeMaterial.SetInteger(RoomLightCountId, count);
         runtimeMaterial.SetVectorArray(RoomLightCirclesId, roomLightCircles);
         return count;
     }
@@ -572,7 +572,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
                 if (end >= start) System.Array.Fill(coverage, (byte)255, row * width + start, end - start + 1);
             }
         }
-        int spots = runtimeMaterial.GetInt("_SpotlightCount");
+        int spots = runtimeMaterial.GetInteger("_SpotlightCount");
         bool paint = spots == 0 || (explosionCenters != null && spots <= explosionCenters.Length &&
             spots <= explosionHalfSizes.Length && spots <= explosionIntensities.Length);
         if (paint)

@@ -401,7 +401,7 @@ public sealed class BattleModeComHazardAwarenessAbility : MonoBehaviour, IBattle
         return "none";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogDiagnostic(string key, string message, bool force = false)
     {
         if (!EnableDiagnostics) return;

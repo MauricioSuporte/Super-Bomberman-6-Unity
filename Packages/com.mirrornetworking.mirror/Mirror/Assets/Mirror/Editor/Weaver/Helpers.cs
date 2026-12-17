@@ -10,8 +10,8 @@ namespace Mirror.Weaver
         // This code is taken from SerializationWeaver
         public static string UnityEngineDllDirectoryName()
         {
-            string directoryName = Path.GetDirectoryName(Assembly.GetExecutingAssembly().CodeBase);
-            return directoryName?.Replace(@"file:\", "");
+            // Unity loads assemblies from streams, so Assembly.Location/CodeBase can be empty.
+            return Path.GetDirectoryName(UnityEngine.AssemblyExtension.GetLoadedAssemblyPath(Assembly.GetExecutingAssembly()));
         }
 
         public static bool IsEditorAssembly(AssemblyDefinition currentAssembly)

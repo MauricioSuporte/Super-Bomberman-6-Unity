@@ -797,7 +797,7 @@ public sealed class BattleModeComMagnetBombAwarenessAbility : MonoBehaviour, IBa
         return "none";
     }
 
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional("DEBUG")]
     private void LogSurgical(string key, string message, bool force = false)
     {
         if (!EnableMagnetAwarenessDiagnostics) return;

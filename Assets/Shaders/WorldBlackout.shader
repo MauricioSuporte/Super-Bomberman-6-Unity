@@ -4,6 +4,11 @@ Shader "SuperBomberman/World Blackout"
     {
         [HideInInspector] _RoomCoverage ("Room coverage", 2D) = "black" {}
         _Color ("Darkness", Color) = (0, 0, 0, 0.92)
+        [HideInInspector] _CoverageRect ("Coverage rect", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _SpotlightCount ("Spotlight count", Integer) = 0
+        [HideInInspector] _PlayerCount ("Player count", Integer) = 0
+        [HideInInspector] _PixelsPerUnit ("Pixels per unit", Float) = 0
+        [HideInInspector] _RoomLightCount ("Room light count", Integer) = 0
     }
     SubShader
     {

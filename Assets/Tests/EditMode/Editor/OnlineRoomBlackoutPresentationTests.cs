@@ -9,6 +9,53 @@ using UnityEngine.UI;
 
 public sealed partial class OnlineRoomEditModeTests
 {
+    // Unity 6000.7 logs an error when a Material getter targets a uniform missing
+    // from the shader Properties block; the blackout code and the online coop mask
+    // capture read these values back, so every one must stay declared and typed.
+    [Test]
+    public void BlackoutShaderPropertiesRoundTripWithoutErrors()
+    {
+        var shaders = new (string shader, string[] ints, string[] floats, string[] vectors)[]
+        {
+            ("SuperBomberman/World Blackout", new[] { "_SpotlightCount", "_PlayerCount", "_RoomLightCount" },
+                new[] { "_PixelsPerUnit" }, new[] { "_CoverageRect" }),
+            ("SuperBomberman/Blackout Visible Parts", new[] { "_VisibleColorCount" },
+                new[] { "_ColorTolerance", "_BarrelOcclusion", "_BarrelAlpha" },
+                new[] { "_SpriteBounds", "_VisibleRegion", "_RoomBounds", "_BarrelBounds", "_BarrelUV", "_BarrelFlip" }),
+            ("UI/SpotlightMask", new[] { "_SpotlightCount" },
+                new[] { "_Radius", "_Softness", "_EllipseX", "_EllipseY" }, new[] { "_Center" }),
+        };
+        foreach (var (name, ints, floats, vectors) in shaders)
+        {
+            var shader = Shader.Find(name);
+            Assert.IsNotNull(shader, name);
+            var material = new Material(shader);
+            try
+            {
+                foreach (var property in ints)
+                {
+                    material.SetInteger(property, 3);
+                    Assert.AreEqual(3, material.GetInteger(property), name + property);
+                }
+                foreach (var property in floats)
+                {
+                    material.SetFloat(property, .25f);
+                    Assert.AreEqual(.25f, material.GetFloat(property), name + property);
+                }
+                foreach (var property in vectors)
+                {
+                    material.SetVector(property, new Vector4(1, 2, 3, 4));
+                    Assert.AreEqual(new Vector4(1, 2, 3, 4), material.GetVector(property), name + property);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(material);
+            }
+        }
+        UnityEngine.TestTools.LogAssert.NoUnexpectedReceived();
+    }
+
     [UnityEngine.TestTools.UnityTest]
     public IEnumerator ConveyorWaitsForBlockRemovalAndNormalEnemyHitBlinkLastsOneSecond()
     {
@@ -149,11 +196,11 @@ public sealed partial class OnlineRoomEditModeTests
             {
                 movement.PlayDeathVisualLocal(explosion);
                 overlay.SendMessage("LateUpdate");
-                Assert.AreEqual(1, material.GetInt("_PlayerCount"));
+                Assert.AreEqual(1, material.GetInteger("_PlayerCount"));
             }
             player.SetActive(false);
             overlay.SendMessage("LateUpdate");
-            Assert.AreEqual(0, material.GetInt("_PlayerCount"));
+            Assert.AreEqual(0, material.GetInteger("_PlayerCount"));
         }
         finally
         {
