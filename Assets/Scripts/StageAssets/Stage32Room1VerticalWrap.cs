@@ -16,7 +16,19 @@ namespace StageAssets
         [SerializeField] private Vector2 topOpeningCell = new(5f, 5f);
         [SerializeField, Min(0.1f)] private float openingWidth = 1f;
 
-        private void Awake() => activeInstance = this;
+        private readonly System.Collections.Generic.List<EnemyMovementController> enemies = new();
+
+        private void Awake()
+        {
+            activeInstance = this;
+            enemies.AddRange(FindObjectsByType<EnemyMovementController>(FindObjectsInactive.Include));
+        }
+
+        internal static void TrackSpawn(EnemyMovementController enemy)
+        {
+            if (activeInstance && !activeInstance.enemies.Contains(enemy))
+                activeInstance.enemies.Add(enemy);
+        }
 
         private void OnDestroy()
         {
@@ -60,15 +72,13 @@ namespace StageAssets
         private void LateUpdate()
         {
             MovementController[] players =
-                FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+                StageAssets.World3RoomProgressionController.GetPlayers();
 
             for (int i = 0; i < players.Length; i++)
                 WrapPlayerIfNeeded(players[i]);
 
-            EnemyMovementController[] enemies =
-                FindObjectsByType<EnemyMovementController>(FindObjectsInactive.Exclude);
-
-            for (int i = 0; i < enemies.Length; i++)
+            enemies.RemoveAll(static enemy => !enemy);
+            for (int i = 0; i < enemies.Count; i++)
                 WrapEnemyIfNeeded(enemies[i]);
         }
 

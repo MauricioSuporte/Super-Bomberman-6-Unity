@@ -74,6 +74,22 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
     }
 
     // Shared with PurpleLouie: placement retains the bomb controller's tile/variant rules.
+    static readonly System.Collections.Generic.List<Collider2D> lineHits = new(8);
+
+    public static bool IsLineBlocked(Vector2 position)
+    {
+        var filter = new ContactFilter2D { useTriggers = true };
+        filter.SetLayerMask(LayerMask.GetMask("Stage", "Enemy"));
+        Physics2D.OverlapBox(position, Vector2.one * 0.4f, 0f, filter, lineHits);
+        foreach (var hit in lineHits)
+        {
+            if (hit.isTrigger && hit.TryGetComponent<WaterCycleCurrent>(out _))
+                continue;
+            return true;
+        }
+        return false;
+    }
+
     public static int PlaceLine(
         MovementController movement,
         BombController bomb,
@@ -86,10 +102,10 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
         Vector2 origin = requestedOrigin ?? GetLineOrigin(movement);
         Vector2 pos = origin + dir * movement.tileSize;
         int placed = 0;
-        int blockers = LayerMask.GetMask("Stage", "Enemy");
+
         for (int i = 0; i < count; i++)
         {
-            if (Physics2D.OverlapBox(pos, Vector2.one * 0.4f, 0f, blockers) != null ||
+            if (IsLineBlocked(pos) ||
                 !bomb.TryPlaceBombAtIgnoringInputLock(
                     pos,
                     out var spawned,

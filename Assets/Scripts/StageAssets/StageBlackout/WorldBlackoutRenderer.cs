@@ -184,10 +184,12 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         runtimeMaterial.SetInt(PlayerCountId, count);
         runtimeMaterial.SetVectorArray(PlayerCirclesId, playerCircles);
         runtimeMaterial.SetFloat(PixelsPerUnitId, pixelsPerUnit);
-        UpdateRoomLights(pixelsPerUnit);
+        int lights = UpdateRoomLights(pixelsPerUnit);
+        if (MobileControlsAutoBootstrap.IsPortMaster && gameObject.scene.name == "Stage_3-4")
+            UpdateLightMask(pixelsPerUnit, count, lights);
     }
 
-    private void UpdateRoomLights(float pixelsPerUnit)
+    private int UpdateRoomLights(float pixelsPerUnit)
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
         {
@@ -201,7 +203,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
             }
             runtimeMaterial.SetInt(RoomLightCountId, length);
             runtimeMaterial.SetVectorArray(RoomLightCirclesId, roomLightCircles);
-            return;
+            return length;
         }
         int count = 0;
         foreach (Transform light in roomLights)
@@ -226,6 +228,68 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         }
         runtimeMaterial.SetInt(RoomLightCountId, count);
         runtimeMaterial.SetVectorArray(RoomLightCirclesId, roomLightCircles);
+        return count;
+    }
+
+    // WorldBlackout evaluates each circle at the center of a 1/PPU cell.
+    // Rasterize those same cells once instead of repeating all circle tests
+    // for every display pixel. Explosion rectangles still run in the shader.
+    private Texture2D lightMask;
+    private byte[] coverage;
+    private static readonly int MaskId = Shader.PropertyToID("_RoomCoverage");
+    private static readonly int MaskRectId = Shader.PropertyToID("_CoverageRect");
+
+    private void UpdateLightMask(float ppu, int players, int lights)
+    {
+        var bounds = RoomWorldBounds;
+        int left = Mathf.FloorToInt(bounds.min.x * ppu);
+        int bottom = Mathf.FloorToInt(bounds.min.y * ppu);
+        int width = Mathf.CeilToInt(bounds.max.x * ppu) - left;
+        int height = Mathf.CeilToInt(bounds.max.y * ppu) - bottom;
+        if (width < 1 || height < 1 || width > 2048 || height > 2048 ||
+            !SystemInfo.SupportsTextureFormat(TextureFormat.R8))
+        {
+            runtimeMaterial.DisableKeyword("ROOM_COVERAGE_ONLY");
+            runtimeMaterial.SetVector(MaskRectId, Vector4.zero);
+            return;
+        }
+        if (!lightMask || lightMask.width != width || lightMask.height != height)
+        {
+            if (lightMask) Destroy(lightMask);
+            lightMask = new Texture2D(width, height, TextureFormat.R8, false, true)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "World 3 room light coverage"
+            };
+            coverage = new byte[width * height];
+        }
+        System.Array.Clear(coverage, 0, coverage.Length);
+        for (int i = 0; i < players + lights; i++)
+        {
+            Vector4 circle = i < players ? playerCircles[i] : roomLightCircles[i - players];
+            float x = circle.x * ppu - left - .5f;
+            float y = circle.y * ppu - bottom - .5f;
+            float radius = circle.z * ppu;
+            int first = Mathf.Max(0, Mathf.CeilToInt(y - radius));
+            int last = Mathf.Min(height - 1, Mathf.FloorToInt(y + radius));
+            for (int row = first; row <= last; row++)
+            {
+                float dy = row - y;
+                float dx = Mathf.Sqrt(Mathf.Max(0, radius * radius - dy * dy));
+                int start = Mathf.Max(0, Mathf.CeilToInt(x - dx));
+                int end = Mathf.Min(width - 1, Mathf.FloorToInt(x + dx));
+                if (end >= start) System.Array.Fill(coverage, (byte)255, row * width + start, end - start + 1);
+            }
+        }
+        if (runtimeMaterial.GetInt("_SpotlightCount") == 0)
+            runtimeMaterial.EnableKeyword("ROOM_COVERAGE_ONLY");
+        else
+            runtimeMaterial.DisableKeyword("ROOM_COVERAGE_ONLY");
+        lightMask.LoadRawTextureData(coverage);
+        lightMask.Apply(false, false);
+        runtimeMaterial.SetTexture(MaskId, lightMask);
+        runtimeMaterial.SetVector(MaskRectId, new Vector4(left, bottom, 1f / width, 1f / height));
     }
 
     private void UpdateGeometry()
@@ -262,6 +326,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     private void OnDestroy()
     {
         if (overlayRenderer != null) Destroy(overlayRenderer.gameObject);
+        if (lightMask) Destroy(lightMask);
         if (mesh != null) Destroy(mesh);
     }
 }

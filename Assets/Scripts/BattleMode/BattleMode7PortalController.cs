@@ -236,7 +236,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
         if (portalCells == null || portalCells.Length < 2)
             return;
 
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = StageAssets.World3RoomProgressionController.GetPlayers();
         for (int i = 0; i < players.Length; i++)
             TryHandlePlayer(players[i]);
 
@@ -565,7 +565,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
 
     public static Vector2 GetRoomPresencePosition(MovementController mover)
     {
-        foreach (var controller in FindObjectsByType<BattleMode7PortalController>())
+        foreach (var controller in ComSceneObjects<BattleMode7PortalController>.Get())
             if (controller.activeStates.TryGetValue(mover, out TeleportState state))
                 return state.roomPresencePosition;
 

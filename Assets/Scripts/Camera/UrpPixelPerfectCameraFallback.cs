@@ -66,6 +66,12 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void LateUpdate()
     {
+        if (StageAssets.World3RoomProgressionController.HasActiveRooms && targetCamera != null)
+        {
+            if (markers != null && markers.enabled != targetCamera.enabled)
+                markers.enabled = targetCamera.enabled;
+            if (!targetCamera.enabled) return;
+        }
         ApplyViewport();
     }
 

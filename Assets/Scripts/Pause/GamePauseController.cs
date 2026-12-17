@@ -179,6 +179,8 @@ public partial class GamePauseController : MonoBehaviour
         TickPauseMenu();
     }
 
+    StageAssets.World3HallStageSevenSequence hallDuel;
+
     bool IsPauseAllowedInCurrentScene()
     {
         if (CurrentSceneName == Assets.Scripts.Netcode.NetworkLobby.SceneName)
@@ -194,8 +196,9 @@ public partial class GamePauseController : MonoBehaviour
 
         if (sceneName == StageAssets.World3HallPortalSelectionController.SceneName)
         {
-            var duel = FindAnyObjectByType<StageAssets.World3HallStageSevenSequence>();
-            return duel != null && duel.DuelActive;
+            if (!hallDuel || !hallDuel.gameObject.activeInHierarchy || hallDuel.gameObject.scene != scene)
+                hallDuel = FindAnyObjectByType<StageAssets.World3HallStageSevenSequence>();
+            return hallDuel && hallDuel.DuelActive;
         }
 
         if (blockedSceneNames != null)

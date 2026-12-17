@@ -261,7 +261,7 @@ namespace StageAssets
         private void DamagePlayersOnTargetTile(AttackPoint point)
         {
             Vector2 target = point.TargetTilePosition;
-            MovementController[] players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            MovementController[] players = StageAssets.World3RoomProgressionController.GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
                 MovementController player = players[i];
@@ -291,7 +291,7 @@ namespace StageAssets
 
         private bool IsRoomOccupied()
         {
-            MovementController[] players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            MovementController[] players = StageAssets.World3RoomProgressionController.GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
                 MovementController player = players[i];

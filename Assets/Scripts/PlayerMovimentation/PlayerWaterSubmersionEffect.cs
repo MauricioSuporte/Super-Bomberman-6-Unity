@@ -129,15 +129,16 @@ public sealed class PlayerWaterSubmersionEffect : MonoBehaviour
             ApplyMaterial();
         }
 
-        bool shouldSuppressForTerrainOrBomb = IsOnDestructibleOrBomb();
+        PlayerMountCompanion parent = GetComponentInParent<PlayerMountCompanion>();
+        Vector3 waterPosition = parent ? parent.transform.position : transform.position;
+        bool shouldSuppressForTerrainOrBomb = parent && IsOnDestructibleOrBomb(waterPosition);
         if (terrainOrBombSuppressed != shouldSuppressForTerrainOrBomb)
         {
             terrainOrBombSuppressed = shouldSuppressForTerrainOrBomb;
             ApplyMaterial();
         }
 
-        bool shouldSuppressForBridge = StageAssets.World3BridgeWaterTiles.IsBridgeAtWorldPosition(
-            GetWaterInteractionPosition());
+        bool shouldSuppressForBridge = StageAssets.World3BridgeWaterTiles.IsBridgeAtWorldPosition(waterPosition);
         if (bridgeSuppressed != shouldSuppressForBridge)
         {
             bridgeSuppressed = shouldSuppressForBridge;
@@ -156,6 +157,8 @@ public sealed class PlayerWaterSubmersionEffect : MonoBehaviour
                 continue;
             }
 
+            if (!renderer.enabled || !renderer.gameObject.activeInHierarchy)
+                continue;
             renderer.GetPropertyBlock(propertyBlock);
             bool isShadow = IsAttachedCoreShadow(renderer);
             propertyBlock.SetFloat(WaterSurfaceY, isShadow ? renderer.bounds.max.y + 1f / 16f : waterSurfaceY);
@@ -232,12 +235,8 @@ public sealed class PlayerWaterSubmersionEffect : MonoBehaviour
             Debug.LogWarning($"[WaterSubmerge] No direct-child AnimatedSpriteRenderer/SpriteRenderer was found on '{name}'.", this);
     }
 
-    private bool IsOnDestructibleOrBomb()
+    private bool IsOnDestructibleOrBomb(Vector3 worldPosition)
     {
-        if (GetComponentInParent<PlayerMountCompanion>() == null)
-            return false;
-
-        Vector3 worldPosition = GetWaterInteractionPosition();
 
         if (destructibleTilemap == null)
             ResolveDestructibleTilemap();
@@ -250,12 +249,6 @@ public sealed class PlayerWaterSubmersionEffect : MonoBehaviour
 
         return bombLayerMask != 0 &&
                Physics2D.OverlapCircle(worldPosition, 0.2f, bombLayerMask) != null;
-    }
-
-    private Vector3 GetWaterInteractionPosition()
-    {
-        PlayerMountCompanion parentCompanion = GetComponentInParent<PlayerMountCompanion>();
-        return parentCompanion != null ? parentCompanion.transform.position : transform.position;
     }
 
     private void ResolveDestructibleTilemap()

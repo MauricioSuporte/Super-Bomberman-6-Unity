@@ -442,6 +442,17 @@ namespace StageAssets
             StartCoroutine(EnterSelectedPortal(portal.transform.position, destinationIndex));
         }
 
+#if SB6_PORTMASTER_FPS
+        internal bool TryBenchmarkDuel(bool finalStage)
+        {
+            if (transitioning || !stageSevenSequence ||
+                !(finalStage ? stageSevenSequence.CanPlayStageEight : stageSevenSequence.CanPlay))
+                return false;
+            BeginHallBattle(finalStage);
+            return true;
+        }
+#endif
+
         private void BeginHallBattle(bool finalStage)
         {
             transitioning = true;

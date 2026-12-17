@@ -901,6 +901,36 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void LineBomb_CurrentAllowsPlacementButOverlappingObstaclesStillBlock()
+    {
+        var current = new GameObject("WaterCycle") { layer = LayerMask.NameToLayer("Stage") };
+        var obstacle = new GameObject("Obstacle") { layer = LayerMask.NameToLayer("Enemy") };
+        try
+        {
+            Vector2 position = new Vector2(400, 400);
+            current.transform.position = obstacle.transform.position = position;
+            current.AddComponent<BoxCollider2D>().isTrigger = true;
+            current.AddComponent<WaterCycleCurrent>();
+            Physics2D.SyncTransforms();
+            Assert.IsFalse(LineBombAbility.IsLineBlocked(position));
+
+            var other = obstacle.AddComponent<BoxCollider2D>();
+            other.isTrigger = true;
+            Physics2D.SyncTransforms();
+            Assert.IsTrue(LineBombAbility.IsLineBlocked(position));
+            other.isTrigger = false;
+            obstacle.layer = current.layer;
+            Physics2D.SyncTransforms();
+            Assert.IsTrue(LineBombAbility.IsLineBlocked(position));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(obstacle);
+            UnityEngine.Object.DestroyImmediate(current);
+        }
+    }
+
+    [Test]
     public void LineBombCom_MountedItemAndPurpleSourcesSurviveIndependentRemoval()
     {
         var player = new GameObject("LineBomb COM sources");

@@ -50,7 +50,7 @@ namespace StageAssets
             lastAppliedLocalPosition = transform.localPosition;
             hasAppliedPosition = true;
 
-            LogDebug($"moving | before={current} | after={next} | target={target} | " +
+            if (debugLogging) LogDebug($"moving | before={current} | after={next} | target={target} | " +
                 $"distance={Vector2.Distance(next, target):F3} | dt={Time.unscaledDeltaTime:F4}");
 
             if ((next - target).sqrMagnitude <= 0.000001f)

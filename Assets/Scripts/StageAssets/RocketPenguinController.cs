@@ -82,6 +82,7 @@ namespace StageAssets
 
         private void OnEnable()
         {
+            ComSceneObjects<RocketPenguinController>.Invalidate();
             if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
             if (!configurationValid)
                 return;
@@ -91,6 +92,7 @@ namespace StageAssets
 
         private void OnDisable()
         {
+            ComSceneObjects<RocketPenguinController>.Invalidate();
             if (!configurationValid)
                 return;
             ResetVisuals();
@@ -165,7 +167,7 @@ namespace StageAssets
 
             // All launchers have updated their timers before this arbitration.
             // Reservoir sampling selects a ready launcher without depending on Update order.
-            RocketPenguinController[] launchers = FindObjectsByType<RocketPenguinController>();
+            RocketPenguinController[] launchers = ComSceneObjects<RocketPenguinController>.Get();
             RocketPenguinController selected = null;
             int readyCount = 0;
             foreach (RocketPenguinController launcher in launchers)

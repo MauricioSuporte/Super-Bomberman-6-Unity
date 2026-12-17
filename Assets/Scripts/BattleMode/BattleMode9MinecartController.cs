@@ -357,8 +357,11 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         PublishNetworkCart(force: true);
     }
 
+    void OnEnable() => ComSceneObjects<BattleMode9MinecartController>.Invalidate();
+
     void OnDisable()
     {
+        ComSceneObjects<BattleMode9MinecartController>.Invalidate();
         var running = new List<CartRideRoutine>(rideRoutines.Values);
         StopAllCoroutines();
         foreach (var ride in running) ride.Dispose();
@@ -415,7 +418,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             return;
 
         Vector3Int station = GetActiveStationCell();
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = StageAssets.World3RoomProgressionController.GetPlayers();
         for (int i = 0; i < players.Length; i++)
         {
             if (TryHandlePlayerAtStation(players[i], station))
@@ -2475,7 +2478,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
     void ResolveReferences()
     {
-        var gm = FindAnyObjectByType<GameManager>();
+        var gm = groundTilemap == null || destructibleTilemap == null ? FindAnyObjectByType<GameManager>() : null;
         if (gm != null)
         {
             if (groundTilemap == null)
@@ -2492,7 +2495,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             indestructibleTilemap = FindIndestructibleTilemap();
         if (destructibleClearer == null)
             destructibleClearer = FindAnyObjectByType<BombController>();
-        if (suddenDeathController == null)
+        if (suddenDeathController == null && !IsStage32ShuttleActive())
             suddenDeathController = FindAnyObjectByType<BattleSuddenDeathController>();
     }
 

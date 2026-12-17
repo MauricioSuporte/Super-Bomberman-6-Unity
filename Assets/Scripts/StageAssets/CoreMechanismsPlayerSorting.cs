@@ -88,13 +88,12 @@ public sealed class CoreMechanismsPlayerSorting : MonoBehaviour
 
     private void RefreshPlayers()
     {
-        cachedPlayers = FindObjectsByType<MovementController>(
-            FindObjectsInactive.Exclude);
+        cachedPlayers = StageAssets.World3RoomProgressionController.GetPlayers();
     }
 
     private void ApplyPlayerSorting()
     {
-        if (cachedPlayers == null || cachedPlayers.Length == 0)
+        if (StageAssets.World3RoomProgressionController.HasActiveRooms || cachedPlayers == null || cachedPlayers.Length == 0)
             RefreshPlayers();
 
         Vector3 position = transform.position;

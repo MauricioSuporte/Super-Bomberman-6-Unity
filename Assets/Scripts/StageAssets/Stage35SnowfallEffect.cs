@@ -29,6 +29,7 @@ namespace StageAssets
         private int flakeSizePixels = 1;
 
         private Camera targetCamera;
+        private World3WeatherBatch batch;
         private Sprite flakeSprite;
         private Texture2D flakeTexture;
         private int pixelsPerUnit;
@@ -87,12 +88,15 @@ namespace StageAssets
                 if (flake.yPixels < 0f)
                     flake.yPixels += viewportHeightPixels;
 
-                ApplyPosition(flake);
+                ApplyPosition(flake, i);
             }
+            batch?.Submit();
         }
 
         private void OnDisable()
         {
+            batch?.Dispose();
+            batch = null;
             for (int i = 0; i < flakes.Length; i++)
             {
                 if (flakes[i]?.transform != null)
@@ -117,6 +121,7 @@ namespace StageAssets
                 return;
 
             targetCamera = activeCamera;
+            batch?.SetCamera(activeCamera);
             for (int i = 0; i < flakes.Length; i++)
             {
                 if (flakes[i]?.transform != null)
@@ -134,10 +139,16 @@ namespace StageAssets
 
             viewportWidthPixels = width;
             viewportHeightPixels = height;
-            flakeSprite = CreateFlakeSprite();
+            batch = World3WeatherBatch.Create(targetCamera, flakes.Length, SnowColors);
+            if (batch == null) flakeSprite = CreateFlakeSprite();
 
             for (int i = 0; i < flakes.Length; i++)
             {
+                if (batch != null)
+                {
+                    flakes[i] = new Flake();
+                    continue;
+                }
                 GameObject flakeObject = new($"SnowFlake_{i + 1:000}");
                 flakeObject.transform.SetParent(targetCamera.transform, false);
                 flakeObject.transform.localPosition = new Vector3(0f, 0f, OverlayDistance);
@@ -189,13 +200,16 @@ namespace StageAssets
             flake.yPixels = row * cellHeight + Random.Range(0f, cellHeight);
         }
 
-        private void ApplyPosition(Flake flake)
+        private void ApplyPosition(Flake flake, int index)
         {
             int x = Mathf.FloorToInt(flake.xPixels);
             float localX = (x + flakeSizePixels * 0.5f - viewportWidthPixels * 0.5f) / pixelsPerUnit;
             int y = Mathf.FloorToInt(flake.yPixels);
             float localY = (y + flakeSizePixels * 0.5f - viewportHeightPixels * 0.5f) / pixelsPerUnit;
-            flake.transform.localPosition = new Vector3(localX, localY, OverlayDistance);
+            if (batch != null)
+                batch.Place(index, localX, localY, OverlayDistance, (float)flakeSizePixels / pixelsPerUnit);
+            else
+                flake.transform.localPosition = new Vector3(localX, localY, OverlayDistance);
         }
 
         private Sprite CreateFlakeSprite()

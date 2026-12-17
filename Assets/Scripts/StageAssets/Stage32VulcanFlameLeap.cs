@@ -59,8 +59,11 @@ namespace StageAssets
             HideAll();
         }
 
+        private void OnDisable() => ComSceneObjects<Stage32VulcanFlameLeap>.Invalidate();
+
         private void OnEnable()
         {
+            ComSceneObjects<Stage32VulcanFlameLeap>.Invalidate();
             nextBurstAt = Time.unscaledTime;
             burstActive = false;
             HideAll();
@@ -136,7 +139,7 @@ namespace StageAssets
             if (roomBounds == null)
                 return false;
 
-            foreach (Stage32VulcanFlameLeap leap in FindObjectsByType<Stage32VulcanFlameLeap>())
+            foreach (Stage32VulcanFlameLeap leap in ComSceneObjects<Stage32VulcanFlameLeap>.Get())
             {
                 if (leap != this && leap.roomBounds == roomBounds && leap.burstActive)
                     return true;

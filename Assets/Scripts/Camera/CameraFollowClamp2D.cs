@@ -62,6 +62,22 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
         return bounds;
     }
 
+#if SB6_PORTMASTER_FPS
+    internal bool BenchmarkPan;
+
+    internal Vector3 PanTarget()
+    {
+        if (!boundsCollider) return transform.position;
+        var bounds = ReadFollowBounds(boundsCollider);
+        var low = ClampToBounds(bounds.min, bounds);
+        var high = ClampToBounds(bounds.max, bounds);
+        var here = transform.position;
+        var end = (Vector2.Distance(here, low) > Vector2.Distance(here, high)) ? low : high;
+        end.z = here.z;
+        return end;
+    }
+#endif
+
     void Awake()
     {
         cam = GetComponent<Camera>();
@@ -82,7 +98,8 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (cam == null || !cam.orthographic || boundsCollider == null)
+        if (cam == null || !cam.orthographic || boundsCollider == null ||
+            (!cam.enabled && StageAssets.World3RoomProgressionController.HasActiveRooms))
             return;
 
         refreshTimer -= Time.fixedDeltaTime;
@@ -104,6 +121,9 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
             transform.position.z
         );
 
+#if SB6_PORTMASTER_FPS
+        if (BenchmarkPan) desired = PanTarget();
+#endif
         desired = ClampToBounds(desired, ReadFollowBounds(boundsCollider));
 
         Vector2 current = new Vector2(rawPos.x, rawPos.y);
@@ -151,7 +171,8 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
 
     void LateUpdate()
     {
-        if (cam == null || !cam.orthographic || boundsCollider == null)
+        if (cam == null || !cam.orthographic || boundsCollider == null ||
+            (!cam.enabled && StageAssets.World3RoomProgressionController.HasActiveRooms))
             return;
 
         if (UpdateSpectatorCamera()) return;
@@ -278,7 +299,9 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
     void RefreshPlayers()
     {
         PlayerIdentity.GetActivePlayers(cachedPlayers);
-        minecarts = FindObjectsByType<BattleMode9MinecartController>();
+        minecarts = StageAssets.World3RoomProgressionController.HasActiveRooms
+            ? ComSceneObjects<BattleMode9MinecartController>.Get()
+            : FindObjectsByType<BattleMode9MinecartController>();
     }
 
     bool IsConfiguredPlayerActive(int playerId)

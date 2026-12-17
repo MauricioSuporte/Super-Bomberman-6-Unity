@@ -184,7 +184,7 @@ namespace StageAssets
 
         private void StunAdjacentPlayers()
         {
-            foreach (MovementController player in FindObjectsByType<MovementController>())
+            foreach (MovementController player in StageAssets.World3RoomProgressionController.GetPlayers())
             {
                 if (!player.CompareTag("Player") || player.isDead || hitPlayers.Contains(player))
                     continue;

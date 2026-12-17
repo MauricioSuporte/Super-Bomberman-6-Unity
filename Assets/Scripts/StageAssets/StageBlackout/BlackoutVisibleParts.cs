@@ -49,26 +49,58 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
         parts[^1] = new Part { source = source, palette = palette };
     }
 
+    // All masks run after the barrel animations, on the same late-update order.
+    private static int barrelFrame = -1;
+    private static WorldBlackoutRenderer frameOverlay;
+    private static Bounds frameRoom;
+    private static Bounds cameraArea;
+    private static bool restrictToCamera;
+    private static readonly System.Collections.Generic.List<(SpriteRenderer renderer, Bounds bounds)> occluders = new();
+
     private void LateUpdate()
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
         WorldBlackoutRenderer darkness = StageBlackout.Instance != null
             ? StageBlackout.Instance.ActiveWorldOverlay : null;
-        var barrels = darkness != null && darkness.IsVisible
-            ? FindObjectsByType<StageAssets.BarrelPillarTrap>()
-            : Array.Empty<StageAssets.BarrelPillarTrap>();
+        bool visible = darkness != null && darkness.IsVisible;
+        if (visible && (barrelFrame != Time.frameCount || frameOverlay != darkness))
+        {
+            barrelFrame = Time.frameCount;
+            frameOverlay = darkness;
+            frameRoom = darkness.RoomWorldBounds;
+            restrictToCamera = false;
+            if (!Mirror.NetworkServer.active && MobileControlsAutoBootstrap.IsPortMaster &&
+                darkness.gameObject.scene.name == "Stage_3-4")
+            {
+                Camera camera = Camera.main;
+                if (camera && camera.orthographic && camera.transform.rotation == Quaternion.identity)
+                {
+                    // Allow for pixel snapping and camera movement after LateUpdate.
+                    float height = camera.orthographicSize * 2;
+                    cameraArea = new Bounds(camera.transform.position,
+                        new Vector3(height * camera.aspect + 4, height + 4, camera.farClipPlane * 2));
+                    restrictToCamera = true;
+                }
+            }
+            occluders.Clear();
+            foreach (var barrel in ComSceneObjects<StageAssets.BarrelPillarTrap>.Get())
+                if (barrel && barrel.TryGetComponent<SpriteRenderer>(out var sprite) &&
+                    sprite.enabled && !sprite.forceRenderingOff && sprite.sprite)
+                    occluders.Add((sprite, sprite.bounds));
+        }
         foreach (Part part in parts)
         {
             if (part == null) continue;
             SpriteRenderer source = part.source;
-            bool show = darkness != null && darkness.IsVisible && source != null &&
+            bool show = visible && source != null &&
                 source.enabled && !source.forceRenderingOff && source.gameObject.activeInHierarchy && source.sprite != null &&
                 part.region.width > 0f && part.region.height > 0f &&
-                part.CanReveal &&
-                source.bounds.Intersects(darkness.RoomWorldBounds);
+                source.bounds.Intersects(frameRoom) &&
+                (!restrictToCamera || part.overlaySprite || source.bounds.Intersects(cameraArea)) &&
+                part.CanReveal;
             if (!show || maskMaterial == null)
             {
-                if (part.overlay != null) part.overlay.enabled = false;
+                if (part.overlay && part.overlay.enabled) part.overlay.enabled = false;
                 continue;
             }
             if (part.overlay == null)
@@ -96,7 +128,7 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
             part.material.SetVector("_SpriteBounds", new Vector4(bounds.min.x, bounds.min.y, bounds.size.x, bounds.size.y));
             Rect region = part.region;
             part.material.SetVector("_VisibleRegion", new Vector4(region.xMin, region.yMin, region.xMax, region.yMax));
-            Bounds room = darkness.RoomWorldBounds;
+            Bounds room = frameRoom;
             part.material.SetVector("_RoomBounds", new Vector4(room.min.x, room.min.y, room.max.x, room.max.y));
             Color[] selectedColors = part.EffectiveColors;
             int colorCount = Mathf.Min(selectedColors != null ? selectedColors.Length : 0, colorBuffer.Length);
@@ -108,23 +140,20 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
             part.material.SetInt("_VisibleColorCount", colorCount);
             part.material.SetVectorArray("_VisibleColors", colorBuffer);
             part.material.SetFloat("_ColorTolerance", part.EffectiveTolerance);
-            var occluder = ApplyBarrelOcclusion(part.material, source, barrels);
+            var occluder = ApplyBarrelOcclusion(part.material, source);
+            if (!Mirror.NetworkServer.active) continue;
             Assets.Scripts.Netcode.BombermanNetworkManager.CoopRegisterBlackoutMask(overlay, maskMaterial, part.material, occluder,
                 source.GetComponentInParent<EnemyMovementController>(true));
         }
     }
 
-    private static SpriteRenderer ApplyBarrelOcclusion(Material material, SpriteRenderer source,
-        StageAssets.BarrelPillarTrap[] barrels)
+    private static SpriteRenderer ApplyBarrelOcclusion(Material material, SpriteRenderer source)
     {
         SpriteRenderer occluder = null;
-        foreach (var barrel in barrels)
+        Bounds sourceBounds = source.bounds;
+        foreach (var (renderer, boundsAtFrame) in occluders)
         {
-            if (!barrel.TryGetComponent<SpriteRenderer>(out var renderer) ||
-                !renderer.enabled || renderer.forceRenderingOff || renderer.sprite == null ||
-                !renderer.bounds.Intersects(source.bounds))
-                continue;
-
+            if (!boundsAtFrame.Intersects(sourceBounds)) continue;
             int layer = SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
             int sourceLayer = SortingLayer.GetLayerValueFromID(source.sortingLayerID);
             if (layer < sourceLayer || (layer == sourceLayer && renderer.sortingOrder <= source.sortingOrder))
@@ -157,6 +186,11 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (!frameOverlay || frameOverlay.gameObject.scene == gameObject.scene)
+        {
+            frameOverlay = null;
+            occluders.Clear();
+        }
         foreach (Part part in parts)
         {
             if (part == null) continue;

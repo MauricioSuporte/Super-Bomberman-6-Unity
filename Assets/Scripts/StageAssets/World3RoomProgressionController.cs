@@ -34,6 +34,28 @@ namespace StageAssets
         private readonly Dictionary<EnemyMovementController, bool> enemyOriginalStates = new();
         private bool enemyRoomLifecycleInitialized;
         private bool stageAlreadyCleared;
+        private static World3RoomProgressionController active;
+        private PlayerIdentity[] knownPlayers;
+        private MovementController[] roomPlayers;
+
+        internal static bool HasActiveRooms => active != null && active.isActiveAndEnabled;
+
+        // Use the same player order as the original query. PlayerIdentity invalidates
+        // its snapshot on spawn, despawn and scene changes, including online joins.
+        internal static MovementController[] GetPlayers()
+        {
+            if (!HasActiveRooms)
+                return FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+
+            var identities = ComSceneObjects<PlayerIdentity>.Get();
+            if (!ReferenceEquals(active.knownPlayers, identities))
+            {
+                active.roomPlayers = Array.FindAll(FindObjectsByType<MovementController>(),
+                    mover => mover.CompareTag("Player"));
+                active.knownPlayers = identities;
+            }
+            return active.roomPlayers;
+        }
 
         /// <summary>
         /// Suspends enemy GameObjects from the room being left and wakes those
@@ -43,7 +65,7 @@ namespace StageAssets
         public static void PrepareEnemyRoomsForTransition(Vector2 sourcePosition, Vector2 destinationPosition)
         {
             World3RoomProgressionController controller =
-                FindAnyObjectByType<World3RoomProgressionController>();
+                HasActiveRooms ? active : FindAnyObjectByType<World3RoomProgressionController>();
             controller?.PrepareEnemyRoomsForTransitionInternal(sourcePosition, destinationPosition);
         }
 
@@ -55,7 +77,7 @@ namespace StageAssets
         public static Collider2D FindRoomBoundsContaining(Vector2 worldPosition)
         {
             World3RoomProgressionController controller =
-                FindAnyObjectByType<World3RoomProgressionController>();
+                HasActiveRooms ? active : FindAnyObjectByType<World3RoomProgressionController>();
 
             if (controller == null || controller.rooms == null)
                 return null;
@@ -80,7 +102,7 @@ namespace StageAssets
                 return null;
 
             World3RoomProgressionController controller =
-                FindAnyObjectByType<World3RoomProgressionController>();
+                HasActiveRooms ? active : FindAnyObjectByType<World3RoomProgressionController>();
 
             if (controller == null || controller.rooms == null)
                 return null;
@@ -109,6 +131,8 @@ namespace StageAssets
 
         private void OnEnable()
         {
+            active = this;
+            knownPlayers = null;
             CoreMechanismsDestructible.SuppressLegacyAllDestroyedSfx = true;
             CoreMechanismsTileHandler.CoreMechanismDestroyed += HandleCoreDestroyed;
             CoreMechanismsDestructible.CoreMechanismDestroyed += HandleSceneCoreDestroyed;
@@ -116,6 +140,7 @@ namespace StageAssets
 
         private void OnDisable()
         {
+            if (active == this) active = null;
             CoreMechanismsDestructible.SuppressLegacyAllDestroyedSfx = false;
             CoreMechanismsTileHandler.CoreMechanismDestroyed -= HandleCoreDestroyed;
             CoreMechanismsDestructible.CoreMechanismDestroyed -= HandleSceneCoreDestroyed;
@@ -383,7 +408,7 @@ namespace StageAssets
         /// <summary>Returns whether a living player is inside an authored room bound.</summary>
         public static bool IsRoomOccupied(Collider2D area)
         {
-            MovementController[] players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            MovementController[] players = GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
                 MovementController player = players[i];

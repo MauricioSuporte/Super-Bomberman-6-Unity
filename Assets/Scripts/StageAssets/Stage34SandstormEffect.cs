@@ -33,6 +33,7 @@ namespace StageAssets
         private readonly Grain[] grains = new Grain[GrainCount];
 
         private Camera targetCamera;
+        private World3WeatherBatch batch;
         private Sprite grainSprite;
         private Texture2D grainTexture;
         private int pixelsPerUnit;
@@ -92,12 +93,15 @@ namespace StageAssets
                 if (grain.yPixels < 0f)
                     grain.yPixels += viewportHeightPixels;
 
-                ApplyPosition(grain);
+                ApplyPosition(grain, i);
             }
+            batch?.Submit();
         }
 
         private void OnDisable()
         {
+            batch?.Dispose();
+            batch = null;
             for (int i = 0; i < grains.Length; i++)
             {
                 if (grains[i]?.transform != null)
@@ -123,6 +127,7 @@ namespace StageAssets
                 return;
 
             targetCamera = activeCamera;
+            batch?.SetCamera(activeCamera);
             for (int i = 0; i < grains.Length; i++)
             {
                 if (grains[i]?.transform != null)
@@ -151,6 +156,7 @@ namespace StageAssets
                 return;
 
             grainsVisible = visible;
+            batch?.SetVisible(visible);
             for (int i = 0; i < grains.Length; i++)
             {
                 if (grains[i]?.transform != null)
@@ -165,10 +171,16 @@ namespace StageAssets
 
             viewportWidthPixels = width;
             viewportHeightPixels = height;
-            grainSprite = CreateGrainSprite();
+            batch = World3WeatherBatch.Create(targetCamera, grains.Length, SandColors);
+            if (batch == null) grainSprite = CreateGrainSprite();
 
             for (int i = 0; i < grains.Length; i++)
             {
+                if (batch != null)
+                {
+                    grains[i] = new Grain();
+                    continue;
+                }
                 GameObject grainObject = new($"SandGrain_{i + 1:000}");
                 grainObject.transform.SetParent(targetCamera.transform, false);
                 grainObject.transform.localPosition = new Vector3(0f, 0f, OverlayDistance);
@@ -221,13 +233,16 @@ namespace StageAssets
             grain.yPixels = row * cellHeight + Random.Range(0f, cellHeight);
         }
 
-        private void ApplyPosition(Grain grain)
+        private void ApplyPosition(Grain grain, int index)
         {
             int x = Mathf.FloorToInt(grain.xPixels);
             float localX = (x + 0.5f - viewportWidthPixels * 0.5f) / pixelsPerUnit;
             int y = Mathf.FloorToInt(grain.yPixels);
             float localY = (y + 0.5f - viewportHeightPixels * 0.5f) / pixelsPerUnit;
-            grain.transform.localPosition = new Vector3(localX, localY, OverlayDistance);
+            if (batch != null)
+                batch.Place(index, localX, localY, OverlayDistance, 1f / pixelsPerUnit);
+            else
+                grain.transform.localPosition = new Vector3(localX, localY, OverlayDistance);
         }
 
         private Sprite CreateGrainSprite()

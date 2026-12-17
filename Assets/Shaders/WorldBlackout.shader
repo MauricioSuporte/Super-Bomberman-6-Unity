@@ -2,6 +2,7 @@ Shader "SuperBomberman/World Blackout"
 {
     Properties
     {
+        [HideInInspector] _RoomCoverage ("Room coverage", 2D) = "black" {}
         _Color ("Darkness", Color) = (0, 0, 0, 0.92)
     }
     SubShader
@@ -18,9 +19,13 @@ Shader "SuperBomberman/World Blackout"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 3.5
+            #pragma multi_compile_local_fragment _ ROOM_COVERAGE_ONLY
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            TEXTURE2D(_RoomCoverage);
+            SAMPLER(sampler_RoomCoverage);
             CBUFFER_START(UnityPerMaterial)
+                float4 _CoverageRect;
                 half4 _Color;
                 int _SpotlightCount;
                 float4 _SpotlightCenters[36];
@@ -47,22 +52,37 @@ Shader "SuperBomberman/World Blackout"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                #if defined(ROOM_COVERAGE_ONLY)
+                // Point sampling selects the same cell as floor(world * PPU).
+                float2 coverageUV = (input.worldPosition * _PixelsPerUnit - _CoverageRect.xy) * _CoverageRect.zw;
+                half coverage = SAMPLE_TEXTURE2D_LOD(_RoomCoverage, sampler_RoomCoverage, coverageUV, 0).r;
+                return half4(_Color.rgb, _Color.a * (1 - coverage));
+                #else
                 // Sample at the center of each source-pixel cell so round holes keep a
                 // stable, deliberately stepped SNES-style silhouette.
                 float pixelsPerUnit = max(_PixelsPerUnit, 1.0);
                 float2 pixelWorldPosition = (floor(input.worldPosition * pixelsPerUnit) + 0.5) / pixelsPerUnit;
                 float light = 0;
-                for (int p = 0; p < _PlayerCount; p++)
+                UNITY_BRANCH
+                if (_CoverageRect.z > 0)
                 {
-                    float distanceToPlayer = distance(pixelWorldPosition, _PlayerCircles[p].xy);
-                    float radius = _PlayerCircles[p].z;
-                    light = max(light, step(distanceToPlayer, radius));
+                    float2 uv = (pixelWorldPosition * pixelsPerUnit - _CoverageRect.xy) * _CoverageRect.zw;
+                    light = SAMPLE_TEXTURE2D_LOD(_RoomCoverage, sampler_RoomCoverage, uv, 0).r;
                 }
-                for (int r = 0; r < _RoomLightCount; r++)
+                else
                 {
-                    float distanceToLight = distance(pixelWorldPosition, _RoomLightCircles[r].xy);
-                    float radius = _RoomLightCircles[r].z;
-                    light = max(light, step(distanceToLight, radius));
+                    for (int p = 0; p < _PlayerCount; p++)
+                    {
+                        float distanceToPlayer = distance(pixelWorldPosition, _PlayerCircles[p].xy);
+                        float radius = _PlayerCircles[p].z;
+                        light = max(light, step(distanceToPlayer, radius));
+                    }
+                    for (int r = 0; r < _RoomLightCount; r++)
+                    {
+                        float distanceToLight = distance(pixelWorldPosition, _RoomLightCircles[r].xy);
+                        float radius = _RoomLightCircles[r].z;
+                        light = max(light, step(distanceToLight, radius));
+                    }
                 }
                 for (int i = 0; i < _SpotlightCount; i++)
                 {
@@ -72,6 +92,7 @@ Shader "SuperBomberman/World Blackout"
                     light = max(light, hole * _SpotlightIntensity[i]);
                 }
                 return half4(_Color.rgb, _Color.a * (1 - saturate(light)));
+                #endif
             }
             ENDHLSL
         }

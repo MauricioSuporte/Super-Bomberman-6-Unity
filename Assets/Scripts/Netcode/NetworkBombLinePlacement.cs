@@ -31,7 +31,7 @@ namespace Assets.Scripts.Netcode
             for (int i = 0; i < available; i++)
             {
                 Vector2 candidate = origin + direction * (movement.tileSize * (i + 1));
-                if (Physics2D.OverlapBox(candidate, Vector2.one * 0.4f, 0, LayerMask.GetMask("Stage", "Enemy")) != null ||
+                if (LineBombAbility.IsLineBlocked(candidate) ||
                     !controller.TryPreviewNetworkPlacementAt(candidate, out var position)) break;
                 uint prefabId = placements.Count > 0 ? placementState.continuationPrefabAssetId : placementState.prefabAssetId;
                 if (!NetworkClient.prefabs.TryGetValue(prefabId, out var prefab) ||

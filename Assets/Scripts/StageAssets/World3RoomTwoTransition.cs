@@ -95,6 +95,22 @@ namespace StageAssets
             StartCoroutine(TransitionRoutine());
         }
 
+#if SB6_PORTMASTER_FPS
+        internal bool CanBenchmark => !transitionStarted && sourceRoomCamera && sourceRoomCamera.isActiveAndEnabled
+            && destinationRoomCamera && !destinationRoomCamera.enabled;
+
+        internal IEnumerator BenchmarkTransition()
+        {
+            transitionStarted = true;
+            transitionSourcePosition = sourceRoomCamera.transform.position;
+            fadeOutSeconds = fadeInSeconds = .01f;
+            blackScreenSeconds = 0;
+            yield return TransitionRoutine();
+        }
+
+        internal bool Arrived => destinationRoomCamera && destinationRoomCamera.isActiveAndEnabled;
+#endif
+
         private IEnumerator TransitionRoutine()
         {
             foreach (var portal in FindObjectsByType<BattleMode7PortalController>()) portal.CancelForRoomTransition();

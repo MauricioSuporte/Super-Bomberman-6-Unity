@@ -235,7 +235,7 @@ namespace StageAssets
 
         private void DamagePlayersAt(Vector3 worldPosition)
         {
-            MovementController[] players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            MovementController[] players = StageAssets.World3RoomProgressionController.GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
                 MovementController player = players[i];

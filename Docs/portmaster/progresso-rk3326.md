@@ -1,5 +1,7 @@
 # PortMaster no RK3326 — checkpoint de desempenho
 
+Consulte [acesso SSH neste PC e medições por sala](r36h-benchmark.md) e o [guia do teste automático](fps.md).
+
 ## Critério de conclusão
 
 Validar no portátil físico título, menus, seleção de personagem quente e fria, World Map, entrada na fase, campanha e BattleMode_1 com um jogador e cinco COM Hard ativos. Preservar resolução nativa do painel (1024×768 no R36H Pro Max observado), áudio, controles, regras e saves. Registrar a duração, número de quadros, FPS, média, p95, p99, pior quadro e quadros acima de 16,67 ms por cenário. Separar carregamento, pausa e gameplay sem ocultar a duração das transições. Medir com e sem telemetria pesada. Objetivo aberto até confirmar 60 FPS reais. Registrar separadamente o R36S caso seja medido.

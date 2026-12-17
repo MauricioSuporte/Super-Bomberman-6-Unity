@@ -160,8 +160,16 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         RefreshConveyorAnimatedTileVisuals();
     }
 
+    Tilemap cachedWorld3Ground;
+    bool trackWorld3Ground;
+
     void OnEnable()
     {
+        trackWorld3Ground = (UsesTileDirectionOverrides || HasDirectedSegments) &&
+            gameObject.scene.name.StartsWith("Stage_3-", System.StringComparison.Ordinal);
+        if (trackWorld3Ground)
+            Tilemap.tilemapTileChanged += GroundChanged;
+
         ResolveReferences();
         BuildConveyorPath();
         RegisterResolverTiles();
@@ -169,8 +177,18 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         RefreshConveyorAnimatedTileVisuals();
     }
 
+    void GroundChanged(Tilemap map, Tilemap.SyncTile[] changes)
+    {
+        if (UsesTileDirectionOverrides && map == cachedWorld3Ground)
+            cachedWorld3Ground = null;
+    }
+
     void OnDisable()
     {
+        if (trackWorld3Ground)
+            Tilemap.tilemapTileChanged -= GroundChanged;
+        cachedWorld3Ground = null;
+        trackWorld3Ground = false;
         UnregisterResolverTiles();
         reverseTilePlayers.Clear();
         speedTilePlayers.Clear();
@@ -198,7 +216,8 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             return;
 
         ResolveReferences();
-        BuildConveyorPath();
+        if (!trackWorld3Ground || !cachedWorld3Ground || cachedWorld3Ground != groundTilemap)
+            BuildConveyorPath();
 
         if (groundTilemap == null || conveyorCells.Count == 0)
             return;
@@ -315,7 +334,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
 
     void MovePlayers(float maxDistance)
     {
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = StageAssets.World3RoomProgressionController.GetPlayers();
         for (int i = 0; i < players.Length; i++)
         {
             MovementController mover = players[i];
@@ -645,7 +664,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
 
     bool HasPlayerAtCell(Vector3Int targetCell)
     {
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = StageAssets.World3RoomProgressionController.GetPlayers();
         for (int i = 0; i < players.Length; i++)
         {
             MovementController mover = players[i];
@@ -668,7 +687,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         if (groundTilemap == null)
             return;
 
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = StageAssets.World3RoomProgressionController.GetPlayers();
         for (int i = 0; i < players.Length; i++)
         {
             MovementController mover = players[i];
@@ -886,12 +905,14 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         if (UsesTileDirectionOverrides)
         {
             BuildTileDirectionOverridePath();
+            if (trackWorld3Ground) cachedWorld3Ground = groundTilemap;
             return;
         }
 
         if (directedSegments != null && directedSegments.Length > 0)
         {
             BuildDirectedSegmentsPath();
+            if (trackWorld3Ground) cachedWorld3Ground = groundTilemap;
             return;
         }
 

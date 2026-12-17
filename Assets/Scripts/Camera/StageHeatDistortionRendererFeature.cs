@@ -37,9 +37,18 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
 
         string sceneName = SceneManager.GetActiveScene().name;
         Material distortionMaterial = GetSceneDistortionMaterial(sceneName);
-        if (distortionMaterial == null)
+        if (distortionMaterial == null || !renderingData.cameraData.camera.CompareTag("MainCamera"))
             return;
+#if SB6_PORTMASTER_FPS
+        if (PortMasterSceneFps.MeasureWithoutRefraction) return;
+#endif
 
+        // Only the final, full-screen PortMaster camera can combine the two blits.
+        var data = renderingData.cameraData;
+        bool direct = MobileControlsAutoBootstrap.IsPortMaster &&
+            data.resolveFinalTarget && !data.postProcessEnabled && data.camera.targetTexture == null &&
+            data.camera.rect == new Rect(0, 0, 1, 1) && QualitySettings.activeColorSpace == ColorSpace.Gamma;
+        pass.renderPassEvent = direct ? RenderPassEvent.AfterRenderingPostProcessing : injectionPoint;
         pass.Setup(distortionMaterial, sceneName == Stage33SceneName);
         renderer.EnqueuePass(pass);
     }
@@ -82,11 +91,6 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
                 return;
 
             TextureHandle source = resourceData.activeColorTexture;
-            TextureDesc destinationDescriptor = renderGraph.GetTextureDesc(source);
-            destinationDescriptor.name = "_StageSceneDistortion";
-            destinationDescriptor.clearBuffer = false;
-            TextureHandle destination = renderGraph.CreateTexture(destinationDescriptor);
-
             LogStage33LeftEdgeCorrection(cameraData.camera);
 
             // Time.time is scaled by Time.timeScale, so the water freezes together
@@ -94,11 +98,43 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             material.SetFloat(UnscaledTimeId, Time.time);
             material.SetFloat(LogicalPixelScaleId, StageHeatDistortionRendererFeature.ResolveLogicalPixelScale(cameraData.camera));
             material.SetFloat(LogicalPixelOriginYId, StageHeatDistortionRendererFeature.ResolveLogicalPixelOriginY(cameraData.camera));
+            if (renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing &&
+                MobileControlsAutoBootstrap.IsPortMaster && resourceData.backBufferColor.IsValid())
+            {
+                using (var builder = renderGraph.AddRasterRenderPass<FinalPass>(PassName, out var data))
+                {
+                    data.source = source;
+                    data.target = resourceData.backBufferColor;
+                    data.effect = material;
+                    builder.UseTexture(source, AccessFlags.Read);
+                    builder.SetRenderAttachment(data.target, 0, AccessFlags.WriteAll);
+                    builder.SetRenderFunc(static (FinalPass p, RasterGraphContext context) =>
+                    {
+                        bool flip = context.GetTextureUVOrigin(p.source) != context.GetTextureUVOrigin(p.target);
+                        var scaleBias = flip ? new Vector4(1, -1, 0, 1) : new Vector4(1, 1, 0, 0);
+                        Blitter.BlitTexture(context.cmd, p.source, scaleBias, p.effect, 0);
+                    });
+                }
+                resourceData.SwitchActiveTexturesToBackbuffer();
+                return;
+            }
+
+            TextureDesc destinationDescriptor = renderGraph.GetTextureDesc(source);
+            destinationDescriptor.name = "_StageSceneDistortion";
+            destinationDescriptor.clearBuffer = false;
+            TextureHandle destination = renderGraph.CreateTexture(destinationDescriptor);
             RenderGraphUtils.BlitMaterialParameters parameters = new(source, destination, material, 0);
             renderGraph.AddBlitPass(parameters, PassName);
 
             // Subsequent renderer passes use the refracted image without an extra copy.
             resourceData.cameraColor = destination;
+        }
+
+        private sealed class FinalPass
+        {
+            internal TextureHandle source;
+            internal TextureHandle target;
+            internal Material effect;
         }
 
         private void LogStage33LeftEdgeCorrection(Camera camera)

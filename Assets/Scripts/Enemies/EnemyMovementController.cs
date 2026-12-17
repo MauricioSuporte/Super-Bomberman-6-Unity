@@ -64,6 +64,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
 
     protected virtual void Awake()
     {
+        StageAssets.Stage32Room1VerticalWrap.TrackSpawn(this);
         rb = GetComponent<Rigidbody2D>();
         activeSprite = spriteDown;
 

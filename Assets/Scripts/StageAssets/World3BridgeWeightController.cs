@@ -64,10 +64,10 @@ namespace StageAssets
         {
             occupiedBridgeColumns.Clear();
 
-            GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
+            var players = World3RoomProgressionController.GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
-                GameObject player = players[i];
+                GameObject player = players[i] ? players[i].gameObject : null;
                 if (player == null || !player.activeInHierarchy)
                     continue;
 
@@ -102,16 +102,17 @@ namespace StageAssets
 
         private void AnimateCenterTilePlayers()
         {
-            GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
+            var players = World3RoomProgressionController.GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
-                GameObject player = players[i];
+                GameObject player = players[i] ? players[i].gameObject : null;
                 if (player == null || !player.activeInHierarchy)
                     continue;
 
                 Vector3Int playerCell = GetWorldCell(player.transform.position);
                 bool isOnCenterTile = playerCell == new Vector3Int(CenterBridgeCellX, BridgeCellY, 0);
-                AnimatePlayerBodySprites(player.transform, isOnCenterTile);
+                if (isOnCenterTile || playerSpriteOffsets.Count != 0)
+                    AnimatePlayerBodySprites(player.transform, isOnCenterTile);
             }
         }
 
@@ -163,7 +164,7 @@ namespace StageAssets
             {
                 if (Mathf.Abs(currentOffset) > 0.0001f)
                     animatedSprite.ClearExternalBase();
-                playerSpriteOffsets[animatedSprite] = 0f;
+                playerSpriteOffsets.Remove(animatedSprite);
             }
             else
             {

@@ -42,6 +42,9 @@ namespace StageAssets
 
         public bool AreBothPillarsDestroyed => destroyedPillars.Count >= 2;
 
+        private void OnEnable() => ComSceneObjects<BarrelPillarTrap>.Invalidate();
+        private void OnDisable() => ComSceneObjects<BarrelPillarTrap>.Invalidate();
+
         private void Awake()
         {
             barrelRenderer = GetComponent<SpriteRenderer>();

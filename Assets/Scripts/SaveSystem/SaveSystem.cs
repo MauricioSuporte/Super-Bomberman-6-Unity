@@ -60,9 +60,13 @@ public static partial class SaveSystem
         {
             // Explicit Development and CI smoke overrides isolate rendered players too.
             // Ordinary sessions without the override retain the usual save path.
+#if SB6_PORTMASTER_FPS
+            return Path.Combine(Application.persistentDataPath, "fps-saves");
+#else
             string sandbox = Environment.GetEnvironmentVariable("SB6_SAVE_DIRECTORY");
             return (Application.isBatchMode || Debug.isDebugBuild) && !string.IsNullOrWhiteSpace(sandbox)
                 ? Path.GetFullPath(sandbox) : Path.Combine(Application.persistentDataPath, SaveFolderName);
+#endif
         }
     }
     public static string SaveFilePath => Path.Combine(SaveDirectoryPath, SaveFileName);

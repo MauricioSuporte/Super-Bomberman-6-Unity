@@ -42,18 +42,26 @@ public static class OnlineClientBuild
     [MenuItem("Build/Online Client (Android)")]
     public static void BuildAndroid() => BuildApk("Build/OnlineClient/Android/SB6-Android.apk");
 
-    public static void BuildPortMaster()
+    public static void BuildPortMasterFps()
+    {
+        BuildPortMasterPlayer(true);
+    }
+
+    public static void BuildPortMaster() => BuildPortMasterPlayer(false);
+
+    static void BuildPortMasterPlayer(bool benchmark)
     {
         var previous = PlayerSettings.Android.blitType;
         try
         {
             PlayerSettings.Android.blitType = AndroidBlitType.Never;
-            BuildApk("Build/OnlineClient/PortMaster/SB6-PortMaster.apk");
+            BuildApk(benchmark ? "Build/PortMasterFps/SB6-Fps.apk" :
+                "Build/OnlineClient/PortMaster/SB6-PortMaster.apk", benchmark);
         }
         finally { PlayerSettings.Android.blitType = previous; }
     }
 
-    static void BuildApk(string destination)
+    static void BuildApk(string destination, bool benchmark = false)
     {
         if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
             throw new BuildFailedException("Install Android Build Support first.");
@@ -78,6 +86,7 @@ public static class OnlineClientBuild
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = scenes.ToArray(), locationPathName = destination,
+            extraScriptingDefines = benchmark ? new[] { "SB6_PORTMASTER_FPS" } : System.Array.Empty<string>(),
             target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android
         });
         if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors > 0)
