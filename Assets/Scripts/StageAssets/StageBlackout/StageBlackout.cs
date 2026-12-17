@@ -329,6 +329,7 @@ public sealed partial class StageBlackout : MonoBehaviour
                 _spotlightIntensityCache[worldCount] = data.Intensity;
                 worldCount++;
             }
+            worldOverlay.SetExplosionCoverage(_spotlightCentersCache, _spotlightHalfSizeCache, _spotlightIntensityCache);
             _matInstance.SetInt(IdSpotlightCount, worldCount);
             _matInstance.SetVectorArray(IdSpotlightCenters, _spotlightCentersCache);
             _matInstance.SetVectorArray(IdSpotlightHalfSize, _spotlightHalfSizeCache);

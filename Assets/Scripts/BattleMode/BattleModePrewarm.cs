@@ -31,22 +31,24 @@ static class BattleModePrewarm
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (!scene.name.StartsWith("BattleMode_", System.StringComparison.Ordinal) ||
+        bool blackoutStage = scene.name == "Stage_3-4" && MobileControlsAutoBootstrap.IsPortMaster;
+        if ((!blackoutStage && !scene.name.StartsWith("BattleMode_", System.StringComparison.Ordinal)) ||
             SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             return;
 
-        BombExplosion.Prewarm(Resources.Load<BombExplosion>("Explosions/BombExplosion"), PooledExplosions);
+        BombExplosion.Prewarm(Resources.Load<BombExplosion>("Explosions/BombExplosion"),
+            blackoutStage ? 16 : PooledExplosions);
         BombExplosion.PreloadPierceSprites();
-        DecodeSoundEffects();
+        DecodeSoundEffects(blackoutStage);
     }
 
-    static void DecodeSoundEffects()
+    static void DecodeSoundEffects(bool explosionsOnly)
     {
         var watch = Stopwatch.StartNew();
         var queue = new List<AudioClip>();
         var seen = new HashSet<AudioClip>();
         // Captured before the Resources sweep: what this scene and its prefabs reference.
-        AudioClip[] referenced = Resources.FindObjectsOfTypeAll<AudioClip>();
+        AudioClip[] referenced = explosionsOnly ? null : Resources.FindObjectsOfTypeAll<AudioClip>();
 
         void Add(AudioClip[] clips)
         {
@@ -58,10 +60,10 @@ static class BattleModePrewarm
         }
 
         Add(Resources.LoadAll<AudioClip>(ExplosionFolder));
-        Add(referenced);
+        if (!explosionsOnly) Add(referenced);
         Add(Resources.LoadAll<AudioClip>(PierceFolder));
         // Mount, pickup, kick, punch and throw effects that scripts load by name.
-        Add(Resources.LoadAll<AudioClip>("Sounds"));
+        if (!explosionsOnly) Add(Resources.LoadAll<AudioClip>("Sounds"));
 
         long bytes = 0;
         int decoded = 0;

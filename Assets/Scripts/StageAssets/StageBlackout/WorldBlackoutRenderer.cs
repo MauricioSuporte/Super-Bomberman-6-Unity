@@ -49,6 +49,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     private readonly System.Collections.Generic.List<SpriteRenderer> coveredSources = new();
     private Camera maskCamera;
     private bool canOcclude;
+    private int occlusionSpots;
     private bool hidingSources;
     private bool visible;
     private Vector4[] approvedRoomLights;
@@ -159,7 +160,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         RenderPipelineManager.endCameraRendering += RestoreCoveredSources;
     }
 
-    // Only skip the original artwork for an opaque room with no active explosion.
+    // Skip artwork only if the opaque room hides it from every light and blast.
     // The independently sorted eyes and other reveals are still submitted.
     internal void CheckCoveredSprite(SpriteRenderer source, Bounds area)
     {
@@ -177,6 +178,12 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
             float dx = Mathf.Max(0, Mathf.Abs(center.x - light.x) - extents.x);
             float dy = Mathf.Max(0, Mathf.Abs(center.y - light.y) - extents.y);
             if (dx * dx + dy * dy <= light.z * light.z) return;
+        }
+        for (int i = 0; i < occlusionSpots; i++)
+        {
+            Vector4 c = explosionCenters[i], h = explosionHalfSizes[i];
+            if (Mathf.Abs(center.x - c.x) <= extents.x + h.x &&
+                Mathf.Abs(center.y - c.y) <= extents.y + h.y) return;
         }
         coveredSources.Add(source);
     }
@@ -264,12 +271,15 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         int lights = UpdateRoomLights(pixelsPerUnit);
         if (MobileControlsAutoBootstrap.IsPortMaster && gameObject.scene.name == "Stage_3-4")
         {
-            bool useSpans = runtimeMaterial.GetInt("_SpotlightCount") == 0 &&
-                roomBounds.transform.rotation == Quaternion.identity &&
+            occlusionSpots = runtimeMaterial.GetInt("_SpotlightCount");
+            bool validCoverage = roomBounds.transform.rotation == Quaternion.identity &&
                 roomBounds.transform.lossyScale.x > 0 && roomBounds.transform.lossyScale.y > 0 &&
                 BuildShadowSpans(pixelsPerUnit, count, lights);
+            bool useSpans = validCoverage && occlusionSpots == 0;
             maskCamera = camera;
-            canOcclude = useSpans && camera && camera.orthographic && !Mirror.NetworkServer.active &&
+            canOcclude = validCoverage && (useSpans || (explosionCenters != null &&
+                occlusionSpots <= explosionCenters.Length && occlusionSpots <= explosionHalfSizes.Length)) &&
+                camera && camera.orthographic && !Mirror.NetworkServer.active &&
                 !Mirror.NetworkClient.active && runtimeMaterial.GetColor("_Color").a >= 1f;
             if (useSpans != drawingSpans)
             {
@@ -444,6 +454,17 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     private static readonly int MaskId = Shader.PropertyToID("_RoomCoverage");
     private static readonly int MaskRectId = Shader.PropertyToID("_CoverageRect");
 
+    private Vector4[] explosionCenters, explosionHalfSizes;
+    private float[] explosionIntensities;
+
+    // StageBlackout owns these buffers and refreshes them before LateUpdate.
+    internal void SetExplosionCoverage(Vector4[] centers, Vector4[] halfSizes, float[] intensities)
+    {
+        explosionCenters = centers;
+        explosionHalfSizes = halfSizes;
+        explosionIntensities = intensities;
+    }
+
     private void UpdateLightMask(float ppu, int players, int lights)
     {
         var bounds = RoomWorldBounds;
@@ -487,10 +508,35 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
                 if (end >= start) System.Array.Fill(coverage, (byte)255, row * width + start, end - start + 1);
             }
         }
-        if (runtimeMaterial.GetInt("_SpotlightCount") == 0)
+        int spots = runtimeMaterial.GetInt("_SpotlightCount");
+#if SB6_PORTMASTER_FPS
+        if (spots > 0) PortMasterSceneFps.LastBlastFrame = Time.frameCount;
+#endif
+        bool paint = spots == 0 || (explosionCenters != null && spots <= explosionCenters.Length &&
+            spots <= explosionHalfSizes.Length && spots <= explosionIntensities.Length);
+        if (paint)
+        {
+            // Match the shader's inclusive pixel-center test and maximum light on overlap.
+            for (int i = 0; i < spots; i++)
+            {
+                Vector4 c = explosionCenters[i], h = explosionHalfSizes[i];
+                int x0 = Mathf.Max(0, Mathf.CeilToInt((c.x - h.x) * ppu - left - .5f));
+                int x1 = Mathf.Min(width - 1, Mathf.FloorToInt((c.x + h.x) * ppu - left - .5f));
+                if (x1 < x0) continue;
+                int y0 = Mathf.Max(0, Mathf.CeilToInt((c.y - h.y) * ppu - bottom - .5f));
+                int y1 = Mathf.Min(height - 1, Mathf.FloorToInt((c.y + h.y) * ppu - bottom - .5f));
+                byte light = (byte)Mathf.RoundToInt(255 * Mathf.Clamp01(explosionIntensities[i]));
+                for (int y = y0; y <= y1; y++)
+                {
+                    int start = y * width + x0;
+                    if (light == 255) System.Array.Fill(coverage, light, start, x1 - x0 + 1);
+                    else for (int j = start; j <= y * width + x1; j++)
+                        if (coverage[j] < light) coverage[j] = light;
+                }
+            }
             runtimeMaterial.EnableKeyword("ROOM_COVERAGE_ONLY");
-        else
-            runtimeMaterial.DisableKeyword("ROOM_COVERAGE_ONLY");
+        }
+        else runtimeMaterial.DisableKeyword("ROOM_COVERAGE_ONLY");
         lightMask.LoadRawTextureData(coverage);
         lightMask.Apply(false, false);
         runtimeMaterial.SetTexture(MaskId, lightMask);

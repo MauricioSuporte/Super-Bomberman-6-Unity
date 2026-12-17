@@ -13,6 +13,7 @@ using LegacyPixelPerfectCamera = UnityEngine.U2D.PixelPerfectCamera;
 public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeature
 {
     private const string Stage33SceneName = "Stage_3-3";
+    private static readonly int HeatUvId = Shader.PropertyToID("_HeatUvPerPixel");
     private static readonly int LogicalPixelScaleId = Shader.PropertyToID("_LogicalPixelScale");
     private static readonly int LogicalPixelOriginYId = Shader.PropertyToID("_LogicalPixelOriginY");
 
@@ -48,6 +49,9 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         bool direct = MobileControlsAutoBootstrap.IsPortMaster &&
             data.resolveFinalTarget && !data.postProcessEnabled && data.camera.targetTexture == null &&
             data.camera.rect == new Rect(0, 0, 1, 1) && QualitySettings.activeColorSpace == ColorSpace.Gamma;
+#if SB6_PORTMASTER_FPS
+        if (PortMasterSceneFps.IntermediateDistortion) direct = false;
+#endif
         pass.renderPassEvent = direct ? RenderPassEvent.AfterRenderingPostProcessing : injectionPoint;
         // Renderer2D checks pass.input when deciding whether to create cameraColor.
         // requiresIntermediateTexture alone leaves a fullscreen camera on the backbuffer.
@@ -102,7 +106,14 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             // Time.time is scaled by Time.timeScale, so the water freezes together
             // with gameplay while GamePauseController pauses the game.
             material.SetFloat(UnscaledTimeId, Time.time);
-            material.SetFloat(LogicalPixelScaleId, StageHeatDistortionRendererFeature.ResolveLogicalPixelScale(cameraData.camera));
+            int scale = ResolveLogicalPixelScale(cameraData.camera);
+            material.SetFloat(LogicalPixelScaleId, scale);
+            if (!isStage33Ripple)
+            {
+                var target = cameraData.cameraTargetDescriptor;
+                float pixels = MobileControlsAutoBootstrap.IsPortMaster ? Mathf.Max(scale, target.height / 224f) : 1f;
+                material.SetVector(HeatUvId, new Vector4(pixels / target.width, pixels / target.height, 0, 0));
+            }
             material.SetFloat(LogicalPixelOriginYId, StageHeatDistortionRendererFeature.ResolveLogicalPixelOriginY(cameraData.camera));
             if (renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing &&
                 MobileControlsAutoBootstrap.IsPortMaster && resourceData.backBufferColor.IsValid())

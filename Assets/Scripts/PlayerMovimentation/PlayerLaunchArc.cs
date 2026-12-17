@@ -59,7 +59,9 @@ public struct PlayerLaunchArc
         }
         if (room.w - room.y > safeTile)
         {
-            if (position.y < room.y) position.y = Mathf.Floor((room.w - safeTile) / safeTile) * safeTile;
+            // Camera bounds include a margin below the board. A landing must fit
+              // the entire tile (3-3 lower geyser ends at -7, room bottom -7.3).
+              if (position.y - safeTile * .5f < room.y) position.y = Mathf.Floor((room.w - safeTile) / safeTile) * safeTile;
             else if (position.y > room.w) position.y = Mathf.Ceil((room.y + safeTile) / safeTile) * safeTile;
         }
         return position;

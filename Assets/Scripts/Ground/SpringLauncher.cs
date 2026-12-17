@@ -364,12 +364,13 @@ public sealed class SpringLauncher : MonoBehaviour
                 Vector2 wrappedLanding = WrapFlightPosition(end, launchRoomBounds, tileSize);
                 bool wrapApplied = Vector2.SqrMagnitude(wrappedLanding - end) > 0.0001f;
 
-                if (wrapApplied)
+                if (wrapApplied || (launchRoomBounds != null && !isIdleBounce))
                 {
                     // The arc runs from Update while the player normally
                     // moves in FixedUpdate. Keep control locked through one
                     // physics tick, then reassert the wrapped landing point
-                    // before collision and player movement resume.
+                    // before collision and player movement resume. Interior landings
+                    // can also hit a wall or a newly placed bomb.
                     yield return new WaitForFixedUpdate();
 
                     SetFlightPosition(rb, wrappedLanding);

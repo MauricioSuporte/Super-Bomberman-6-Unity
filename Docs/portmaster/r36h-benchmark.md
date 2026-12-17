@@ -700,3 +700,39 @@ Manter os quatro jogadores, os comandos e a direção da câmera. Não há
 evidência de que a temperatura sozinha explique o resultado. Para repetir
 o empacotamento da Opt24, recompilar primeiro. A saída de compilação no
 diretório de QA é a última tentativa, diferente do ZIP restaurado.
+
+## Retomada de 17/12/2026 — Opt32 no SB6 FPS
+
+Base HML c9dd43104. Alterações Opt28–32 locais. O launcher normal foi
+restaurado e conferido por SHA-256. Evidências em D:/SB6-Local/Archive/
+nas pastas world3-opt32, world3-opt32-critical, world3-opt32-blast,
+world3-opt32-repeat e world3-opt32-third. Cada série tem saves isolados.
+O ZIP Opt32 tem SHA-256 8BAE5CC6E6E7032183288F82707895F84413FBECCC2752CB82B3703E08A48906.
+A cópia de QA exclui alterações do usuário em Player.prefab e Stage_3-6.
+
+No diretório externo de sb6fps, criar fps-world3-explosions.flag para
+medir 6 s em Stage_3-4#2. P1 coloca uma bomba a 0,75 s no Update anterior
+à leitura do controle. Coletar Stage_3-4#2.blast junto do CSV. FPS da
+abertura = 1000 * frames / ms. Uma contagem zero invalida o teste.
+Incluir o pior frame da sessão na análise, pois o custo inicial pode
+anteceder o primeiro frame iluminado. Para Stage_3-3#3 usar
+fps-world3-geyser.flag e procurar SB6 geyser no log. Outros marcadores
+opcionais são fps-world3-images.flag e fps-world3-timing.flag. Remover
+os marcadores após coletar. Usar apenas dados da seleção atual.
+
+Seleção Stage_3-2#1,Stage_3-2#2,Stage_3-2#3,Stage_3-3#3,Stage_3-4#2.
+Quatro humanos, Estender 1024x768, carregando, pico observado 78,1 °C.
+Opt28/29 não demonstraram ganho consistente com buffer intermediário,
+chunks ou prefetch. Opt30 escalou o calor no PortMaster e incorporou as
+aberturas na máscara R8. Opt31 preservou a ocultação de sprites fora
+das áreas iluminadas. Opt32 antecipou 16 instâncias e a decodificação
+dos sons de explosão da 3-4 (+739 a 774 ms medidos para áudio na carga).
+
+Opt32 na seleção completa deu 53,26 / 56,99 / 49,67 / 52,65 / 46,95 FPS.
+Calor visível nos três PNGs. Gêiser inferior (37,-3) para baixo alcançou
+Y=5,03 e terminou em Y=1,31. Falta validar online. Na 3-4, a Opt31
+atingiu picos de 75,6 e 77,5 ms. Primeira execução Opt32 teve um pico
+de 802,5 ms, ainda sem causa confirmada. As três seguintes tiveram
+46,1 / 45,0 / 39,5 ms máximos e 42,2 / 44,0 / 42,2 FPS durante a abertura.
+Não há 60 estáveis. Investigar primeira execução após instalação e separar
+CPU da detonação e custo da máscara antes de publicar. GPU sem tempo válido.

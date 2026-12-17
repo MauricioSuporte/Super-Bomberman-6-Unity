@@ -53,10 +53,12 @@ public static class OnlineClientBuild
     static void BuildPortMasterPlayer(bool benchmark)
     {
         var previous = PlayerSettings.Android.blitType;
+        bool previousTiming = PlayerSettings.enableFrameTimingStats;
         var temporaryAtlases = new System.Collections.Generic.List<string>();
         try
         {
             PlayerSettings.Android.blitType = AndroidBlitType.Never;
+            if (benchmark) PlayerSettings.enableFrameTimingStats = true;
             BuildWorld3TileAtlases(temporaryAtlases);
             BuildApk(benchmark ? "Build/PortMasterFps/SB6-Fps.apk" :
                 "Build/OnlineClient/PortMaster/SB6-PortMaster.apk", benchmark);
@@ -64,6 +66,7 @@ public static class OnlineClientBuild
         finally
         {
             PlayerSettings.Android.blitType = previous;
+            if (benchmark) PlayerSettings.enableFrameTimingStats = previousTiming;
             foreach (var path in temporaryAtlases)
                 AssetDatabase.DeleteAsset(path);
         }
