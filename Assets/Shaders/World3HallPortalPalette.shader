@@ -48,7 +48,6 @@ Shader "SuperBomberman/World3 Hall Portal Palette"
             Varyings Vert(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings output = CommonUnlitVertex(input);
                 output.color = input.color * _Color * unity_SpriteColor;

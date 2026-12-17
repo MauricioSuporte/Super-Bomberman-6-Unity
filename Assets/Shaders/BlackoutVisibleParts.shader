@@ -61,7 +61,6 @@ Shader "SuperBomberman/Blackout Visible Parts"
             Varyings Vert(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                SetUpSpriteInstanceProperties();
                 float2 spritePosition = (input.positionOS.xy - _SpriteBounds.xy) / max(_SpriteBounds.zw, 0.0001);
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings output = CommonUnlitVertex(input);

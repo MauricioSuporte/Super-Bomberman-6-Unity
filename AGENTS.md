@@ -253,6 +253,7 @@ the embedded Mirror package.
 | 6000.7 | `DEVELOPMENT_BUILD` symbol, e.g. `[Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]` (UAC0009) | `[System.Diagnostics.Conditional("DEBUG")]` (Unity defines `DEBUG` exactly for Editor or Development players); `Debug.isDebugBuild` for runtime checks |
 | 6000.7 | `Assembly.Location` / `Assembly.CodeBase` (UAC0007, empty because Unity loads assemblies from streams) | `UnityEngine.AssemblyExtension.GetLoadedAssemblyPath(assembly)` |
 | 6000.7 | `Material.SetInt`/`GetInt` on HLSL `int` uniforms, and any `Material.Get*` of a uniform that exists only in the `CBUFFER` (logs "doesn't have a float/int property"; the read fails) | Declare every uniform C# reads or writes in the shader `Properties` block (`[HideInInspector] _Count ("Count", Integer) = 0`; `Float`/`Vector` for others) and use `SetInteger`/`GetInteger` for `int`. `BlackoutShaderPropertiesRoundTripWithoutErrors` guards the blackout shaders |
+| 6000.7 (URP 17.7) | `SetUpSpriteInstanceProperties()` in custom sprite shaders (removed; "undeclared identifier" only when a player build compiles the shader, not in `-nographics` EditMode tests) | Remove the call: `Core2D.hlsl` now maps `unity_SpriteProps`/`unity_SpriteColor` for instancing, as in URP's `Sprite-Unlit-Default.shader` |
 | 6000.7 | `[SerializeField]` or public field whose type lacks `[Serializable]` (UAC1001/UAC1010) | Add `[System.Serializable]` to the type when it should be serialized, or `[System.NonSerialized]` to a runtime-only field |
 
 ## Private HML changelog
