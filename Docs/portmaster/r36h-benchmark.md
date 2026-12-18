@@ -880,3 +880,32 @@ Python RoomDirectory 19 OK e Ci 243 OK; servidor dedicado + 2 clientes Mirror
 renderizados (D3D11) com `smoke_full_clients.py --mode NormalGame --scene Stage_3-2|3
 --coop-world --diagnostics --rendered`: sem erros nem warnings no servidor. Calor e
 água aparecem nas capturas dos clientes (D:/SB6-Local/Archive/hot/gates-tables).
+
+## 18/12/2026 — Todas as cenas com o commit 830c44344
+
+Build completo em D:/SB6-Local/Archive/full-830c443, R36H no carregador, limite de
+80 °C para iniciar. Campanha com 4 humanos (68,5–82,3 °C) e Battle Mode com 1 humano
++ 5 COM Hard (74,6–83,1 °C), ~2,25 s por cena. Antes = commit 0b411ffe9
+(full-0b411ff/clean-*, 73–85 °C).
+
+Abaixo de 59,5 FPS (antes → agora):
+
+| Cena | Antes | Agora | p99 ms | Máx. ms |
+|---|---:|---:|---:|---:|
+| 2-1 | 52,70 | 52,30 | 31,53 | 287,28 |
+| 2-5 | 54,19 | 56,25 | 34,25 | 35,37 |
+| 2-6 | 58,72 | 58,94 | 28,68 | 38,55 |
+| 3-1#2 | 55,49 | 58,03 | 28,31 | 28,68 |
+| 3-2#2 / #3 | 52,56 / 53,94 | 59,22 / 58,51 | 22,62 / 28,86 | 25,35 / 37,23 |
+| 3-3#1 / #2 / #3 | 47,87 / 45,77 / 45,49 | 55,08 / 54,13 / 55,24 | 26,09 / 28,59 / 25,37 | 27,52 / 29,64 / 47,79 |
+| 3-4#2 | 52,30 | 55,35 | 26,70 | 27,82 |
+| 3-5#3 | 58,76 | 59,03 | 28,93 | 34,76 |
+| 3-6#2 | 59,48 | 59,14 | 24,58 | 33,49 |
+| Battle 2 | 59,79 | 58,01 | 33,85 | 89,62 |
+| Battle 4 / 5 | 57,62 / 58,22 | 58,26 / 58,95 | 23,29 / 23,81 | 23,55 / 29,57 |
+| Battle 9 / 13 | 59,34 / 59,32 | 59,08 / 58,94 | 23,76 / 25,70 | 24,41 / 47,09 |
+| Battle 14 | 53,63 | 53,31 | 26,26 | 28,78 |
+
+As demais cenas ficaram entre 59,6 e 60,3 FPS. A 3-2 subiu ~6 FPS e a 3-3 ~8 FPS.
+Fora do mundo 3 as diferenças estão dentro do ruído de amostras de 2 s. Próximos
+alvos: 3-3, 3-4#2, 2-1, 2-5 e Battle 14.
