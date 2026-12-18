@@ -12,6 +12,8 @@ from runtime.update import FILES, LIBS, PREFIX
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 HOST_HASH = '3f5230f5a9ef9c1e5dddd5cb6082305908d196c931df374f319f91e5757d6c41'
+# Unity 6000.7 players load libunity directly; ua_host64 still starts through the 6000.6 libmain loader.
+LOADER_HASH = '336cc7e3de4d17607bd478c314be9eaa86dc5dd5a044c44c186bcca51faac2c3'
 
 
 def package(apk, output, commit, protocol, channel, editor):
@@ -45,12 +47,16 @@ def package(apk, output, commit, protocol, channel, editor):
                                    if f.filename.startswith('assets/bin/Data/') and f.file_size < 65536):
                 raise ValueError('PortMaster update channel missing from player')
             libs = {f.split('/')[-1]: f for f in source.namelist() if f.startswith('lib/arm64-v8a/') and f.endswith('.so')}
+            libs.setdefault('libmain.so', None)
             if {'lib/' + name for name in libs} != LIBS:
                 raise ValueError('Unexpected ARM64 plugins')
             for name, entry in libs.items():
                 target = game / 'lib' / name
                 target.parent.mkdir(exist_ok=True)
-                target.write_bytes(source.read(entry))
+                data = source.read(entry) if entry else (HERE / 'runtime/libmain.so').read_bytes()
+                if not entry and hashlib.sha256(data).hexdigest() != LOADER_HASH:
+                    raise ValueError('PortMaster loader checksum mismatch')
+                target.write_bytes(data)
             for name in ('Metadata/global-metadata.dat', 'Resources/mscorlib.dll-resources.dat'):
                 target = game / 'data/external/il2cpp' / name
                 target.parent.mkdir(parents=True, exist_ok=True)

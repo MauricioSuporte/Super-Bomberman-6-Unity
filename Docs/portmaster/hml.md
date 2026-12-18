@@ -4,7 +4,7 @@
 
 Use o arquivo SB6-PortMaster-<commit>.zip da release privada correspondente ao servidor. Extraia na pasta de ports. O resultado deve ser Super Bomberman 6.sh e a pasta superbomberman6 lado a lado. Para migrar uma instalação de laboratório, saia do jogo, guarde uma cópia integral e mantenha game/data/external/SaveData, game/data/files e game/data/shared_prefs. Não reutilize as bibliotecas ou a pasta il2cpp de outra versão.
 
-O pacote inclui o runtime ARM64 ua_host64 de wild1walker e sua licença MIT. Requer PortMaster, Bash, Python 3.9 ou posterior com zipfile, bibliotecas compatíveis com o runtime e acesso HTTPS ao canal HML. O launcher solicita 60 FPS e respeita a configuração de vídeo do jogador. Não altera o sistema operacional.
+O pacote inclui o runtime ARM64 ua_host64 de wild1walker e sua licença MIT. A partir do Unity 6000.7 o APK não traz mais libmain.so; o empacotador inclui o carregador libmain.so do Unity 6000.6 (Tools/PortMaster/runtime, SHA-256 fixo), que o ua_host64 ainda usa para iniciar a libunity. O layout do pacote não mudou, então instalações existentes aceitam a atualização no jogo. Requer PortMaster, Bash, Python 3.9 ou posterior com zipfile, bibliotecas compatíveis com o runtime e acesso HTTPS ao canal HML. O launcher solicita 60 FPS e respeita a configuração de vídeo do jogador. Não altera o sistema operacional.
 
 ## Jogar e atualizar
 

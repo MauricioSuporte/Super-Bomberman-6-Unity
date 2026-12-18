@@ -5,3 +5,4 @@ Packages/com.mirrornetworking.mirror/** linguist-vendored linguist-generated -di
 Tools/PortMaster/runtime/ua_host64 binary
 Tools/PortMaster/*.sh text eol=lf
 Tools/PortMaster/runtime/*.* text eol=lf
+Tools/PortMaster/runtime/libmain.so binary

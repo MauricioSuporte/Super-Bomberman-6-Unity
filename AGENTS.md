@@ -255,6 +255,7 @@ the embedded Mirror package.
 | 6000.7 | `Material.SetInt`/`GetInt` on HLSL `int` uniforms, and any `Material.Get*` of a uniform that exists only in the `CBUFFER` (logs "doesn't have a float/int property"; the read fails) | Declare every uniform C# reads or writes in the shader `Properties` block (`[HideInInspector] _Count ("Count", Integer) = 0`; `Float`/`Vector` for others) and use `SetInteger`/`GetInteger` for `int`. `BlackoutShaderPropertiesRoundTripWithoutErrors` guards the blackout shaders |
 | 6000.7 (URP 17.7) | `SetUpSpriteInstanceProperties()` in custom sprite shaders (removed; "undeclared identifier" only when a player build compiles the shader, not in `-nographics` EditMode tests) | Remove the call: `Core2D.hlsl` now maps `unity_SpriteProps`/`unity_SpriteColor` for instancing, as in URP's `Sprite-Unlit-Default.shader` |
 | 6000.7 | `[SerializeField]` or public field whose type lacks `[Serializable]` (UAC1001/UAC1010) | Add `[System.Serializable]` to the type when it should be serialized, or `[System.NonSerialized]` to a runtime-only field |
+| 6000.7 (Android) | `lib/arm64-v8a/libmain.so` loader (no longer in the APK; players load `libunity.so` directly) | Nothing in game code. `ua_host64` still starts through libmain, so `Tools/PortMaster/package_release.py` adds the hash-pinned 6000.6 loader `Tools/PortMaster/runtime/libmain.so` when the APK lacks it. Validate with `Tools/PortMaster/sandbox.py` after any engine or runtime change |
 
 ## Private HML changelog
 
