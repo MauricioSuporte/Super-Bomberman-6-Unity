@@ -79,6 +79,8 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         private bool isStage33Ripple;
         private int lastLoggedCameraId;
         private int lastLoggedMaterialId;
+        private float effectClock;
+        private int effectClockFrame = -1;
 
         public void Setup(Material distortionMaterial, bool stage33Ripple)
         {
@@ -103,9 +105,16 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             PortMasterSceneFps.ObservedEffects |= isStage33Ripple ? PortMasterSceneFps.Effect.Ripple : PortMasterSceneFps.Effect.Heat;
 #endif
 
-            // Time.time is scaled by Time.timeScale, so the water freezes together
-            // with gameplay while GamePauseController pauses the game.
-            material.SetFloat(UnscaledTimeId, Time.time);
+            // Unscaled on purpose, like the World 3 rain, sand and snow: the heat and
+            // the water stay alive during the stage intro and the pause menu, which
+            // both set Time.timeScale to 0. Clamped so a hitch or a focus loss does
+            // not jump the waves.
+            if (effectClockFrame != Time.frameCount)
+            {
+                effectClockFrame = Time.frameCount;
+                effectClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            }
+            material.SetFloat(UnscaledTimeId, effectClock);
             int scale = ResolveLogicalPixelScale(cameraData.camera);
             material.SetFloat(LogicalPixelScaleId, scale);
             if (!isStage33Ripple)

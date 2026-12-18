@@ -773,3 +773,54 @@ Usar D:/SB6-Local/r36h_sb6.py para SSH e D:/SB6-Local/r36h_fps.py com
 --charging e a opção correspondente ao cursor. A última rodada usou
 --sb6-selected. Remover flags de diagnóstico no fim. Não alterar Player.prefab
 ou Stage_3-6.unity, que eram alterações locais anteriores.
+
+## 18/12/2026 — Opt34–59: picos da 3-4#2 e mundo 3 completo
+
+Commit 47afa1912 em v0.5.0. R36H carregando, Wi-Fi e serviços remotos ativos, quatro
+humanos com entradas sintéticas, 1024×768, sem reduzir escala nem remover efeitos.
+Builds de diagnóstico em D:/SB6-Local/Archive/world3-opt*. Variação entre rodadas ±1 FPS.
+
+- Etiquetas P1–P6 e setas: atlas único desenhado com uma chamada; o primeiro uso é
+  aquecido antes de aparecer. 3-4#2 de 54,3 para cerca de 58,5 FPS (Opt41→46).
+- Primeira bomba: BombController.WarmBombPaths clona bomba e bloco sob um objeto
+  inativo e traça uma linha de explosão fora do mapa ao carregar a fase, só no
+  PortMaster. Colocar caiu de 8–10 ms para ~0 e explodir de ~18 para ~7 ms (Opt54/55).
+- Overlays de BlackoutVisibleParts são criados antes, desativados, para inimigos já na sala.
+- Descartados sem ganho medido: reveals mesclados, MaterialPropertyBlock compartilhado,
+  Shader.WarmupAllShaders (254 s), micro-otimizações de LateUpdate (Opt47/57) e o
+  Ripple da 3-3 desenhado por faixas de linha lógica (Opt59, patch em
+  world3-opt59/patch/ripple-rows.diff; A/B alternado sem diferença).
+- Diagnóstico Opt56: esconder os reveals poupa ~1,3 ms de thread principal e 2 SetPass;
+  o SRP Batcher já agrupa os overlays.
+
+Mundo 3, build world3-all58 (mesmo código do commit):
+
+| Sala | FPS | p99 ms | Máx. ms |
+|---|---:|---:|---:|
+| 3-1#1 / #2 / #3 | 60,11 / 59,81 / 59,78 | 22,12 / 20,87 / 22,81 | 23,62 / 22,71 / 26,55 |
+| 3-4#1 / #2 / #3 | 60,12 / 59,38 / 60,05 | 23,41 / 22,41 / 20,85 | 24,33 / 30,99 / 21,55 |
+| 3-5#1 / #2 / #3 | 60,36 / 60,40 / 60,19 | 19,42 / 23,35 / 18,66 | 19,43 / 26,04 / 22,13 |
+| 3-6#1 / #2 / #3 | 60,08 / 59,96 / 60,38 | 20,38 / 24,65 / 28,65 | 20,48 / 33,99 / 31,44 |
+
+Na primeira rodada a 3-2 marcou 55,97–59,09 e a 3-3 50,38–53,76 FPS, com 6–8 ms de
+espera pela GPU; sem a refração a 3-3 subiu para 59,3–60,1 na mesma sessão. Depois a
+queda não se repetiu com o mesmo build reinstalado (3-3: 60,13 / 59,53 / 58,74), sem
+diferença de temperatura (~70 °C) nem de frequência (GPU 520 MHz, DMC 666 MHz).
+Medições seguintes, 3-2 e 3-3 com o código do commit (world3-opt59 legacy2):
+
+| Sala | FPS | p99 ms | Máx. ms |
+|---|---:|---:|---:|
+| 3-2#1 / #2 / #3 | 60,10 / 60,36 / 60,07 | 21,58 / 20,10 / 19,72 | 25,84 / 20,71 / 20,15 |
+| 3-3#1 / #2 / #3 | 59,60 / 59,59 / 60,04 | 21,45 / 20,98 / 21,67 | 22,09 / 22,27 / 23,05 |
+
+Causa da queda transitória da 3-2/3-3 não identificada. Se reaparecer, comparar com
+fps-no-refraction.flag na mesma sessão. O p99 ≤ 20 ms e o máximo ≤ 25 ms ainda não são
+atendidos em várias salas; os picos restantes vêm de quadros que perdem o vsync.
+
+Gates do commit 47afa1912 (checkout isolado em D:/SB6-Local/QA/fps4p1216):
+EditMode 1268/1268 Passed, zero warning CS; Python RoomDirectory 19 OK e Ci 243 OK;
+servidor dedicado + 2 clientes Mirror renderizados com
+`smoke_full_clients.py --mode NormalGame --scene Stage_3-4 --mechanisms world-blackout
+--diagnostics --rendered`: fases e apresentação aprovadas nos dois clientes, sem erros
+(D:/SB6-Local/Archive/gates-47afa19). Os caminhos novos só rodam no PortMaster offline;
+cliente PortMaster numa sala online não foi testado.
