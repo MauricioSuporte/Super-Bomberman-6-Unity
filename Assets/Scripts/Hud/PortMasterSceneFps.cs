@@ -101,6 +101,10 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         readonly FrameTiming[] samples = new FrameTiming[8192];
         readonly double[] cameraMs = new double[8192];
         readonly int[] cameras = new int[8192];
+        // Release players expose these render counters without profiler markers.
+        static readonly string[] counterNames = { "Batches Count", "Draw Calls Count", "SetPass Calls Count", "Vertices Count" };
+        readonly Unity.Profiling.ProfilerRecorder[] counters = new Unity.Profiling.ProfilerRecorder[4];
+        readonly long[,] counterValues = new long[8192, 4];
         int index;
         double cameraStart;
         ulong lastTimestamp;
@@ -112,6 +116,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
             lastTimestamp = FrameTimingManager.GetLatestTimings(1, latest) > 0 ? latest[0].frameStartTimestamp : 0;
             RenderPipelineManager.beginCameraRendering += BeginCamera;
             RenderPipelineManager.endCameraRendering += EndCamera;
+            for (int i = 0; i < counters.Length; i++)
+                counters[i] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, counterNames[i]);
             collecting = true;
         }
 
@@ -120,7 +126,33 @@ public sealed class PortMasterSceneFps : MonoBehaviour
             if (!collecting) return;
             RenderPipelineManager.beginCameraRendering -= BeginCamera;
             RenderPipelineManager.endCameraRendering -= EndCamera;
+            for (int i = 0; i < counters.Length; i++) counters[i].Dispose();
             collecting = false;
+        }
+
+        // Group what any camera drew in the last frame, to compare rooms.
+        public static void WriteRenderers(string path)
+        {
+            var groups = new System.Collections.Generic.SortedDictionary<string, int>(StringComparer.Ordinal);
+            int total = 0;
+            foreach (var renderer in FindObjectsByType<Renderer>())
+            {
+                if (!renderer.enabled || !renderer.isVisible || !renderer.gameObject.activeInHierarchy) continue;
+                total++;
+                var material = renderer.sharedMaterial;
+                string texture = renderer is SpriteRenderer sprite && sprite.sprite ? sprite.sprite.texture.name : "";
+                string key = string.Join("|", renderer.GetType().Name, renderer.sortingLayerName,
+                    renderer.sortingOrder.ToString(CultureInfo.InvariantCulture),
+                    material ? material.shader.name : "-", material ? material.name : "-", texture,
+                    renderer.forceRenderingOff ? "off" : "on");
+                groups.TryGetValue(key, out int n);
+                groups[key] = n + 1;
+            }
+            using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
+            writer.WriteLine("count,type,layer,order,shader,material,texture,rendering");
+            writer.WriteLine(FormattableString.Invariant($"{total},TOTAL,,,,,,"));
+            foreach (var pair in groups)
+                writer.WriteLine(pair.Value.ToString(CultureInfo.InvariantCulture) + "," + pair.Key.Replace(',', ';').Replace('|', ','));
         }
 
         void BeginCamera(ScriptableRenderContext context, Camera camera)
@@ -150,6 +182,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 lastTimestamp = latest[0].frameStartTimestamp;
                 samples[index] = latest[0];
             }
+            for (int i = 0; i < counters.Length; i++)
+                counterValues[index, i] = counters[i].Valid ? counters[i].LastValue : -1;
             index++;
         }
 
@@ -159,24 +193,199 @@ public sealed class PortMasterSceneFps : MonoBehaviour
             // Hardware timings arrive late. The row is the readout frame, not
             // the source frame. Keep timestamps and missing samples explicit.
             using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
-            writer.WriteLine("readout,interval_ms,cameras,camera_cpu_ms,source_timestamp,cpu_ms,main_ms,present_wait_ms,render_ms,gpu_ms");
+            writer.WriteLine("readout,interval_ms,cameras,camera_cpu_ms,source_timestamp,cpu_ms,main_ms,present_wait_ms,render_ms,gpu_ms,batches,draw_calls,setpass,vertices");
             for (int i = 0; i < index; i++)
             {
                 FrameTiming f = samples[i];
                 writer.Write(FormattableString.Invariant($"{i},{intervals[i]:F4},{cameras[i]},{cameraMs[i]:F4},"));
                 if (f.frameStartTimestamp == 0)
+                    writer.Write(",,,,,,");
+                else
                 {
-                    writer.WriteLine(",,,,,");
-                    continue;
+                    writer.Write(FormattableString.Invariant($"{f.frameStartTimestamp},{f.cpuFrameTime:F4},{f.cpuMainThreadFrameTime:F4},{f.cpuMainThreadPresentWaitTime:F4},{f.cpuRenderThreadFrameTime:F4},"));
+                    writer.Write(f.gpuFrameTime > 0 ? f.gpuFrameTime.ToString("F4", CultureInfo.InvariantCulture) + "," : ",");
                 }
-                writer.Write(FormattableString.Invariant($"{f.frameStartTimestamp},{f.cpuFrameTime:F4},{f.cpuMainThreadFrameTime:F4},{f.cpuMainThreadPresentWaitTime:F4},{f.cpuRenderThreadFrameTime:F4},"));
-                writer.WriteLine(f.gpuFrameTime > 0 ? f.gpuFrameTime.ToString("F4", CultureInfo.InvariantCulture) : "");
+                writer.WriteLine(FormattableString.Invariant($"{counterValues[i, 0]},{counterValues[i, 1]},{counterValues[i, 2]},{counterValues[i, 3]}"));
             }
         }
     }
 
     TimingTrace trace;
     void OnDisable() => trace?.Stop();
+
+    // Times every PlayerLoop subsystem with markers inserted between them.
+    static class PhaseTimer
+    {
+        static readonly System.Collections.Generic.List<string> names = new();
+        static double[] totals = Array.Empty<double>();
+        static long last;
+        static int frames;
+        public static bool Collecting;
+        // Per-frame breakdown of the slowest frames: phases, timed scripts and GC.
+        static double[] frameTicks = Array.Empty<double>();
+        static long frameStart;
+        static int frameGc;
+        static readonly System.Collections.Generic.List<string> spikes = new();
+
+        public static void Install()
+        {
+            var root = UnityEngine.LowLevel.PlayerLoop.GetCurrentPlayerLoop();
+            var top = root.subSystemList;
+            for (int t = 0; t < top.Length; t++)
+            {
+                var subs = top[t].subSystemList;
+                if (subs == null || subs.Length == 0) continue;
+                var wrapped = new System.Collections.Generic.List<UnityEngine.LowLevel.PlayerLoopSystem>();
+                foreach (var sub in subs)
+                {
+                    wrapped.Add(Marker(names.Count));
+                    names.Add(top[t].type.Name + "." + sub.type.Name);
+                    wrapped.Add(sub);
+                }
+                wrapped.Add(Marker(names.Count));
+                names.Add(top[t].type.Name + ".<between>");
+                top[t].subSystemList = wrapped.ToArray();
+            }
+            totals = new double[names.Count];
+            frameTicks = new double[names.Count];
+            root.subSystemList = top;
+            UnityEngine.LowLevel.PlayerLoop.SetPlayerLoop(root);
+        }
+
+        static UnityEngine.LowLevel.PlayerLoopSystem Marker(int slot) => new()
+        {
+            type = typeof(PhaseTimer),
+            updateDelegate = () =>
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                // The interval since the previous marker belongs to the previous slot.
+                if (Collecting && slot > 0 && last != 0) { totals[slot - 1] += now - last; frameTicks[slot - 1] += now - last; }
+                else if (Collecting && slot == 0 && last != 0) { totals[totals.Length - 1] += now - last; frameTicks[totals.Length - 1] += now - last; }
+                if (slot == 0 && Collecting)
+                {
+                    if (frameStart != 0) FinishFrame(now);
+                    frames++;
+                    frameStart = now;
+                    frameGc = GC.CollectionCount(0);
+                    Array.Clear(frameTicks, 0, frameTicks.Length);
+                    frameScripts.Clear();
+                }
+                last = now;
+            }
+        };
+
+        static void FinishFrame(long now)
+        {
+            double toMs = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            double total = (now - frameStart) * toMs;
+            if (total < 25 || spikes.Count >= 40) return;
+            var line = new System.Text.StringBuilder();
+            line.Append(FormattableString.Invariant($"spike,frame={frames - 1},ms={total:F1},gc={GC.CollectionCount(0) - frameGc}"));
+            for (int i = 0; i < names.Count; i++)
+                if (frameTicks[i] * toMs >= 0.8)
+                    line.Append(FormattableString.Invariant($",{names[i]}={frameTicks[i] * toMs:F1}"));
+            foreach (var pair in frameScripts)
+                if (pair.Value * toMs >= 0.3)
+                    line.Append(FormattableString.Invariant($",script.{pair.Key}={pair.Value * toMs:F1}"));
+            spikes.Add(line.ToString());
+        }
+
+        public static void Begin()
+        {
+            spikes.Clear();
+            frameStart = 0;
+            Array.Clear(totals, 0, totals.Length);
+            scriptTicks.Clear();
+            frames = 0;
+            last = 0;
+            Collecting = true;
+        }
+
+        public static void Write(string path)
+        {
+            Collecting = false;
+            double scale = 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, frames);
+            using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
+            writer.WriteLine("phase,ms_per_frame,frames=" + frames);
+            for (int i = 0; i < names.Count; i++)
+                if (totals[i] * scale >= 0.02)
+                    writer.WriteLine(names[i] + "," + (totals[i] * scale).ToString("F3", CultureInfo.InvariantCulture));
+            foreach (var pair in scriptTicks)
+                writer.WriteLine("script." + pair.Key + "," + (pair.Value * scale).ToString("F3", CultureInfo.InvariantCulture));
+            foreach (string spike in spikes)
+                writer.WriteLine(spike);
+        }
+    }
+
+    // Experiment only: per-script time inside a timed sample (instrumented QA copies).
+    static readonly System.Collections.Generic.Dictionary<string, long> scriptTicks = new();
+    static readonly System.Collections.Generic.Dictionary<string, long> frameScripts = new();
+    internal readonly struct ClockScope : IDisposable
+    {
+        readonly string name;
+        readonly long start;
+        internal ClockScope(string name) { this.name = name; start = ClockStart(); }
+        public void Dispose() => ClockStop(name, start);
+    }
+    internal static ClockScope Scope(string name) => new(name);
+    internal static long ClockStart() => PhaseTimer.Collecting ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+    internal static void ClockStop(string name, long start)
+    {
+        if (start == 0) return;
+        long elapsed = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+        scriptTicks.TryGetValue(name, out long total);
+        scriptTicks[name] = total + elapsed;
+        frameScripts.TryGetValue(name, out long frame);
+        frameScripts[name] = frame + elapsed;
+    }
+
+    internal static bool HideDarknessMesh { get; private set; }
+    internal static bool HideEdgeMarkers { get; private set; }
+    internal static bool HideReveals { get; private set; }
+    static readonly System.Collections.Generic.HashSet<string> seenUses = new();
+
+    // Logs shaders, keyword sets and textures the first time a renderer using them is visible.
+    static void LogFirstUses(string label, int frame)
+    {
+        foreach (var renderer in FindObjectsByType<Renderer>())
+        {
+            if (!renderer.isVisible) continue;
+            var material = renderer.sharedMaterial;
+            if (!material) continue;
+            string variant = material.shader.name + "|" + string.Join(" ", material.shaderKeywords);
+            if (seenUses.Add(variant)) Debug.Log($"SB6 first {label} frame={frame} variant={variant} by={renderer.name}");
+            Texture texture = renderer is SpriteRenderer sprite && sprite.sprite ? sprite.sprite.texture : material.mainTexture;
+            if (texture && seenUses.Add("tex|" + texture.name))
+                Debug.Log($"SB6 first {label} frame={frame} texture={texture.name} {texture.width}x{texture.height} by={renderer.name}");
+        }
+    }
+    internal static bool AnalyticDarkness { get; private set; }
+
+    // A/B experiments for the 3-4 rooms. Not a game feature.
+    static Material unifiedSprite;
+    static string unifyShader;
+    static int UnifySpriteMaterials()
+    {
+        if (!unifiedSprite)
+        {
+            var shader = Shader.Find(unifyShader);
+            if (!shader) return -1;
+            unifiedSprite = new Material(shader) { name = "SB6 unified sprite" };
+        }
+        int changed = 0;
+        foreach (var renderer in FindObjectsByType<Renderer>())
+        {
+            if (!(renderer is SpriteRenderer) && !(renderer is TilemapRenderer)) continue;
+            var material = renderer.sharedMaterial;
+            if (!material || material == unifiedSprite) continue;
+            string name = material.shader.name;
+            if (name != "Sprites/Default" && name != "Universal Render Pipeline/2D/Sprite-Lit-Default" &&
+                name != "Universal Render Pipeline/2D/Sprite-Unlit-Default") continue;
+            renderer.sharedMaterial = unifiedSprite;
+            changed++;
+        }
+        return changed;
+    }
 
     IEnumerator Start()
     {
@@ -187,7 +396,16 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         bool prefetch = File.Exists(Path.Combine(root, "fps-world3-prefetch.flag"));
         bool chunks = File.Exists(Path.Combine(root, "fps-chunks.flag"));
         if (File.Exists(Path.Combine(root, "fps-world3-timing.flag")))
+        {
             trace = new TimingTrace();
+            PhaseTimer.Install();
+        }
+        HideDarknessMesh = File.Exists(Path.Combine(root, "fps-hide-darkness-mesh.flag"));
+        HideEdgeMarkers = File.Exists(Path.Combine(root, "fps-hide-markers.flag"));
+        HideReveals = File.Exists(Path.Combine(root, "fps-hide-reveals.flag"));
+        AnalyticDarkness = File.Exists(Path.Combine(root, "fps-analytic-darkness.flag"));
+        unifyShader = File.Exists(Path.Combine(root, "fps-unify-legacy.flag")) ? "Sprites/Default" :
+            "Universal Render Pipeline/2D/Sprite-Unlit-Default";
         Debug.Log($"SB6 diagnostic timing={trace != null} intermediate={IntermediateDistortion} chunks={chunks} prefetch={prefetch}");
         bool capture = File.Exists(Path.Combine(root, "fps-world3-images.flag"));
         string config = Path.Combine(root, "fps-scenes.txt");
@@ -325,8 +543,17 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 Debug.Log($"SB6 FPS {label} {Screen.width}x{Screen.height} displayMode={SaveSystem.GetVideoSettings().displayMode}");
                 float travel = 0;
                 ObservedEffects = 0;
+                bool unify = scene == "Stage_3-4" && (File.Exists(Path.Combine(root, "fps-unify-sprites.flag")) ||
+                    File.Exists(Path.Combine(root, "fps-unify-legacy.flag")));
+                if (scene == "Stage_3-4" && File.Exists(Path.Combine(root, "fps-hide-reveal.flag")))
+                    foreach (var reveal in FindObjectsByType<BlackoutVisibleParts>()) reveal.enabled = false;
+                if (unify) Debug.Log($"SB6 unify {label} {UnifySpriteMaterials()}");
+                bool firstUses = File.Exists(Path.Combine(root, "fps-first-use.flag"));
+                if (scene == "Stage_3-4" && StageBlackout.Instance && File.Exists(Path.Combine(root, "fps-no-darkness.flag")))
+                    StageBlackout.Instance.SetBlackoutActive(false);
                 TimingTrace timing = multi || duel ? trace : null;
                 timing?.Begin();
+                if (timing != null) PhaseTimer.Begin();
                 double start = Time.realtimeSinceStartupAsDouble;
                 double previous = start;
                 int count = 0, over = 0, slow = 0, step = -1;
@@ -344,7 +571,9 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     Physics2D.SyncTransforms();
                 }
                 bool captureBlast = blastTest && File.Exists(Path.Combine(root, "fps-blast-image.flag"));
-                double duration = blastTest ? 6 : SampleSeconds;
+                // Experiment only: a second bomb after the first blast tells warm-up from steady cost.
+                bool secondBomb = blastTest && File.Exists(Path.Combine(root, "fps-second-bomb.flag"));
+                double duration = blastTest ? (secondBomb ? 8 : 6) : SampleSeconds;
                 int litFrames = 0, litSlow = 0;
                 double litMs = 0, worstLit = 0;
                 while (previous - start < duration && count < frames.Length)
@@ -363,11 +592,13 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                             input.ClearSyntheticPlayer(id);
                             input.SetSyntheticHeld(id, geyserTest && id == 1
                                 ? PlayerAction.MoveDown : directions[(next + id - 1) % 4], true);
-                            if (next == 1 && blastTest && id == 1) placeBlastBomb = true;
+                            if ((next == 1 || secondBomb && next == 5) && blastTest && id == 1) placeBlastBomb = true;
                             else if (next == 1 && !blastTest) input.TapSynthetic(id, PlayerAction.ActionA);
                         }
                         step = next;
                     }
+                    if (unify && count % 30 == 29) UnifySpriteMaterials();
+                    if (firstUses) LogFirstUses(label, count);
                     timing?.Capture();
                     yield return null;
                     timing?.FinishFrame();
@@ -408,6 +639,11 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                         FormattableString.Invariant($"frames={litFrames} ms={litMs:F3} over25={litSlow} worst={worstLit:F3}"));
                 }
                 timing?.Write(Path.Combine(root, label + ".timing"), frames);
+                if (timing != null)
+                {
+                    PhaseTimer.Write(Path.Combine(root, label + ".phases"));
+                    TimingTrace.WriteRenderers(Path.Combine(root, label + ".renderers"));
+                }
                 if (follow) follow.BenchmarkPan = false;
                 if (!arrived || (duel && (!sequence || !sequence.DuelActive)) || (pan && travel < 1)) status = "INVALID";
                 if (gameplay && PlayerInputManager.Instance) PlayerInputManager.Instance.ClearAllSyntheticInputs();

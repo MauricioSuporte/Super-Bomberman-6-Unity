@@ -95,6 +95,7 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
                     sprite.enabled && !sprite.forceRenderingOff && sprite.sprite)
                     occluders.Add((sprite, sprite.bounds));
         }
+        bool createdAhead = false;
         foreach (Part part in parts)
         {
             if (part == null) continue;
@@ -113,21 +114,20 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
             if (!show || maskMaterial == null)
             {
                 if (part.overlay && part.overlay.enabled) part.overlay.enabled = false;
+                // PortMaster: creating the copy took ~5 ms the frame an enemy walked into view.
+                // Create, disabled, those in the room ahead of time, one a frame.
+                if (restrictToCamera && !createdAhead && part.overlay == null && maskMaterial != null &&
+                    part.region.width > 0f && part.region.height > 0f && sourceBounds.Intersects(frameRoom))
+                {
+                    CreateOverlay(part, source);
+                    part.overlay.enabled = false;
+                    createdAhead = true;
+                }
                 continue;
             }
             if (restrictToCamera) darkness.CheckCoveredSprite(source, sourceBounds);
             if (part.overlay == null)
-            {
-                // Keep outside the source hierarchy so enemy animation/tint scans don't include the copy.
-                var copy = new GameObject(source.name + " BlackoutVisibleParts");
-                copy.layer = source.gameObject.layer;
-                part.overlay = copy.AddComponent<SpriteRenderer>();
-                part.material = new Material(maskMaterial);
-                part.lastSprite = null;
-                part.lastColors = null;
-                part.barrelActive = null;
-                part.overlay.sharedMaterial = part.material;
-            }
+                CreateOverlay(part, source);
             SpriteRenderer overlay = part.overlay;
             if (!overlay.enabled) overlay.enabled = true;
             Transform from = source.transform;
@@ -175,6 +175,19 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
             Assets.Scripts.Netcode.BombermanNetworkManager.CoopRegisterBlackoutMask(overlay, maskMaterial, part.material, occluder,
                 source.GetComponentInParent<EnemyMovementController>(true));
         }
+    }
+
+    private void CreateOverlay(Part part, SpriteRenderer source)
+    {
+        // Keep outside the source hierarchy so enemy animation/tint scans don't include the copy.
+        var copy = new GameObject(source.name + " BlackoutVisibleParts");
+        copy.layer = source.gameObject.layer;
+        part.overlay = copy.AddComponent<SpriteRenderer>();
+        part.material = new Material(maskMaterial);
+        part.lastSprite = null;
+        part.lastColors = null;
+        part.barrelActive = null;
+        part.overlay.sharedMaterial = part.material;
     }
 
     private static SpriteRenderer ApplyBarrelOcclusion(Part part, SpriteRenderer source, Bounds sourceBounds)

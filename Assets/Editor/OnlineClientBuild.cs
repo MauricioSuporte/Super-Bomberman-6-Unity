@@ -144,11 +144,21 @@ public static class OnlineClientBuild
             throw new BuildFailedException("Configure a permanent Android signing key before publishing updates.");
         // All platforms use the exact same source stamp, never a platform-specific hash.
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+        // The FPS diagnostic runs only on the ARM64 PortMaster host.
+        PlayerSettings.Android.targetArchitectures = benchmark ? AndroidArchitecture.ARM64 :
+            AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
         PlayerSettings.Android.bundleVersionCode = (int)(System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60);
         EditorUserBuildSettings.buildAppBundle = false;
         var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToList();
         scenes.Remove(EntryScene); scenes.Insert(0, EntryScene);
+        // Benchmark iterations may keep only the boot scene and named scenes, e.g. "Stage_3-4".
+        string only = benchmark ? System.Environment.GetEnvironmentVariable("SB6_FPS_BUILD_SCENES") : null;
+        if (!string.IsNullOrWhiteSpace(only))
+        {
+            var keep = only.Split(',').Select(name => name.Trim()).ToArray();
+            scenes = scenes.Where(path => path == EntryScene ||
+                keep.Contains(Path.GetFileNameWithoutExtension(path))).ToList();
+        }
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = scenes.ToArray(), locationPathName = destination,

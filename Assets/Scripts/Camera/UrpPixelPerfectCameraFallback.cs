@@ -76,8 +76,17 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
     }
 
     private readonly Rect[] markerRects = new Rect[6];
+    private readonly Vector2[] markerDirections = new Vector2[6];
+    private readonly int[] markerIds = new int[6];
+    private static Texture2D markerArrow;
+    private Texture2D markerAtlas;
+    private Material markerAtlasMaterial;
+    private int atlasCell;
+    private static readonly Color MarkerBadge = new(0.04f, 0.03f, 0.12f, 0.94f);
+    private static readonly Color MarkerArrowColor = new(1f, 215f / 255f, 64f / 255f, 1f);
     private GUIStyle markerLabel;
     private int preparedLabelSize;
+    private int warmMarkerFrames;
     private static readonly string[] PlayerLabels = { "", "P1", "P2", "P3", "P4", "P5", "P6" };
 
     public static bool TryGetEdgeMarker(Vector2 viewport, Rect area, out Vector2 edge)
@@ -111,11 +120,27 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
                 font.RequestCharactersInTexture("P123456", preparedLabelSize, markerLabel.fontStyle);
             for (int id = 1; id < PlayerLabels.Length; id++)
                 markerLabel.CalcSize(new GUIContent(PlayerLabels[id]));
+            BuildMarkerAtlas(scale);
+            warmMarkerFrames = 2;
         }
         if (StageIntroTransition.Instance is { IntroRunning: true } or { EndingRunning: true }) return;
         Rect area = new(screen.x + 12 * scale, Screen.height - screen.yMax + 24 * scale,
             screen.width - 24 * scale, screen.height - 36 * scale);
         if (area.width <= 0 || area.height <= 0) return;
+        if (warmMarkerFrames > 0)
+        {
+            // GLES compiles the IMGUI texture, clip and text shaders on their first draw, a
+            // 60-80 ms stall when the camera first scrolls a player off screen. Draw one
+            // complete marker at 1/255 opacity while the room is still calm.
+            warmMarkerFrames--;
+            markerRects[0] = new Rect(area.center.x - 7 * scale, area.center.y - 5 * scale, 14 * scale, 10 * scale);
+            markerDirections[0] = Vector2.right;
+            markerIds[0] = 1;
+            DrawPlayerMarkers(1, scale, 1f / 255f);
+        }
+#if SB6_PORTMASTER_FPS
+        if (PortMasterSceneFps.HideEdgeMarkers) return;
+#endif
 
         int count = 0;
         foreach (var player in PlayerIdentity.ActivePlayers)
@@ -131,10 +156,12 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
             Rect badge = new(edge.x - 7 * scale, edge.y - 5 * scale, 14 * scale, 10 * scale);
             for (int i = 0; i < count; i++)
                 if (badge.Overlaps(markerRects[i])) { badge.position += shift * scale; i = -1; }
-            markerRects[count++] = badge;
-            DrawPlayerMarker(badge, direction, scale, player.playerId);
+            markerRects[count] = badge;
+            markerDirections[count] = direction;
+            markerIds[count++] = player.playerId;
             if (count == markerRects.Length) break;
         }
+        if (count > 0) DrawPlayerMarkers(count, scale, 1f);
     }
 
     void PrepareMarkerStyle(float scale)
@@ -144,27 +171,188 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         markerLabel.fontSize = Mathf.RoundToInt(8 * scale);
     }
 
-    void DrawPlayerMarker(Rect badge, Vector2 direction, float scale, int id)
+    // The arrow's four stepped columns (7, 5, 3 and 1 pixels tall) as one point-filtered texture.
+    static Texture2D MarkerArrow()
     {
+        if (markerArrow != null) return markerArrow;
+        markerArrow = new Texture2D(4, 7, TextureFormat.RGBA32, false)
+        {
+            name = "StageEdgeMarkerArrow", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        var pixels = new Color32[4 * 7];
+        for (int row = 0; row < 7; row++)
+            for (int column = 0; column < 4; column++)
+                pixels[row * 4 + column] = row >= column && row <= 6 - column
+                    ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+        markerArrow.SetPixels32(pixels);
+        markerArrow.Apply(false, true);
+        return markerArrow;
+    }
+
+    // PortMaster: every IMGUI draw binds its own pass on the RK3326 GL driver, about six pass
+    // changes per frame for the markers. Render each badge and its label once with IMGUI,
+    // keep those pixels in one point-filtered atlas with the arrow, and draw every marker
+    // in a single GL batch.
+    void BuildMarkerAtlas(float scale)
+    {
+        if (markerAtlas != null) Destroy(markerAtlas);
+        markerAtlas = null;
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader == null || SystemInfo.graphicsUVStartsAtTop) return;
+        int pixels = Mathf.RoundToInt(scale);
+        int badgeWidth = 14 * pixels, badgeHeight = 10 * pixels;
+        atlasCell = 16 * pixels;
+        int stripWidth = atlasCell * (PlayerLabels.Length - 1);
+        var target = RenderTexture.GetTemporary(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+        RenderTexture previousTarget = RenderTexture.active;
+        Color previousColor = GUI.color;
+        var strip = new Texture2D(stripWidth, badgeHeight, TextureFormat.RGBA32, false);
+        try
+        {
+            RenderTexture.active = target;
+            GL.Clear(true, true, Color.clear);
+            for (int id = 1; id < PlayerLabels.Length; id++)
+            {
+                // An opaque badge lets the label's coverage be recovered from its color.
+                Rect cell = new(atlasCell * (id - 1), 0, badgeWidth, badgeHeight);
+                GUI.color = new Color(MarkerBadge.r, MarkerBadge.g, MarkerBadge.b, 1f);
+                GUI.DrawTexture(cell, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(cell, PlayerLabels[id], markerLabel);
+            }
+            strip.ReadPixels(new Rect(0, target.height - badgeHeight, stripWidth, badgeHeight), 0, 0, false);
+        }
+        finally
+        {
+            GUI.color = previousColor;
+            RenderTexture.active = previousTarget;
+            RenderTexture.ReleaseTemporary(target);
+        }
+
+        Color[] rendered = strip.GetPixels();
+        Destroy(strip);
+        int width = stripWidth + 8, height = Mathf.Max(badgeHeight, 9);
+        var atlas = new Color32[width * height];
+        float badgeAlpha = MarkerBadge.a;
+        for (int y = 0; y < badgeHeight; y++)
+            for (int x = 0; x < stripWidth; x++)
+            {
+                if (x % atlasCell >= badgeWidth) continue;
+                // IMGUI renders into a texture target upside down here: the first row read
+                // holds the top of the label, which the atlas stores at the top.
+                Color c = rendered[(badgeHeight - 1 - y) * stripWidth + x];
+                if (c.a < 0.99f) return; // Not the expected badge: keep drawing with IMGUI.
+                float coverage = Mathf.Clamp01(((c.r - MarkerBadge.r) / (1f - MarkerBadge.r) +
+                    (c.g - MarkerBadge.g) / (1f - MarkerBadge.g) + (c.b - MarkerBadge.b) / (1f - MarkerBadge.b)) / 3f);
+                // Same result as the badge at 94% followed by the white label on top of it.
+                float alpha = 1f - (1f - badgeAlpha) * (1f - coverage);
+                Color badge = MarkerBadge * (badgeAlpha * (1f - coverage));
+                atlas[y * width + x] = new Color((badge.r + coverage) / alpha, (badge.g + coverage) / alpha,
+                    (badge.b + coverage) / alpha, alpha);
+            }
+        for (int row = 0; row < 7; row++)
+            for (int column = 0; column < 4; column++)
+                if (row >= column && row <= 6 - column)
+                    atlas[(row + 1) * width + stripWidth + 2 + column] = new Color32(255, 255, 255, 255);
+
+        markerAtlas = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            name = "StageEdgeMarkerAtlas", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        markerAtlas.SetPixels32(atlas);
+        markerAtlas.Apply(false, true);
+        if (markerAtlasMaterial == null)
+            markerAtlasMaterial = new Material(shader) { name = "StageEdgeMarkerAtlas", hideFlags = HideFlags.HideAndDontSave };
+        markerAtlasMaterial.mainTexture = markerAtlas;
+    }
+
+    void DrawAtlasMarkers(int count, float scale, float opacity)
+    {
+        float width = markerAtlas.width, height = markerAtlas.height, screenHeight = Screen.height;
+        int pixels = Mathf.RoundToInt(scale);
+        float badgeWidth = 14 * pixels, badgeHeight = 10 * pixels;
+        float stripWidth = atlasCell * (PlayerLabels.Length - 1);
+        markerAtlasMaterial.SetPass(0);
+        GL.PushMatrix();
+        GL.LoadPixelMatrix();
+        GL.Begin(GL.QUADS);
+        GL.Color(new Color(1f, 1f, 1f, opacity));
+        for (int i = 0; i < count; i++)
+        {
+            // Whole pixels keep the atlas texels one to one with the screen.
+            float x = Mathf.Round(markerRects[i].x), top = screenHeight - Mathf.Round(markerRects[i].y);
+            float u0 = atlasCell * (markerIds[i] - 1) / width, u1 = u0 + badgeWidth / width;
+            float v1 = badgeHeight / height;
+            GL.TexCoord2(u0, 0); GL.Vertex3(x, top - badgeHeight, 0);
+            GL.TexCoord2(u0, v1); GL.Vertex3(x, top, 0);
+            GL.TexCoord2(u1, v1); GL.Vertex3(x + badgeWidth, top, 0);
+            GL.TexCoord2(u1, 0); GL.Vertex3(x + badgeWidth, top - badgeHeight, 0);
+        }
+        Color arrow = MarkerArrowColor;
+        arrow.a = opacity;
+        GL.Color(arrow);
+        float a0 = (stripWidth + 2) / width, a1 = (stripWidth + 6) / width, b0 = 1 / height, b1 = 8 / height;
+        for (int i = 0; i < count; i++)
+        {
+            // Same placement as GUIUtility.RotateAroundPivot in IMGUI's y-down space.
+            Vector2 center = markerRects[i].center;
+            float angle = Mathf.Atan2(markerDirections[i].y, markerDirections[i].x);
+            float cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
+            float left = 8 * scale, right = 12 * scale, up = -3.5f * scale, down = 3.5f * scale;
+            ArrowVertex(a0, b1, left, up);
+            ArrowVertex(a0, b0, left, down);
+            ArrowVertex(a1, b0, right, down);
+            ArrowVertex(a1, b1, right, up);
+
+            void ArrowVertex(float u, float v, float dx, float dy)
+            {
+                GL.TexCoord2(u, v);
+                GL.Vertex3(center.x + dx * cos - dy * sin, screenHeight - (center.y + dx * sin + dy * cos), 0);
+            }
+        }
+        GL.End();
+        GL.PopMatrix();
+    }
+
+    // Textured quads first and labels last; badges never overlap one another and arrows sit
+    // outside their badge.
+    void DrawPlayerMarkers(int count, float scale, float opacity)
+    {
+        if (markerAtlas != null && markerAtlasMaterial != null)
+        {
+            DrawAtlasMarkers(count, scale, opacity);
+            return;
+        }
         PrepareMarkerStyle(scale);
         Color previous = GUI.color;
         Matrix4x4 matrix = GUI.matrix;
-        GUI.color = new Color(0.04f, 0.03f, 0.12f, 0.94f);
-        GUI.DrawTexture(badge, Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        GUI.Label(badge, PlayerLabels[id], markerLabel);
-        GUIUtility.RotateAroundPivot(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, badge.center);
-        GUI.color = new Color32(255, 215, 64, 255);
-        for (int i = 0; i < 4; i++)
-            GUI.DrawTexture(new Rect(badge.center.x + (8 + i) * scale, badge.center.y - (3.5f - i) * scale,
-                scale, (7 - 2 * i) * scale), Texture2D.whiteTexture);
-        GUI.matrix = matrix;
+        GUI.color = new Color(0.04f, 0.03f, 0.12f, 0.94f * opacity);
+        for (int i = 0; i < count; i++)
+            GUI.DrawTexture(markerRects[i], Texture2D.whiteTexture);
+        GUI.color = new Color(1f, 215f / 255f, 64f / 255f, opacity);
+        Texture2D arrow = MarkerArrow();
+        for (int i = 0; i < count; i++)
+        {
+            Rect badge = markerRects[i];
+            Vector2 direction = markerDirections[i];
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, badge.center);
+            GUI.DrawTexture(new Rect(badge.center.x + 8 * scale, badge.center.y - 3.5f * scale, 4 * scale, 7 * scale),
+                arrow, ScaleMode.StretchToFill);
+            GUI.matrix = matrix;
+        }
+        GUI.color = new Color(1f, 1f, 1f, opacity);
+        for (int i = 0; i < count; i++)
+            GUI.Label(markerRects[i], PlayerLabels[markerIds[i]], markerLabel);
         GUI.color = previous;
     }
 
     void OnDestroy()
     {
         if (markers != null) Destroy(markers);
+        if (markerAtlas != null) Destroy(markerAtlas);
+        if (markerAtlasMaterial != null) Destroy(markerAtlasMaterial);
         blackBars?.Release();
         blackBars = null;
     }

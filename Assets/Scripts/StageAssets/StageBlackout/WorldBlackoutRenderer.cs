@@ -274,10 +274,14 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         if (MobileControlsAutoBootstrap.IsPortMaster && gameObject.scene.name == "Stage_3-4")
         {
             occlusionSpots = runtimeMaterial.GetInteger("_SpotlightCount");
+            bool analytic = false;
+#if SB6_PORTMASTER_FPS
+            analytic = PortMasterSceneFps.AnalyticDarkness;
+#endif
             bool validCoverage = roomBounds.transform.rotation == Quaternion.identity &&
                 roomBounds.transform.lossyScale.x > 0 && roomBounds.transform.lossyScale.y > 0 &&
-                BuildShadowSpans(pixelsPerUnit, count, lights);
-            bool useSpans = validCoverage;
+                BuildShadowSpans(pixelsPerUnit, count, lights, !analytic);
+            bool useSpans = validCoverage && !analytic;
 #if SB6_PORTMASTER_FPS
             if (occlusionSpots > 0) PortMasterSceneFps.LastBlastFrame = Time.frameCount;
 #endif
@@ -296,8 +300,15 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
                 }
                 else runtimeMaterial.DisableKeyword("ROOM_SHADOW_SPANS");
             }
-            if (!useSpans) UpdateLightMask(pixelsPerUnit, count, lights);
+            if (analytic)
+            {
+                runtimeMaterial.DisableKeyword("ROOM_COVERAGE_ONLY");
+                runtimeMaterial.SetVector(MaskRectId, Vector4.zero);
+            }
+            else if (!useSpans) UpdateLightMask(pixelsPerUnit, count, lights);
 #if SB6_PORTMASTER_FPS
+            // Experiment only: keep all CPU work and occlusion, skip the darkness draw.
+            overlayRenderer.forceRenderingOff = PortMasterSceneFps.HideDarknessMesh;
             if (overlayRenderer.isVisible)
             {
                 PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.Darkness;
@@ -309,7 +320,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
 
     // Merge the lit intervals on each source-pixel row. Only the gaps draw
     // darkness. Clip partial edge cells to the collider.
-    private bool BuildShadowSpans(float ppu, int players, int lights)
+    private bool BuildShadowSpans(float ppu, int players, int lights, bool geometry = true)
     {
         Bounds bounds = RoomWorldBounds;
         Vector2 min = (Vector2)bounds.min * ppu;
@@ -331,6 +342,11 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         spanCount = count;
         spanBounds = bounds;
         spanPpu = ppu;
+        if (!geometry)
+        {
+            clippedSpans = false;
+            return true;
+        }
         if (!shadowMesh)
         {
             shadowMesh = new Mesh { name = "World 3 darkness spans" };
@@ -407,12 +423,41 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         spanColors.Clear();
         for (int i = 0; i < spanVertices.Count; i++) spanColors.Add(new Color32(255, 255, 255, 255));
         if (clippedSpans && !ClipBlastSpans(min, width, height, ppu)) return false;
-        shadowMesh.Clear(false);
-        shadowMesh.SetVertices(spanVertices);
-        shadowMesh.SetColors(spanColors);
-        shadowMesh.SetTriangles(spanIndices, 0, false);
-        shadowMesh.bounds = mesh.bounds;
+        UploadShadowSpans();
         return true;
+    }
+
+    // The span count changes as players move. Resizing the mesh reallocated its GL
+    // buffers every frame, which the RK3326 driver serialized on the render thread.
+    // Keep a power-of-two capacity and only rewrite the used range.
+    private int spanCapacity;
+    private const MeshUpdateFlags SpanUpdate = MeshUpdateFlags.DontValidateIndices |
+        MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
+
+    private void UploadShadowSpans()
+    {
+        int vertices = spanVertices.Count;
+        if (vertices > spanCapacity)
+        {
+            spanCapacity = Mathf.Max(256, Mathf.NextPowerOfTwo(vertices));
+            shadowMesh.Clear(false);
+            shadowMesh.SetVertexBufferParams(spanCapacity,
+                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
+                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4, 1));
+            // spanIndices holds ints, so the buffer uses 32-bit indices.
+            shadowMesh.SetIndexBufferParams(spanCapacity / 4 * 6, IndexFormat.UInt32);
+            shadowMesh.subMeshCount = 1;
+        }
+        shadowMesh.SetVertexBufferData(spanVertices, 0, 0, vertices, 0, SpanUpdate);
+        shadowMesh.SetVertexBufferData(spanColors, 0, 0, vertices, 1, SpanUpdate);
+        shadowMesh.SetIndexBufferData(spanIndices, 0, 0, spanIndices.Count, SpanUpdate);
+        shadowMesh.SetSubMesh(0, new SubMeshDescriptor(0, spanIndices.Count)
+        {
+            firstVertex = 0,
+            vertexCount = vertices,
+            bounds = mesh.bounds
+        }, SpanUpdate);
+        shadowMesh.bounds = mesh.bounds;
     }
 
     // A span is an axis-aligned quad. Split only intersecting quads, keeping

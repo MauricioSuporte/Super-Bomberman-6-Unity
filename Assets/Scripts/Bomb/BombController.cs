@@ -205,6 +205,36 @@ public partial class BombController : MonoBehaviour
         ResolveDestructibleTileResolver();
         ResolveGroundTileResolver();
         ResolveIndestructibleTileResolver();
+        WarmBombPaths();
+    }
+
+    // PortMaster (RK3326): IL2CPP sets up a method's metadata on its first call. The first
+    // bomb of a stage spent about 8 ms placing and 12 ms tracing its blast lines, 26 to 35 ms
+    // frames. Pay that while the stage starts: clone the bomb under an inactive holder, so no
+    // Awake, OnEnable or registration runs, and trace one blast line far outside every stage,
+    // where it finds no tile, collider or bomb and changes nothing.
+    private static UnityEngine.SceneManagement.Scene warmedScene;
+
+    private void WarmBombPaths()
+    {
+        if (!MobileControlsAutoBootstrap.IsPortMaster || warmedScene == gameObject.scene)
+            return;
+        warmedScene = gameObject.scene;
+
+        if (bombPrefab != null)
+        {
+            var holder = new GameObject("Bomb warm-up");
+            holder.SetActive(false);
+            Instantiate(bombPrefab, holder.transform);
+            if (_gm == null)
+                _gm = FindAnyObjectByType<GameManager>();
+            Destructible blockPrefab = _gm != null ? _gm.GetDestructiblePrefab(null) : destructiblePrefab;
+            if (blockPrefab != null)
+                Instantiate(blockPrefab, holder.transform);
+            Destroy(holder);
+        }
+
+        ExplodeAndCollect(new Vector2(-100000f, -100000f), Vector2.up, 2, false, null);
     }
 
     private void CacheRuntimeReferences()
