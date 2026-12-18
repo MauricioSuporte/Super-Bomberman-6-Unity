@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from datetime import datetime, timezone
 from xml.etree import ElementTree
 from zipfile import ZipFile
 from urllib.request import Request, urlopen
@@ -12,6 +13,14 @@ from smoke_hml import smoke
 
 REPOSITORY = "MauricioSuporte/Super-Bomberman-6-Online-HML"
 HEALTH = "https://sb6.kyvora.dev/health"
+
+
+def release_title():
+    stamp = os.environ.get("SB6_ARTIFACT_TIMESTAMP")
+    if stamp:
+        local_time = datetime.strptime(stamp, "%Y-%m-%d_%H-%M-%S")
+        return f"{local_time:%Y-%m-%d %H:%M:%S} (UTC-4) - HML"
+    return f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC - HML"
 
 
 def fetch_json(url):
@@ -135,7 +144,7 @@ def main():
                                      capture_output=True, text=True, timeout=45)
     if existing.returncode:
         release.command([*gh, "create", tag, "-R", REPOSITORY, "--draft", "--prerelease",
-                         "--title", "Homologação " + commit[:12], "--notes", "Build " + commit])
+                         "--title", release_title(), "--notes", "Build " + commit])
     status = release.command([*gh, "view", tag, "-R", REPOSITORY, "--json", "isDraft,assets"],
                              capture_output=True, text=True)
     info = json.loads(status.stdout)

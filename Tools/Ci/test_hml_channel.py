@@ -4,10 +4,15 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import publish_hml
 import release
 
 
 class HmlChannelTests(unittest.TestCase):
+    def test_release_title_starts_with_local_build_time(self):
+        with patch.dict(release.os.environ, {"SB6_ARTIFACT_TIMESTAMP": "2026-12-17_09-05-03"}):
+            self.assertEqual("2026-12-17 09:05:03 (UTC-4) - HML", publish_hml.release_title())
+
     def test_channel_is_read_from_local_file_and_restricted_to_vps(self):
         with TemporaryDirectory() as directory:
             config = Path(directory) / "channel.txt"
