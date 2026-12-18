@@ -150,7 +150,7 @@ class ReleaseProfileTests(unittest.TestCase):
                         release.publish_client()
                 self.assertEqual(not fail_upload, any(call.get_method() == "PATCH" for call in calls))
 
-    def run_profile(self, profile, target="both"):
+    def run_profile(self, profile, target="both", split=False):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             reports = root / "Build/CI"
@@ -193,7 +193,14 @@ class ReleaseProfileTests(unittest.TestCase):
                     reports.joinpath("online-tests.xml").write_text('<test-run result="Passed" failed="0"/>', encoding="utf-8")
 
             with patch.object(release, "ROOT", root), patch.object(release, "REPORTS", reports), patch.object(release, "build_updater", return_value=updater), patch.object(release, "protocol", return_value=9), patch.object(release, "command", side_effect=command), patch.object(release, "unity", side_effect=unity) as build, patch.dict(release.os.environ, {"SB6_RELEASE_PROFILE": profile, "SB6_RELEASE_TARGET": target, "GITHUB_SHA": revision}):
-                release.build()
+                if split:
+                    release.hml_step("prepare")
+                    with self.assertRaises(RuntimeError):
+                        release.hml_step("package")
+                    for step in ("server", "windows", "linux", "android", "portmaster", "package"):
+                        release.hml_step(step)
+                else:
+                    release.build()
                 manifest = json.loads((reports / "deployment.json").read_text(encoding="utf-8"))
                 self.assertEqual(revision, manifest["buildIdentity"])
                 self.assertEqual(profile, manifest["profile"])
@@ -309,6 +316,15 @@ class ReleaseProfileTests(unittest.TestCase):
             text = summary.read_text(encoding="utf-8")
             self.assertIn("**não**", text)
             self.assertIn("Editor no mesmo commit", text)
+
+    def test_hml_builds_each_platform_before_packaging(self):
+        calls = self.run_profile("quick", split=True)
+        self.assertEqual(["DedicatedServerBuild.BuildLinuxServer", "OnlineClientBuild.BuildWindows",
+                          "OnlineClientBuild.BuildLinux", "OnlineClientBuild.BuildAndroid",
+                          "OnlineClientBuild.BuildPortMaster"],
+                         [args[args.index("-executeMethod") + 1] for args in calls])
+        self.assertEqual(["Linux64", "Win64", "Linux64", "Android", "Android"],
+                         [args[args.index("-buildTarget") + 1] for args in calls])
 
     def test_quick_builds_players_without_running_unity_tests(self):
         calls = self.run_profile("quick")

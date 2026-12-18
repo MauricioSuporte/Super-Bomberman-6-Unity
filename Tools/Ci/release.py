@@ -189,7 +189,7 @@ def hml_channel():
     return channel
 
 
-def build():
+def prepare_build():
     REPORTS.mkdir(parents=True, exist_ok=True)
     logs = ROOT / "Logs/CI"
     logs.mkdir(parents=True, exist_ok=True)
@@ -230,12 +230,61 @@ def build():
     test_env.pop("SB6_HML_CHANNEL_FILE", None)
     command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/RoomDirectory", "-p", "test_*.py"], env=test_env)
     command([os.sys.executable, "-m", "unittest", "discover", "-s", "Tools/Ci", "-p", "test_*.py"], env=test_env)
-    method = "DedicatedServerBuild.BuildLinuxServer" if target == "server" else "DedicatedServerBuild.BuildReleaseArtifacts"
+    return dict(commit=commit, profile=profile, target=target, wire_protocol=wire_protocol,
+                dirty_before_build=dirty_before_build, updater=str(updater) if updater else None)
+
+
+def build():
+    """Keep the single-session build available for local and server-only callers."""
+    context = prepare_build()
+    server = context["target"] == "server"
+    method = "DedicatedServerBuild.BuildLinuxServer" if server else "DedicatedServerBuild.BuildReleaseArtifacts"
     build_args = ["-quit", "-executeMethod", method]
-    if target == "server":
-        # Select Linux before import, avoiding a Windows import then a target switch.
+    if server:
         build_args += ["-buildTarget", "Linux64", "-standaloneBuildSubtarget", "Server"]
-    unity(build_args, logs / "release.log")
+    unity(build_args, ROOT / "Logs/CI/release.log")
+    package_build(**context)
+
+
+PLATFORMS = {
+    "server": ("DedicatedServerBuild.BuildLinuxServer", "Linux64", "Server"),
+    "windows": ("OnlineClientBuild.BuildWindows", "Win64", "Player"),
+    "linux": ("OnlineClientBuild.BuildLinux", "Linux64", "Player"),
+    "android": ("OnlineClientBuild.BuildAndroid", "Android", None),
+    "portmaster": ("OnlineClientBuild.BuildPortMaster", "Android", None),
+}
+
+
+def hml_step(action):
+    state = REPORTS / "hml-build.json"
+    if action == "prepare":
+        state.unlink(missing_ok=True)
+        context = prepare_build()
+        if context["target"] != "both":
+            raise RuntimeError("HML requires server and clients")
+        pending = [*PLATFORMS, "package"]
+    else:
+        data = json.loads(state.read_text(encoding="utf-8"))
+        context, pending = data["context"], data["pending"]
+        stamp = ROOT / "Assets/Resources/OnlineBuildIdentity.txt"
+        if (context["commit"] != os.environ["GITHUB_SHA"] or
+                stamp.read_text(encoding="utf-8").strip() != context["commit"] or
+                protocol() != context["wire_protocol"] or pending[0] != action):
+            raise RuntimeError(f"Unexpected HML build step or mismatched revision: {action}")
+        if action == "package":
+            package_build(**context)
+            state.unlink()
+            return
+        method, target, subtarget = PLATFORMS[action]
+        args = ["-quit", "-executeMethod", method, "-buildTarget", target]
+        if subtarget:
+            args += ["-standaloneBuildSubtarget", subtarget]
+        unity(args, ROOT / f"Logs/CI/{action}.log")
+        pending.pop(0)
+    state.write_text(json.dumps(dict(context=context, pending=pending)), encoding="utf-8")
+
+
+def package_build(commit, profile, target, wire_protocol, dirty_before_build, updater):
     stage = ROOT / "Build/LinuxServer"
     assembly = stage / "SB6_Data/Managed/Assembly-CSharp.dll"
     if any(marker in assembly.read_bytes() for marker in (b"LocalServerLoadTest", b"TickLocalLoadTest", b"LocalNetworkInputSmoke", b"LocalOnlineFlowSmoke", b"PresenterSmokeReady")):
@@ -443,6 +492,11 @@ def summary():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("preflight", "build", "deploy", "publish-client", "summary"))
-    options = parser.parse_args()
-    {"preflight": preflight, "build": build, "deploy": deploy, "publish-client": publish_client, "summary": summary}[options.action]()
+    actions = {"preflight": preflight, "build": build, "deploy": deploy,
+               "publish-client": publish_client, "summary": summary}
+    parser.add_argument("action", choices=(*actions, "prepare", *PLATFORMS, "package"))
+    action = parser.parse_args().action
+    if action in actions:
+        actions[action]()
+    else:
+        hml_step(action)

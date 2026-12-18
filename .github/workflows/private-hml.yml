@@ -71,9 +71,20 @@ jobs:
         if: github.ref == 'refs/heads/v0.5.0'
         timeout-minutes: 3
         run: python Tools/Ci/release.py preflight
-      - name: Run ${{ env.SB6_RELEASE_PROFILE }} validation and build matching players
-        timeout-minutes: 155
-        run: python Tools/Ci/release.py build
+      - name: Prepare release and run ${{ env.SB6_RELEASE_PROFILE }} validation
+        run: python Tools/Ci/release.py prepare
+      - name: Build Linux dedicated server
+        run: python Tools/Ci/release.py server
+      - name: Build Windows client
+        run: python Tools/Ci/release.py windows
+      - name: Build Linux client
+        run: python Tools/Ci/release.py linux
+      - name: Build Android APK
+        run: python Tools/Ci/release.py android
+      - name: Build PortMaster ARM64 player
+        run: python Tools/Ci/release.py portmaster
+      - name: Package server and clients
+        run: python Tools/Ci/release.py package
       - name: Verify Android update signing continuity
         timeout-minutes: 3
         run: |
