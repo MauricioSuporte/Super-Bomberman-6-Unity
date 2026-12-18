@@ -77,8 +77,6 @@ jobs:
         run: python Tools/Ci/release.py server
       - name: Build Windows client
         run: python Tools/Ci/release.py windows
-      - name: Build Linux client
-        run: python Tools/Ci/release.py linux
       - name: Build Android APK
         run: python Tools/Ci/release.py android
       - name: Build PortMaster ARM64 player

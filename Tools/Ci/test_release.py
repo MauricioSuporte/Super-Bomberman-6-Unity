@@ -197,7 +197,9 @@ class ReleaseProfileTests(unittest.TestCase):
                     release.hml_step("prepare")
                     with self.assertRaises(RuntimeError):
                         release.hml_step("package")
-                    for step in ("server", "windows", "linux", "android", "portmaster", "package"):
+                    with self.assertRaises(RuntimeError):
+                        release.hml_step("linux")
+                    for step in ("server", "windows", "android", "portmaster", "package"):
                         release.hml_step(step)
                 else:
                     release.build()
@@ -219,7 +221,11 @@ class ReleaseProfileTests(unittest.TestCase):
                     update = json.loads((reports / "client-update.json").read_text(encoding="utf-8"))
                     self.assertEqual(release.sha(reports / update["package"]), update["sha256"])
                     self.assertEqual(folder.name, update["folder"])
-                    self.assertEqual(release.sha(reports / update["linuxPackage"]), update["linuxSha256"])
+                    if split:
+                        self.assertNotIn("linuxPackage", update)
+                        self.assertFalse(any(reports.glob("SB6-Linux-*.zip")))
+                    else:
+                        self.assertEqual(release.sha(reports / update["linuxPackage"]), update["linuxSha256"])
                     self.assertEqual(release.sha(reports / update["androidPackage"]), update["androidSha256"])
                     self.assertIn("GameUpdater.exe", json.loads((folder / "client-files.json").read_text(encoding="utf-8")))
                     self.assertFalse((folder / "SB6.exe").exists())
@@ -320,10 +326,9 @@ class ReleaseProfileTests(unittest.TestCase):
     def test_hml_builds_each_platform_before_packaging(self):
         calls = self.run_profile("quick", split=True)
         self.assertEqual(["DedicatedServerBuild.BuildLinuxServer", "OnlineClientBuild.BuildWindows",
-                          "OnlineClientBuild.BuildLinux", "OnlineClientBuild.BuildAndroid",
-                          "OnlineClientBuild.BuildPortMaster"],
+                          "OnlineClientBuild.BuildAndroid", "OnlineClientBuild.BuildPortMaster"],
                          [args[args.index("-executeMethod") + 1] for args in calls])
-        self.assertEqual(["Linux64", "Win64", "Linux64", "Android", "Android"],
+        self.assertEqual(["Linux64", "Win64", "Android", "Android"],
                          [args[args.index("-buildTarget") + 1] for args in calls])
 
     def test_quick_builds_players_without_running_unity_tests(self):

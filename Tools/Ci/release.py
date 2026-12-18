@@ -253,6 +253,8 @@ PLATFORMS = {
     "android": ("OnlineClientBuild.BuildAndroid", "Android", None),
     "portmaster": ("OnlineClientBuild.BuildPortMaster", "Android", None),
 }
+# The Linux client has no HML testers yet; keep it buildable locally but out of the private pipeline.
+HML_PLATFORMS = tuple(platform for platform in PLATFORMS if platform != "linux")
 
 
 def hml_step(action):
@@ -262,7 +264,8 @@ def hml_step(action):
         context = prepare_build()
         if context["target"] != "both":
             raise RuntimeError("HML requires server and clients")
-        pending = [*PLATFORMS, "package"]
+        context["linux_client"] = False
+        pending = [*HML_PLATFORMS, "package"]
     else:
         data = json.loads(state.read_text(encoding="utf-8"))
         context, pending = data["context"], data["pending"]
@@ -284,7 +287,7 @@ def hml_step(action):
     state.write_text(json.dumps(dict(context=context, pending=pending)), encoding="utf-8")
 
 
-def package_build(commit, profile, target, wire_protocol, dirty_before_build, updater):
+def package_build(commit, profile, target, wire_protocol, dirty_before_build, updater, linux_client=True):
     stage = ROOT / "Build/LinuxServer"
     assembly = stage / "SB6_Data/Managed/Assembly-CSharp.dll"
     if any(marker in assembly.read_bytes() for marker in (b"LocalServerLoadTest", b"TickLocalLoadTest", b"LocalNetworkInputSmoke", b"LocalOnlineFlowSmoke", b"PresenterSmokeReady")):
@@ -301,7 +304,7 @@ def package_build(commit, profile, target, wire_protocol, dirty_before_build, up
         destination.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     if target == "both":
         package_client(commit, manifest["builtUtc"], updater, wire_protocol)
-        package_platforms(commit, wire_protocol)
+        package_platforms(commit, wire_protocol, linux_client)
     else:
         # Never expose a previous run's updater manifest in server-only mode.
         (REPORTS / "client-update.json").unlink(missing_ok=True)
@@ -345,7 +348,18 @@ def package_client(commit, built_utc, updater, wire_protocol):
         update["privateHml"] = True
     (REPORTS / "client-update.json").write_text(json.dumps(update, indent=2), encoding="utf-8")
 
-def package_platforms(commit, wire_protocol):
+def package_platforms(commit, wire_protocol, linux_client=True):
+    update_path = REPORTS / "client-update.json"
+    update = json.loads(update_path.read_text(encoding="utf-8"))
+    if linux_client:
+        update.update(package_linux(commit, wire_protocol))
+    apk = REPORTS / ("SB6-Android-" + commit + ".apk")
+    shutil.copy2(ROOT / "Build/OnlineClient/Android/SB6-Android.apk", apk)
+    update.update(androidPackage=apk.name, androidSha256=sha(apk))
+    update_path.write_text(json.dumps(update, indent=2), encoding="utf-8")
+
+
+def package_linux(commit, wire_protocol):
     linux = ROOT / "Build/OnlineClient/Linux"
     shutil.copy2(ROOT / "Tools/Ci/GameUpdater.py", linux / "GameUpdater.py")
     channel = hml_channel()
@@ -358,12 +372,7 @@ def package_platforms(commit, wire_protocol):
     with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
         for path in sorted(linux.rglob("*")):
             if path.is_file(): archive.write(path, path.relative_to(linux).as_posix())
-    apk = REPORTS / ("SB6-Android-" + commit + ".apk")
-    shutil.copy2(ROOT / "Build/OnlineClient/Android/SB6-Android.apk", apk)
-    update_path = REPORTS / "client-update.json"
-    update = json.loads(update_path.read_text(encoding="utf-8"))
-    update.update(linuxPackage=package.name, linuxSha256=sha(package), androidPackage=apk.name, androidSha256=sha(apk))
-    update_path.write_text(json.dumps(update, indent=2), encoding="utf-8")
+    return dict(linuxPackage=package.name, linuxSha256=sha(package))
 
 
 def deploy():

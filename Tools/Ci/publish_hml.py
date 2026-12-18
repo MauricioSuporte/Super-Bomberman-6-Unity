@@ -80,6 +80,8 @@ def main():
         ("androidPackage", "androidUrl", "androidSha256", r"SB6-Android-[0-9a-f]{40}[.]apk"),
         ("portMasterPackage", "portMasterUrl", "portMasterSha256", rf"SB6-PortMaster-{commit}[.]zip"),
     ):
+        if key == "linuxPackage" and key not in update:
+            continue  # The private pipeline no longer builds the Linux client.
         name = update.pop(key)
         if not re.fullmatch(pattern, name):
             raise RuntimeError("invalid updater artifact filename")
@@ -111,8 +113,7 @@ def main():
     def mirror():
         release.retry_ssh([*ssh, f"mkdir -p {remote_stage}"], timeout=40)
         verify = [*ssh, f"cd {remote_stage} && sha256sum " + " ".join(file.name for file in artifacts)]
-        expected = dict(zip((file.name for file in artifacts),
-                            (update["sha256"], update["linuxSha256"], update["androidSha256"], update["portMasterSha256"])))
+        expected = {file.name: release.sha(file) for file in artifacts}
 
         def matches(result):
             if result.returncode:
