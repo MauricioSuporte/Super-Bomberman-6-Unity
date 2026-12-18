@@ -27,6 +27,18 @@ public static class OnlineClientBuild
         Build(BuildTarget.StandaloneLinux64, "Build/OnlineClient/Linux/SB6.x86_64");
     }
 
+    // Mono player; building it from Windows needs the "Mac Build Support (Mono)" module.
+    // The .app is unsigned: macOS needs it ad-hoc signed and de-quarantined before the first run.
+    [MenuItem("Build/Online Client (macOS)")]
+    public static void BuildMac()
+    {
+        // Universal binary (Intel + Apple silicon); the default is the editor-host-dependent single arch.
+        // String API: UnityEditor.OSXStandalone only compiles where the Mac module is installed.
+        EditorUserBuildSettings.SetPlatformSettings(BuildPipeline.GetBuildTargetName(BuildTarget.StandaloneOSX),
+            "Architecture", "x64ARM64");
+        Build(BuildTarget.StandaloneOSX, "Build/OnlineClient/macOS/Super Bomberman 6.app");
+    }
+
     [MenuItem("Build/Online Client (Windows)")]
     public static void BuildWindows()
     {
@@ -173,7 +185,8 @@ public static class OnlineClientBuild
         Debug.Log($"[OnlineClientBuild] {target} result={s.result} errors={s.totalErrors} " +
                   $"sizeMB={(s.totalSize / (1024f * 1024f)):F0} out={s.outputPath}");
 
-        if (s.result != BuildResult.Succeeded || s.totalErrors > 0 || !System.IO.File.Exists(outputPath))
+        if (s.result != BuildResult.Succeeded || s.totalErrors > 0 ||
+            !(File.Exists(outputPath) || Directory.Exists(outputPath)))
             throw new BuildFailedException("Online client build failed. See the build report.");
     }
 }
