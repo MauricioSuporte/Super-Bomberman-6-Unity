@@ -87,5 +87,33 @@ Shader "Hidden/Stage Water Band Ripple"
             }
             ENDHLSL
         }
+
+        // Same image from a per-row table (shift in pixels and source V), filled by
+        // the renderer feature with pass 0's row math. The per-pixel divisions of
+        // pass 0 cost the RK3326 (Mali-G31) several milliseconds a frame.
+        Pass
+        {
+            Name "WaterBandRippleTable"
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            TEXTURE2D(_RippleRows); // 1 x height: r = shift in pixels, g = source V
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 uv = input.texcoord;
+                float2 row = SAMPLE_TEXTURE2D_LOD(_RippleRows, sampler_PointClamp, float2(0.5, uv.y), 0).rg;
+                // Columns left of the shift keep their own pixel, as in pass 0.
+                float u = uv.x * _BlitTexture_TexelSize.z >= row.x + 0.25 ? uv.x - row.x * _BlitTexture_TexelSize.x : uv.x;
+                return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, float2(u, row.y), 0);
+            }
+            ENDHLSL
+        }
     }
 }

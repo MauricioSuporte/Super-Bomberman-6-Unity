@@ -18,6 +18,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
     bool Battle => playerCount == 6;
     internal static bool IntermediateDistortion { get; private set; }
     internal static bool MeasureWithoutRefraction { get; private set; }
+    internal static bool RefractionCopy { get; private set; }
     [Flags]
     internal enum Effect { Rain = 1, Heat = 2, Ripple = 4, Sand = 8, Darkness = 16, Snow = 32, ShadowSpans = 64, ParticleMesh = 128 }
     internal static Effect ObservedEffects { get; set; }
@@ -105,6 +106,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         static readonly string[] counterNames = { "Batches Count", "Draw Calls Count", "SetPass Calls Count", "Vertices Count" };
         readonly Unity.Profiling.ProfilerRecorder[] counters = new Unity.Profiling.ProfilerRecorder[4];
         readonly long[,] counterValues = new long[8192, 4];
+        // Wall-clock window, to match GPU utilisation sampled outside the game.
+        long startUnixMs;
         int index;
         double cameraStart;
         ulong lastTimestamp;
@@ -113,6 +116,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         public void Begin()
         {
             index = 0;
+            startUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             lastTimestamp = FrameTimingManager.GetLatestTimings(1, latest) > 0 ? latest[0].frameStartTimestamp : 0;
             RenderPipelineManager.beginCameraRendering += BeginCamera;
             RenderPipelineManager.endCameraRendering += EndCamera;
@@ -134,25 +138,64 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         public static void WriteRenderers(string path)
         {
             var groups = new System.Collections.Generic.SortedDictionary<string, int>(StringComparer.Ordinal);
+            var areas = new System.Collections.Generic.Dictionary<string, float>(StringComparer.Ordinal);
             int total = 0;
+            float totalArea = 0f;
+            Camera view = Camera.main;
+            Rect viewRect = default;
+            if (view != null && view.orthographic)
+            {
+                float h = view.orthographicSize, w = h * view.aspect;
+                Vector3 c = view.transform.position;
+                viewRect = new Rect(c.x - w, c.y - h, 2 * w, 2 * h);
+            }
             foreach (var renderer in FindObjectsByType<Renderer>())
             {
                 if (!renderer.enabled || !renderer.isVisible || !renderer.gameObject.activeInHierarchy) continue;
                 total++;
+                // Screen fraction the renderer shades: its bounds clipped to the
+                // camera, or for a tilemap the visible cells that hold a tile.
+                float area = 0f;
+                if (viewRect.width > 0f)
+                {
+                    if (renderer is UnityEngine.Tilemaps.TilemapRenderer && renderer.TryGetComponent(out UnityEngine.Tilemaps.Tilemap map))
+                    {
+                        Vector3Int lo = map.WorldToCell(new Vector3(viewRect.xMin, viewRect.yMin));
+                        Vector3Int hi = map.WorldToCell(new Vector3(viewRect.xMax, viewRect.yMax));
+                        Vector3 cell = Vector3.Scale(map.cellSize, map.transform.lossyScale);
+                        int used = 0;
+                        for (int y = lo.y; y <= hi.y; y++)
+                            for (int x = lo.x; x <= hi.x; x++)
+                                if (map.HasTile(new Vector3Int(x, y, 0))) used++;
+                        area = Mathf.Min(1f, used * Mathf.Abs(cell.x * cell.y) / (viewRect.width * viewRect.height));
+                    }
+                    else
+                    {
+                        Bounds b = renderer.bounds;
+                        float ix = Mathf.Max(0f, Mathf.Min(b.max.x, viewRect.xMax) - Mathf.Max(b.min.x, viewRect.xMin));
+                        float iy = Mathf.Max(0f, Mathf.Min(b.max.y, viewRect.yMax) - Mathf.Max(b.min.y, viewRect.yMin));
+                        area = ix * iy / (viewRect.width * viewRect.height);
+                    }
+                }
+                totalArea += area;
                 var material = renderer.sharedMaterial;
                 string texture = renderer is SpriteRenderer sprite && sprite.sprite ? sprite.sprite.texture.name : "";
                 string key = string.Join("|", renderer.GetType().Name, renderer.sortingLayerName,
                     renderer.sortingOrder.ToString(CultureInfo.InvariantCulture),
                     material ? material.shader.name : "-", material ? material.name : "-", texture,
                     renderer.forceRenderingOff ? "off" : "on");
+                key += "|" + renderer.name;
                 groups.TryGetValue(key, out int n);
                 groups[key] = n + 1;
+                areas.TryGetValue(key, out float a);
+                areas[key] = a + area;
             }
             using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
-            writer.WriteLine("count,type,layer,order,shader,material,texture,rendering");
-            writer.WriteLine(FormattableString.Invariant($"{total},TOTAL,,,,,,"));
+            writer.WriteLine("count,type,layer,order,shader,material,texture,rendering,name,screens");
+            writer.WriteLine(FormattableString.Invariant($"{total},TOTAL,,,,,,,,{totalArea:F3}"));
             foreach (var pair in groups)
-                writer.WriteLine(pair.Value.ToString(CultureInfo.InvariantCulture) + "," + pair.Key.Replace(',', ';').Replace('|', ','));
+                writer.WriteLine(pair.Value.ToString(CultureInfo.InvariantCulture) + "," + pair.Key.Replace(',', ';').Replace('|', ',') +
+                    "," + areas[pair.Key].ToString("F3", CultureInfo.InvariantCulture));
         }
 
         void BeginCamera(ScriptableRenderContext context, Camera camera)
@@ -190,6 +233,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         public void Write(string path, double[] intervals)
         {
             Stop();
+            File.WriteAllText(path + ".window", FormattableString.Invariant($"{startUnixMs},{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}"));
             // Hardware timings arrive late. The row is the readout frame, not
             // the source frame. Keep timestamps and missing samples explicit.
             using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
@@ -212,6 +256,15 @@ public sealed class PortMasterSceneFps : MonoBehaviour
 
     TimingTrace trace;
     void OnDisable() => trace?.Stop();
+
+    static void HideNamed(string[] names)
+    {
+        foreach (var renderer in FindObjectsByType<Renderer>())
+            foreach (string name in names)
+                if (name.Length > 0 && (renderer.name.StartsWith(name, StringComparison.Ordinal) ||
+                    renderer.GetType().Name == name || (renderer is SpriteRenderer sr && sr.sprite && sr.sprite.texture.name.StartsWith(name, StringComparison.Ordinal))))
+                    renderer.forceRenderingOff = true;
+    }
 
     // Times every PlayerLoop subsystem with markers inserted between them.
     static class PhaseTimer
@@ -342,6 +395,10 @@ public sealed class PortMasterSceneFps : MonoBehaviour
     internal static bool HideDarknessMesh { get; private set; }
     internal static bool HideEdgeMarkers { get; private set; }
     internal static bool HideReveals { get; private set; }
+    // A/B only: the heat and the water compute their waves per pixel again (pass 0).
+    internal static bool LegacyDistortion { get; private set; }
+    // Profiling: 20 s per room instead of 2.25 s.
+    static bool LongSample;
     static readonly System.Collections.Generic.HashSet<string> seenUses = new();
 
     // Logs shaders, keyword sets and textures the first time a renderer using them is visible.
@@ -392,6 +449,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         string root = Application.persistentDataPath;
         MeasureWithoutRefraction = File.Exists(Path.Combine(root, "fps-no-refraction.flag"));
         IntermediateDistortion = File.Exists(Path.Combine(root, "fps-world3-intermediate.flag"));
+        RefractionCopy = File.Exists(Path.Combine(root, "fps-refraction-copy.flag"));
         bool blasts = File.Exists(Path.Combine(root, "fps-world3-explosions.flag"));
         bool prefetch = File.Exists(Path.Combine(root, "fps-world3-prefetch.flag"));
         bool chunks = File.Exists(Path.Combine(root, "fps-chunks.flag"));
@@ -403,6 +461,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         HideDarknessMesh = File.Exists(Path.Combine(root, "fps-hide-darkness-mesh.flag"));
         HideEdgeMarkers = File.Exists(Path.Combine(root, "fps-hide-markers.flag"));
         HideReveals = File.Exists(Path.Combine(root, "fps-hide-reveals.flag"));
+        LongSample = File.Exists(Path.Combine(root, "fps-long.flag"));
+        LegacyDistortion = File.Exists(Path.Combine(root, "fps-legacy-distortion.flag"));
         AnalyticDarkness = File.Exists(Path.Combine(root, "fps-analytic-darkness.flag"));
         unifyShader = File.Exists(Path.Combine(root, "fps-unify-legacy.flag")) ? "Sprites/Default" :
             "Universal Render Pipeline/2D/Sprite-Unlit-Default";
@@ -573,7 +633,11 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 bool captureBlast = blastTest && File.Exists(Path.Combine(root, "fps-blast-image.flag"));
                 // Experiment only: a second bomb after the first blast tells warm-up from steady cost.
                 bool secondBomb = blastTest && File.Exists(Path.Combine(root, "fps-second-bomb.flag"));
-                double duration = blastTest ? (secondBomb ? 8 : 6) : SampleSeconds;
+                double duration = blastTest ? (secondBomb ? 8 : 6) : LongSample ? 20 : SampleSeconds;
+                // Experiment only: fps-hide.txt lists renderer name prefixes (or type
+                // names) to skip while measuring, one per line.
+                string hidePath = Path.Combine(root, "fps-hide.txt");
+                string[] hidden = File.Exists(hidePath) ? File.ReadAllLines(hidePath) : null;
                 int litFrames = 0, litSlow = 0;
                 double litMs = 0, worstLit = 0;
                 while (previous - start < duration && count < frames.Length)
@@ -598,6 +662,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                         step = next;
                     }
                     if (unify && count % 30 == 29) UnifySpriteMaterials();
+                    if (hidden != null && count % 30 == 0) HideNamed(hidden);
                     if (firstUses) LogFirstUses(label, count);
                     timing?.Capture();
                     yield return null;

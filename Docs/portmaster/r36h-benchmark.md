@@ -824,3 +824,59 @@ servidor dedicado + 2 clientes Mirror renderizados com
 --diagnostics --rendered`: fases e apresentação aprovadas nos dois clientes, sem erros
 (D:/SB6-Local/Archive/gates-47afa19). Os caminhos novos só rodam no PortMaster offline;
 cliente PortMaster numa sala online não foi testado.
+
+## 18/12/2026 — Distorção por tabelas e aparelho quente
+
+Pedido: manter 3-2, 3-3 e 3-4#2 acima de 59 FPS também com o R36H quente, sem remover
+o calor, a água nem a escuridão. No carregador o aparelho não fica abaixo de ~72 °C
+parado. Jogando, o power_allocator segura ~80–85 °C e baixa GPU (520→200 MHz) e CPU
+(1248→816 MHz). Para medir, as frequências foram limitadas por sudo e restauradas
+depois de cada rodada (só como instrumento, não como otimização).
+Builds em D:/SB6-Local/Archive/hot.
+
+Mudança: o calor (3-2) e a água (3-3) calculavam senos e divisões por pixel. Agora a
+CPU preenche, uma vez por quadro, uma tabela 1×altura (e uma largura×1 para o calor)
+em Texture2D RFloat/RGFloat. Um passe novo (pass 1) lê a tabela e desloca a imagem
+com o mesmo resultado. Sem suporte a float, ou com fps-legacy-distortion.flag, fica
+o passe antigo. StageDistortionTablesTests renderiza os dois passes na GPU sobre ruído
+e exige no máximo 1/2000 dos pixels diferentes: 6/6 aprovados. Vale para todas as
+plataformas, offline e online.
+
+GPU travada em 200 MHz, CPU 1248 MHz, mesma sessão (d5-g200-*):
+
+| Sala | Antigo | Tabelas |
+|---|---:|---:|
+| 3-2#1 / #2 / #3 | 35,09 / 35,46 / 35,54 | 46,33 / 45,48 / 48,77 |
+| 3-3#1 / #2 / #3 | 30,20 / 30,31 / 30,93 | 39,16 / 40,87 / 40,39 |
+
+Aparelho quente sem limite (72,9 °C no início, máximo 84,2 °C, 76% do tempo ≥ 80 °C;
+GPU em média 498 MHz, CPU 1004 MHz), 20 s por sala (d5-heat-tables):
+3-2#2 / #3 57,98 / 58,90; 3-3#1 / #2 / #3 53,03 / 48,65 / 46,75; 3-4#2 55,86.
+Na rodada quente anterior, com o passe antigo, a 3-2 marcou 54,5–54,9, a 3-3
+47,6–48,8 e a 3-4#2 54,8. A comparação na mesma sessão ficou bloqueada pelo limite de
+78 °C do executor. Meta não atingida na 3-3 nem na 3-4#2 quente. Desde então o limite
+de temperatura para iniciar uma rodada é 80 °C (zonas 0 e 1), nos executores
+D:/SB6-Local/r36h_fps.py e na variante do SB6 Teste.
+
+Diagnóstico do que resta:
+
+- Também descartados (diag4, patch em hot/patches/diag4-full.diff): faixas de
+  linha em malha (o tiler da Mali sofre com triângulos finos), duas quads por linha,
+  seno polinomial e leituras dependentes (estas não eram o custo).
+- A 3-3 já pesa na GPU sem o passe: 46,6 FPS a 200 MHz contra 60,1 da 3-2. Escondendo
+  grupos inteiros (fps-hide.txt): tilemaps 59,6; sprites 58,9; bolhas 48,1; Ground 51,8;
+  Indestructibles 51,1. O custo é a soma do preenchimento, sem um vilão isolado.
+- CPU a 1008 MHz: a 3-3#2 gasta 11,4 ms na thread de render com 32–36 draws; ~20% do
+  tempo da thread fica dentro de glDraw* no driver Mali (~110 µs por draw) e 36%
+  esperando. A 3-4#2 gasta 16,8 ms na principal: LateUpdate 3,5, Update 2,5,
+  FixedUpdate 1,9, FinishFrameRendering 7,8.
+- O UA_PROF só achou UnityGfxDeviceW. Os nomes UnityMain e Unity_Main_Thre não
+  encontram a thread principal. symprof.py simboliza com libunity.so e libil2cpp.so
+  dos símbolos do build.
+
+Gates (checkout isolado D:/SB6-Local/QA/fps4p1216, base 0b411ffe9 + esta mudança):
+EditMode 1268/1268 Passed, zero warning CS; StageDistortionTablesTests 6/6 com GPU;
+Python RoomDirectory 19 OK e Ci 243 OK; servidor dedicado + 2 clientes Mirror
+renderizados (D3D11) com `smoke_full_clients.py --mode NormalGame --scene Stage_3-2|3
+--coop-world --diagnostics --rendered`: sem erros nem warnings no servidor. Calor e
+água aparecem nas capturas dos clientes (D:/SB6-Local/Archive/hot/gates-tables).
