@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Every enemy, hazard and controller that looks for players called
@@ -15,6 +16,27 @@ public static class FrameObjectCache<T> where T : Object
     static int activeFrame = -1;
     static T any;
     static int anyFrame = -1;
+    // Types that Track every instance from Awake to OnDestroy skip the scene search:
+    // FindObjectsByType returns the instances on active GameObjects, enabled or not,
+    // which is the tracked set filtered by activeInHierarchy. Destroyed entries drop out
+    // as they are met, so the set needs no reset between scenes or Play Mode sessions.
+    static readonly List<T> tracked = new();
+    static readonly List<T> scratch = new();
+    static bool tracking;
+
+    public static void Track(T item)
+    {
+        tracking = true;
+        if (item != null && !tracked.Contains(item))
+            tracked.Add(item);
+        active = null;
+    }
+
+    public static void Untrack(T item)
+    {
+        tracked.Remove(item);
+        active = null;
+    }
 
     public static void Invalidate()
     {
@@ -46,10 +68,38 @@ public static class FrameObjectCache<T> where T : Object
         int frame = Time.frameCount;
         if (active == null || activeFrame != frame)
         {
-            active = Object.FindObjectsByType<T>(FindObjectsInactive.Exclude);
+            active = tracking ? CollectTracked(active) : Object.FindObjectsByType<T>(FindObjectsInactive.Exclude);
             activeFrame = frame;
         }
 
         return active;
+    }
+
+    static T[] CollectTracked(T[] previous)
+    {
+        scratch.Clear();
+        for (int i = tracked.Count - 1; i >= 0; i--)
+        {
+            T item = tracked[i];
+            if (item == null)
+            {
+                tracked.RemoveAt(i);
+                continue;
+            }
+            if (item is Component component && component.gameObject.activeInHierarchy)
+                scratch.Add(item);
+        }
+        scratch.Reverse();
+
+        // Same members as last frame: hand out the same array instead of a new one.
+        if (previous != null && previous.Length == scratch.Count)
+        {
+            bool same = true;
+            for (int i = 0; i < previous.Length && same; i++)
+                same = ReferenceEquals(previous[i], scratch[i]);
+            if (same)
+                return previous;
+        }
+        return scratch.ToArray();
     }
 }

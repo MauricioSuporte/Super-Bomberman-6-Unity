@@ -13,7 +13,9 @@ static class BattleModePrewarm
     const float MaxClipSeconds = 4f;
     const long MaxDecodedBytes = 24L * 1024 * 1024;
     const long MaxMilliseconds = 3000;
-    const int PooledExplosions = 40;
+    // Explosion parts cloned while a stage loads: four players' first Full Fire bombs. The
+    // pool grows from there while fuses burn, within a frame budget.
+    const int PooledExplosions = 64;
 
     // Loaded from Resources on first use by gameplay scripts, so no scene references them yet.
     const string ExplosionFolder = "Sounds/Explosions/BombExplosion";
@@ -31,20 +33,22 @@ static class BattleModePrewarm
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        // Once per session: the pierce flame frames come from a load of the whole item
-        // sheet, which otherwise landed on the first pierce bomb of the session.
-        if (scene.name.StartsWith("Stage_", System.StringComparison.Ordinal) &&
-            SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
-            BombExplosion.PreloadPierceSprites();
-
-        bool blackoutStage = scene.name == "Stage_3-4" && MobileControlsAutoBootstrap.IsPortMaster;
-        if ((!blackoutStage && !scene.name.StartsWith("BattleMode_", System.StringComparison.Ordinal)) ||
+        bool stage = scene.name.StartsWith("Stage_", System.StringComparison.Ordinal);
+        bool battle = scene.name.StartsWith("BattleMode_", System.StringComparison.Ordinal);
+        if ((!stage && !battle) ||
             SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             return;
 
-        BombExplosion.Prewarm(Resources.Load<BombExplosion>("Explosions/BombExplosion"),
-            blackoutStage ? 16 : PooledExplosions);
+        // Cloning a part mid-match cost ~1 ms each on RK3326; a stage load hides it.
+        BombExplosion.Prewarm(Resources.Load<BombExplosion>("Explosions/BombExplosion"), PooledExplosions);
+        // Once per session: the pierce flame frames come from a load of the whole item
+        // sheet, which otherwise landed on the first pierce bomb of the session.
         BombExplosion.PreloadPierceSprites();
+
+        bool blackoutStage = scene.name == "Stage_3-4" && MobileControlsAutoBootstrap.IsPortMaster;
+        if (!blackoutStage && !battle)
+            return;
+
         DecodeSoundEffects(blackoutStage);
     }
 

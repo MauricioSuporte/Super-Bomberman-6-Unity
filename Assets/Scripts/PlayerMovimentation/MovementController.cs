@@ -529,6 +529,7 @@ public partial class MovementController : MonoBehaviour, IKillable
 
     protected virtual void Awake()
     {
+        FrameObjectCache<MovementController>.Track(this);
         normalGameRespawnPosition = transform.position;
         if (IsPlayer() && TryGetComponent<PlayerIdentity>(out var identity))
             playerId = Mathf.Clamp(identity.playerId, 1, 6);
@@ -598,6 +599,8 @@ public partial class MovementController : MonoBehaviour, IKillable
         hardCampaignExtraLifeApplied = true;
         cachedHealth.AddLife(hardCampaignExtraLife);
     }
+
+    protected virtual void OnDestroy() => FrameObjectCache<MovementController>.Untrack(this);
 
     protected virtual void OnEnable()
     {

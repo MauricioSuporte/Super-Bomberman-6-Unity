@@ -6,11 +6,13 @@ using UnityEngine;
 public class BombExplosion : MonoBehaviour
 {
     private static readonly Dictionary<BombExplosion, Stack<BombExplosion>> Pools = new();
-    // Live pooled instances (in use or idle) and the size the armed bombs may need.
-    private static readonly Dictionary<BombExplosion, int> Created = new();
+    // The pool size the armed bombs may need.
     private static readonly Dictionary<BombExplosion, int> Wanted = new();
     private static PoolGrower grower;
-    private const int GrowPerFrame = 3;
+    // Inactive parent for new pool instances, one per scene.
+    private static Transform idleHolder;
+    // Instantiating costs ~1 ms per part on RK3326, so the fuse-time growth keeps to this.
+    private const double GrowBudgetMilliseconds = 0.6;
     private const string SharedSheetSpritesPath = "Sprites/BombItems/Itens";
     private const int DefaultSortingOrder = 3;
     private static Sprite[] pierceStartSprites;
@@ -67,25 +69,50 @@ public class BombExplosion : MonoBehaviour
             return instance;
         }
 
-        var created = CreatePooled(prefab, position, rotation);
+        var created = CreateIdle(prefab);
         created.PrepareForSpawn(position, rotation);
         return created;
     }
 
-    private static BombExplosion CreatePooled(BombExplosion prefab, Vector3 position, Quaternion rotation)
+    /// <summary>
+    /// Clones the prefab under an inactive parent and leaves it inactive: no Awake, no
+    /// physics body and no renderer registration until its first spawn activates it.
+    /// </summary>
+    private static BombExplosion CreateIdle(BombExplosion prefab)
     {
-        var created = Instantiate(prefab, position, rotation);
+        if (idleHolder == null)
+        {
+            var holder = new GameObject("BombExplosion idle");
+            holder.SetActive(false);
+            idleHolder = holder.transform;
+        }
+
+        var created = Instantiate(prefab, idleHolder, false);
+        created.gameObject.SetActive(false);
         created.poolPrefab = prefab;
         created.pooledInstance = true;
-        Created.TryGetValue(prefab, out int count);
-        Created[prefab] = count + 1;
         return created;
     }
 
-    private void OnDestroy()
+    private static void PushIdle(BombExplosion prefab, BombExplosion instance)
     {
-        if (pooledInstance && poolPrefab != null && Created.TryGetValue(poolPrefab, out int count))
-            Created[poolPrefab] = Mathf.Max(0, count - 1);
+        if (!Pools.TryGetValue(prefab, out var pool))
+            Pools[prefab] = pool = new Stack<BombExplosion>(32);
+        instance.isReleased = true;
+        pool.Push(instance);
+    }
+
+    // Instances of a prefab still alive: idle in the pool or playing. Counted, not tracked,
+    // because a clone that was never active gets no OnDestroy when its scene unloads.
+    private static int CountAlive(BombExplosion prefab)
+    {
+        int alive = 0;
+        if (Pools.TryGetValue(prefab, out var pool))
+            foreach (var pooled in pool)
+                if (pooled != null && !pooled.gameObject.activeSelf) alive++;
+        foreach (var playing in ComSceneObjects<BombExplosion>.Get())
+            if (playing != null && playing.poolPrefab == prefab) alive++;
+        return alive;
     }
 
     /// <summary>
@@ -113,23 +140,27 @@ public class BombExplosion : MonoBehaviour
 
         private void Update()
         {
-            int budget = GrowPerFrame;
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            long budget = (long)(GrowBudgetMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+            bool outOfTime = false;
             foreach (var pair in Wanted)
             {
-                Created.TryGetValue(pair.Key, out int created);
-                if (pair.Key == null || created >= pair.Value)
+                int alive = pair.Key != null ? CountAlive(pair.Key) : 0;
+                if (pair.Key == null || alive >= pair.Value)
                 {
                     done.Add(pair.Key);
                     continue;
                 }
 
-                for (; budget > 0 && created < pair.Value; budget--, created++)
+                // At least one per frame, then only while the budget lasts.
+                do
                 {
-                    var instance = CreatePooled(pair.Key, new Vector3(0f, -1000f, 0f), Quaternion.identity);
-                    instance.PrepareForSpawn(new Vector2(0f, -1000f), Quaternion.identity);
-                    instance.Release();
+                    PushIdle(pair.Key, CreateIdle(pair.Key));
+                    alive++;
+                    outOfTime = System.Diagnostics.Stopwatch.GetTimestamp() - started >= budget;
                 }
-                if (budget == 0)
+                while (!outOfTime && alive < pair.Value);
+                if (outOfTime)
                     break;
             }
 
@@ -155,22 +186,19 @@ public class BombExplosion : MonoBehaviour
         if (prefab == null)
             return;
 
-        if (!Pools.TryGetValue(prefab, out var pool))
-            Pools[prefab] = pool = new Stack<BombExplosion>(count);
-
-        // Pooled instances of the previous scene were destroyed with it.
-        int alive = 0;
-        foreach (var pooled in pool)
-            if (pooled != null) alive++;
-        if (alive == 0)
-            pool.Clear();
-
-        for (; alive < count; alive++)
+        // Drop the instances the previous scene destroyed.
+        if (Pools.TryGetValue(prefab, out var pool) && pool.Count > 0)
         {
-            var created = CreatePooled(prefab, new Vector3(0f, -1000f, 0f), Quaternion.identity);
-            created.PrepareForSpawn(new Vector2(0f, -1000f), Quaternion.identity);
-            created.Release();
+            var kept = new List<BombExplosion>(pool.Count);
+            foreach (var pooled in pool)
+                if (pooled != null) kept.Add(pooled);
+            pool.Clear();
+            for (int i = kept.Count - 1; i >= 0; i--)
+                pool.Push(kept[i]);
         }
+
+        for (int alive = CountAlive(prefab); alive < count; alive++)
+            PushIdle(prefab, CreateIdle(prefab));
     }
 
     public static void PreloadPierceSprites()

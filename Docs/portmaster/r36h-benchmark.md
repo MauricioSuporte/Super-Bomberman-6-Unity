@@ -1001,3 +1001,46 @@ Resultados (estresse, 20 s, aparelho a 80–85 °C):
 Na 1-1 a parte da detonação no pior quadro caiu de 62–77 ms para ~18 ms. A queda contínua
 durante as explosões continua: depende de baixar o custo base da thread principal (render 2D
 ~5 ms, scripts) para ficar abaixo de 16,7 ms com a física extra.
+
+### Segunda rodada: custos por script durante as explosões
+
+Um build de QA (não versionado) cronometrou cada `Update`, `FixedUpdate`, `LateUpdate`,
+`Awake`, `OnEnable`, `OnDisable` e gatilho 2D, e depois as etapas do plantio e da
+detonação. Nos quadros lentos apareceram:
+
+- O crescimento do pool de explosões durante o pavio: 3 clones por quadro custavam 3–5 ms
+  (~1,1 ms cada, quase todo no clone nativo com corpo físico e renderers).
+- `CameraFollowClamp2D`: fora das salas do mundo 3, `FindObjectsByType` de minecarts a
+  cada 0,1 s, 2–3 ms por busca.
+- `FrameObjectCache<MovementController>.Active()`: uma busca na cena inteira por quadro,
+  0,4–2,4 ms para quem chamava primeiro (minas invisíveis, inimigos, peças de fase).
+- A detonação de quatro bombas Full Fire no mesmo quadro: 40–55 ms. As linhas da
+  explosão somam 22–41 ms: remover blocos 9–19 ms, chamas visíveis 8–15 ms, hitboxes de
+  dano 5–9 ms e o resto em consultas `Physics2D.OverlapBox` por tile.
+
+Mudanças:
+
+- As partes de explosão novas são clonadas sob um objeto inativo e ficam inativas até o
+  primeiro uso (sem `Awake`, corpo físico nem registro de renderer). O pool conta as
+  instâncias vivas em vez de depender de `OnDestroy`. O crescimento durante o pavio usa um
+  orçamento de 0,6 ms por quadro, com no mínimo um clone.
+- Toda fase da campanha e do Battle pré-cria 64 partes no carregamento (35–90 ms no R36H).
+- A câmera usa o registro de minecarts (`ComSceneObjects`), que já é invalidado no
+  `OnEnable`/`OnDisable` deles.
+- `MovementController` registra as instâncias de `Awake` a `OnDestroy`, e
+  `FrameObjectCache.Active()` filtra esse registro por `activeInHierarchy`. O resultado é o
+  mesmo do `FindObjectsByType` (componentes desabilitados incluídos), sem varrer a cena.
+
+Resultados (estresse, 20 s, 80–85 °C, build sem instrumentação):
+
+| Cena | Commit anterior | Agora | Pior quadro |
+|---|---:|---:|---:|
+| 1-1 | 58,9 | 59,5 | 82 → 69 ms |
+| 2-5 | 51,2–53,4 | 51,5 | 59–61 → 63 ms |
+| 3-4#2 | 47,5–49,0 | 50,4 | 70–76 → 80 ms |
+| Battle 1 | 51,0 | 48,6 e 53,6 | 63 → 54–85 ms |
+
+O grower caiu de 3–5 ms para ~1,0–1,3 ms nos quadros em que roda, e a mina invisível de
+0,44 para 0,04 ms por quadro. O que resta é o quadro da própria detonação: ativar ~150
+partes com corpo físico e as consultas de física por tile. Reduzir isso exige mudar o que a
+IA, os itens e as bombas enxergam como explosão viva, e fica para uma próxima rodada.

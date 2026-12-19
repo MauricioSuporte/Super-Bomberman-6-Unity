@@ -299,9 +299,9 @@ public sealed class CameraFollowClamp2D : MonoBehaviour
     void RefreshPlayers()
     {
         PlayerIdentity.GetActivePlayers(cachedPlayers);
-        minecarts = StageAssets.World3RoomProgressionController.HasActiveRooms
-            ? ComSceneObjects<BattleMode9MinecartController>.Get()
-            : FindObjectsByType<BattleMode9MinecartController>();
+        // Minecarts invalidate this snapshot when enabled or disabled, so it holds in every
+        // scene; a scene-wide search here cost 2-3 ms each refresh on the R36H.
+        minecarts = ComSceneObjects<BattleMode9MinecartController>.Get();
     }
 
     bool IsConfiguredPlayerActive(int playerId)
