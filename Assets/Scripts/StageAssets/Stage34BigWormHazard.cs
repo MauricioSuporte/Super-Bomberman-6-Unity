@@ -360,7 +360,7 @@ namespace StageAssets
             if (destructibleTilemap != null)
                 return;
 
-            GameManager manager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+            GameManager manager = GameManager.Instance != null ? GameManager.Instance : FrameObjectCache<GameManager>.Any();
             destructibleTilemap = manager != null ? manager.destructibleTilemap : null;
         }
 

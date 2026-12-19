@@ -187,7 +187,7 @@ public sealed class BattleModeComTankThreatAwarenessAbility : MonoBehaviour, IBa
         {
             gameManager = GameManager.Instance != null
                 ? GameManager.Instance
-                : FindAnyObjectByType<GameManager>();
+                : FrameObjectCache<GameManager>.Any();
         }
         if (gameManager != null)
         {

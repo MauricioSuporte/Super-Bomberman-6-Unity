@@ -150,7 +150,7 @@ public sealed class BattleModeComPierceBombAwarenessAbility : MonoBehaviour, IBa
 
         if (explosionMask == 0) explosionMask = LayerMask.GetMask("Explosion");
 
-        gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+        gameManager = GameManager.Instance != null ? GameManager.Instance : FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
         {
             groundTilemap = gameManager.groundTilemap;

@@ -220,7 +220,7 @@ public sealed class FuramaMovementController : JunctionTurningEnemyMovementContr
         MovementController closestPlayer = null;
         float closestDistance = float.PositiveInfinity;
 
-        foreach (MovementController player in FindObjectsByType<MovementController>(FindObjectsInactive.Exclude))
+        foreach (MovementController player in FrameObjectCache<MovementController>.Active())
         {
             if (player == null || !player.isActiveAndEnabled || player.isDead || !player.CompareTag("Player"))
                 continue;

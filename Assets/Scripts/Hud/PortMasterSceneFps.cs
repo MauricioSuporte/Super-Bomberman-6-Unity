@@ -96,6 +96,125 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         }
     }
 
+    // Development builds only: average time of every script, physics, animation and
+    // render marker while a scene is measured, to rank what the main thread spends.
+    sealed class MarkerTrace
+    {
+        readonly System.Collections.Generic.List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle> handles = new();
+        readonly System.Collections.Generic.List<(string name, string category, Unity.Profiling.ProfilerRecorder recorder)> recorders = new();
+        double[] totals = Array.Empty<double>();
+        long[] calls = Array.Empty<long>();
+        int frames;
+
+        // Development builds create the per-script markers (Class.Update() and so on)
+        // only while the profiler runs; no capture is written anywhere.
+        public MarkerTrace()
+        {
+            if (Debug.isDebugBuild && !UnityEngine.Profiling.Profiler.enabled)
+                UnityEngine.Profiling.Profiler.enabled = true;
+        }
+
+        public void Begin()
+        {
+            Stop();
+            handles.Clear();
+            Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(handles);
+            // Scripts first: the render category alone has hundreds of markers.
+            handles.Sort((a, b) =>
+                (Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(a).Category == Unity.Profiling.ProfilerCategory.Scripts ? 0 : 1)
+                .CompareTo(Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(b).Category == Unity.Profiling.ProfilerCategory.Scripts ? 0 : 1));
+            foreach (var handle in handles)
+            {
+                var description = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(handle);
+                var category = description.Category;
+                if (category != Unity.Profiling.ProfilerCategory.Scripts && category != Unity.Profiling.ProfilerCategory.Physics &&
+                    category != Unity.Profiling.ProfilerCategory.Animation && category != Unity.Profiling.ProfilerCategory.Render &&
+                    category != Unity.Profiling.ProfilerCategory.Gui && category != Unity.Profiling.ProfilerCategory.Particles)
+                    continue;
+                if (description.UnitType != Unity.Profiling.ProfilerMarkerDataUnit.TimeNanoseconds) continue;
+                var recorder = Unity.Profiling.ProfilerRecorder.StartNew(category, description.Name, 1,
+                    Unity.Profiling.ProfilerRecorderOptions.SumAllSamplesInFrame | Unity.Profiling.ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
+                if (recorder.Valid) recorders.Add((description.Name, category.Name, recorder));
+                else recorder.Dispose();
+                if (recorders.Count >= 4000) break;
+            }
+            totals = new double[recorders.Count];
+            calls = new long[recorders.Count];
+            frames = 0;
+        }
+
+        public void FinishFrame()
+        {
+            for (int i = 0; i < recorders.Count; i++)
+            {
+                var recorder = recorders[i].recorder;
+                if (recorder.Count == 0) continue;
+                var sample = recorder.GetSample(0);
+                totals[i] += sample.Value;
+                calls[i] += sample.Count;
+            }
+            frames++;
+        }
+
+        public void Write(string path)
+        {
+            using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
+            writer.WriteLine(FormattableString.Invariant($"marker,category,ms_per_frame,calls_per_frame,frames={frames}"));
+            for (int i = 0; i < recorders.Count; i++)
+            {
+                if (totals[i] <= 0 || frames == 0) continue;
+                writer.WriteLine(FormattableString.Invariant(
+                    $"{recorders[i].name.Replace(',', ';')},{recorders[i].category},{totals[i] / frames / 1e6:F4},{(double)calls[i] / frames:F2}"));
+            }
+            Stop();
+        }
+
+        void Stop()
+        {
+            foreach (var entry in recorders) entry.recorder.Dispose();
+            recorders.Clear();
+        }
+    }
+
+    // Release builds: the game's own GameplayPerformanceCapture phases (COM, pathfinding,
+    // danger, player, bombs, HUD, animation) averaged over the measured frames.
+    static void WriteGameplayPhases(string path, int firstFrame, int lastFrame)
+    {
+        int count = (int)GameplayPerformancePhase.Count;
+        var totals = new double[count];
+        var calls = new long[count];
+        var worst = new double[count];
+        var expensive = new System.Collections.Generic.Dictionary<string, (int n, double ms)>(StringComparer.Ordinal);
+        int frames = 0;
+        for (int number = Math.Max(firstFrame, lastFrame - GameplayPerformanceCapture.Capacity + 1); number <= lastFrame; number++)
+        {
+            var frame = GameplayPerformanceCapture.GetFrame(number);
+            frames++;
+            for (int i = 0; i < count; i++)
+            {
+                totals[i] += frame.Phases[i].Milliseconds;
+                calls[i] += frame.Phases[i].Calls;
+                worst[i] = Math.Max(worst[i], frame.Phases[i].MaximumMilliseconds);
+            }
+            foreach (var call in frame.ExpensiveCalls)
+            {
+                if (string.IsNullOrEmpty(call.Operation)) continue;
+                expensive.TryGetValue(call.Operation, out var e);
+                expensive[call.Operation] = (e.n + 1, e.ms + call.Milliseconds);
+            }
+        }
+        using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
+        writer.WriteLine(FormattableString.Invariant($"phase,ms_per_frame,calls_per_frame,worst_ms,frames={frames}"));
+        for (int i = 0; i < count; i++)
+            writer.WriteLine(FormattableString.Invariant(
+                $"{(GameplayPerformancePhase)i},{(frames > 0 ? totals[i] / frames : 0):F4},{(frames > 0 ? (double)calls[i] / frames : 0):F2},{worst[i]:F3}"));
+        foreach (var pair in expensive)
+            writer.WriteLine(FormattableString.Invariant($"expensive:{pair.Key.Replace(',', ';')},{pair.Value.ms / Math.Max(1, frames):F4},{pair.Value.n},"));
+        foreach (var pair in GameplayPerformanceCapture.Sections)
+            writer.WriteLine(FormattableString.Invariant(
+                $"section:{pair.Key},{pair.Value.ticks * 1000d / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, frames):F4},{(double)pair.Value.calls / Math.Max(1, frames):F2},"));
+    }
+
     sealed class TimingTrace
     {
         readonly FrameTiming[] latest = new FrameTiming[1];
@@ -399,6 +518,9 @@ public sealed class PortMasterSceneFps : MonoBehaviour
     internal static bool LegacyDistortion { get; private set; }
     // Profiling: 20 s per room instead of 2.25 s.
     static bool LongSample;
+    // Headroom: no vsync and no frame cap while measuring, so the FPS shows the
+    // scene's real capacity instead of the panel's 60 Hz.
+    static bool Uncapped;
     static readonly System.Collections.Generic.HashSet<string> seenUses = new();
 
     // Logs shaders, keyword sets and textures the first time a renderer using them is visible.
@@ -453,7 +575,9 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         bool blasts = File.Exists(Path.Combine(root, "fps-world3-explosions.flag"));
         bool prefetch = File.Exists(Path.Combine(root, "fps-world3-prefetch.flag"));
         bool chunks = File.Exists(Path.Combine(root, "fps-chunks.flag"));
-        if (File.Exists(Path.Combine(root, "fps-world3-timing.flag")))
+        // fps-timing.flag records the per-thread breakdown in every gameplay scene.
+        bool timingEverywhere = File.Exists(Path.Combine(root, "fps-timing.flag"));
+        if (timingEverywhere || File.Exists(Path.Combine(root, "fps-world3-timing.flag")))
         {
             trace = new TimingTrace();
             PhaseTimer.Install();
@@ -462,11 +586,14 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         HideEdgeMarkers = File.Exists(Path.Combine(root, "fps-hide-markers.flag"));
         HideReveals = File.Exists(Path.Combine(root, "fps-hide-reveals.flag"));
         LongSample = File.Exists(Path.Combine(root, "fps-long.flag"));
+        Uncapped = File.Exists(Path.Combine(root, "fps-uncapped.flag"));
+        MarkerTrace markers = File.Exists(Path.Combine(root, "fps-scripts.flag")) ? new MarkerTrace() : null;
+        bool gameplayPhases = File.Exists(Path.Combine(root, "fps-gameplay.flag"));
         LegacyDistortion = File.Exists(Path.Combine(root, "fps-legacy-distortion.flag"));
         AnalyticDarkness = File.Exists(Path.Combine(root, "fps-analytic-darkness.flag"));
         unifyShader = File.Exists(Path.Combine(root, "fps-unify-legacy.flag")) ? "Sprites/Default" :
             "Universal Render Pipeline/2D/Sprite-Unlit-Default";
-        Debug.Log($"SB6 diagnostic timing={trace != null} intermediate={IntermediateDistortion} chunks={chunks} prefetch={prefetch}");
+        Debug.Log($"SB6 diagnostic timing={trace != null} uncapped={Uncapped} intermediate={IntermediateDistortion} chunks={chunks} prefetch={prefetch}");
         bool capture = File.Exists(Path.Combine(root, "fps-world3-images.flag"));
         string config = Path.Combine(root, "fps-scenes.txt");
         string selection = File.Exists(config) ? File.ReadAllText(config).Trim() : "quick";
@@ -623,8 +750,16 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 bool firstUses = File.Exists(Path.Combine(root, "fps-first-use.flag"));
                 if (scene == "Stage_3-4" && StageBlackout.Instance && File.Exists(Path.Combine(root, "fps-no-darkness.flag")))
                     StageBlackout.Instance.SetBlackoutActive(false);
-                TimingTrace timing = multi || duel ? trace : null;
+                TimingTrace timing = multi || duel || timingEverywhere ? trace : null;
+                if (Uncapped)
+                {
+                    QualitySettings.vSyncCount = 0;
+                    Application.targetFrameRate = 1000;
+                }
                 timing?.Begin();
+                markers?.Begin();
+                int gameplayFirstFrame = Time.frameCount + 1;
+                if (gameplayPhases) GameplayPerformanceCapture.Start();
                 if (timing != null) PhaseTimer.Begin();
                 double start = Time.realtimeSinceStartupAsDouble;
                 double previous = start;
@@ -679,6 +814,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     timing?.Capture();
                     yield return null;
                     timing?.FinishFrame();
+                    markers?.FinishFrame();
                     double now = Time.realtimeSinceStartupAsDouble;
                     double ms = (now - previous) * 1000;
                     previous = now;
@@ -716,6 +852,12 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                         FormattableString.Invariant($"frames={litFrames} ms={litMs:F3} over25={litSlow} worst={worstLit:F3}"));
                 }
                 timing?.Write(Path.Combine(root, label + ".timing"), frames);
+                markers?.Write(Path.Combine(root, label + ".markers"));
+                if (gameplayPhases)
+                {
+                    GameplayPerformanceCapture.Stop();
+                    WriteGameplayPhases(Path.Combine(root, label + ".gameplay"), gameplayFirstFrame, Time.frameCount - 1);
+                }
                 if (timing != null)
                 {
                     PhaseTimer.Write(Path.Combine(root, label + ".phases"));

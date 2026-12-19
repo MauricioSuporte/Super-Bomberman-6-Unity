@@ -756,7 +756,7 @@ public sealed class AchievementsMenu : MonoBehaviour
 
     private void DisableDuplicatedGameplayControllers()
     {
-        GameManager gameManager = FindAnyObjectByType<GameManager>();
+        GameManager gameManager = FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
             gameManager.enabled = false;
 

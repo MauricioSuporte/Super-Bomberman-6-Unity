@@ -17,7 +17,7 @@ public sealed class EnemySpawnDestructibleTileHandler : MonoBehaviour, IDestruct
 
     void Awake()
     {
-        _gm = FindAnyObjectByType<GameManager>();
+        _gm = FrameObjectCache<GameManager>.Any();
     }
 
     public bool HandleHit(BombController source, Vector2 worldPos, Vector3Int cell)

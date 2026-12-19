@@ -1147,7 +1147,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
 
         if (groundTilemap == null)
         {
-            var gm = FindAnyObjectByType<GameManager>();
+            var gm = FrameObjectCache<GameManager>.Any();
             if (gm != null)
             {
                 groundTilemap = gm.groundTilemap;
@@ -1158,7 +1158,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             }
         }
 
-        if ((destructibleTilemap == null || indestructibleTilemap == null) && FindAnyObjectByType<GameManager>() is GameManager gameManager)
+        if ((destructibleTilemap == null || indestructibleTilemap == null) && FrameObjectCache<GameManager>.Any() is GameManager gameManager)
         {
             if (destructibleTilemap == null)
                 destructibleTilemap = gameManager.destructibleTilemap;

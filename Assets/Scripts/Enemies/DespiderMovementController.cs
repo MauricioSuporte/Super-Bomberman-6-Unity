@@ -112,7 +112,7 @@ public sealed class DespiderMovementController : JunctionTurningEnemyMovementCon
     {
         delta = Vector2.zero;
         float bestDistance = float.PositiveInfinity;
-        foreach (var player in FindObjectsByType<MovementController>())
+        foreach (var player in FrameObjectCache<MovementController>.Active())
         {
             if (!player.isActiveAndEnabled || player.isDead || player.IsEndingStage || player.gameObject.layer != LayerMask.NameToLayer("Player")) continue;
             Vector2 candidate = (Vector2)player.transform.position - rb.position;

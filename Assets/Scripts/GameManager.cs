@@ -349,6 +349,10 @@ public class GameManager : MonoBehaviour
         ScheduleEnemyCheckNextFrame();
     }
 
+    void OnEnable() => FrameObjectCache<GameManager>.Invalidate();
+
+    void OnDisable() => FrameObjectCache<GameManager>.Invalidate();
+
     void OnDestroy()
     {
         if (Instance == this)
@@ -2232,7 +2236,7 @@ public class GameManager : MonoBehaviour
     // mais input enquanto o placar está na tela.
     void FreezeAllPlayersForOnlineRoundEnd()
     {
-        MovementController[] players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        MovementController[] players = FrameObjectCache<MovementController>.Active();
         for (int i = 0; i < players.Length; i++)
         {
             MovementController player = players[i];
@@ -2262,7 +2266,7 @@ public class GameManager : MonoBehaviour
         {
             var winners = new List<MovementController>();
             MovementController primary = null;
-            foreach (var player in FindObjectsByType<MovementController>())
+            foreach (var player in FrameObjectCache<MovementController>.Active())
             {
                 bool winner = survivingWinnerIds != null
                     ? System.Array.IndexOf(survivingWinnerIds, player.PlayerId) >= 0
@@ -2336,7 +2340,7 @@ public class GameManager : MonoBehaviour
     static void PrepareActivePlayersForBattleTimeUp()
     {
         MovementController[] players =
-            FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            FrameObjectCache<MovementController>.Active();
 
         for (int i = 0; i < players.Length; i++)
         {

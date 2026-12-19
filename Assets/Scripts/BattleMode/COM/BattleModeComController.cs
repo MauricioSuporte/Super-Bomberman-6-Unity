@@ -475,7 +475,7 @@ public sealed class BattleModeComController : MonoBehaviour
             }
         }
 
-        gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+        gameManager = GameManager.Instance != null ? GameManager.Instance : FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
         {
             groundTilemap = gameManager.groundTilemap;
@@ -11148,6 +11148,11 @@ public sealed class BattleModeComController : MonoBehaviour
         if (bomb == null || bomb.HasExploded || bomb.IsBeingHeldByPowerGlove)
             return false;
 
+        // Danger checks call this for every tile and bomb: off the bomb's row and column
+        // the answer is no, without working out the radius.
+        if (tile != predictedBombTile && tile.x != predictedBombTile.x && tile.y != predictedBombTile.y)
+            return false;
+
         int radius = bomb.Owner != null
             ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb))
             : Mathf.Max(
@@ -11156,23 +11161,21 @@ public sealed class BattleModeComController : MonoBehaviour
                     ? bomb.ExplosionRadiusOverride
                     : 2);
 
-        bool BlocksPredictedExplosion(Vector2Int check)
-        {
-            if (BlocksExplosionAtIndestructible(check))
-                return true;
-
-            if (!bomb.IsPierceBomb && HasDestructibleTile(check))
-                return true;
-
-            return false;
-        }
-
+        // Cached delegates: a capturing local function allocated on every call.
         return IsTileInBlastLine(
             predictedBombTile,
             tile,
             radius,
-            BlocksPredictedExplosion);
+            bomb.IsPierceBomb
+                ? (predictedPierceBlocksCheck ??= BlocksExplosionAtIndestructible)
+                : (predictedBlocksCheck ??= BlocksPredictedExplosion));
     }
+
+    private Func<Vector2Int, bool> predictedBlocksCheck;
+    private Func<Vector2Int, bool> predictedPierceBlocksCheck;
+
+    private bool BlocksPredictedExplosion(Vector2Int check) =>
+        BlocksExplosionAtIndestructible(check) || HasDestructibleTile(check);
 
     public bool DoesBombBlastReachTileWithRadius(
         Bomb bomb,

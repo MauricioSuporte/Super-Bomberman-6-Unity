@@ -328,7 +328,7 @@ public sealed class FreezerVenusProjectile : MonoBehaviour
             if (kind == AttackKind.Doll)
             {
                 FinishInvocation(false);
-                var manager = FindAnyObjectByType<GameManager>();
+                var manager = FrameObjectCache<GameManager>.Any();
                 float tileSize = Vector3.Distance(owner.Arena.Center(currentCell),
                     owner.Arena.Center(currentCell + Vector3Int.down));
                 // Use BombKickAbility's blocking masks and kick parameters.

@@ -48,6 +48,7 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
     readonly List<Vector3Int> safeComLandingCandidates = new(32);
     readonly Queue<Vector3Int> bfsQueue = new();
     readonly Dictionary<Vector3Int, int> bfsDistance = new();
+    readonly Dictionary<Vector3Int, (int frame, int bombs, List<Vector2> landings)> landingCache = new();
 
     Tile[] springSwapTiles;
     Sprite generatedShadowSprite;
@@ -99,7 +100,7 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
         if (groundTilemap == null || springGroundTiles == null || springGroundTiles.Length == 0)
             return;
 
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = FrameObjectCache<MovementController>.Active();
         for (int i = 0; i < players.Length; i++)
             TryLaunchIfStandingOnSpring(players[i]);
     }
@@ -640,10 +641,21 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
         if (!IsSpringTile(groundTilemap.GetTile(springCell)))
             return false;
 
-        BuildLandingCandidates(springCell);
-        for (int i = 0; i < landingCandidates.Count; i++)
-            destination.Add(GetCellCenter(landingCandidates[i]));
+        // COM safety checks ask for the same springs many times a frame; the landings only
+        // change with the tiles or the bombs, so they are kept for the rest of the frame.
+        int bombs = Bomb.ActiveBombs.Count;
+        if (!landingCache.TryGetValue(springCell, out var entry))
+            entry = (-1, -1, new List<Vector2>(8));
+        if (entry.frame != Time.frameCount || entry.bombs != bombs)
+        {
+            BuildLandingCandidates(springCell);
+            entry.landings.Clear();
+            for (int i = 0; i < landingCandidates.Count; i++)
+                entry.landings.Add(GetCellCenter(landingCandidates[i]));
+            landingCache[springCell] = (Time.frameCount, bombs, entry.landings);
+        }
 
+        destination.AddRange(entry.landings);
         return destination.Count > 0;
     }
 
@@ -671,7 +683,8 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
             Vector3Int current = bfsQueue.Dequeue();
             int distance = bfsDistance[current];
 
-            if (distance > 0 && !IsCellBlocked(current))
+            // TryEnqueue only queues cells that are not blocked.
+            if (distance > 0)
                 landingCandidates.Add(current);
 
             if (distance >= maxLandingTiles)
@@ -763,12 +776,22 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
         swapRoutines.Remove(cell);
     }
 
+    int referenceSearchFrame = -1;
+
     void ResolveReferences()
     {
         if (groundTileResolver == null)
             groundTileResolver = GetComponent<GroundTileResolver>();
 
-        var gm = FindAnyObjectByType<GameManager>();
+        // COM safety checks land here many times a frame: search the scene only while a
+        // tilemap is still missing, and then at most once per frame.
+        if (groundTilemap != null && destructibleTilemap != null && indestructibleTilemap != null)
+            return;
+        if (Application.isPlaying && referenceSearchFrame == Time.frameCount)
+            return;
+        referenceSearchFrame = Time.frameCount;
+
+        var gm = FrameObjectCache<GameManager>.Any();
         if (gm != null)
         {
             if (groundTilemap == null)

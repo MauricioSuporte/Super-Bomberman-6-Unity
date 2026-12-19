@@ -93,7 +93,7 @@ public sealed class PrettyBomberDefeatSequence : MonoBehaviour
         death.enabled = false;
         Destroy(magic.gameObject);
         magic = null;
-        var gameManager = FindAnyObjectByType<GameManager>();
+        var gameManager = FrameObjectCache<GameManager>.Any();
         ItemPickup reward = searchBombDropPrefab != null ? searchBombDropPrefab : AutoItemDatabase.Get(ItemType.SearchBomb);
         if (reward != null)
         {

@@ -211,7 +211,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
 
         movement.SetInputLocked(true, false);
 
-        var gm = FindAnyObjectByType<GameManager>();
+        var gm = FrameObjectCache<GameManager>.Any();
         var destructibleTilemap = gm != null ? gm.destructibleTilemap : null;
 
         Vector3Int frontCell = destructibleTilemap != null
@@ -1692,7 +1692,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
 
     void ApplyShadowForCell(Vector3Int cell)
     {
-        var gm = FindAnyObjectByType<GameManager>();
+        var gm = FrameObjectCache<GameManager>.Any();
         if (gm == null || gm.groundTilemap == null || gm.groundTile == null || gm.groundShadowTile == null)
             return;
 
@@ -2682,7 +2682,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
 
         GameManager gm = GameManager.Instance != null
             ? GameManager.Instance
-            : FindAnyObjectByType<GameManager>();
+            : FrameObjectCache<GameManager>.Any();
         Destructible prefab = source != null
             ? (gm != null ? gm.GetDestructiblePrefab(active.tile) : source.destructiblePrefab)
             : null;

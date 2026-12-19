@@ -385,7 +385,7 @@ namespace Assets.Scripts.Netcode
 
         static Vector2 FindLane(Vector2 near)
         {
-            var manager = FindAnyObjectByType<GameManager>();
+            var manager = FrameObjectCache<GameManager>.Any();
             var arena = new FreezerVenusArena(manager);
             var cell = arena.Cell(near);
             float distance = float.PositiveInfinity; Vector2 result = default; bool found = false;

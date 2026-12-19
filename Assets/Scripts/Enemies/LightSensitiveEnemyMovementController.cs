@@ -576,7 +576,7 @@ public sealed class LightSensitiveEnemyMovementController : JunctionTurningEnemy
             if (sr != null) sr.enabled = true;
         }
 
-        var gameManager = FindAnyObjectByType<GameManager>();
+        var gameManager = FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
             gameManager.NotifyEnemyDied();
 

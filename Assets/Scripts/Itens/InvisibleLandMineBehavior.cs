@@ -54,7 +54,7 @@ public sealed class InvisibleLandMineBehavior : MonoBehaviour, IItemPickupBehavi
         float maxSqr = maxDist * maxDist;
 
 #if UNITY_2023_1_OR_NEWER
-        var players = FindObjectsByType<MovementController>();
+        var players = FrameObjectCache<MovementController>.Active();
 #else
         var players = FindObjectsOfType<MovementController>();
 #endif

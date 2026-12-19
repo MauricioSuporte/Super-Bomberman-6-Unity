@@ -135,7 +135,7 @@ public class ClownMaskMovement : MonoBehaviour
         Transform best = null;
         float bestDist = float.PositiveInfinity;
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         if (ids != null && ids.Length > 0)
         {
@@ -162,7 +162,7 @@ public class ClownMaskMovement : MonoBehaviour
         }
         else
         {
-            var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            var players = FrameObjectCache<MovementController>.Active();
             for (int i = 0; i < players.Length; i++)
             {
                 var m = players[i];

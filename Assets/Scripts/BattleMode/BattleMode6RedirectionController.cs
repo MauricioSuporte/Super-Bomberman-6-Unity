@@ -228,7 +228,7 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
 
         if (groundTilemap == null)
         {
-            var gm = FindAnyObjectByType<GameManager>();
+            var gm = FrameObjectCache<GameManager>.Any();
             if (gm != null)
             {
                 groundTilemap = gm.groundTilemap;
@@ -239,7 +239,7 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
 
         if (indestructibleTilemap == null)
         {
-            var gm = FindAnyObjectByType<GameManager>();
+            var gm = FrameObjectCache<GameManager>.Any();
             if (gm != null)
                 indestructibleTilemap = gm.indestructibleTilemap;
         }

@@ -152,7 +152,7 @@ public sealed partial class SubmarineBubbleMovementController : JunctionTurningE
         MovementController closest = null;
         float closestDistance = float.PositiveInfinity;
 
-        foreach (MovementController player in FindObjectsByType<MovementController>())
+        foreach (MovementController player in FrameObjectCache<MovementController>.Active())
         {
             if (player == null || player.isDead || player.IsEndingStage || !player.gameObject.activeInHierarchy)
                 continue;
@@ -195,7 +195,7 @@ public sealed partial class SubmarineBubbleMovementController : JunctionTurningE
     private void PushTargetsAtTile(Vector2 tile, Vector2 attackDirection)
     {
         if (!NetSync.ShouldSimulateLocally || GamePauseController.IsPaused) return;
-        GameManager gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+        GameManager gameManager = GameManager.Instance != null ? GameManager.Instance : FrameObjectCache<GameManager>.Any();
         LayerMask targetMask = LayerMask.GetMask("Player", "Bomb");
 
         foreach (Collider2D hit in Physics2D.OverlapBoxAll(tile, Vector2.one * (tileSize * 0.7f), 0f, targetMask))

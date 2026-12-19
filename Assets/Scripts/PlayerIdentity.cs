@@ -12,12 +12,14 @@ public class PlayerIdentity : MonoBehaviour
 
     private void OnEnable()
     {
+        FrameObjectCache<PlayerIdentity>.Invalidate();
         ComSceneObjects<PlayerIdentity>.Invalidate();
         activePlayers.Add(this);
     }
 
     private void OnDisable()
     {
+        FrameObjectCache<PlayerIdentity>.Invalidate();
         ComSceneObjects<PlayerIdentity>.Invalidate();
         activePlayers.Remove(this);
     }

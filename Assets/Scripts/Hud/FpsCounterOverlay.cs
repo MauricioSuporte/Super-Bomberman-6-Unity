@@ -411,7 +411,7 @@ public sealed class BattleModePerformanceDiagnostics : MonoBehaviour
 
         GameManager manager = GameManager.Instance != null
             ? GameManager.Instance
-            : FindAnyObjectByType<GameManager>();
+            : FrameObjectCache<GameManager>.Any();
 
         if (manager == null)
             return;

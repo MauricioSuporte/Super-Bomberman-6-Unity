@@ -51,7 +51,7 @@ public sealed class QueenOyobeeProjectile : MonoBehaviour
         p.crownPath = path;
         p.crownFlightSeconds = flightSeconds > 0f ? flightSeconds : path != null ? CrownFlightSeconds(path) : 0.7f;
         var players = new List<MovementController>();
-        foreach (var player in Object.FindObjectsByType<MovementController>())
+        foreach (var player in FrameObjectCache<MovementController>.Active())
             if (player != null && player.CompareTag("Player") && !player.isDead && !player.IsEndingStage && player.isActiveAndEnabled)
                 players.Add(player);
         players.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));

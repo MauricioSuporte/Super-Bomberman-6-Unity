@@ -1185,7 +1185,7 @@ public sealed class NormalGameAIController : MonoBehaviour
 
         GameManager gm = GameManager.Instance != null
             ? GameManager.Instance
-            : FindAnyObjectByType<GameManager>();
+            : FrameObjectCache<GameManager>.Any();
 
         bool enemiesCleared = gm != null
             ? gm.AreAllEnemiesCleared()

@@ -198,7 +198,7 @@ namespace StageAssets
                 return;
 
             if (players == null || players.Length == 0)
-                players = FindObjectsByType<MovementController>();
+                players = FrameObjectCache<MovementController>.Active();
 
             foreach (var player in players)
             {
@@ -432,7 +432,7 @@ namespace StageAssets
             if (confirmSfx != null)
                 GameAudioSettings.PlaySfx(audioSource, confirmSfx);
 
-            foreach (var movement in FindObjectsByType<MovementController>())
+            foreach (var movement in FrameObjectCache<MovementController>.Active())
             {
                 if (movement.CompareTag("Player") && !movement.isDead)
                     PlayerPersistentStats.StageCaptureFromRuntime(movement, movement.GetComponent<BombController>());

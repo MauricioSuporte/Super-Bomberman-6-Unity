@@ -407,7 +407,7 @@ public sealed class WaterCycleCurrent : MonoBehaviour
         if (destructibleTilemap != null && indestructibleTilemap != null)
             return;
 
-        GameManager manager = FindAnyObjectByType<GameManager>();
+        GameManager manager = FrameObjectCache<GameManager>.Any();
         if (manager == null)
             return;
 

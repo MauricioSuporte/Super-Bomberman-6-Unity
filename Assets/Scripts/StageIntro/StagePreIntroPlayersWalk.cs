@@ -161,7 +161,7 @@ public sealed class StagePreIntroPlayersWalk : MonoBehaviour
         if (originTransform == null)
             return;
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
         if (ids == null || ids.Length == 0)
             return;
 
@@ -501,7 +501,7 @@ public sealed class StagePreIntroPlayersWalk : MonoBehaviour
         cachedColliderEnabled = new Dictionary<MovementController, bool>();
         cachedBombEnabled = new Dictionary<MovementController, bool>();
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
         if (ids == null || ids.Length == 0)
             return false;
 

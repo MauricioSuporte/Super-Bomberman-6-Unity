@@ -213,7 +213,7 @@ namespace StageAssets
         {
             float minY = Mathf.Min(previous.y, current.y) - damageHalfHeight;
             float maxY = Mathf.Max(previous.y, current.y) + damageHalfHeight;
-            MovementController[] movementControllers = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            MovementController[] movementControllers = FrameObjectCache<MovementController>.Active();
 
             for (int i = 0; i < movementControllers.Length; i++)
             {

@@ -1426,7 +1426,7 @@ public sealed class MountEggQueue : MonoBehaviour
         if (consumerPlayer == null)
             return false;
 
-        var gm = FindAnyObjectByType<GameManager>();
+        var gm = FrameObjectCache<GameManager>.Any();
         Tilemap ground = gm != null ? gm.groundTilemap : ResolveGroundTilemapNear(targetWorldPos);
         Tilemap destructible = gm != null ? gm.destructibleTilemap : null;
         Tilemap indestructible = gm != null ? gm.indestructibleTilemap : null;

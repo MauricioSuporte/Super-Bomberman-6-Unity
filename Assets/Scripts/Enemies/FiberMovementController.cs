@@ -235,7 +235,7 @@ public sealed class FiberMovementController : JunctionTurningEnemyMovementContro
         bestPos = Vector2.zero;
         float bestSqr = float.PositiveInfinity;
 
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = FrameObjectCache<MovementController>.Active();
         if (players == null || players.Length == 0)
             return false;
 

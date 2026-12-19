@@ -909,3 +909,47 @@ Abaixo de 59,5 FPS (antes → agora):
 As demais cenas ficaram entre 59,6 e 60,3 FPS. A 3-2 subiu ~6 FPS e a 3-3 ~8 FPS.
 Fora do mundo 3 as diferenças estão dentro do ruído de amostras de 2 s. Próximos
 alvos: 3-3, 3-4#2, 2-1, 2-5 e Battle 14.
+
+## 19/12/2026 — Folga da thread principal e núcleo do jogo
+
+Medição de folga: 20 s por cena, no carregador, com o FPS limitado a 60 pelo Swappy. A
+folga é medida como tempo ocupado por quadro: ticks de `/proc/<pid>/task/*/stat` por thread
+e `utilisation` da Mali lida via SSH. A thread principal é o gargalo em quase todas as
+cenas (9–18 ms na campanha, 16–24 ms no Battle Mode com 5 COM Hard); a GPU usa 2–7 ms a
+520 MHz e a thread de render 5–13 ms. O build de FPS ganhou `fps-timing.flag` (fases do
+PlayerLoop em qualquer cena), `fps-scripts.flag` (marcadores de build Development) e
+`fps-gameplay.flag` (fases do `GameplayPerformanceCapture` em Release, gravadas em
+`<cena>.gameplay`).
+
+Mudanças no código do jogo (valem para todas as plataformas, offline e online):
+
+- `FrameObjectCache<T>`: as buscas `FindObjectsByType<MovementController|PlayerIdentity>()`
+  e `FindAnyObjectByType<GameManager|PlayerIdentity>()` de inimigos, minas, chefes e
+  controladores compartilham uma busca por quadro. `MovementController`, `PlayerIdentity`
+  e `GameManager` invalidam o cache em `OnEnable`/`OnDisable`, então o resultado é o mesmo
+  da busca direta. Fora do Play Mode a busca continua direta.
+- COM no estágio 14: previsão de puxão do ímã memorizada por tile, quadro e número de
+  bombas; a varredura de dinamites é compartilhada entre as COMs e refeita só quando o
+  tilemap muda; consultas físicas sem alocação; sem closure por chamada em
+  `DoesPredictedBombBlastReachTile`.
+- Molas do estágio 4: o BFS de pouso não repete a checagem de bloqueio, as posições de
+  pouso usadas pela IA ficam guardadas no quadro e `ResolveReferences` só procura na cena
+  enquanto falta um tilemap.
+- O overlay de marcadores de borda (IMGUI) só fica ativo quando um jogador está perto ou
+  fora da borda da tela.
+
+Antes (gp1) → depois (gp4), thread principal em ms por quadro:
+
+| Cena | FPS antes | FPS depois | Principal antes | Principal depois |
+|---|---:|---:|---:|---:|
+| 1-1 | 60,1 | 59,9 | 9,3 | 9,2 |
+| 2-5 | 51,3 | 55,6 | 16,4 | 13,3 |
+| 3-4#2 | 54,1 | 53,8 | 16,0 | 16,3 |
+| Battle 4 | 49,1 | 55,2 | 19,8 | 17,1 |
+| Battle 14 | 45,7 | 55,3 | 21,8 | 16,9 |
+
+Gates: EditMode 1269/1269; Python RoomDirectory 19 e Ci 244 OK; smokes com servidor
+dedicado + 2 clientes renderizados em `NormalGame Stage_2-5 --coop-world` e `BattleMode`
+sem erros nem avisos do servidor. Próximos alvos: render 2D na thread principal
+(`ExecuteRenderGraph`/`Submit`, 3–5 ms), `LateUpdate` da 3-4#2 (3,2 ms) e o `Think` das COMs.
+

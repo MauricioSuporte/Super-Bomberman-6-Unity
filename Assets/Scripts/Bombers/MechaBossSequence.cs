@@ -103,7 +103,7 @@ public class MechaBossSequence : MonoBehaviour
     void Awake()
     {
         mechas = new[] { whiteMecha, blackMecha, goldenMecha };
-        gameManager = FindAnyObjectByType<GameManager>();
+        gameManager = FrameObjectCache<GameManager>.Any();
 
         EndStageVoiceSfx.ResetPlaybackState();
 
@@ -827,7 +827,7 @@ public class MechaBossSequence : MonoBehaviour
         playerBombs.Clear();
         playerCompanions.Clear();
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         if (ids != null && ids.Length > 0)
         {
@@ -851,7 +851,7 @@ public class MechaBossSequence : MonoBehaviour
         }
         else
         {
-            var moves = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            var moves = FrameObjectCache<MovementController>.Active();
             for (int i = 0; i < moves.Length; i++)
                 if (moves[i] != null && moves[i].CompareTag("Player") && moves[i].gameObject.activeInHierarchy && !moves[i].isDead)
                     players.Add(moves[i]);

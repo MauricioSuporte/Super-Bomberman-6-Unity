@@ -123,7 +123,7 @@ public sealed class IsoginchakkuMovementController : JunctionTurningEnemyMovemen
             return false;
 
         float closestDistance = float.MaxValue;
-        foreach (MovementController candidate in FindObjectsByType<MovementController>(FindObjectsInactive.Exclude))
+        foreach (MovementController candidate in FrameObjectCache<MovementController>.Active())
         {
             if (candidate == null || !candidate.isActiveAndEnabled || candidate.isDead ||
                 !candidate.CompareTag("Player") ||

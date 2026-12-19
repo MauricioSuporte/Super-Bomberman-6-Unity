@@ -122,7 +122,7 @@ public sealed class FireworkTileHandler : MonoBehaviour, IDestructibleTileHandle
 
     int TryAutoCountFireworks()
     {
-        var gm = FindAnyObjectByType<GameManager>();
+        var gm = FrameObjectCache<GameManager>.Any();
         if (gm == null || gm.destructibleTilemap == null)
             return 0;
 

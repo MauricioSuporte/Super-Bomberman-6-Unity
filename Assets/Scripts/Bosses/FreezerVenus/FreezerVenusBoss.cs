@@ -87,7 +87,7 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
         rb.bodyType = RigidbodyType2D.Kinematic;
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
         rb.interpolation = RigidbodyInterpolation2D.None;
-        Arena = new FreezerVenusArena(FindAnyObjectByType<GameManager>());
+        Arena = new FreezerVenusArena(FrameObjectCache<GameManager>.Any());
         if (shadow != null) shadow.enabled = false;
         SetFrame(closedFrames, 0);
         Assets.Scripts.Netcode.BombermanNetworkManager.CoopTrackRenderer(body);
@@ -432,7 +432,7 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
 
     private void RefreshPlayers()
     {
-        players = FindObjectsByType<MovementController>();
+        players = FrameObjectCache<MovementController>.Active();
         retargetTimer = 0.3f;
     }
 
@@ -592,7 +592,7 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
         if (queen != null && queen.Active) queen.SyncVisibility();
         yield return WaitUnpaused(lastEffectDuration);
         if (shadow != null) shadow.enabled = false;
-        var manager = FindAnyObjectByType<GameManager>();
+        var manager = FrameObjectCache<GameManager>.Any();
         // 3-8 is the current campaign's final stage, hosted in World3Hall.
         if (manager != null) manager.nextStageSceneName = string.Empty;
         var ending = gameObject.AddComponent<BossEndStageSequence>();

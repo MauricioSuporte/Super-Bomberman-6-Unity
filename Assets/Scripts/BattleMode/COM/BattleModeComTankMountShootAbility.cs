@@ -88,7 +88,7 @@ public sealed class BattleModeComTankMountShootAbility : MonoBehaviour, IBattleM
         if (projectileObstacleMask == 0) projectileObstacleMask = LayerMask.GetMask("Stage", "Water", "Explosion");
 
         if (gameManager == null)
-            gameManager = FindAnyObjectByType<GameManager>();
+            gameManager = FrameObjectCache<GameManager>.Any();
 
         if (gameManager != null)
         {

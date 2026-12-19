@@ -45,7 +45,7 @@ namespace StageAssets
             if (roomBounds == null)
                 roomBounds = World3RoomProgressionController.FindRoomBounds("Room 3");
             if (supportTilemap != null) return;
-            GameManager manager = FindAnyObjectByType<GameManager>();
+            GameManager manager = FrameObjectCache<GameManager>.Any();
             if (manager != null) supportTilemap = manager.destructibleTilemap;
         }
 

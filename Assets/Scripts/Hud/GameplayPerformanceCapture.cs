@@ -116,7 +116,35 @@ public static class GameplayPerformanceCapture
         }
         for (int i = 0; i < frames.Length; i++)
             frames[i].Reset(-1);
+        sections.Clear();
         Enabled = true;
+    }
+
+    // Named sections inside a phase, summed over the whole capture (inclusive time).
+    static readonly System.Collections.Generic.Dictionary<string, (long ticks, long calls)> sections = new();
+    public static System.Collections.Generic.IReadOnlyDictionary<string, (long ticks, long calls)> Sections => sections;
+
+    public static SectionScope Section(string name) => Enabled ? new SectionScope(name) : default;
+
+    public readonly struct SectionScope : IDisposable
+    {
+        readonly string name;
+        readonly long started;
+
+        internal SectionScope(string name)
+        {
+            this.name = name;
+            started = Stopwatch.GetTimestamp();
+        }
+
+        public void Dispose()
+        {
+            if (name == null)
+                return;
+            long ticks = Stopwatch.GetTimestamp() - started;
+            sections.TryGetValue(name, out var total);
+            sections[name] = (total.ticks + ticks, total.calls + 1);
+        }
     }
 
     public static void RecordPlacement(int player, Vector2 position, string source, int count = 1)

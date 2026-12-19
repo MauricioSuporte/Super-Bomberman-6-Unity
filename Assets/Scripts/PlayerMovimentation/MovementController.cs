@@ -601,11 +601,13 @@ public partial class MovementController : MonoBehaviour, IKillable
 
     protected virtual void OnEnable()
     {
+        FrameObjectCache<MovementController>.Invalidate();
         InitRuntimeState(loadPersistent: true);
     }
 
     protected virtual void OnDisable()
     {
+        FrameObjectCache<MovementController>.Invalidate();
         ClearTemporarySpeedOverride(restoreSpeed: true);
         StopTemporarySpeedBlink(restoreColors: true);
         touchingHazards.Clear();
@@ -3649,7 +3651,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                 GameSession.Instance?.MarkHardcorePlayerEliminated(playerId);
             }
 
-            var gm = FindAnyObjectByType<GameManager>();
+            var gm = FrameObjectCache<GameManager>.Any();
             if (gm != null)
                 gm.NotifyPlayerDeathStarted(this);
         }

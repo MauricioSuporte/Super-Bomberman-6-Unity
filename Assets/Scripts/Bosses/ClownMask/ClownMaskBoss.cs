@@ -252,7 +252,7 @@ public class ClownMaskBoss : MonoBehaviour, IKillable
 
     void EnsurePlayersRefs()
     {
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         if (ids != null && ids.Length > 0)
         {

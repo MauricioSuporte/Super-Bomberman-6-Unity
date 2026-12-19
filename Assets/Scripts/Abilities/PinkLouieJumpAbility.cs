@@ -209,7 +209,7 @@ public class PinkLouieJumpAbility : MonoBehaviour, IPlayerAbility
                 dir = new Vector2(0f, Mathf.Sign(dir.y));
         }
 
-        var gm = FindAnyObjectByType<GameManager>();
+        var gm = FrameObjectCache<GameManager>.Any();
         var destructible = gm != null ? gm.destructibleTilemap : null;
         var indestructible = gm != null ? gm.indestructibleTilemap : null;
         var ground = gm != null ? gm.groundTilemap : null;

@@ -1192,7 +1192,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
     {
         if (groundTilemap == null)
         {
-            var gm = FindAnyObjectByType<GameManager>();
+            var gm = FrameObjectCache<GameManager>.Any();
             if (gm != null)
                 groundTilemap = gm.groundTilemap;
         }

@@ -199,7 +199,7 @@ public class PlayerInputManager : MonoBehaviour
         nextFullPlayersMapScanTime = Time.time + FullPlayersMapScanSeconds;
         playerControllers.Clear();
 
-        var all = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var all = FrameObjectCache<MovementController>.Active();
         if (all == null)
             return;
 

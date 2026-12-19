@@ -758,7 +758,7 @@ public sealed class SunMaskEyesController : MonoBehaviour
     {
         _players.Clear();
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
         if (ids != null && ids.Length > 0)
         {
             for (int i = 0; i < ids.Length; i++)

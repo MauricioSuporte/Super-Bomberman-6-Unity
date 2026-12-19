@@ -52,6 +52,16 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
     private readonly List<Vector3Int> _magnetCells = new();
     private Coroutine _scanRoutine;
 
+    // COM danger checks ask for the same source tile many times a frame, each walk doing
+    // tile reads and physics queries. The world they read only changes with a new frame,
+    // a new bomb or a magnet turning, so the answer is kept until one of those happens.
+    private readonly Dictionary<Vector2Int, (bool found, BombPullPrediction prediction)> _pullPredictions = new();
+    private int _pullPredictionFrame = -1;
+    private int _pullPredictionBombs = -1;
+    private int _magnetStateVersion;
+    private static readonly Collider2D[] OverlapHits = new Collider2D[16];
+    private static int s_bombMask = -1;
+
     public bool TryPredictBombPull(
         Vector2Int sourceTile,
         out BombPullPrediction prediction)
@@ -61,6 +71,31 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
             (NetSync.Mode == NetSync.NetMode.Client && !networkFieldReady))
             return false;
 
+        int bombs = Bomb.ActiveBombs.Count;
+        if (_pullPredictionFrame != Time.frameCount || _pullPredictionBombs != bombs ||
+            _pullPredictionVersion != _magnetStateVersion)
+        {
+            _pullPredictions.Clear();
+            _pullPredictionFrame = Time.frameCount;
+            _pullPredictionBombs = bombs;
+            _pullPredictionVersion = _magnetStateVersion;
+        }
+        else if (_pullPredictions.TryGetValue(sourceTile, out var cached))
+        {
+            prediction = cached.prediction;
+            return cached.found;
+        }
+
+        bool found = PredictBombPull(sourceTile, out prediction);
+        _pullPredictions[sourceTile] = (found, prediction);
+        return found;
+    }
+
+    private int _pullPredictionVersion = -1;
+
+    private bool PredictBombPull(Vector2Int sourceTile, out BombPullPrediction prediction)
+    {
+        prediction = default;
         Vector3Int sourceCell = new(sourceTile.x, sourceTile.y, 0);
         for (int i = 0; i < _magnetCells.Count; i++)
         {
@@ -147,6 +182,7 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
 
         idx = (idx + 1) % 4;
         _dirIndexByCell[cell] = idx;
+        _magnetStateVersion++;
 
         ApplyDirectionTile(cell, idx);
         PublishNetworkField(force: true);
@@ -267,17 +303,16 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
         if (indestructibleTilemap == null)
             return false;
 
-        int bombMask = LayerMask.GetMask("Bomb");
+        if (s_bombMask < 0)
+            s_bombMask = LayerMask.GetMask("Bomb");
+        int bombMask = s_bombMask;
         if (bombMask == 0)
             return false;
 
         Vector2 world = indestructibleTilemap.GetCellCenterWorld(cell);
-        Collider2D[] hits = Physics2D.OverlapBoxAll(world, Vector2.one * 0.6f, 0f, bombMask);
+        Collider2D[] hits = OverlapCell(world, bombMask, out int hitCount);
 
-        if (hits == null || hits.Length == 0)
-            return false;
-
-        for (int i = 0; i < hits.Length; i++)
+        for (int i = 0; i < hitCount; i++)
         {
             var hit = hits[i];
             if (hit == null)
@@ -310,12 +345,9 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
             return false;
 
         Vector2 world = indestructibleTilemap.GetCellCenterWorld(cell);
-        Collider2D[] hits = Physics2D.OverlapBoxAll(world, Vector2.one * 0.6f, 0f, pullableMask);
+        Collider2D[] hits = OverlapCell(world, pullableMask, out int hitCount);
 
-        if (hits == null || hits.Length == 0)
-            return false;
-
-        for (int i = 0; i < hits.Length; i++)
+        for (int i = 0; i < hitCount; i++)
         {
             var hit = hits[i];
             if (hit == null)
@@ -352,6 +384,7 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
     {
         _magnetCells.Clear();
         _dirIndexByCell.Clear();
+        _magnetStateVersion++;
 
         if (indestructibleTilemap == null)
             return;
@@ -396,6 +429,20 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
             3 => magnetDown,
             _ => magnetLeft
         };
+    }
+
+    // Same colliders as OverlapBoxAll, without a new array per call. A full buffer falls
+    // back to the allocating query so no collider is ever missed.
+    private static Collider2D[] OverlapCell(Vector2 world, int mask, out int count)
+    {
+        var filter = new ContactFilter2D { useTriggers = Physics2D.queriesHitTriggers };
+        filter.SetLayerMask(mask);
+        count = Physics2D.OverlapBox(world, Vector2.one * 0.6f, 0f, filter, OverlapHits);
+        if (count < OverlapHits.Length)
+            return OverlapHits;
+        Collider2D[] all = Physics2D.OverlapBoxAll(world, Vector2.one * 0.6f, 0f, mask);
+        count = all.Length;
+        return all;
     }
 
     private bool IsAnyMagnetTile(TileBase tile)

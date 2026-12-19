@@ -66,13 +66,39 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void LateUpdate()
     {
-        if (StageAssets.World3RoomProgressionController.HasActiveRooms && targetCamera != null)
+        // Any active OnGUI costs a full IMGUI layout and repaint pass every frame, about
+        // 1-2 ms of main thread on the RK3326. Keep the overlay on only while it draws.
+        if (markers != null)
         {
-            if (markers != null && markers.enabled != targetCamera.enabled)
-                markers.enabled = targetCamera.enabled;
-            if (!targetCamera.enabled) return;
+            bool wanted = targetCamera != null && targetCamera.enabled && MarkersWanted();
+            if (markers.enabled != wanted)
+                markers.enabled = wanted;
         }
+        if (StageAssets.World3RoomProgressionController.HasActiveRooms && targetCamera != null && !targetCamera.enabled)
+            return;
         ApplyViewport();
+    }
+
+    // True while DrawMarkers has something to prepare or a player is near or past the
+    // screen edge. The margin turns the overlay on before a marker is due.
+    bool MarkersWanted()
+    {
+        if (warmMarkerFrames > 0) return true;
+        if (MobileControlsAutoBootstrap.IsPortMaster && StageAssets.World3RoomProgressionController.HasActiveRooms)
+        {
+            Rect screen = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
+            float scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(screen.width / 256f, screen.height / 224f)));
+            if (screen.width >= 1 && screen.height >= 1 && preparedLabelSize != Mathf.RoundToInt(8 * scale)) return true;
+        }
+        const float Margin = 0.1f;
+        foreach (var player in PlayerIdentity.ActivePlayers)
+        {
+            if (player == null) continue;
+            Vector2 viewport = targetCamera.WorldToViewportPoint(player.transform.position);
+            if (viewport.x < Margin || viewport.x > 1 - Margin || viewport.y < Margin || viewport.y > 1 - Margin)
+                return true;
+        }
+        return false;
     }
 
     private readonly Rect[] markerRects = new Rect[6];

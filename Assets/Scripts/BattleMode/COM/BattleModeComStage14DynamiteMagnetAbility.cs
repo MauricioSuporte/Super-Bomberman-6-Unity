@@ -323,6 +323,33 @@ public sealed class BattleModeComStage14DynamiteMagnetAbility :
         }
     }
 
+    // Every COM, every frame and every planned bomb asked for the same scan of the whole
+    // destructible tilemap. One scan is shared and redone only once the tilemap changes
+    // (or, as a safety net, every RescanFrames frames).
+    private const int RescanFrames = 30;
+    private static readonly List<Vector2Int> sharedDynamiteTiles = new();
+    private static Tilemap sharedScanTilemap;
+    private static DynamiteTileHandler sharedScanHandler;
+    private static int sharedScanFrame = int.MinValue;
+    private static bool sharedScanDirty = true;
+    private static bool sharedScanListening;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSharedScan()
+    {
+        sharedDynamiteTiles.Clear();
+        sharedScanTilemap = null;
+        sharedScanHandler = null;
+        sharedScanFrame = int.MinValue;
+        sharedScanDirty = true;
+    }
+
+    private static void OnTilemapTileChanged(Tilemap tilemap, Tilemap.SyncTile[] tiles)
+    {
+        if (tilemap == sharedScanTilemap)
+            sharedScanDirty = true;
+    }
+
     private void RefreshDynamiteTiles()
     {
         dynamiteTiles.Clear();
@@ -333,18 +360,38 @@ public sealed class BattleModeComStage14DynamiteMagnetAbility :
             return;
         }
 
-        BoundsInt bounds = destructibleTilemap.cellBounds;
-        foreach (Vector3Int cell in bounds.allPositionsWithin)
+        if (!sharedScanListening)
         {
-            TileBase tile = destructibleTilemap.GetTile(cell);
-            if (!destructibleResolver.TryGetHandler(tile, out var handler) ||
-                (Object)handler != dynamiteHandler)
+            Tilemap.tilemapTileChanged += OnTilemapTileChanged;
+            sharedScanListening = true;
+        }
+
+        if (sharedScanDirty ||
+            sharedScanTilemap != destructibleTilemap ||
+            sharedScanHandler != dynamiteHandler ||
+            Time.frameCount - sharedScanFrame >= RescanFrames)
+        {
+            sharedDynamiteTiles.Clear();
+            BoundsInt bounds = destructibleTilemap.cellBounds;
+            foreach (Vector3Int cell in bounds.allPositionsWithin)
             {
-                continue;
+                TileBase tile = destructibleTilemap.GetTile(cell);
+                if (!destructibleResolver.TryGetHandler(tile, out var handler) ||
+                    (Object)handler != dynamiteHandler)
+                {
+                    continue;
+                }
+
+                sharedDynamiteTiles.Add(ToTile(cell));
             }
 
-            dynamiteTiles.Add(ToTile(cell));
+            sharedScanTilemap = destructibleTilemap;
+            sharedScanHandler = dynamiteHandler;
+            sharedScanFrame = Time.frameCount;
+            sharedScanDirty = false;
         }
+
+        dynamiteTiles.AddRange(sharedDynamiteTiles);
     }
 
     private int EnsureDynamiteTile(Vector2Int tile)

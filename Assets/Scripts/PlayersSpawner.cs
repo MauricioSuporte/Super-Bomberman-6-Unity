@@ -121,7 +121,7 @@ public sealed class PlayersSpawner : MonoBehaviour
 
     bool FindAnyPlayerInScene()
     {
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
         return ids != null && ids.Length > 0;
     }
 

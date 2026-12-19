@@ -45,12 +45,12 @@ namespace StageAssets
         internal static MovementController[] GetPlayers()
         {
             if (!HasActiveRooms)
-                return FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+                return FrameObjectCache<MovementController>.Active();
 
             var identities = ComSceneObjects<PlayerIdentity>.Get();
             if (!ReferenceEquals(active.knownPlayers, identities))
             {
-                active.roomPlayers = Array.FindAll(FindObjectsByType<MovementController>(),
+                active.roomPlayers = Array.FindAll(FrameObjectCache<MovementController>.Active(),
                     mover => mover.CompareTag("Player"));
                 active.knownPlayers = identities;
             }
@@ -227,7 +227,7 @@ namespace StageAssets
 
         private static bool HasGameplayPlayer(Collider2D bounds)
         {
-            foreach (MovementController player in FindObjectsByType<MovementController>())
+            foreach (MovementController player in FrameObjectCache<MovementController>.Active())
                 if (player.CompareTag("Player") && !player.isDead && player.enabled && !player.InputLocked &&
                     bounds.OverlapPoint(BattleMode7PortalController.GetRoomPresencePosition(player)))
                     return true;
@@ -371,7 +371,7 @@ namespace StageAssets
         {
             GameManager gameManager = GameManager.Instance != null
                 ? GameManager.Instance
-                : FindAnyObjectByType<GameManager>();
+                : FrameObjectCache<GameManager>.Any();
 
             foreach (EnemyMovementController enemy in GetRoomEnemies(room, bounds))
             {

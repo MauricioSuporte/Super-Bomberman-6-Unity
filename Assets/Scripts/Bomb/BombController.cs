@@ -227,7 +227,7 @@ public partial class BombController : MonoBehaviour
             holder.SetActive(false);
             Instantiate(bombPrefab, holder.transform);
             if (_gm == null)
-                _gm = FindAnyObjectByType<GameManager>();
+                _gm = FrameObjectCache<GameManager>.Any();
             Destructible blockPrefab = _gm != null ? _gm.GetDestructiblePrefab(null) : destructiblePrefab;
             if (blockPrefab != null)
                 Instantiate(blockPrefab, holder.transform);
@@ -431,7 +431,7 @@ public partial class BombController : MonoBehaviour
     private void ResolveTilemaps()
     {
         if (_gm == null)
-            _gm = FindAnyObjectByType<GameManager>();
+            _gm = FrameObjectCache<GameManager>.Any();
 
         if (_gm != null)
         {
@@ -2425,7 +2425,7 @@ public partial class BombController : MonoBehaviour
             return;
 
         if (_gm == null)
-            _gm = FindAnyObjectByType<GameManager>();
+            _gm = FrameObjectCache<GameManager>.Any();
 
         Transform parent = destructibleTiles != null ? destructibleTiles.transform : null;
         Vector3 spawnWorldPosition = destructibleTiles.GetCellCenterWorld(cell);
@@ -2469,7 +2469,7 @@ public partial class BombController : MonoBehaviour
             yield return new WaitForSeconds(delay);
 
         if (_gm == null)
-            _gm = FindAnyObjectByType<GameManager>();
+            _gm = FrameObjectCache<GameManager>.Any();
 
         if (destructibleTiles == null || _gm == null)
         {

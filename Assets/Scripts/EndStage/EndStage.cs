@@ -28,7 +28,7 @@ public abstract class EndStage : MonoBehaviour
     {
         EndStageVoiceSfx.ResetPlaybackState();
 
-        gameManager = FindAnyObjectByType<GameManager>();
+        gameManager = FrameObjectCache<GameManager>.Any();
 
         if (!manualUnlockOnly && gameManager != null)
         {
@@ -114,7 +114,7 @@ public abstract class EndStage : MonoBehaviour
 
         Vector2 portalCenter = GetPortalCenterWorld(other);
 
-        MovementController[] players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        MovementController[] players = FrameObjectCache<MovementController>.Active();
 
         bool hasNightmareBomber = EndStageVoiceSfx.HasAnyActiveNightmareBomber(players, "StageEnd");
 

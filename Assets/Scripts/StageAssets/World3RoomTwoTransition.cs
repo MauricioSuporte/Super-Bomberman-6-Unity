@@ -194,7 +194,7 @@ namespace StageAssets
             enemies.Clear();
             invulnerableHealths.Clear();
 
-            MovementController[] movementControllers = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+            MovementController[] movementControllers = FrameObjectCache<MovementController>.Active();
             for (int i = 0; i < movementControllers.Length; i++)
             {
                 MovementController player = movementControllers[i];

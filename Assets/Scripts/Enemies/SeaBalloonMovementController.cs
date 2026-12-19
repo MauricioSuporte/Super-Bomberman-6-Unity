@@ -611,7 +611,7 @@ public sealed class SeaBalloonMovementController : JunctionTurningEnemyMovementC
 
     private void ResolveTilemaps()
     {
-        GameManager gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+        GameManager gameManager = GameManager.Instance != null ? GameManager.Instance : FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
         {
             groundTilemap ??= gameManager.groundTilemap;

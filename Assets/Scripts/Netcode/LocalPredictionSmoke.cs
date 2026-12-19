@@ -187,7 +187,7 @@ namespace Assets.Scripts.Netcode
                 else yield return RunNormalInspection();
                 yield break;
             }
-            var manager = FindAnyObjectByType<GameManager>();
+            var manager = FrameObjectCache<GameManager>.Any();
             var source = FindAnyObjectByType<BombController>();
             if (manager == null || source == null || manager.destructibleTilemap == null)
                 throw new InvalidOperationException("P0 missing native stage geometry");
@@ -225,7 +225,7 @@ namespace Assets.Scripts.Netcode
             if (!offline && (!NetSync.IsOnline || !Mirror.NetworkClient.active)) return;
             if (Time.realtimeSinceStartupAsDouble >= refreshActors)
             {
-                actors = FindObjectsByType<MovementController>();
+                actors = FrameObjectCache<MovementController>.Active();
                 refreshActors = Time.realtimeSinceStartupAsDouble + 1;
             }
             foreach (var motor in actors)
@@ -302,7 +302,7 @@ namespace Assets.Scripts.Netcode
                 if (!configured || global::SaveSystem.Data.activeSlotIndex != 1 || global::SaveSystem.GetActiveNormalGameDifficulty() != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard)
                     throw new InvalidOperationException("Unlock reproduction requires the real configured owner-save/menu flow");
             }
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player")) { actor.GetComponent<CharacterHealth>().ResetForRespawn(200); actor.GetComponent<CharacterHealth>().SetExternalInvulnerability(true); }
             while (Time.timeSinceLevelLoad < 12) yield return null;
             yield return new WaitForSecondsRealtime(3);
@@ -486,7 +486,7 @@ namespace Assets.Scripts.Netcode
             {
                 string chipStage = SceneManager.GetActiveScene().name;
                 if (StageUnlockProgress.IsCleared(chipStage)) throw new InvalidOperationException("Chip reproduction requires a first clear");
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player"))
                     {
                         actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
@@ -498,7 +498,7 @@ namespace Assets.Scripts.Netcode
                 EndStagePortal chipPortal = null;
                 foreach (var candidate in FindObjectsByType<EndStagePortal>()) if (candidate.name == "World3InvisibleEndStagePortal") { chipPortal = candidate; break; }
                 if (chipPortal == null) throw new InvalidOperationException("Native bubble release did not create the chip collection portal");
-                var collector = FindAnyObjectByType<PlayerIdentity>().GetComponent<MovementController>();
+                var collector = FrameObjectCache<PlayerIdentity>.Any().GetComponent<MovementController>();
                 Vector2 target = chipPortal.transform.position;
                 collector.Rigidbody.position = target; collector.transform.position = target;
                 NetworkPlayerInput.SyncAuthorityMotionTransform(collector);
@@ -510,7 +510,7 @@ namespace Assets.Scripts.Netcode
                 while ((SceneManager.GetActiveScene().name != hall || Time.timeSinceLevelLoad < 12 || !BombermanNetworkManager.OnlineCoopPlayersReady) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
                 if (SceneManager.GetActiveScene().name != hall || !BombermanNetworkManager.OnlineCoopPlayersReady) throw new InvalidOperationException("Native chip collection did not return to Hall");
                 if (!StageUnlockProgress.IsCleared(chipStage)) throw new InvalidOperationException("Native chip collection did not commit stage completion");
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player") && actor.GetComponent<PlayerMountCompanion>().GetMountedLouieType() != (actor.PlayerId == 1 ? MountedType.Blue : MountedType.Pink))
                         throw new InvalidOperationException("Native stage collection/commit lost the mounted Louie during Hall return");
                 Debug.Log("[NormalPlaytest] native chip collection and mounted Hall return completed");
@@ -531,14 +531,14 @@ namespace Assets.Scripts.Netcode
             if (NormalCase == "music") { yield return InspectNativeMusic(); yield break; }
             if (NormalCase == "chat")
             {
-                foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
+                foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
                 yield return new WaitForSecondsRealtime(35);
                 Debug.Log("[NormalPlaytest] inspection completed case=chat"); yield break;
             }
             if (NormalCase == "combat")
             {
                 var combatActors = new System.Collections.Generic.List<MovementController>();
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player"))
                     { actor.GetComponent<CharacterHealth>().ResetForRespawn(200); actor.SetSuppressInactivityAnimation(true); combatActors.Add(actor); }
                 if (combatActors.Count != 2) throw new InvalidOperationException("Combat cost fixture requires two native owners");
@@ -565,7 +565,7 @@ namespace Assets.Scripts.Netcode
             }
             if (NormalCase == "idle")
             {
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player")) actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
                 Debug.Log("[NormalPlaytest] idle cost window started");
                 yield return new WaitForSecondsRealtime(30);
@@ -574,8 +574,8 @@ namespace Assets.Scripts.Netcode
             if (NormalCase == "blocks")
             {
                 var blocksResolver = FindAnyObjectByType<IndestructibleTileResolver>();
-                var blocksGame = FindAnyObjectByType<GameManager>();
-                var blocksSource = FindAnyObjectByType<PlayerIdentity>()?.GetComponent<BombController>();
+                var blocksGame = FrameObjectCache<GameManager>.Any();
+                var blocksSource = FrameObjectCache<PlayerIdentity>.Any()?.GetComponent<BombController>();
                 var blocksCamera = Camera.main;
                 if (blocksResolver == null || blocksGame == null || blocksGame.indestructibleTilemap == null || blocksSource == null || blocksCamera == null)
                     throw new InvalidOperationException("Block inspection requires native stage geometry/source/camera");
@@ -583,7 +583,7 @@ namespace Assets.Scripts.Netcode
                 var blocksFollow = blocksCamera.GetComponent<CameraFollowClamp2D>();
                 bool followEnabled = blocksFollow != null && blocksFollow.enabled;
                 Vector3 originalCamera = blocksCamera.transform.position;
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player")) actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
                 try
                 {
@@ -625,7 +625,7 @@ namespace Assets.Scripts.Netcode
             if (NormalCase == "boiler")
             {
                 var resolver = FindAnyObjectByType<GroundTileResolver>();
-                var source = FindAnyObjectByType<PlayerIdentity>()?.GetComponent<BombController>();
+                var source = FrameObjectCache<PlayerIdentity>.Any()?.GetComponent<BombController>();
                 if (resolver == null || source == null || source.groundTiles == null)
                     throw new InvalidOperationException("Boiler inspection missing native ground/owner");
                 Vector3Int? entry = null;
@@ -635,7 +635,7 @@ namespace Assets.Scripts.Netcode
                 if (!entry.HasValue) throw new InvalidOperationException("Boiler inspection missing authored trigger tile");
                 Vector3 boilerFocus = source.groundTiles.GetCellCenterWorld(entry.Value);
                 int boilerPlayerIndex = 0;
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player"))
                     {
                         actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
@@ -654,7 +654,7 @@ namespace Assets.Scripts.Netcode
                 if (trace == null || !trace.FlamesComplete || trace.DoorCount == 0)
                     throw new InvalidOperationException("Boiler inspection did not cover the authored flame path/doors");
                 boilerPlayerIndex = 0;
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player"))
                     {
                         actor.SetSuppressInactivityAnimation(true);
@@ -685,7 +685,7 @@ namespace Assets.Scripts.Netcode
                 yield return LocalProjectileSmoke.EnsureEncounter();
                 var boss = FindAnyObjectByType<FreezerVenusBoss>();
                 if (boss == null || !boss.CombatActive) throw new InvalidOperationException("Credits inspection missing final native boss combat");
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player")) actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
                 boss.Kill(); Debug.Log("[NormalPlaytest] final native boss defeated");
                 double deadline = Time.realtimeSinceStartupAsDouble + 60;
@@ -712,7 +712,7 @@ namespace Assets.Scripts.Netcode
                 foreach (var candidate in FindObjectsByType<global::StageAssets.World3HallPortal>(FindObjectsInactive.Include))
                     if (candidate.DestinationScene == "Stage_3-1") { entryPortal = candidate; break; }
                 if (portalSelection == null || entryPortal == null) throw new InvalidOperationException("Portal inspection missing native selection/entry");
-                foreach (var portalActor in FindObjectsByType<MovementController>())
+                foreach (var portalActor in FrameObjectCache<MovementController>.Active())
                     if (portalActor.CompareTag("Player")) portalActor.GetComponent<CharacterHealth>().ResetForRespawn(200);
                 while (StageIntroTransition.Instance != null && StageIntroTransition.Instance.IntroRunning) yield return null;
                 StageUnlockProgress.Unlock("Stage_3-1");
@@ -729,7 +729,7 @@ namespace Assets.Scripts.Netcode
                 var portalProbe = FindAnyObjectByType<LocalPredictionSmoke>();
                 if (portalProbe == null || !portalProbe.portalBlinkSeen.Contains(1) || !portalProbe.portalBlinkSeen.Contains(2) || !portalProbe.portalZeroSeen.Contains(1) || !portalProbe.portalZeroSeen.Contains(2))
                     throw new InvalidOperationException("Native portal did not blink both player bodies before absorption");
-                foreach (var portalActor in FindObjectsByType<MovementController>())
+                foreach (var portalActor in FrameObjectCache<MovementController>.Active())
                     if (portalActor.CompareTag("Player") && (portalActor.isDead || portalActor.InputLocked || portalActor.ExternalMovementOverride))
                         throw new InvalidOperationException("Portal destination retained an invalid player state");
                 Debug.Log("[NormalPlaytest] native portal destination restored players");
@@ -740,7 +740,7 @@ namespace Assets.Scripts.Netcode
                 // Re-enter with persisted mounts, as the player does after a stage;
                 // mounting after the intro would miss entry/handoff visibility bugs.
                 PlayerPersistentStats.RollbackStage();
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player")) PlayerPersistentStats.Get(actor.PlayerId).MountedLouie = actor.PlayerId == 1 ? MountedType.Blue : MountedType.Pink;
                 StageUnlockProgress.MarkCleared("Stage_3-1");
                 global::StageAssets.World3HallChipAssemblyController.PrepareReturn("Stage_3-1", true);
@@ -754,7 +754,7 @@ namespace Assets.Scripts.Netcode
                     Time.timeSinceLevelLoad < 12 || !BombermanNetworkManager.OnlineCoopPlayersReady) && Time.realtimeSinceStartupAsDouble < hallDeadline) yield return null;
                 if (SceneManager.GetActiveScene().name != hallScene || !BombermanNetworkManager.OnlineCoopPlayersReady)
                     throw new InvalidOperationException("Mounted Hall entry did not become ready");
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player"))
                     {
                         actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
@@ -777,10 +777,10 @@ namespace Assets.Scripts.Netcode
             {
                 const System.Reflection.BindingFlags waterFields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 while (StageIntroTransition.Instance != null && StageIntroTransition.Instance.IntroRunning) yield return null;
-                var waterGame = FindAnyObjectByType<GameManager>();
+                var waterGame = FrameObjectCache<GameManager>.Any();
                 if (waterGame == null || waterGame.groundTilemap == null) throw new InvalidOperationException("Water inspection missing native ground");
                 var waterActors = new System.Collections.Generic.List<MovementController>();
-                foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) waterActors.Add(actor);
+                foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) waterActors.Add(actor);
                 waterActors.Sort((left, right) => left.PlayerId.CompareTo(right.PlayerId));
                 if (waterActors.Count != 2) throw new InvalidOperationException("Water inspection requires two native owners");
                 foreach (var actor in waterActors)
@@ -913,7 +913,7 @@ namespace Assets.Scripts.Netcode
             }
             else if (NormalCase != "intro") throw new InvalidOperationException("Unknown Normal inspection case: " + NormalCase);
             int index = 0;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
             {
                 if (!actor.CompareTag("Player")) continue;
                 actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
@@ -931,7 +931,7 @@ namespace Assets.Scripts.Netcode
             {
                 var spring = FindAnyObjectByType<SpringLauncher>();
                 if (spring == null) throw new InvalidOperationException("Inspection missing native spring");
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player"))
                     {
                         Vector3 target = spring.transform.position + Vector3.down;
@@ -947,7 +947,7 @@ namespace Assets.Scripts.Netcode
         internal static IEnumerator RunNormalGamePlaytest()
         {
             var actors = new System.Collections.Generic.List<MovementController>();
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player") && !actor.isDead) actors.Add(actor);
             if (actors.Count != 2) throw new InvalidOperationException("Normal playtest requires two native players");
             foreach (var actor in actors)
@@ -1178,7 +1178,7 @@ namespace Assets.Scripts.Netcode
             var cells = (System.Collections.Generic.HashSet<Vector3Int>)type.GetField("remainingCores", flags).GetValue(selected);
             var cores = (System.Collections.Generic.HashSet<CoreMechanismsDestructible>)type.GetField("remainingSceneCores", flags).GetValue(selected);
             var map = (UnityEngine.Tilemaps.Tilemap)progression.GetType().GetField("coreTilemap", flags).GetValue(progression);
-            var source = FindAnyObjectByType<PlayerIdentity>().GetComponent<BombController>();
+            var source = FrameObjectCache<PlayerIdentity>.Any().GetComponent<BombController>();
             int count = cells.Count + cores.Count;
             if (count == 0) throw new InvalidOperationException("Native Room 2 fixture requires live cores");
             foreach (var cell in new System.Collections.Generic.List<Vector3Int>(cells)) source.ClearDestructibleForEffect(map.GetCellCenterWorld(cell), spawnDestructiblePrefab: true);
@@ -1196,7 +1196,7 @@ namespace Assets.Scripts.Netcode
             foreach (var candidate in FindObjectsByType<FragileFloor>())
                 if (room != null && room.OverlapPoint(candidate.transform.position)) { floor = candidate; break; }
             if (floor == null) throw new InvalidOperationException("Native Room 1 ice not found");
-            var actor = FindAnyObjectByType<PlayerIdentity>().GetComponent<MovementController>();
+            var actor = FrameObjectCache<PlayerIdentity>.Any().GetComponent<MovementController>();
             Vector2 center = floor.transform.position;
             LocalEnvironmentSmoke.PlacePlayers(room, center + Vector2.down * 2);
             actor.GetComponent<BombController>().ClearDestructibleForEffect(center, spawnDestructiblePrefab: false, spawnHiddenObject: false);
@@ -1210,7 +1210,7 @@ namespace Assets.Scripts.Netcode
                 Physics2D.SyncTransforms();
             }
             yield return new WaitForSecondsRealtime(2);
-            var game = FindAnyObjectByType<GameManager>();
+            var game = FrameObjectCache<GameManager>.Any();
             if (!game.indestructibleTilemap.HasTile(game.indestructibleTilemap.WorldToCell(center))) throw new InvalidOperationException("Native cracked ice did not block after second exit");
             Debug.Log("[NormalPlaytest] native ice crack and block completed");
         }
@@ -1260,7 +1260,7 @@ namespace Assets.Scripts.Netcode
             while ((pause == null || (bool)blocked.Invoke(pause, null)) && Time.realtimeSinceStartupAsDouble < deadline)
             { pause = GamePauseController.Instance; yield return null; }
             if (pause == null || (bool)blocked.Invoke(pause, null)) throw new InvalidOperationException("UI scale native pause never became available");
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player"))
                 {
                     actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
@@ -1381,7 +1381,7 @@ namespace Assets.Scripts.Netcode
         {
             // Keep the long audio observation in this scene, without an unrelated
             // enemy death/Game Over replacing the soundtrack while minimized.
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player"))
                 {
                     var health = actor.GetComponent<CharacterHealth>();
@@ -1405,7 +1405,7 @@ namespace Assets.Scripts.Netcode
                 if (musicDeadline - Time.realtimeSinceStartupAsDouble < 1) break;
                 // Preserve the production 5-minute room inactivity rule. Send a
                 // short real owner input during this longer bounded audio test.
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player") && actor.PlayerId == 1)
                     {
                         DriveWaterOwner(actor, WaterMask(Vector2.right), .1f);
@@ -1446,7 +1446,7 @@ namespace Assets.Scripts.Netcode
             while (true)
             {
                 yield return end;
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                 {
                     if (!actor.CompareTag("Player")) continue;
                     var shadow = actor.GetComponent<PinkLouieJumpAbility>()?.shadow;
@@ -1464,9 +1464,9 @@ namespace Assets.Scripts.Netcode
         }
         static IEnumerator InspectNativePink()
         {
-            var game = FindAnyObjectByType<GameManager>();
+            var game = FrameObjectCache<GameManager>.Any();
             var list = new System.Collections.Generic.List<MovementController>();
-            foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) list.Add(actor);
+            foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) list.Add(actor);
             foreach (var actor in list)
             {
                 actor.GetComponent<CharacterHealth>().ResetForRespawn(200); actor.GetComponent<CharacterHealth>().SetExternalInvulnerability(true);
@@ -1530,7 +1530,7 @@ namespace Assets.Scripts.Netcode
             const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             var boats = FindObjectsByType<BoatRideZone>();
             var actors = new System.Collections.Generic.List<MovementController>();
-            foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) actors.Add(actor);
+            foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) actors.Add(actor);
             if (boats.Length == 0 || actors.Count != 2) throw new InvalidOperationException("Boat seat reproduction requires two native actors and an authored boat");
             int ordinal = 0;
             foreach (var actor in actors)
@@ -1603,7 +1603,7 @@ namespace Assets.Scripts.Netcode
         void ObserveHurricaneApproval()
         {
             if (!Mirror.NetworkClient.active || Mirror.NetworkServer.active) return;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.TryGetComponent<NetworkPlayerInput>(out var input) && input.isLocalPlayer && actor.NetworkEnemyForceDiagnosticState == "Hurricane" && hurricaneForceSeen.Add(actor.PlayerId))
                 { CaptureNormalFrame("p" + actor.PlayerId + "-approved-pull"); Debug.Log("[NormalPlaytest] hurricane approval observed owner=" + actor.PlayerId); }
         }
@@ -1616,8 +1616,8 @@ namespace Assets.Scripts.Netcode
             var room = global::StageAssets.World3RoomProgressionController.FindRoomBoundsContaining(source.transform.position);
             LocalEnvironmentSmoke.PlacePlayers(room, source.transform.position + Vector3.down * 2);
             yield return new WaitForSecondsRealtime(.3f);
-            var game = FindAnyObjectByType<GameManager>();
-            foreach (var actor in FindObjectsByType<MovementController>())
+            var game = FrameObjectCache<GameManager>.Any();
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
             {
                 if (!actor.CompareTag("Player")) continue;
                 actor.GetComponent<CharacterHealth>().ResetForRespawn(200); actor.GetComponent<CharacterHealth>().SetExternalInvulnerability(true);
@@ -1657,14 +1657,14 @@ namespace Assets.Scripts.Netcode
         static IEnumerator InspectNativeRoomTransitions()
         {
             const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player")) { actor.GetComponent<CharacterHealth>().ResetForRespawn(200); actor.GetComponent<CharacterHealth>().SetExternalInvulnerability(true); actor.SetSuppressInactivityAnimation(true); actor.CancelPlayerPoses(); }
             BattleMode9MinecartController boarded = null;
             if (SceneManager.GetActiveScene().name == "Stage_3-2")
             {
                 foreach (var cart in FindObjectsByType<BattleMode9MinecartController>()) if (cart.StationTile == new Vector2Int(4, -2)) { boarded = cart; break; }
                 if (boarded == null) throw new InvalidOperationException("Room transition requires the authored Room 1 shuttle");
-                var actor = FindAnyObjectByType<PlayerIdentity>().GetComponent<MovementController>();
+                var actor = FrameObjectCache<PlayerIdentity>.Any().GetComponent<MovementController>();
                 actor.Rigidbody.position = boarded.transform.position; actor.transform.position = boarded.transform.position;
                 NetworkPlayerInput.SyncAuthorityMotionTransform(actor);
                 if (Mirror.NetworkServer.active) actor.GetComponent<NetworkPlayerInput>().ServerReconcileMovementNow();
@@ -1685,7 +1685,7 @@ namespace Assets.Scripts.Netcode
                 yield return (IEnumerator)transition.GetType().GetMethod("TransitionRoutine", fields).Invoke(transition, null);
                 if (Camera.main != destination) throw new InvalidOperationException("Native room transition did not select its destination camera");
                 if (boarded != null && boarded.RideActive) throw new InvalidOperationException("Room transition retained a minecart passenger");
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player"))
                     {
                         Vector3 view = destination.WorldToViewportPoint(actor.transform.position);
@@ -1706,7 +1706,7 @@ namespace Assets.Scripts.Netcode
                 if (room != null && room.OverlapPoint(candidate.transform.position)) { cart = candidate; break; }
             if (cart == null) throw new InvalidOperationException("Room 1 native minecart not found");
             var actors = new System.Collections.Generic.List<MovementController>();
-            foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) actors.Add(actor);
+            foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) actors.Add(actor);
             if (actors.Count != 2) throw new InvalidOperationException("Cart landing requires two native actors");
             var map = (UnityEngine.Tilemaps.Tilemap)typeof(BattleMode9MinecartController).GetField("groundTilemap", fields).GetValue(cart);
             foreach (var actor in actors)
@@ -1799,7 +1799,7 @@ namespace Assets.Scripts.Netcode
                 string file = "camera-" + camera.GetEntityId().GetHashCode() + "-" + count++;
                 CaptureNormalFrame(file);
                 Debug.Log("[NormalPlaytest] room camera frame=" + file + " camera=" + camera.name + " active=" + active + " position=" + camera.transform.position);
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player")) Debug.Log("[NormalPlaytest] room camera player=" + actor.PlayerId + " viewport=" + camera.WorldToViewportPoint(actor.transform.position));
             }
         }
@@ -1818,7 +1818,7 @@ namespace Assets.Scripts.Netcode
             if (NormalCase is "environment" or "chip") ObserveEnvironmentAudio();
             if (NormalCase == "music") ObserveNativeMusic();
             if (NormalCase == "portal" && SceneManager.GetActiveScene().name == global::StageAssets.World3HallPortalSelectionController.SceneName)
-                foreach (var portalActor in FindObjectsByType<MovementController>())
+                foreach (var portalActor in FrameObjectCache<MovementController>.Active())
                     if (portalActor.CompareTag("Player"))
                         foreach (var animation in portalActor.GetComponentsInChildren<AnimatedSpriteRenderer>(true))
                         {
@@ -1869,7 +1869,7 @@ namespace Assets.Scripts.Netcode
             }
             if (NormalCase != "easy") return;
             if (!offline && (!Mirror.NetworkClient.active || Mirror.NetworkServer.active && !LocalHostPlaytest)) return;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
             {
                 if (!actor.CompareTag("Player") || !actor.TryGetComponent<CharacterHealth>(out var health)) continue;
                 int id = actor.PlayerId;
@@ -1908,7 +1908,7 @@ namespace Assets.Scripts.Netcode
             var room = global::StageAssets.World3RoomProgressionController.FindRoomBounds("Room 1");
             LocalEnvironmentSmoke.PlacePlayers(room);
             var actors = new System.Collections.Generic.List<MovementController>();
-            foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) actors.Add(actor);
+            foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) actors.Add(actor);
             if (actors.Count != 2) throw new InvalidOperationException("Submersion requires two native players");
             foreach (var actor in actors)
                 actor.GetComponent<BombController>().ClearDestructibleForEffect(actor.transform.position, spawnDestructiblePrefab: false, spawnHiddenObject: false);
@@ -1957,7 +1957,7 @@ namespace Assets.Scripts.Netcode
         readonly System.Collections.Generic.HashSet<string> submersionVisuals = new();
         void ObserveSubmersion()
         {
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player") && CountVisibleSubmergedSprites(actor) > 0)
                 {
                     string key = actor.PlayerId + "-" + actor.GetComponent<PlayerMountCompanion>().GetMountPresentationType();
@@ -1969,8 +1969,8 @@ namespace Assets.Scripts.Netcode
         static IEnumerator InspectNativeWaterBomb()
         {
             const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            var game = FindAnyObjectByType<GameManager>(); var actors = new System.Collections.Generic.List<MovementController>();
-            foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) { actors.Add(actor); actor.GetComponent<CharacterHealth>().ResetForRespawn(200); }
+            var game = FrameObjectCache<GameManager>.Any(); var actors = new System.Collections.Generic.List<MovementController>();
+            foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) { actors.Add(actor); actor.GetComponent<CharacterHealth>().ResetForRespawn(200); }
             if (game == null || game.groundTilemap == null || actors.Count != 2) throw new InvalidOperationException("Water bomb requires native scene geometry and two players");
             foreach (var actor in actors)
             {
@@ -2027,7 +2027,7 @@ namespace Assets.Scripts.Netcode
         static IEnumerator InspectNativeCampaignItems()
         {
             const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            var game = FindAnyObjectByType<GameManager>();
+            var game = FrameObjectCache<GameManager>.Any();
             if (game == null || game.destructibleTilemap == null) throw new InvalidOperationException("Campaign item test requires native terrain");
             var assignments = (System.Collections.Generic.Dictionary<Vector3Int, GameObject>)typeof(GameManager).GetField("hiddenObjectSpawnsByCell", fields).GetValue(game);
             Vector3Int? eggCell = null;
@@ -2039,7 +2039,7 @@ namespace Assets.Scripts.Netcode
                 }
             if (!eggCell.HasValue) throw new InvalidOperationException("Native Stage2-5 has no generic assigned egg");
             MovementController collector = null;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player"))
                 {
                     actor.GetComponent<CharacterHealth>().ResetForRespawn(200); actor.GetComponent<CharacterHealth>().SetExternalInvulnerability(true);
@@ -2050,7 +2050,7 @@ namespace Assets.Scripts.Netcode
             var source = collector.GetComponent<BombController>();
             var originalTile = game.destructibleTilemap.GetTile(eggCell.Value);
             Vector2 center = game.destructibleTilemap.GetCellCenterWorld(eggCell.Value);
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player"))
                 {
                     Vector2 parking = center + Vector2.down * 3 + Vector2.right * actor.PlayerId;
@@ -2110,7 +2110,7 @@ namespace Assets.Scripts.Netcode
                     if (item.type == ItemType.RandomLouieEgg && item.TryGetComponent<SpriteRenderer>(out var sprite) && sprite.enabled && sprite.sprite != null && sprite.color.a > .9f)
                     { genericEggObserved = true; CaptureNormalFrame("generic-egg"); Debug.Log("[NormalPlaytest] generic egg rendered sprite=" + sprite.sprite.name); break; }
             if (!genericEggObserved || randomMountObserved) return;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player") && actor.PlayerId == 2 && actor.GetComponent<PlayerMountCompanion>().GetMountPresentationType() != MountedType.None)
                 { randomMountObserved = true; CaptureNormalFrame("collected-louie"); Debug.Log("[NormalPlaytest] collected Louie rendered guest=2 type=" + actor.GetComponent<PlayerMountCompanion>().GetMountPresentationType()); }
         }
@@ -2192,7 +2192,7 @@ namespace Assets.Scripts.Netcode
             {
                 yield return eof;
                 if (NormalCase == "cart")
-                    foreach (var actor in FindObjectsByType<MovementController>())
+                    foreach (var actor in FrameObjectCache<MovementController>.Active())
                     {
                         if (!actor.CompareTag("Player") || !actor.TryGetComponent<NetworkBombFx>(out var fx)) continue;
                         bool native = NetSync.ShouldSimulateLocally && actor.TryGetComponent<PlayerPushedOutOfInvalidTile>(out var resolver) && nativeBounce.GetValue(resolver) != null;
@@ -2205,12 +2205,12 @@ namespace Assets.Scripts.Netcode
                 if (NormalCase == "water" && Time.realtimeSinceStartupAsDouble >= nextWaterSample)
                 {
                     nextWaterSample = Time.realtimeSinceStartupAsDouble + .05;
-                    foreach (var actor in FindObjectsByType<MovementController>())
+                    foreach (var actor in FrameObjectCache<MovementController>.Active())
                         if (actor.CompareTag("Player") && actor.TryGetComponent<NetworkPlayerInput>(out var input))
                             Debug.Log(FormattableString.Invariant($"[NormalPlaytest] final water player={actor.PlayerId} x={actor.transform.position.x:F5} y={actor.transform.position.y:F5} pt={input.AuthorityPresentationTime:F6} nt={Mirror.NetworkTime.time:F6} rt={Time.realtimeSinceStartupAsDouble:F6} owned={input.isLocalPlayer}"));
                 }
                 if (NormalCase != "geyser") continue;
-                var game = FindAnyObjectByType<GameManager>();
+                var game = FrameObjectCache<GameManager>.Any();
                 if (game == null || game.groundTilemap == null) continue;
                 foreach (var renderer in FindObjectsByType<SpriteRenderer>())
                 {
@@ -2233,7 +2233,7 @@ namespace Assets.Scripts.Netcode
 
         static IEnumerator InspectNativeGeyserBarrier()
         {
-            var game = FindAnyObjectByType<GameManager>();
+            var game = FrameObjectCache<GameManager>.Any();
             if (game == null || game.groundTilemap == null) throw new InvalidOperationException("Native geyser fixture requires ground geometry");
             GeyserLauncherBootstrap chosen = null; Vector2 direction = default, sourcePosition = default;
             foreach (var geyser in FindObjectsByType<GeyserLauncherBootstrap>(FindObjectsInactive.Include))
@@ -2258,7 +2258,7 @@ namespace Assets.Scripts.Netcode
             var room = global::StageAssets.World3RoomProgressionController.FindRoomBoundsContaining(chosen.transform.position);
             LocalEnvironmentSmoke.PlacePlayers(room, sourcePosition + new Vector2(-direction.y, direction.x) * 3);
             var actors = new System.Collections.Generic.List<MovementController>();
-            foreach (var actor in FindObjectsByType<MovementController>()) if (actor.CompareTag("Player")) actors.Add(actor);
+            foreach (var actor in FrameObjectCache<MovementController>.Active()) if (actor.CompareTag("Player")) actors.Add(actor);
             foreach (var actor in actors)
             {
                 var source = actor.GetComponent<BombController>(); source.explosionRadius = 4;
@@ -2304,7 +2304,7 @@ namespace Assets.Scripts.Netcode
         static IEnumerator InspectNativeBossItems()
         {
             const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player")) { actor.GetComponent<CharacterHealth>().ResetForRespawn(200); actor.GetComponent<CharacterHealth>().SetExternalInvulnerability(true); }
             string scene = SceneManager.GetActiveScene().name;
             if (scene == global::StageAssets.World3HallPortalSelectionController.SceneName)
@@ -2397,7 +2397,7 @@ namespace Assets.Scripts.Netcode
             nextCampaignRadiusProbe = Time.realtimeSinceStartupAsDouble + 1;
             string scene = SceneManager.GetActiveScene().name;
             if (!scene.StartsWith("Stage_", StringComparison.Ordinal) || Time.timeSinceLevelLoad < 12) return;
-            foreach (var actor in FindObjectsByType<MovementController>())
+            foreach (var actor in FrameObjectCache<MovementController>.Active())
                 if (actor.CompareTag("Player") && actor.TryGetComponent<BombController>(out var source))
                 {
                     string key = scene + "/" + actor.PlayerId;

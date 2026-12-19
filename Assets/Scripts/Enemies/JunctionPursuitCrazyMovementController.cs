@@ -209,7 +209,7 @@ public sealed class JunctionPursuitCrazyMovementController : JunctionTurningEnem
             if (sr != null) sr.enabled = true;
         }
 
-        var gameManager = FindAnyObjectByType<GameManager>();
+        var gameManager = FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
             gameManager.NotifyEnemyDied();
 

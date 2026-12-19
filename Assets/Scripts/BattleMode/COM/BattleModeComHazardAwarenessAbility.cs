@@ -91,7 +91,7 @@ public sealed class BattleModeComHazardAwarenessAbility : MonoBehaviour, IBattle
             obstacleFilter.SetLayerMask(movement.obstacleMask);
         }
 
-        gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+        gameManager = GameManager.Instance != null ? GameManager.Instance : FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
         {
             groundTilemap = gameManager.groundTilemap;

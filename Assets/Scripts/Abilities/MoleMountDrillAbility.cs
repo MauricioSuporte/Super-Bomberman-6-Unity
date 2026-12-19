@@ -600,7 +600,7 @@ public class MoleMountDrillAbility : MonoBehaviour, IPlayerAbility
             return false;
 
         var candidates = new List<MovementController>(GameSession.MaxPlayerId);
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = FrameObjectCache<MovementController>.Active();
 
         for (int i = 0; i < players.Length; i++)
         {

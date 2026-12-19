@@ -266,7 +266,7 @@ public class SunMaskHeartProjectile : MonoBehaviour
 
     void RefreshPlayersCache()
     {
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         if (ids != null && ids.Length > 0)
         {

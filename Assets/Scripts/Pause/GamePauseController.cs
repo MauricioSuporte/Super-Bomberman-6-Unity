@@ -241,7 +241,7 @@ public partial class GamePauseController : MonoBehaviour
         if (isBattleMode)
             return false;
 
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = FrameObjectCache<MovementController>.Active();
 
         for (int i = 0; i < players.Length; i++)
         {
@@ -541,7 +541,7 @@ public partial class GamePauseController : MonoBehaviour
         }
         else if (preserveNormalGameItems)
         {
-            foreach (var movement in FindObjectsByType<MovementController>())
+            foreach (var movement in FrameObjectCache<MovementController>.Active())
             {
                 if (movement.CompareTag("Player") && movement.gameObject.activeInHierarchy && !movement.isDead)
                     PlayerPersistentStats.StageCaptureFromRuntime(movement, movement.GetComponent<BombController>());

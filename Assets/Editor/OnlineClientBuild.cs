@@ -163,6 +163,9 @@ public static class OnlineClientBuild
         {
             scenes = scenes.ToArray(), locationPathName = destination,
             extraScriptingDefines = benchmark ? new[] { "SB6_PORTMASTER_FPS" } : System.Array.Empty<string>(),
+            // Profiling only: SB6_FPS_DEVELOPMENT=1 exposes per-script markers to the FPS tool.
+            options = benchmark && System.Environment.GetEnvironmentVariable("SB6_FPS_DEVELOPMENT") == "1"
+                ? BuildOptions.Development : BuildOptions.None,
             target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android
         });
         if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors > 0)

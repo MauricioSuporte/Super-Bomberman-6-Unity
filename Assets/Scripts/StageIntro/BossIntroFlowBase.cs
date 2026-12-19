@@ -132,7 +132,7 @@ public abstract class BossIntroFlowBase : MonoBehaviour
         playerBombs.Clear();
         playerCompanions.Clear();
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         for (int i = 0; i < ids.Length; i++)
         {

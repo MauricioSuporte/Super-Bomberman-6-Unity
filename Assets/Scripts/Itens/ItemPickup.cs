@@ -1937,7 +1937,7 @@ public partial class ItemPickup : MonoBehaviour
 
         GameManager gm = GameManager.Instance != null
             ? GameManager.Instance
-            : FindAnyObjectByType<GameManager>();
+            : FrameObjectCache<GameManager>.Any();
 
         if (gm != null)
         {

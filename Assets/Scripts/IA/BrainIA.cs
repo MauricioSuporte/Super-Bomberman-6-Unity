@@ -167,7 +167,7 @@ public class BrainIA : MonoBehaviour
             return;
         }
 
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = FrameObjectCache<MovementController>.Active();
         for (int i = 0; i < players.Length; i++)
         {
             var p = players[i];

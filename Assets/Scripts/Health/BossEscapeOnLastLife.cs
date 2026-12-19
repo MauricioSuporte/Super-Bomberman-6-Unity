@@ -409,7 +409,7 @@ public class BossEscapeOnLastLife : MonoBehaviour
         players.Clear();
         playerBombs.Clear();
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         foreach (var id in ids)
         {

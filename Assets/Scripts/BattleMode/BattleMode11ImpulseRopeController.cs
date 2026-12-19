@@ -331,7 +331,7 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
             return;
         }
 
-        MovementController[] players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        MovementController[] players = FrameObjectCache<MovementController>.Active();
         HashSet<MovementController> seen = new();
 
         for (int i = 0; i < players.Length; i++)
@@ -973,7 +973,7 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
         if (indestructibleTilemap != null)
             return;
 
-        GameManager gm = FindAnyObjectByType<GameManager>();
+        GameManager gm = FrameObjectCache<GameManager>.Any();
         if (gm != null && gm.indestructibleTilemap != null)
         {
             indestructibleTilemap = gm.indestructibleTilemap;

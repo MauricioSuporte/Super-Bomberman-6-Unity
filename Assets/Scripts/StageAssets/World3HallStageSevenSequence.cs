@@ -148,7 +148,7 @@ namespace StageAssets
 
             while (remainingDrops > 0 || !playersMovementFinished)
                 yield return null;
-            var manager = FindAnyObjectByType<GameManager>();
+            var manager = FrameObjectCache<GameManager>.Any();
             if (manager != null && !stageEight)
                 manager.RegisterSpawnedDestructibles(DestructibleCells);
             yield return PrettyBomberEntrance();
@@ -207,7 +207,7 @@ namespace StageAssets
 
         private IEnumerator MovePlayersRoutine()
         {
-            foreach (var movement in FindObjectsByType<MovementController>())
+            foreach (var movement in FrameObjectCache<MovementController>.Active())
             {
                 if (!movement.CompareTag("Player") || movement.isDead)
                     continue;
@@ -559,7 +559,7 @@ namespace StageAssets
                 elapsed += Time.deltaTime;
             }
             tilemap.SetTile(cell, tile);
-            var manager = FindAnyObjectByType<GameManager>();
+            var manager = FrameObjectCache<GameManager>.Any();
             if (manager != null)
                 manager.OnIndestructiblePlaced(cell);
             remainingDrops--;

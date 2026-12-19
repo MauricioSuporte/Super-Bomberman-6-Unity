@@ -253,7 +253,7 @@ namespace Assets.Scripts.Netcode
             while ((bool)blocked.Invoke(pause, null) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             if ((bool)blocked.Invoke(pause, null)) throw new InvalidOperationException("Normal reload never reached a pause-eligible native state");
             if (LocalPredictionSmoke.NormalCase != "easy")
-                foreach (var actor in FindObjectsByType<MovementController>())
+                foreach (var actor in FrameObjectCache<MovementController>.Active())
                     if (actor.CompareTag("Player") && !actor.isDead) actor.GetComponent<CharacterHealth>().ResetForRespawn(200);
             Debug.Log("[NormalPlaytest] reload reached native pause-eligible state");
         }
@@ -1088,7 +1088,7 @@ namespace Assets.Scripts.Netcode
 
         System.Collections.IEnumerator CheckLoadTestSpawns()
         {
-            var manager = FindAnyObjectByType<GameManager>();
+            var manager = FrameObjectCache<GameManager>.Any();
             var spawner = FindAnyObjectByType<PlayersSpawner>();
             var prefabs = new[] { Resources.Load<GameObject>("Items/LineBomb"),
                 spawner != null ? spawner.GetPlayerMountPrefabForType(MountedType.Mole) : null,
@@ -1107,7 +1107,7 @@ namespace Assets.Scripts.Netcode
             if (HasArg("-load-test-item-motion"))
             {
                 AutoItemDatabase.BuildIfNeeded();
-                var player = FindAnyObjectByType<PlayerIdentity>();
+                var player = FrameObjectCache<PlayerIdentity>.Any();
                 if (player == null) throw new InvalidOperationException("Item motion fixture requires a player");
                 int offset = 1;
                 foreach (var itemType in new[] { ItemType.Skull, ItemType.LineBomb })

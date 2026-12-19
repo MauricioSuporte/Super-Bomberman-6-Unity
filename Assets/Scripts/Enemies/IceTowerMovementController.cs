@@ -361,7 +361,7 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
             }
         }
 
-        GameManager gameManager = FindAnyObjectByType<GameManager>();
+        GameManager gameManager = FrameObjectCache<GameManager>.Any();
         if (gameManager != null)
             gameManager.NotifyEnemySpawned(miniIceTowerCount);
 

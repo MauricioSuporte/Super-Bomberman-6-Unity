@@ -286,7 +286,7 @@ public sealed class PoyoMoleEnemyMovementController : JunctionTurningEnemyMoveme
 
         Vector2 origin = _rb != null ? _rb.position : (Vector2)transform.position;
 
-        var gameManager = FindAnyObjectByType<GameManager>();
+        var gameManager = FrameObjectCache<GameManager>.Any();
 
         if (notifyGameManagerOnDefeat)
         {

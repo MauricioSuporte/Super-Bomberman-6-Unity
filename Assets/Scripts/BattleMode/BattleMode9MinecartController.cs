@@ -2310,7 +2310,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         else
         {
             destructibleTilemap.SetTile(cell, null);
-            var gm = FindAnyObjectByType<GameManager>();
+            var gm = FrameObjectCache<GameManager>.Any();
             if (gm != null)
                 gm.OnDestructibleDestroyed(cell);
         }
@@ -2478,7 +2478,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
     void ResolveReferences()
     {
-        var gm = groundTilemap == null || destructibleTilemap == null ? FindAnyObjectByType<GameManager>() : null;
+        var gm = groundTilemap == null || destructibleTilemap == null ? FrameObjectCache<GameManager>.Any() : null;
         if (gm != null)
         {
             if (groundTilemap == null)

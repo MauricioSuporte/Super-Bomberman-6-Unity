@@ -157,7 +157,7 @@ public sealed class R01ComparisonHarness : MonoBehaviour
             var local = NetworkClient.localPlayer.GetComponent<MovementController>();
             return local != null && local.PlayerId == 1 ? local : null;
         }
-        foreach (var mover in FindObjectsByType<MovementController>())
+        foreach (var mover in FrameObjectCache<MovementController>.Active())
             if (mover != null && mover.PlayerId == 1 && mover.CompareTag("Player")) return mover;
         return null;
     }
@@ -165,7 +165,7 @@ public sealed class R01ComparisonHarness : MonoBehaviour
     void LateUpdate()
     {
         if (writer == null) return;
-        foreach (var mover in FindObjectsByType<MovementController>())
+        foreach (var mover in FrameObjectCache<MovementController>.Active())
         {
             if (mover == null || !mover.CompareTag("Player") || (mover.PlayerId != 1 && mover.PlayerId != 2)) continue;
             string role = RoleOf(mover);
@@ -210,7 +210,7 @@ public sealed class R01ComparisonHarness : MonoBehaviour
     {
         var bombs = mover.GetComponent<BombController>();
         int players = 0;
-        foreach (var other in FindObjectsByType<MovementController>())
+        foreach (var other in FrameObjectCache<MovementController>.Active())
             if (other != null && other.CompareTag("Player") && other.PlayerId >= 1) players++;
         Log("setup", "role=" + role + ";player=" + mover.PlayerId + ";scene=" + SceneManager.GetActiveScene().name + ";players=" + players +
             ";spawnX=" + Num(mover.transform.position.x) + ";spawnY=" + Num(mover.transform.position.y) + ";speed=" + Num(mover.speed) +

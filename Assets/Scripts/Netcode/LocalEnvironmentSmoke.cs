@@ -18,10 +18,10 @@ namespace Assets.Scripts.Netcode
         {
             if (room == null) throw new InvalidOperationException("R08 missing authored room");
             Vector3 target = near ?? room.bounds.center;
-            var previous = UnityEngine.Object.FindAnyObjectByType<PlayerIdentity>();
+            var previous = FrameObjectCache<PlayerIdentity>.Any();
             World3RoomProgressionController.PrepareEnemyRoomsForTransition(previous != null ? (Vector2)previous.transform.position : (Vector2)target, target);
             int index = 0;
-            foreach (var identity in UnityEngine.Object.FindObjectsByType<PlayerIdentity>())
+            foreach (var identity in FrameObjectCache<PlayerIdentity>.Active())
             {
                 if (!identity.TryGetComponent<MovementController>(out var mover)) continue;
                 Vector2 position = (Vector2)target + Vector2.right * index++;
@@ -103,7 +103,7 @@ namespace Assets.Scripts.Netcode
             var ground = GameObject.Find("Ground").GetComponent<Tilemap>();
             Vector2 start = ground.GetCellCenterWorld(new Vector3Int(-2, -4, 0));
             PlacePlayers(World3RoomProgressionController.FindRoomBoundsContaining(start), start + Vector2.left);
-            var player = Array.Find(UnityEngine.Object.FindObjectsByType<PlayerIdentity>(),
+            var player = Array.Find(FrameObjectCache<PlayerIdentity>.Active(),
                 p => Vector2.Distance(p.transform.position, start) < .1f);
             if (player == null) throw new InvalidOperationException("Missing punch actor");
             player.GetComponent<AbilitySystem>().Enable(BombPunchAbility.AbilityId);
@@ -173,9 +173,9 @@ namespace Assets.Scripts.Netcode
             }
             else if (scene == "Stage_3-3")
             {
-                var manager = UnityEngine.Object.FindAnyObjectByType<GameManager>();
+                var manager = FrameObjectCache<GameManager>.Any();
                 if (manager == null || manager.destructibleTilemap == null) throw new InvalidOperationException("R08 missing bubble terrain");
-                var player = UnityEngine.Object.FindAnyObjectByType<PlayerIdentity>();
+                var player = FrameObjectCache<PlayerIdentity>.Any();
                 var source = player != null ? player.GetComponent<BombController>() : null;
                 if (source == null) throw new InvalidOperationException("R08 missing bubble damage source");
                 int count = 0;
@@ -217,7 +217,7 @@ namespace Assets.Scripts.Netcode
             }
             else if (scene == "Stage_3-6")
             {
-                var player = UnityEngine.Object.FindAnyObjectByType<PlayerIdentity>();
+                var player = FrameObjectCache<PlayerIdentity>.Any();
                 var source = player != null ? player.GetComponent<BombController>() : null;
                 var resolver = UnityEngine.Object.FindAnyObjectByType<DestructibleTileResolver>();
                 if (source == null || resolver == null || source.destructibleTiles == null) throw new InvalidOperationException("R08 missing rocket setup");

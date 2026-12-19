@@ -184,7 +184,7 @@ public sealed class FarohMovementController : JunctionTurningEnemyMovementContro
         playerPosition = Vector2.zero;
         distance = float.PositiveInfinity;
 
-        foreach (MovementController player in FindObjectsByType<MovementController>())
+        foreach (MovementController player in FrameObjectCache<MovementController>.Active())
         {
             if (player == null || player.isDead || player.IsEndingStage || !player.isActiveAndEnabled)
                 continue;

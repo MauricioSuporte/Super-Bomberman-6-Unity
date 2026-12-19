@@ -653,7 +653,7 @@ public partial class StageIntroTransition : MonoBehaviour
 
     void ApplyPersistentPlayerSkin()
     {
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         for (int i = 0; i < ids.Length; i++)
         {
@@ -672,7 +672,7 @@ public partial class StageIntroTransition : MonoBehaviour
 
     void ResyncSpawnedPlayersFromIdentity()
     {
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
 
         for (int i = 0; i < ids.Length; i++)
         {

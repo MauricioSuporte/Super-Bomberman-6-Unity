@@ -150,7 +150,7 @@ public sealed class BattleModeComPowerGloveAbility : MonoBehaviour, IBattleModeC
 
         gameManager = GameManager.Instance != null
             ? GameManager.Instance
-            : FindAnyObjectByType<GameManager>();
+            : FrameObjectCache<GameManager>.Any();
 
         if (gameManager != null)
         {

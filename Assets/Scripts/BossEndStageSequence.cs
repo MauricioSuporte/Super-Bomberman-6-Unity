@@ -30,7 +30,7 @@ public class BossEndStageSequence : MonoBehaviour
 
     void Awake()
     {
-        gameManager = FindAnyObjectByType<GameManager>();
+        gameManager = FrameObjectCache<GameManager>.Any();
         EndStageVoiceSfx.ResetPlaybackState();
     }
 
@@ -162,7 +162,7 @@ public class BossEndStageSequence : MonoBehaviour
     {
         var list = new List<MovementController>(4);
 
-        var ids = FindObjectsByType<PlayerIdentity>(FindObjectsInactive.Exclude);
+        var ids = FrameObjectCache<PlayerIdentity>.Active();
         if (ids != null && ids.Length > 0)
         {
             for (int i = 0; i < ids.Length; i++)
@@ -184,7 +184,7 @@ public class BossEndStageSequence : MonoBehaviour
             return list;
         }
 
-        var players = FindObjectsByType<MovementController>(FindObjectsInactive.Exclude);
+        var players = FrameObjectCache<MovementController>.Active();
         for (int i = 0; i < players.Length; i++)
         {
             var m = players[i];

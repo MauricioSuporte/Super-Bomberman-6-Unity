@@ -638,7 +638,7 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
 
         if (groundTilemap == null)
         {
-            var gm = FindAnyObjectByType<GameManager>();
+            var gm = FrameObjectCache<GameManager>.Any();
             if (gm != null)
                 groundTilemap = gm.groundTilemap;
         }

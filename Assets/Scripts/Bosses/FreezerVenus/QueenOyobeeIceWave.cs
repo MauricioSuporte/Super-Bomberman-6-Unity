@@ -44,7 +44,7 @@ public sealed class QueenOyobeeIceWave : MonoBehaviour
                 maximumRadius = Mathf.Max(maximumRadius, Vector2.Distance(origin, point) + 1f);
             }
         }
-        foreach (var player in Object.FindObjectsByType<MovementController>())
+        foreach (var player in FrameObjectCache<MovementController>.Active())
         {
             if (!IsLivingPlayer(player)) continue;
             Vector2 point = player.transform.position;
@@ -85,7 +85,7 @@ public sealed class QueenOyobeeIceWave : MonoBehaviour
         if (owner == null || !owner.Boss.CombatActive) { Destroy(gameObject); return; }
         radius += Speed * Time.fixedDeltaTime;
         float displayedRadius = Mathf.Floor(radius * 16f) / 16f;
-        foreach (var player in Object.FindObjectsByType<MovementController>())
+        foreach (var player in FrameObjectCache<MovementController>.Active())
         {
             if (!IsLivingPlayer(player)) continue;
             maximumRadius = Mathf.Max(maximumRadius, Vector2.Distance(origin, player.transform.position) + 0.5f);

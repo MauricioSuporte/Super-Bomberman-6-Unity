@@ -46,7 +46,7 @@ public sealed class MachindaMovementController : JunctionTurningEnemyMovementCon
     protected override void Start()
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
-        var manager = FindAnyObjectByType<GameManager>();
+        var manager = FrameObjectCache<GameManager>.Any();
         if (manager != null) ground = manager.groundTilemap;
         if (ground == null)
             foreach (var tilemap in FindObjectsByType<Tilemap>())
@@ -90,7 +90,7 @@ public sealed class MachindaMovementController : JunctionTurningEnemyMovementCon
         accelerated = false;
         if (Time.time >= nextPlayerScan)
         {
-            players = FindObjectsByType<MovementController>();
+            players = FrameObjectCache<MovementController>.Active();
             nextPlayerScan = Time.time + 0.25f;
         }
         foreach (var player in players)
