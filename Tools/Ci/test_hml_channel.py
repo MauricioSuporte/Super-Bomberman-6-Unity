@@ -13,6 +13,17 @@ class HmlChannelTests(unittest.TestCase):
         with patch.dict(release.os.environ, {"SB6_ARTIFACT_TIMESTAMP": "2026-12-17_09-05-03"}):
             self.assertEqual("2026-12-17 09:05:03 (UTC-4) - HML", publish_hml.release_title())
 
+    def test_release_tags_sort_newest_first_and_reruns_reuse_the_tag(self):
+        commit = "86e9690618e7325c926ae9808a1ed4ec2fe0f2c6"
+        with patch.dict(release.os.environ, {"SB6_ARTIFACT_TIMESTAMP": "2026-12-18_20-45-04"}):
+            tag = publish_hml.release_tag(commit)
+            self.assertEqual("hml-20261218-204504-86e9690618e7", tag)
+            self.assertEqual("hml-20261218-120000-86e9690618e7",
+                             publish_hml.release_tag(commit, ["hml-20261218-120000-86e9690618e7"]))
+        with patch.dict(release.os.environ, {"SB6_ARTIFACT_TIMESTAMP": "2026-12-19_08-00-00"}):
+            newer = publish_hml.release_tag("0b411ffe93a5" + "0" * 28)
+        self.assertGreater(newer, tag)
+
     def test_channel_is_read_from_local_file_and_restricted_to_vps(self):
         with TemporaryDirectory() as directory:
             config = Path(directory) / "channel.txt"

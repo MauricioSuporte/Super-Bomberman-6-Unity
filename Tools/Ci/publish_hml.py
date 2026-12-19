@@ -15,12 +15,26 @@ REPOSITORY = "MauricioSuporte/Super-Bomberman-6-Online-HML"
 HEALTH = "https://sb6.kyvora.dev/health"
 
 
-def release_title():
+def build_time():
     stamp = os.environ.get("SB6_ARTIFACT_TIMESTAMP")
     if stamp:
-        local_time = datetime.strptime(stamp, "%Y-%m-%d_%H-%M-%S")
-        return f"{local_time:%Y-%m-%d %H:%M:%S} (UTC-4) - HML"
-    return f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC - HML"
+        return datetime.strptime(stamp, "%Y-%m-%d_%H-%M-%S"), " (UTC-4)"
+    return datetime.now(timezone.utc).replace(tzinfo=None), " UTC"
+
+
+def release_title():
+    moment, zone = build_time()
+    return f"{moment:%Y-%m-%d %H:%M:%S}{zone} - HML"
+
+
+def release_tag(commit, existing_tags=()):
+    """Every HML tag points at the same commit of the distribution repository, so GitHub lists
+    releases by tag name, descending. Leading with the build time keeps the newest on top."""
+    suffix = "-" + commit[:12]
+    for tag in existing_tags:
+        if tag.startswith("hml-") and tag.endswith(suffix):
+            return tag
+    return f"hml-{build_time()[0]:%Y%m%d-%H%M%S}{suffix}"
 
 
 def fetch_json(url):
@@ -139,8 +153,10 @@ def main():
     if mirror_before_deploy:
         mirror()
 
-    tag = "hml-" + commit[:12]
     gh = ["gh", "release"]
+    listed = release.command([*gh, "list", "-R", REPOSITORY, "--limit", "100", "--json", "tagName"],
+                             capture_output=True, text=True)
+    tag = release_tag(commit, [entry["tagName"] for entry in json.loads(listed.stdout or "[]")])
     existing = release.subprocess.run([*gh, "view", tag, "-R", REPOSITORY, "--json", "isDraft"],
                                      capture_output=True, text=True, timeout=45)
     if existing.returncode:
