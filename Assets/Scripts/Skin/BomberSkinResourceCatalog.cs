@@ -24,6 +24,66 @@ public static class BomberSkinResourceCatalog
     static readonly Dictionary<BomberCharacter, string> characterFolders = new();
     static BomberCharacter[] availableCharacters;
     static readonly HashSet<string> generatedSheets = new(StringComparer.Ordinal);
+    static readonly Dictionary<int, string> sheetLayoutText = new();
+    static readonly Dictionary<int, SheetLayout> sheetLayouts = new();
+    static readonly Dictionary<string, int> sheetLayoutIds = new(StringComparer.Ordinal);
+
+    public readonly struct SheetFrame
+    {
+        public readonly int Index;
+        public readonly Rect Rect;
+        public readonly Vector2 Pivot;
+
+        public SheetFrame(int index, Rect rect, Vector2 pivot)
+        {
+            Index = index;
+            Rect = rect;
+            Pivot = pivot;
+        }
+    }
+
+    public sealed class SheetLayout
+    {
+        public float PixelsPerUnit;
+        public SheetFrame[] Frames;
+    }
+
+    /// <summary>Frame rectangles that the Editor generator recorded for a full-rect sprite sheet.</summary>
+    public static bool TryGetSheetLayout(string sheetPath, out SheetLayout layout)
+    {
+        EnsureCharacterCatalog();
+        layout = null;
+        if (!sheetLayoutIds.TryGetValue(sheetPath, out int id))
+            return false;
+        if (sheetLayouts.TryGetValue(id, out layout))
+            return layout != null;
+
+        layout = ParseSheetLayout(sheetLayoutText.TryGetValue(id, out string text) ? text : null);
+        sheetLayouts[id] = layout;
+        return layout != null;
+    }
+
+    static SheetLayout ParseSheetLayout(string text)
+    {
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        int separator = text == null ? -1 : text.IndexOf(':');
+        if (separator <= 0 || !float.TryParse(text.Substring(0, separator), System.Globalization.NumberStyles.Float, invariant, out float pixelsPerUnit) || pixelsPerUnit <= 0f)
+            return null;
+        string[] entries = text.Substring(separator + 1).Split(';');
+        var frames = new SheetFrame[entries.Length];
+        var values = new float[6];
+        for (int i = 0; i < entries.Length; i++)
+        {
+            string[] parts = entries[i].Split(',');
+            if (parts.Length != 7 || !int.TryParse(parts[0], System.Globalization.NumberStyles.Integer, invariant, out int index))
+                return null;
+            for (int v = 0; v < values.Length; v++)
+                if (!float.TryParse(parts[v + 1], System.Globalization.NumberStyles.Float, invariant, out values[v]))
+                    return null;
+            frames[i] = new SheetFrame(index, new Rect(values[0], values[1], values[2], values[3]), new Vector2(values[4], values[5]));
+        }
+        return new SheetLayout { PixelsPerUnit = pixelsPerUnit, Frames = frames };
+    }
 
     public static readonly BomberSkin[] BombermanSkins =
     {
@@ -84,6 +144,9 @@ public static class BomberSkinResourceCatalog
         availableCharacters = null;
         characterFolders.Clear();
         generatedSheets.Clear();
+        sheetLayoutText.Clear();
+        sheetLayouts.Clear();
+        sheetLayoutIds.Clear();
     }
 
     public static bool IsAvailableCharacter(BomberCharacter character)
@@ -178,10 +241,26 @@ public static class BomberSkinResourceCatalog
 
         List<string> dynamicFolderNames = new();
         generatedSheets.Clear();
+        sheetLayoutText.Clear();
+        sheetLayouts.Clear();
+        sheetLayoutIds.Clear();
         for (int i = 1; i < lines.Length; i++)
         {
             if (lines[i].StartsWith("skin:", StringComparison.Ordinal))
                 generatedSheets.Add(lines[i].Substring(5));
+            else if (lines[i].StartsWith("layout:", StringComparison.Ordinal) || lines[i].StartsWith("frames:", StringComparison.Ordinal))
+            {
+                int start = lines[i].IndexOf(':') + 1;
+                int separator = lines[i].IndexOf(':', start);
+                if (separator > start && int.TryParse(lines[i].Substring(start, separator - start), out int layoutId))
+                {
+                    string value = lines[i].Substring(separator + 1);
+                    if (lines[i][0] == 'l')
+                        sheetLayoutText[layoutId] = value;
+                    else
+                        sheetLayoutIds[value] = layoutId;
+                }
+            }
             else if (lines[i].StartsWith("character:", StringComparison.Ordinal))
             {
                 string name = lines[i].Substring(10);

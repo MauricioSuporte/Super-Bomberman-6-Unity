@@ -53,7 +53,10 @@ mark quality 80 as approved just because it produces a smaller file.
 Validate TitleScreen and stage intros/loops, pause/resume, scene transitions,
 Normal Game, Boss Rush and Battle Mode with up to six players. Verify simultaneous
 effects, no added stalls, and the Editor music loudness calibration. Keep
-Decompress On Load so calibration via GetData remains supported.
+Decompress On Load so calibration via GetData remains supported. Music clips
+(20 s or longer) also use Load In Background, and Android uses Compressed In
+Memory, so a scene load never decodes a whole track on the main thread; see
+`Docs/portmaster/load-times.md`.
 
 ## Measure and package
 

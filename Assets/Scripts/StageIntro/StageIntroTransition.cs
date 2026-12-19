@@ -272,9 +272,11 @@ public partial class StageIntroTransition : MonoBehaviour
 
         yield return PreloadIntroAudio();
 
+        LoadProbe.Begin();
         var spawner = FindAnyObjectByType<PlayersSpawner>();
         if (spawner != null)
             spawner.SpawnNow();
+        LoadProbe.Mark("stage spawn total");
 
         bool skipPreIntroNow =
             StagePreIntroPlayersWalk.ConsumeSkipOnNextLoad() | skipPreIntroWalkNextRound;
@@ -299,11 +301,16 @@ public partial class StageIntroTransition : MonoBehaviour
 
         yield return null;
 
+        LoadProbe.Begin();
         RefreshControllers(includeInactive: false);
+        LoadProbe.Mark("stage refresh");
         DisableGameplayControllersAndHideSprites(hideLouieAndEggs: IsStage17());
+        LoadProbe.Mark("stage hide");
 
         ResyncSpawnedPlayersFromIdentity();
+        LoadProbe.Mark("stage resync");
         ApplyPersistentPlayerSkin();
+        LoadProbe.Mark("stage skin");
 
         for (int i = 0; i < movementControllers.Length; i++)
         {

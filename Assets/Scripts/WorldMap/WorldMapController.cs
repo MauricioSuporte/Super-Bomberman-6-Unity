@@ -197,6 +197,8 @@ public class WorldMapController : MonoBehaviour
     {
         Time.timeScale = 1f;
         GamePauseController.ClearPauseFlag();
+        // Read the players' skin sheets while the map is on screen, not at stage spawn.
+        PlayerBomberSkinController.PrefetchActivePlayers(battleMode: false);
 
         // The SafeFrame is driven by the Pixel Perfect Camera. Apply it before
         // this controller captures/scales the authored map coordinates.

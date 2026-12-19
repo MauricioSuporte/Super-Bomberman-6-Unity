@@ -333,6 +333,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
                     PlayerPersistentStats.Get(id).Character = panel.GetSelectedCharacter(id);
                     PlayerPersistentStats.Get(id).Skin = panel.GetSelectedSkin(id);
                     PlayerPersistentStats.SaveSelectedSkin(id);
+                    PlayerBomberSkinController.PrefetchSheet(panel.GetSelectedCharacter(id), panel.GetSelectedSkin(id));
                 }
                 if (Assets.Scripts.Netcode.NetSync.IsOnline)
                     PlayerPersistentStats.ApplyOnlineSelections(SaveSystem.BattleConfigurationData);
@@ -1252,6 +1253,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         PlayerPersistentStats.Get(ps.playerId).Character = selectedCharacter;
         PlayerPersistentStats.Get(ps.playerId).Skin = skin;
         PlayerPersistentStats.SaveSelectedSkin(ps.playerId);
+        PlayerBomberSkinController.PrefetchSheet(selectedCharacter, skin);
         if (!ps.battleComCursor)
             Assets.Scripts.Netcode.BombermanNetworkManager.RememberSelectionPreference(ps.playerId, selectedCharacter, skin);
 
@@ -2195,6 +2197,7 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
         PlayerPersistentStats.Get(cursor.playerId).Character = selectedCharacter;
         PlayerPersistentStats.Get(cursor.playerId).Skin = skin;
+        PlayerBomberSkinController.PrefetchSheet(selectedCharacter, skin);
 
         PushBattleConfirmedCursor(cursor);
 

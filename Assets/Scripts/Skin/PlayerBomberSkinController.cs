@@ -441,12 +441,141 @@ public class PlayerBomberSkinController : MonoBehaviour
         return frames.ToArray();
     }
 
+    // Shared by every player, scene and round. Resources.LoadAll of a 138-sprite sheet cost
+    // ~1 s on the PortMaster host the first time and ~0.1 s even when resident, once per player
+    // at every stage start. Recent sheets stay cached; older ones are released for unloading.
+    const int CachedSheetLimit = 8;
+    static readonly Dictionary<string, Dictionary<int, Sprite>> sheetFrameMaps = new();
+    static readonly List<string> sheetUseOrder = new();
+    static readonly Dictionary<string, ResourceRequest> sheetPrefetches = new();
+
+    static string GetSheetPath(BomberCharacter character, BomberSkin skin)
+    {
+        skin = BomberSkinResourceCatalog.NormalizeGeneratedSkin(character, skin);
+        return $"{BomberSkinResourceCatalog.GetGeneratedResourcesPath(character)}/" +
+               BomberSkinResourceCatalog.GetSheetName(character, skin);
+    }
+
+    /// <summary>
+    /// Starts reading a sheet's texture on Unity's loading thread, so the later sprite lookup at
+    /// spawn does not pay for it on the main thread. Presentation only; safe to call repeatedly.
+    /// </summary>
+    public static void PrefetchSheet(BomberCharacter character, BomberSkin skin)
+    {
+        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null ||
+            !BomberSkinResourceCatalog.IsAvailableCharacter(character))
+            return;
+
+        string sheetPath = GetSheetPath(character, skin);
+        if (sheetFrameMaps.ContainsKey(sheetPath) || sheetPrefetches.ContainsKey(sheetPath))
+            return;
+
+        if (sheetPrefetches.Count >= CachedSheetLimit)
+        {
+            string oldest = null;
+            foreach (var pending in sheetPrefetches)
+            {
+                oldest = pending.Key;
+                break;
+            }
+            sheetPrefetches.Remove(oldest);
+        }
+        sheetPrefetches[sheetPath] = Resources.LoadAsync<Texture2D>(sheetPath);
+    }
+
+    public static int PendingSheetPrefetches
+    {
+        get
+        {
+            int pending = 0;
+            foreach (var request in sheetPrefetches.Values)
+                if (request != null && !request.isDone) pending++;
+            return pending;
+        }
+    }
+
+    /// <summary>Prefetches the sheets of the players that the next scene will spawn.</summary>
+    public static void PrefetchActivePlayers(bool battleMode)
+    {
+        for (int id = GameSession.MinPlayerId; id <= GameSession.MaxPlayerId; id++)
+        {
+            bool spawns = battleMode
+                ? SaveSystem.GetBattleModePlayerControlMode(id) != BattleModePlayerControlMode.Off
+                : GameSession.Instance != null && GameSession.Instance.IsPlayerActive(id);
+            if (!spawns)
+                continue;
+
+            var state = PlayerPersistentStats.Get(id);
+            PrefetchSheet(state.Character, state.Skin);
+        }
+    }
+
+    // Builds the same full-rect sprites the importer made, from the sheet texture and the frame
+    // rectangles in the skin catalog. Resources.LoadAll would read all 138 sprite objects that the
+    // player stores behind 3 MB of inline texture data, which a compressed APK entry makes slow.
+    static bool TryBuildFromLayout(string sheetPath, string sheetName, Dictionary<int, Sprite> map)
+    {
+        if (!BomberSkinResourceCatalog.TryGetSheetLayout(sheetPath, out var layout))
+            return false;
+
+        Texture2D texture = null;
+        if (sheetPrefetches.TryGetValue(sheetPath, out var request))
+        {
+            texture = request.asset as Texture2D;
+            sheetPrefetches.Remove(sheetPath);
+        }
+        if (texture == null)
+            texture = Resources.Load<Texture2D>(sheetPath);
+        if (texture == null)
+            return false;
+
+        foreach (var frame in layout.Frames)
+        {
+            Rect rect = frame.Rect;
+            if (rect.xMin < 0 || rect.yMin < 0 || rect.xMax > texture.width || rect.yMax > texture.height)
+            {
+                map.Clear();
+                return false;
+            }
+            Sprite sprite = Sprite.Create(texture, rect, frame.Pivot, layout.PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sprite.name = sheetName + "_" + frame.Index;
+            map[frame.Index] = sprite;
+        }
+        return map.Count > 0;
+    }
+
+    static void TouchSheet(string sheetPath)
+    {
+        sheetUseOrder.Remove(sheetPath);
+        sheetUseOrder.Add(sheetPath);
+        while (sheetUseOrder.Count > CachedSheetLimit)
+        {
+            sheetFrameMaps.Remove(sheetUseOrder[0]);
+            sheetUseOrder.RemoveAt(0);
+        }
+    }
+
     static Dictionary<int, Sprite> BuildFrameMap(string spritesResourcesPath, string sheetName)
     {
-        var map = new Dictionary<int, Sprite>(256);
-
         string sheetPath = $"{spritesResourcesPath}/{sheetName}";
+        if (sheetFrameMaps.TryGetValue(sheetPath, out var cached))
+        {
+            TouchSheet(sheetPath);
+            return cached;
+        }
+
+        var map = new Dictionary<int, Sprite>(256);
+        LoadProbe.Mark("before sheet");
+        if (TryBuildFromLayout(sheetPath, sheetName, map))
+        {
+            LoadProbe.Mark("layout " + sheetName);
+            sheetFrameMaps[sheetPath] = map;
+            TouchSheet(sheetPath);
+            return map;
+        }
         var sprites = Resources.LoadAll<Sprite>(sheetPath);
+        LoadProbe.Mark("LoadAll " + sheetName);
+        sheetPrefetches.Remove(sheetPath);
 
 
         if (sprites == null || sprites.Length == 0)
@@ -464,6 +593,8 @@ public class PlayerBomberSkinController : MonoBehaviour
                 map.Add(frameIndex, s);
         }
 
+        sheetFrameMaps[sheetPath] = map;
+        TouchSheet(sheetPath);
         return map;
     }
 

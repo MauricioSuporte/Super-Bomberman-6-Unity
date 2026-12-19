@@ -53,3 +53,5 @@ Use a versão de ProjectVersion.txt com Android Build Support, identidade Git di
 Com UnityPy==1.25.4 instalado, execute `python Tools/PortMaster/package_fps.py <projeto> <novo.zip>` na raiz do repositório correspondente.
 Apenas esse player recebe SB6_PORTMASTER_FPS e usa fps-saves. O empacotamento verifica identidade,
 runtime e conteúdo do ZIP. Rode `python -m unittest discover -s Tools/PortMaster -p test_fps.py` para o leitor.
+
+Para tempo de carga, leia as linhas `[SceneLoad]` de `r36h.log` conforme [load-times.md](load-times.md).

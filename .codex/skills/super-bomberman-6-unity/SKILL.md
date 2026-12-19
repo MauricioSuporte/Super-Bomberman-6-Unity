@@ -92,6 +92,15 @@ treat an implemented change as a passed offline/two-client scenario.
   owner movement/animation without checking prediction and replication direction.
 - Add sensible defaults and normalization for new persisted fields or arrays;
   test both fresh and existing save shapes.
+- Scene loads must not decode or bulk-load on the main thread. Music (clips of
+  20 s or more) imports with Load In Background on every platform and
+  Compressed In Memory on Android; `GameMusicController` re-issues Play once the
+  data arrives. Skin sheets go through the shared `PlayerBomberSkinController`
+  cache and `PrefetchSheet` from the menus, and build their sprites from the
+  frame layouts in `BomberSkinCatalog.txt` (never `Resources.LoadAll` per
+  spawn; refresh the catalog after re-slicing a sheet). Check `[SceneLoad]` log lines
+  (`SceneLoadProfiler`) before and after a change; see
+  `Docs/portmaster/load-times.md`.
 
 ## Validation guidance
 

@@ -44,6 +44,9 @@ public class GameMusicController : MonoBehaviour
     float currentMusicVolume = 1f;
     float defaultMusicLoopVolume = 1f;
     const float MusicLoadTimeoutSeconds = 5f;
+    // Music imports load in the background so scene loads never decode a whole track on the
+    // main thread. Play() on a clip still loading is re-issued once its data arrives.
+    AudioClip clipAwaitingData;
 
     public AudioClip defaultMusic;
     public AudioClip defaultMusicLoop;
@@ -196,6 +199,33 @@ public class GameMusicController : MonoBehaviour
             musicSource.time = 0f;
 
         musicSource.Play();
+        TrackClipAwaitingData(clip);
+    }
+
+    void TrackClipAwaitingData(AudioClip clip)
+    {
+        clipAwaitingData = clip != null && clip.loadState == AudioDataLoadState.Loading ? clip : null;
+    }
+
+    private void Update()
+    {
+        AudioClip clip = clipAwaitingData;
+        if (clip == null || clip.loadState == AudioDataLoadState.Loading)
+            return;
+
+        clipAwaitingData = null;
+        if (musicSource == null || musicSource.clip != clip || clip.loadState != AudioDataLoadState.Loaded)
+            return;
+
+        if (musicPausedForGamePause)
+        {
+            if (musicSource.isPlaying)
+                musicSource.Pause();
+        }
+        else if (!musicSource.isPlaying)
+        {
+            musicSource.Play();
+        }
     }
 
     public void PlayMusicIntroThenLoop(
@@ -240,6 +270,7 @@ public class GameMusicController : MonoBehaviour
             musicSource.time = 0f;
 
         musicSource.Play();
+        TrackClipAwaitingData(introClip);
         musicTransitionRoutine = StartCoroutine(PlayLoopAfterIntroRoutine(introClip, loopClip, loopVolume, pitch));
     }
 
@@ -362,6 +393,7 @@ public class GameMusicController : MonoBehaviour
         musicSource.pitch = 1f;
         currentMusicVolume = 1f;
         musicPausedForGamePause = false;
+        clipAwaitingData = null;
         StopMusicTransitionRoutine();
     }
 
@@ -438,6 +470,12 @@ public class GameMusicController : MonoBehaviour
             SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             yield break;
         PreloadAudioData(loopClip);
+        // The intro clock starts when its data is ready; a background load must not shorten it.
+        float introTimeoutAt = Time.realtimeSinceStartup + MusicLoadTimeoutSeconds;
+        while (musicSource != null && musicSource.clip == introClip &&
+               (introClip.loadState == AudioDataLoadState.Loading || clipAwaitingData == introClip) &&
+               Time.realtimeSinceStartup < introTimeoutAt)
+            yield return null;
         double previousDspTime = AudioSettings.dspTime;
         double playedClipSeconds = musicSource != null ? musicSource.time : 0;
 
@@ -757,6 +795,10 @@ public class GameMusicController : MonoBehaviour
 
         if (clip.loadState == AudioDataLoadState.Unloaded)
             clip.LoadAudioData();
+        // Music imports load in the background; calibration needs the decoded samples.
+        var loadWatch = System.Diagnostics.Stopwatch.StartNew();
+        while (clip.loadState == AudioDataLoadState.Loading && loadWatch.ElapsedMilliseconds < 30000)
+            System.Threading.Thread.Sleep(10);
 
         const int windowCount = 12;
         int framesPerWindow = Mathf.Min(clip.frequency * 2, clip.samples);
@@ -794,8 +836,7 @@ public class GameMusicController : MonoBehaviour
         if (clip == null)
             return;
 
-        if (clip.loadState == AudioDataLoadState.Unloaded)
-            clip.LoadAudioData();
+        SceneLoadProfiler.LoadAudioData(clip);
     }
 
     static bool IsAudioDataLoaded(AudioClip clip)

@@ -29,11 +29,15 @@ public partial class StageIntroTransition
 
         HoldBattlePlayers();
         yield return PreloadIntroAudio();
+        LoadProbe.Begin();
         FindAnyObjectByType<PlayersSpawner>()?.SpawnNow();
+        LoadProbe.Mark("battle spawn total");
         if (!NetSync.IsOnline)
         {
             ResyncSpawnedPlayersFromIdentity();
+            LoadProbe.Mark("battle resync");
             ApplyPersistentPlayerSkin();
+            LoadProbe.Mark("battle skin");
         }
 
         for (float elapsed = 0; elapsed < 0.5f; elapsed += Time.unscaledDeltaTime)

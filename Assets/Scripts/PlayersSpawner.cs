@@ -175,7 +175,9 @@ public sealed class PlayersSpawner : MonoBehaviour
             int index = playerId - 1;
             Vector3 spawnPos = ResolveSpawnPosition(ResolveBattleSpawnIndex(index), preset);
 
+            LoadProbe.Begin();
             var go = Instantiate(playerPrefab, spawnPos, Quaternion.identity, stagingRoot.transform);
+            LoadProbe.Mark("instantiate p" + playerId);
             if (!go.TryGetComponent<PlayerIdentity>(out var id))
                 id = go.AddComponent<PlayerIdentity>();
             id.playerId = playerId;
@@ -183,6 +185,7 @@ public sealed class PlayersSpawner : MonoBehaviour
                 spawnedBomb.SetPlayerId(playerId);
 
             go.transform.SetParent(playersParent, true);
+            LoadProbe.Mark("activate p" + playerId);
 
             EnsureWorld3PlayerWaterEffect(go);
 
@@ -200,6 +203,7 @@ public sealed class PlayersSpawner : MonoBehaviour
 
             if (go.TryGetComponent<PlayerMountCompanion>(out var louie))
                 louie.RestoreMountedFromPersistent();
+            LoadProbe.Mark("mount p" + playerId);
 
             var skins = go.GetComponentsInChildren<PlayerBomberSkinController>(true);
             for (int s = 0; s < skins.Length; s++)
@@ -208,7 +212,9 @@ public sealed class PlayersSpawner : MonoBehaviour
                     skins[s].ApplyFromIdentity();
             }
 
+            LoadProbe.Mark("skin p" + playerId);
             ConfigureBattleModeComController(go, playerId);
+            LoadProbe.Mark("com p" + playerId);
         }
 
         Destroy(stagingRoot);

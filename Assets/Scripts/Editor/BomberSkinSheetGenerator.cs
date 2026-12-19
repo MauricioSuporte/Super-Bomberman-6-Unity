@@ -77,6 +77,7 @@ public static class BomberSkinSheetGenerator
     {
         var names = new SortedSet<string>(StringComparer.Ordinal);
         var sheets = new SortedSet<string>(StringComparer.Ordinal);
+        var sheetLayouts = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var factories = new SpriteDataProviderFactories();
         factories.Init();
         foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { BombersRootAssetPath }))
@@ -93,24 +94,45 @@ public static class BomberSkinSheetGenerator
                 importer.textureType != TextureImporterType.Sprite)
                 continue;
             bool hasSprites = importer.spriteImportMode == SpriteImportMode.Single;
+            SpriteRect[] spriteRects = null;
             if (importer.spriteImportMode == SpriteImportMode.Multiple)
             {
                 var provider = factories.GetSpriteEditorDataProviderFromObject(importer);
                 if (provider != null)
                 {
                     provider.InitSpriteEditorDataProvider();
-                    hasSprites = provider.GetSpriteRects().Length > 0;
+                    spriteRects = provider.GetSpriteRects();
+                    hasSprites = spriteRects.Length > 0;
                 }
             }
             if (hasSprites)
             {
                 string resourcePath = path.Substring("Assets/Resources/".Length);
-                sheets.Add(resourcePath.Substring(0, resourcePath.LastIndexOf('.')));
+                string sheetPath = resourcePath.Substring(0, resourcePath.LastIndexOf('.'));
+                sheets.Add(sheetPath);
+                string layout = DescribeSheetLayout(importer, spriteRects);
+                if (layout != null)
+                    sheetLayouts[sheetPath] = layout;
             }
         }
         var text = new StringBuilder(BomberSkinResourceCatalog.MetadataHeader).Append('\n');
         foreach (string name in names) text.Append("character:").Append(name).Append('\n');
         foreach (string path in sheets) text.Append("skin:").Append(path).Append('\n');
+        // Frame rectangles let the player build its sprites from the sheet texture instead of
+        // Resources.LoadAll, which reads every sprite object behind the inline texture data.
+        var layoutIds = new Dictionary<string, int>(StringComparer.Ordinal);
+        var frameLines = new StringBuilder();
+        foreach (var sheet in sheetLayouts)
+        {
+            if (!layoutIds.TryGetValue(sheet.Value, out int id))
+            {
+                id = layoutIds.Count;
+                layoutIds.Add(sheet.Value, id);
+                text.Append("layout:").Append(id).Append(':').Append(sheet.Value).Append('\n');
+            }
+            frameLines.Append("frames:").Append(id).Append(':').Append(sheet.Key).Append('\n');
+        }
+        text.Append(frameLines);
         const string output = "Assets/Resources/" + BomberSkinResourceCatalog.MetadataResourcePath + ".txt";
         string content = text.ToString();
         if (File.Exists(output) && File.ReadAllText(output, Encoding.UTF8) == content)
@@ -118,6 +140,46 @@ public static class BomberSkinSheetGenerator
         File.WriteAllText(output, content, new UTF8Encoding(false));
         AssetDatabase.ImportAsset(output, ImportAssetOptions.ForceSynchronousImport);
     }
+
+    // "ppu:index,x,y,width,height,pivotX,pivotY;..." for sheets of numbered sprites without
+    // borders, else null. The runtime builds full-rect sprites: the importer's tight mesh only
+    // skips texels whose alpha is zero, so alpha-blended rendering is the same.
+    static string DescribeSheetLayout(TextureImporter importer, SpriteRect[] spriteRects)
+    {
+        if (spriteRects == null || spriteRects.Length == 0)
+            return null;
+
+        var frames = new SortedDictionary<int, string>();
+        foreach (SpriteRect sprite in spriteRects)
+        {
+            int separator = sprite.name.LastIndexOf('_');
+            if (separator < 0 || !int.TryParse(sprite.name.Substring(separator + 1), out int index) ||
+                frames.ContainsKey(index) || sprite.border != Vector4.zero)
+                return null;
+            Vector2 pivot = SpriteAlignmentPivot(sprite.alignment, sprite.pivot);
+            frames.Add(index, string.Join(",", index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                LayoutNumber(sprite.rect.x), LayoutNumber(sprite.rect.y), LayoutNumber(sprite.rect.width),
+                LayoutNumber(sprite.rect.height), LayoutNumber(pivot.x), LayoutNumber(pivot.y)));
+        }
+        return LayoutNumber(importer.spritePixelsPerUnit) + ":" + string.Join(";", frames.Values);
+    }
+
+    static string LayoutNumber(float value) =>
+        value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+
+    static Vector2 SpriteAlignmentPivot(SpriteAlignment alignment, Vector2 custom) => alignment switch
+    {
+        SpriteAlignment.TopLeft => new Vector2(0f, 1f),
+        SpriteAlignment.TopCenter => new Vector2(0.5f, 1f),
+        SpriteAlignment.TopRight => new Vector2(1f, 1f),
+        SpriteAlignment.LeftCenter => new Vector2(0f, 0.5f),
+        SpriteAlignment.RightCenter => new Vector2(1f, 0.5f),
+        SpriteAlignment.BottomLeft => new Vector2(0f, 0f),
+        SpriteAlignment.BottomCenter => new Vector2(0.5f, 0f),
+        SpriteAlignment.BottomRight => new Vector2(1f, 0f),
+        SpriteAlignment.Custom => custom,
+        _ => new Vector2(0.5f, 0.5f),
+    };
 
     static bool HasGeneratedSheetSuffix(string name)
     {

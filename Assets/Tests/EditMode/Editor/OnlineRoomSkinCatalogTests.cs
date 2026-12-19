@@ -127,4 +127,39 @@ public sealed partial class OnlineRoomEditModeTests
         foreach (var texture in Resources.FindObjectsOfTypeAll<Texture2D>())
             Assert.IsTrue(before.Contains(texture), "Metadata generation loaded texture: " + texture.name);
     }
+
+    [Test]
+    public void SkinCatalogLayoutsMatchImportedSprites()
+    {
+        // Skin sprites are built from these rectangles at spawn instead of Resources.LoadAll.
+        string catalog = Resources.Load<TextAsset>(BomberSkinResourceCatalog.MetadataResourcePath).text;
+        var checkedLayouts = new HashSet<string>(StringComparer.Ordinal);
+        int sheets = 0;
+        foreach (string line in catalog.Split('\n'))
+        {
+            if (!line.StartsWith("frames:", StringComparison.Ordinal))
+                continue;
+            int separator = line.IndexOf(':', 7);
+            if (!checkedLayouts.Add(line.Substring(7, separator - 7)))
+                continue;
+            string sheetPath = line.Substring(separator + 1).TrimEnd('\r');
+            Assert.IsTrue(BomberSkinResourceCatalog.TryGetSheetLayout(sheetPath, out var layout), sheetPath);
+            var imported = new Dictionary<int, Sprite>();
+            foreach (var sprite in Resources.LoadAll<Sprite>(sheetPath))
+                imported[int.Parse(sprite.name.Substring(sprite.name.LastIndexOf('_') + 1))] = sprite;
+            Assert.AreEqual(imported.Count, layout.Frames.Length, sheetPath);
+            foreach (var frame in layout.Frames)
+            {
+                Assert.IsTrue(imported.TryGetValue(frame.Index, out Sprite sprite), sheetPath + " frame " + frame.Index);
+                Assert.AreEqual(sprite.rect, frame.Rect, sheetPath + " frame " + frame.Index);
+                Assert.AreEqual(sprite.pivot.x / sprite.rect.width, frame.Pivot.x, 1e-4f);
+                Assert.AreEqual(sprite.pivot.y / sprite.rect.height, frame.Pivot.y, 1e-4f);
+                Assert.AreEqual(sprite.pixelsPerUnit, layout.PixelsPerUnit, 1e-4f);
+            }
+            sheets++;
+        }
+        Assert.Greater(sheets, 0);
+        Assert.IsTrue(catalog.Contains("frames:", StringComparison.Ordinal) &&
+            BomberSkinResourceCatalog.TryGetSheetLayout(BomberSkinResourceCatalog.BombermanGeneratedResourcesPath + "/Bomberman1", out _));
+    }
 }

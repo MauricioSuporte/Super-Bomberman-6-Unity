@@ -641,6 +641,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
     private void Start()
     {
+        // Read the configured players' skin sheets while the menu is open, not at arena spawn.
+        PlayerBomberSkinController.PrefetchActivePlayers(battleMode: true);
         if (Assets.Scripts.Netcode.BombermanNetworkManager.InConfiguration && !Assets.Scripts.Netcode.NetSync.IsServer)
         {
             OpenDirectlyAtStageSelect = false;

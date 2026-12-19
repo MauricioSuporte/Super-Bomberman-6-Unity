@@ -512,11 +512,22 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     SaveSystem.SetBattleModeComputerLevel(BattleModeComputerLevel.Hard);
                 }
                 StageIntroTransition.SkipPreIntroWalkOnNextLoad();
+                // The world map and battle menu prefetch skin sheets while the player navigates.
+                double menu = Time.realtimeSinceStartupAsDouble;
+                PlayerBomberSkinController.PrefetchActivePlayers(battle);
+                while (PlayerBomberSkinController.PendingSheetPrefetches > 0 &&
+                       Time.realtimeSinceStartupAsDouble - menu < 8)
+                    yield return null;
+                Debug.Log($"[SceneLoad] harness menu prefetch scene={scene} s={Time.realtimeSinceStartupAsDouble - menu:F3}");
             }
             Time.timeScale = 1;
             double load = Time.realtimeSinceStartupAsDouble;
             if (duel || SceneManager.GetActiveScene().buildIndex != index)
-                yield return SceneManager.LoadSceneAsync(index);
+            {
+                // Same synchronous path as the menus and stage flow use in the game.
+                SceneManager.LoadScene(index);
+                yield return null;
+            }
             yield return new WaitForSecondsRealtime(gameplay ? .25f : 2f);
             if (multi)
             {
@@ -543,6 +554,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 }
                 Debug.Log($"SB6 tiles {scene} textures={textures.Count}");
             }
+            Debug.Log($"[SceneLoad] harness scene={scene} loaded_s={Time.realtimeSinceStartupAsDouble - load:F3}");
             if (gameplay)
             {
                 do
