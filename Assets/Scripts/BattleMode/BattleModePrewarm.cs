@@ -31,6 +31,12 @@ static class BattleModePrewarm
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // Once per session: the pierce flame frames come from a load of the whole item
+        // sheet, which otherwise landed on the first pierce bomb of the session.
+        if (scene.name.StartsWith("Stage_", System.StringComparison.Ordinal) &&
+            SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            BombExplosion.PreloadPierceSprites();
+
         bool blackoutStage = scene.name == "Stage_3-4" && MobileControlsAutoBootstrap.IsPortMaster;
         if ((!blackoutStage && !scene.name.StartsWith("BattleMode_", System.StringComparison.Ordinal)) ||
             SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)

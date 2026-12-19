@@ -266,7 +266,7 @@ public sealed class RoboidoMovementController : JunctionTurningEnemyMovementCont
                 Vector3 spawnPosition = tiles.GetCellCenterWorld(cell);
                 Destructible destructionPrefab = manager.GetDestructiblePrefab(tiles.GetTile(cell));
                 if (destructionPrefab != null)
-                    Instantiate(destructionPrefab, spawnPosition, Quaternion.identity, tiles.transform);
+                    Destructible.Spawn(destructionPrefab, spawnPosition, tiles.transform);
                 GameObject hidden = manager.GetSpawnForDestroyedBlock(cell);
                 tiles.SetTile(cell, null);
                 if (destructionSfx != null && TryGetComponent<AudioSource>(out var source))

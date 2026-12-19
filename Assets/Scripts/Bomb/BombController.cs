@@ -699,7 +699,7 @@ public partial class BombController : MonoBehaviour
         if (tm == null)
             return;
 
-        Instantiate(prefab, tm.GetCellCenterWorld(cell), Quaternion.identity, tm.transform);
+        Destructible.Spawn(prefab, tm.GetCellCenterWorld(cell), tm.transform);
     }
 
     private BombExplosion SpawnExplosionDamageHitbox(
@@ -1876,6 +1876,37 @@ public partial class BombController : MonoBehaviour
         bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
     }
 
+    /// <summary>
+    /// Called when one of this player's bombs starts its fuse. Pays the first-use costs of
+    /// its blast while the fuse burns instead of in the detonation frame: the explosion
+    /// pool grows a few instances a frame and the blast sound is decoded now.
+    /// </summary>
+    internal void PrepareForBlast(Bomb bomb)
+    {
+        ResolveExplosionPrefab();
+        if (explosionPrefab == null)
+            return;
+
+        int parts = 0;
+        foreach (Bomb armed in Bomb.ActiveBombs)
+        {
+            if (armed == null || armed.HasExploded)
+                continue;
+            BombController owner = armed.Owner != null ? armed.Owner : this;
+            // Start plus four arms, each tile a visual or a damage-only hitbox.
+            parts += 1 + 4 * Mathf.Max(1, owner.GetPredictedBlastRadius(armed));
+        }
+        BombExplosion.ReserveWhileFusing(explosionPrefab, Mathf.Min(parts, MaxReservedExplosionParts));
+
+        if (bomb == null)
+            return;
+        AudioClip clip = GetExplosionSfx(GetPredictedBlastRadius(bomb), bomb.IsPierceBomb);
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+            clip.LoadAudioData();
+    }
+
+    private const int MaxReservedExplosionParts = 200;
+
     private void PreloadExplosionSfx()
     {
         if (explosionSfxPreloaded)
@@ -2434,12 +2465,7 @@ public partial class BombController : MonoBehaviour
             : destructiblePrefab;
 
         if (spawnDestructiblePrefab && destructionPrefab != null)
-        {
-            if (parent != null)
-                Instantiate(destructionPrefab, spawnWorldPosition, Quaternion.identity, parent);
-            else
-                Instantiate(destructionPrefab, spawnWorldPosition, Quaternion.identity);
-        }
+            Destructible.Spawn(destructionPrefab, spawnWorldPosition, parent);
 
         if (spawnHiddenObject && _gm != null)
         {

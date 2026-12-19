@@ -24,11 +24,17 @@ public sealed class PortMasterSceneFps : MonoBehaviour
     internal static Effect ObservedEffects { get; set; }
     public static int LastBlastFrame = -1;
     bool placeBlastBomb;
+    int wideBlastPlayers;
+    static bool Stress;
 
     void Update()
     {
         // Coroutine continuations run after BombController.Update. Deliver the
         // one-frame edge before the next input read, for P1 only.
+        if (wideBlastPlayers > 0 && PlayerInputManager.Instance)
+            for (int id = 1; id <= wideBlastPlayers; id++)
+                PlayerInputManager.Instance.TapSynthetic(id, PlayerAction.ActionA);
+        wideBlastPlayers = 0;
         if (!placeBlastBomb) return;
         placeBlastBomb = false;
         if (PlayerInputManager.Instance)
@@ -77,7 +83,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
             {
                 players[id.playerId - 1] = id.GetComponent<MovementController>();
                 bots[id.playerId - 1] = id.GetComponent<BattleModeComController>();
-                if (!Battle && id.TryGetComponent<CharacterHealth>(out var health))
+                // Wide stress blasts would otherwise end Battle runs early.
+                if ((!Battle || Stress) && id.TryGetComponent<CharacterHealth>(out var health))
                     health.SetExternalInvulnerability(true);
             }
     }
@@ -589,12 +596,19 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         Uncapped = File.Exists(Path.Combine(root, "fps-uncapped.flag"));
         MarkerTrace markers = File.Exists(Path.Combine(root, "fps-scripts.flag")) ? new MarkerTrace() : null;
         bool gameplayPhases = File.Exists(Path.Combine(root, "fps-gameplay.flag"));
+        // Stress by default: every player (campaign humans, the Battle human and COMs) has
+        // Pierce Bomb + Full Fire and the humans plant every 3 s. fps-no-stress.flag measures
+        // the plain walk of older reports.
+        bool bigBlast = !File.Exists(Path.Combine(root, "fps-no-stress.flag"));
+        Stress = bigBlast;
         LegacyDistortion = File.Exists(Path.Combine(root, "fps-legacy-distortion.flag"));
         AnalyticDarkness = File.Exists(Path.Combine(root, "fps-analytic-darkness.flag"));
         unifyShader = File.Exists(Path.Combine(root, "fps-unify-legacy.flag")) ? "Sprites/Default" :
             "Universal Render Pipeline/2D/Sprite-Unlit-Default";
         Debug.Log($"SB6 diagnostic timing={trace != null} uncapped={Uncapped} intermediate={IntermediateDistortion} chunks={chunks} prefetch={prefetch}");
         bool capture = File.Exists(Path.Combine(root, "fps-world3-images.flag"));
+        // A screenshot after every scene sample, to check overlays such as edge markers.
+        bool shotEveryScene = File.Exists(Path.Combine(root, "fps-shot.flag"));
         string config = Path.Combine(root, "fps-scenes.txt");
         string selection = File.Exists(config) ? File.ReadAllText(config).Trim() : "quick";
         if (selection == "rooms" || selection.StartsWith("Stage_3-", StringComparison.Ordinal))
@@ -780,7 +794,16 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 bool captureBlast = blastTest && File.Exists(Path.Combine(root, "fps-blast-image.flag"));
                 // Experiment only: a second bomb after the first blast tells warm-up from steady cost.
                 bool secondBomb = blastTest && File.Exists(Path.Combine(root, "fps-second-bomb.flag"));
-                double duration = blastTest ? (secondBomb ? 8 : 6) : LongSample ? 20 : SampleSeconds;
+                bool wideBlast = bigBlast && gameplay && !blastTest && scene != "Stage_World3Hall";
+                var alive = new int[frames.Length];
+                if (wideBlast)
+                    for (int i = 0; i < playerCount; i++)
+                        if (players[i] && players[i].TryGetComponent<AbilitySystem>(out var abilities))
+                        {
+                            abilities.Enable(PierceBombAbility.AbilityId);
+                            abilities.Enable(FullFireAbility.AbilityId);
+                        }
+                double duration = blastTest ? (secondBomb ? 8 : 6) : LongSample ? 20 : wideBlast ? 6 : SampleSeconds;
                 // Experiment only: fps-hide.txt lists renderer name prefixes (or type
                 // names) to skip while measuring, one per line.
                 string hidePath = Path.Combine(root, "fps-hide.txt");
@@ -804,6 +827,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                             input.SetSyntheticHeld(id, geyserTest && id == 1
                                 ? PlayerAction.MoveDown : directions[(next + id - 1) % 4], true);
                             if ((next == 1 || secondBomb && next == 5) && blastTest && id == 1) placeBlastBomb = true;
+                            // First bomb at 0.75 s explodes at ~3 s, then one every 3 s.
+                            else if (next % 4 == 1 && wideBlast) wideBlastPlayers = battle ? 1 : playerCount;
                             else if (next == 1 && !blastTest) input.TapSynthetic(id, PlayerAction.ActionA);
                         }
                         step = next;
@@ -836,6 +861,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                         worstLit = System.Math.Max(worstLit, ms);
                         if (ms > 25) litSlow++;
                     }
+                    if (wideBlast && count < alive.Length)
+                        alive[count] = ComSceneObjects<BombExplosion>.Get().Length * 1000 + ComSceneObjects<Destructible>.Get().Length;
                     frames[count++] = ms;
                     if (ms > 1000d / 60) over++;
                     if (ms > 25) slow++;
@@ -850,6 +877,14 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     if (litFrames == 0) status = "INVALID";
                     File.WriteAllText(Path.Combine(root, label + ".blast"),
                         FormattableString.Invariant($"frames={litFrames} ms={litMs:F3} over25={litSlow} worst={worstLit:F3}"));
+                }
+                if (wideBlast)
+                {
+                    var series = new System.Text.StringBuilder();
+                    for (int i = 0; i < count; i++)
+                        series.Append(i == 0 ? "" : ",").Append(frames[i].ToString("F2", CultureInfo.InvariantCulture))
+                            .Append(':').Append(alive[i] / 1000).Append(':').Append(alive[i] % 1000);
+                    File.WriteAllText(Path.Combine(root, label + ".frames"), series.ToString());
                 }
                 timing?.Write(Path.Combine(root, label + ".timing"), frames);
                 markers?.Write(Path.Combine(root, label + ".markers"));
@@ -894,7 +929,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     label, mode, status, start - load, count, seconds, fps, Percentile(.95), Percentile(.99),
                     Percentile(1), over, slow, active, hard, pan ? 1 : 0, travel));
                 Debug.Log($"SB6 effects {label} {ObservedEffects}");
-                if (multi && capture)
+                if ((multi && capture) || shotEveryScene)
                 {
                     yield return new WaitForEndOfFrame();
                     var image = ScreenCapture.CaptureScreenshotAsTexture();

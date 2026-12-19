@@ -953,3 +953,51 @@ dedicado + 2 clientes renderizados em `NormalGame Stage_2-5 --coop-world` e `Bat
 sem erros nem avisos do servidor. Próximos alvos: render 2D na thread principal
 (`ExecuteRenderGraph`/`Submit`, 3–5 ms), `LateUpdate` da 3-4#2 (3,2 ms) e o `Think` das COMs.
 
+## 19/12/2026 — Estresse com Pierce Bomb + Full Fire e explosões grandes
+
+O build de FPS passou a medir sob estresse por padrão: todos os jogadores (os quatro humanos
+da campanha, o humano e as cinco COM do Battle Mode) recebem Pierce Bomb + Full Fire, os
+humanos plantam a cada 3 s e todos ficam invulneráveis para a amostra não terminar antes.
+A amostra curta passou a 6 s para incluir a explosão. `fps-no-stress.flag` volta ao passeio
+antigo. O pacote grava `<cena>.frames` com o tempo de cada quadro e o número de explosões e
+de blocos quebrando vivos; `fps-shot.flag` salva uma captura de tela por cena.
+
+Diagnóstico no R36H (carregando, 20 s por cena):
+
+- Primeira explosão grande da fase: pico de 135–310 ms. A detonação levava 60–77 ms
+  (instanciar dezenas de partes de explosão e decodificar o som Vorbis, ~40 ms por clipe) e o
+  primeiro plantio ~65 ms (folha inteira de sprites carregada três vezes para o Pierce).
+- Durante a explosão, ~10 quadros a ~40 ms. Esconder os sprites de explosão ou de quebra não
+  muda nada, nem ignorar os pares de trigger explosão×explosão e explosão×Stage. A thread
+  principal sobe de ~13 para 18–25 ms (scripts no `FixedUpdate` e física 2D), o quadro passa
+  do orçamento, o Swappy cai para 30 FPS e o `FixedUpdate` (50 Hz) roda duas vezes por
+  quadro. O alvo é a folga da thread principal, não a GPU.
+- As setas de jogador fora da tela usavam IMGUI: ~1,7 ms por quadro na 2-5 com quatro
+  jogadores e um travamento de ~240 ms quando a primeira seta aparecia.
+
+Mudanças no código do jogo (todas as plataformas, offline e online):
+
+- `Destructible.Spawn`: as animações de quebra dos blocos são reaproveitadas por prefab em vez
+  de instanciadas e destruídas (bombas, chute do Louie amarelo, Roboido e RPC dos clientes).
+- `BombExplosion.ReserveWhileFusing`: quando uma bomba começa o pavio, o pool de partes de
+  explosão cresce três instâncias por quadro até cobrir as bombas armadas; a explosão usa
+  partes prontas.
+- `BombController.PrepareForBlast` pede o som da explosão no plantio, e os sons de explosão
+  passam a carregar em segundo plano (`loadInBackground`); a folha de sprites do Pierce é
+  carregada uma vez e no carregamento da fase.
+- As setas de borda são desenhadas com GL depois do render (`endContextRendering`); o IMGUI só
+  monta o atlas durante a introdução da fase. Sem atlas (Direct3D, Metal, Vulkan) continua o
+  caminho IMGUI. A margem que liga o overlay caiu de 10% para 2% da tela.
+
+Resultados (estresse, 20 s, aparelho a 80–85 °C):
+
+| Cena | Antes FPS | Depois FPS | Pior quadro antes | Pior quadro depois |
+|---|---:|---:|---:|---:|
+| 1-1 | 58,1–58,3 | 58,9 | 135–143 ms | 74–82 ms |
+| 2-5 | 47,6–50,0 | 51,2–53,4 | 215–308 ms | 59–61 ms |
+| 3-4#2 | 48,3–49,7 | 47,5–49,0 | 89–96 ms | 70–76 ms |
+| Battle 1 | 49,3–53,2 | 51,0 | 55–104 ms | 63 ms |
+
+Na 1-1 a parte da detonação no pior quadro caiu de 62–77 ms para ~18 ms. A queda contínua
+durante as explosões continua: depende de baixar o custo base da thread principal (render 2D
+~5 ms, scripts) para ficar abaixo de 16,7 ms com a física extra.

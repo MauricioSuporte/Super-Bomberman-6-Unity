@@ -47,6 +47,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
                 markers = gameObject.AddComponent<StageEdgeMarkerOverlay>();
             markers.Owner = this;
             markers.enabled = true;
+            RenderPipelineManager.endContextRendering += DrawMarkersAfterRendering;
         }
         RenderPipelineManager.beginCameraRendering += AlignViewToOutputPixels;
         RenderPipelineManager.endCameraRendering += RestoreView;
@@ -58,6 +59,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
     {
         if (markers != null)
             markers.enabled = false;
+        RenderPipelineManager.endContextRendering -= DrawMarkersAfterRendering;
         RenderPipelineManager.beginCameraRendering -= AlignViewToOutputPixels;
         RenderPipelineManager.endCameraRendering -= RestoreView;
         RestoreView(default, targetCamera);
@@ -66,8 +68,9 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
 
     void LateUpdate()
     {
-        // Any active OnGUI costs a full IMGUI layout and repaint pass every frame, about
-        // 1-2 ms of main thread on the RK3326. Keep the overlay on only while it draws.
+        // Any active OnGUI costs a full IMGUI repaint pass every frame, about 1.7 ms of main
+        // thread on the RK3326 with four players in a scrolling stage. IMGUI only prepares
+        // the marker atlas; once it exists the markers are drawn after rendering instead.
         if (markers != null)
         {
             bool wanted = targetCamera != null && targetCamera.enabled && MarkersWanted();
@@ -79,18 +82,17 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         ApplyViewport();
     }
 
-    // True while DrawMarkers has something to prepare or a player is near or past the
-    // screen edge. The margin turns the overlay on before a marker is due.
+    // True while IMGUI has something to prepare, or, without an atlas, while a player is
+    // near or past the screen edge. The margin turns the overlay on before a marker is due.
     bool MarkersWanted()
     {
         if (warmMarkerFrames > 0) return true;
-        if (MobileControlsAutoBootstrap.IsPortMaster && StageAssets.World3RoomProgressionController.HasActiveRooms)
-        {
-            Rect screen = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
-            float scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(screen.width / 256f, screen.height / 224f)));
-            if (screen.width >= 1 && screen.height >= 1 && preparedLabelSize != Mathf.RoundToInt(8 * scale)) return true;
-        }
-        const float Margin = 0.1f;
+        if (NeedsMarkerPreparation(out _)) return true;
+        if (markerAtlas != null && markerAtlasMaterial != null) return false;
+        // A marker draws once a player's centre leaves the viewport. The margin only
+        // covers the camera moving after this LateUpdate (a few pixels a frame); a wider
+        // one kept IMGUI on whenever someone walked along a wall of the screen.
+        const float Margin = 0.02f;
         foreach (var player in PlayerIdentity.ActivePlayers)
         {
             if (player == null) continue;
@@ -126,18 +128,44 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         return true;
     }
 
+    // The label size the current screen needs, and whether the atlas still lacks it. Prepared
+    // during the stage intro: building it mid-game was a 200 ms stall on the RK3326 the
+    // first time a player left the screen.
+    bool NeedsMarkerPreparation(out float scale)
+    {
+        Rect screen = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
+        scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(screen.width / 256f, screen.height / 224f)));
+        return screen.width >= 1 && screen.height >= 1 && preparedLabelSize != Mathf.RoundToInt(8 * scale);
+    }
+
+    void DrawMarkersAfterRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
+    {
+        if (markerAtlas == null || markerAtlasMaterial == null)
+            return;
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = null;
+        GL.Viewport(new Rect(0, 0, Screen.width, Screen.height));
+        DrawMarkers(imgui: false);
+        RenderTexture.active = previous;
+    }
+
     internal void DrawMarkers()
     {
-        if (Event.current.type != EventType.Repaint || targetCamera == null || !targetCamera.isActiveAndEnabled ||
+        if (Event.current.type == EventType.Repaint)
+            DrawMarkers(imgui: true);
+    }
+
+    void DrawMarkers(bool imgui)
+    {
+        if (targetCamera == null || !targetCamera.isActiveAndEnabled ||
             targetCamera.targetTexture != null || !gameObject.scene.name.StartsWith("Stage_", System.StringComparison.Ordinal) ||
             GamePauseController.IsPaused) return;
 
         Rect screen = PixelPerfectViewport.ResolveFinalPixelRect(targetCamera);
         if (screen.width < 1 || screen.height < 1) return;
         float scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(screen.width / 256f, screen.height / 224f)));
-        // Prepare the exact IMGUI glyphs before a scrolling room first needs an edge indicator.
-        if (MobileControlsAutoBootstrap.IsPortMaster && StageAssets.World3RoomProgressionController.HasActiveRooms &&
-            preparedLabelSize != Mathf.RoundToInt(8 * scale))
+        // Prepare the exact IMGUI glyphs before a player first needs an edge indicator.
+        if (imgui && preparedLabelSize != Mathf.RoundToInt(8 * scale))
         {
             PrepareMarkerStyle(scale);
             preparedLabelSize = markerLabel.fontSize;
@@ -153,7 +181,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         Rect area = new(screen.x + 12 * scale, Screen.height - screen.yMax + 24 * scale,
             screen.width - 24 * scale, screen.height - 36 * scale);
         if (area.width <= 0 || area.height <= 0) return;
-        if (warmMarkerFrames > 0)
+        if (imgui && warmMarkerFrames > 0)
         {
             // GLES compiles the IMGUI texture, clip and text shaders on their first draw, a
             // 60-80 ms stall when the camera first scrolls a player off screen. Draw one
@@ -187,7 +215,11 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
             markerIds[count++] = player.playerId;
             if (count == markerRects.Length) break;
         }
-        if (count > 0) DrawPlayerMarkers(count, scale, 1f);
+        if (count == 0) return;
+        bool atlas = markerAtlas != null && markerAtlasMaterial != null;
+        // With an atlas the markers are drawn after rendering; IMGUI is the fallback only.
+        if (imgui && !atlas) DrawPlayerMarkers(count, scale, 1f);
+        else if (!imgui && atlas) DrawAtlasMarkers(count, scale, 1f);
     }
 
     void PrepareMarkerStyle(float scale)
@@ -302,7 +334,7 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         float stripWidth = atlasCell * (PlayerLabels.Length - 1);
         markerAtlasMaterial.SetPass(0);
         GL.PushMatrix();
-        GL.LoadPixelMatrix();
+        GL.LoadPixelMatrix(0, Screen.width, 0, Screen.height);
         GL.Begin(GL.QUADS);
         GL.Color(new Color(1f, 1f, 1f, opacity));
         for (int i = 0; i < count; i++)
@@ -311,10 +343,12 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
             float x = Mathf.Round(markerRects[i].x), top = screenHeight - Mathf.Round(markerRects[i].y);
             float u0 = atlasCell * (markerIds[i] - 1) / width, u1 = u0 + badgeWidth / width;
             float v1 = badgeHeight / height;
-            GL.TexCoord2(u0, 0); GL.Vertex3(x, top - badgeHeight, 0);
-            GL.TexCoord2(u0, v1); GL.Vertex3(x, top, 0);
-            GL.TexCoord2(u1, v1); GL.Vertex3(x + badgeWidth, top, 0);
-            GL.TexCoord2(u1, 0); GL.Vertex3(x + badgeWidth, top - badgeHeight, 0);
+            // The atlas rows come from IMGUI's flipped render target; IMGUI's own GL state
+            // flipped them back, drawing after rendering does not.
+            GL.TexCoord2(u0, v1); GL.Vertex3(x, top - badgeHeight, 0);
+            GL.TexCoord2(u0, 0); GL.Vertex3(x, top, 0);
+            GL.TexCoord2(u1, 0); GL.Vertex3(x + badgeWidth, top, 0);
+            GL.TexCoord2(u1, v1); GL.Vertex3(x + badgeWidth, top - badgeHeight, 0);
         }
         Color arrow = MarkerArrowColor;
         arrow.a = opacity;

@@ -2687,12 +2687,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
             ? (gm != null ? gm.GetDestructiblePrefab(active.tile) : source.destructiblePrefab)
             : null;
         if (prefab != null)
-        {
-            if (parent != null)
-                Instantiate(prefab, destroyWorld, Quaternion.identity, parent);
-            else
-                Instantiate(prefab, destroyWorld, Quaternion.identity);
-        }
+            Destructible.Spawn(prefab, destroyWorld, parent);
 
         if (gm != null && active != null)
             gm.OnDestructibleDestroyed(active.cell);

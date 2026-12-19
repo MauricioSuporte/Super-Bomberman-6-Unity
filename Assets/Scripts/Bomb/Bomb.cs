@@ -1464,6 +1464,9 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         RecalculateCharactersInsideAt(rb.position);
         bombCollider.isTrigger = charactersInside.Count > 0;
 
+        if (owner != null)
+            owner.PrepareForBlast(this);
+
         LogBombEscape(
             $"Initialize pos:{rb.position} logical:{lastPos} charactersInside:{charactersInside.Count} " +
             $"isTrigger:{bombCollider.isTrigger} approxRadius:{ApproxRadius:F3}");

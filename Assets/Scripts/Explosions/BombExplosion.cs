@@ -6,6 +6,11 @@ using UnityEngine;
 public class BombExplosion : MonoBehaviour
 {
     private static readonly Dictionary<BombExplosion, Stack<BombExplosion>> Pools = new();
+    // Live pooled instances (in use or idle) and the size the armed bombs may need.
+    private static readonly Dictionary<BombExplosion, int> Created = new();
+    private static readonly Dictionary<BombExplosion, int> Wanted = new();
+    private static PoolGrower grower;
+    private const int GrowPerFrame = 3;
     private const string SharedSheetSpritesPath = "Sprites/BombItems/Itens";
     private const int DefaultSortingOrder = 3;
     private static Sprite[] pierceStartSprites;
@@ -62,11 +67,86 @@ public class BombExplosion : MonoBehaviour
             return instance;
         }
 
+        var created = CreatePooled(prefab, position, rotation);
+        created.PrepareForSpawn(position, rotation);
+        return created;
+    }
+
+    private static BombExplosion CreatePooled(BombExplosion prefab, Vector3 position, Quaternion rotation)
+    {
         var created = Instantiate(prefab, position, rotation);
         created.poolPrefab = prefab;
         created.pooledInstance = true;
-        created.PrepareForSpawn(position, rotation);
+        Created.TryGetValue(prefab, out int count);
+        Created[prefab] = count + 1;
         return created;
+    }
+
+    private void OnDestroy()
+    {
+        if (pooledInstance && poolPrefab != null && Created.TryGetValue(poolPrefab, out int count))
+            Created[poolPrefab] = Mathf.Max(0, count - 1);
+    }
+
+    /// <summary>
+    /// Grows the pool towards <paramref name="total"/> instances a few per frame. Bombs call
+    /// this while their fuse burns: a Pierce + Full Fire blast spawns up to 37 parts in its
+    /// own frame, and instantiating them there was a long hitch on weak handhelds.
+    /// </summary>
+    public static void ReserveWhileFusing(BombExplosion prefab, int total)
+    {
+        if (prefab == null || total <= 0)
+            return;
+
+        Wanted.TryGetValue(prefab, out int wanted);
+        if (total <= wanted)
+            return;
+
+        Wanted[prefab] = total;
+        if (grower == null)
+            grower = new GameObject("BombExplosion pool").AddComponent<PoolGrower>();
+    }
+
+    private sealed class PoolGrower : MonoBehaviour
+    {
+        private readonly List<BombExplosion> done = new();
+
+        private void Update()
+        {
+            int budget = GrowPerFrame;
+            foreach (var pair in Wanted)
+            {
+                Created.TryGetValue(pair.Key, out int created);
+                if (pair.Key == null || created >= pair.Value)
+                {
+                    done.Add(pair.Key);
+                    continue;
+                }
+
+                for (; budget > 0 && created < pair.Value; budget--, created++)
+                {
+                    var instance = CreatePooled(pair.Key, new Vector3(0f, -1000f, 0f), Quaternion.identity);
+                    instance.PrepareForSpawn(new Vector2(0f, -1000f), Quaternion.identity);
+                    instance.Release();
+                }
+                if (budget == 0)
+                    break;
+            }
+
+            foreach (var prefab in done)
+                Wanted.Remove(prefab);
+            done.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            // The scene that owned the pooled instances is unloading.
+            if (grower == this)
+            {
+                grower = null;
+                Wanted.Clear();
+            }
+        }
     }
 
     /// <summary>Fills the visual pool while the scene loads, so a chain reaction never instantiates.</summary>
@@ -87,9 +167,7 @@ public class BombExplosion : MonoBehaviour
 
         for (; alive < count; alive++)
         {
-            var created = Instantiate(prefab, new Vector3(0f, -1000f, 0f), Quaternion.identity);
-            created.poolPrefab = prefab;
-            created.pooledInstance = true;
+            var created = CreatePooled(prefab, new Vector3(0f, -1000f, 0f), Quaternion.identity);
             created.PrepareForSpawn(new Vector2(0f, -1000f), Quaternion.identity);
             created.Release();
         }
@@ -100,9 +178,11 @@ public class BombExplosion : MonoBehaviour
         if (pierceSpritesPreloaded)
             return;
 
-        pierceStartSprites = LoadPierceSprites("Start");
-        pierceMiddleSprites = LoadPierceSprites("Middle");
-        pierceEndSprites = LoadPierceSprites("End");
+        // One load of the shared sheet: it holds every item and explosion sprite.
+        Sprite[] allSprites = Resources.LoadAll<Sprite>(SharedSheetSpritesPath);
+        pierceStartSprites = LoadPierceSprites(allSprites, "Start");
+        pierceMiddleSprites = LoadPierceSprites(allSprites, "Middle");
+        pierceEndSprites = LoadPierceSprites(allSprites, "End");
         pierceSpritesPreloaded = true;
     }
 
@@ -371,9 +451,8 @@ public class BombExplosion : MonoBehaviour
         return sprites != null && sprites.Length > 0;
     }
 
-    private static Sprite[] LoadPierceSprites(string partName)
+    private static Sprite[] LoadPierceSprites(Sprite[] allSprites, string partName)
     {
-        Sprite[] allSprites = Resources.LoadAll<Sprite>(SharedSheetSpritesPath);
         if (allSprites == null || allSprites.Length == 0)
             return null;
 
