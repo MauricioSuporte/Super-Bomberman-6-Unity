@@ -12,8 +12,47 @@ public class Destructible : MonoBehaviour
     static readonly Dictionary<Destructible, Stack<Destructible>> Pools = new();
     Destructible poolPrefab;
 
+    // Inactive parent for break animations cloned ahead of time, one per scene.
+    static Transform idleHolder;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetPools() => Pools.Clear();
+
+    /// <summary>
+    /// Clones break animations while a stage loads, inactive, so the first wide blast reuses
+    /// them instead of instantiating one per broken block (~1 ms each on RK3326).
+    /// </summary>
+    public static void Prewarm(Destructible prefab, int count)
+    {
+        if (prefab == null || Assets.Scripts.Netcode.NetSync.IsOnline)
+            return;
+
+        if (!Pools.TryGetValue(prefab, out var pool))
+            Pools[prefab] = pool = new Stack<Destructible>(count);
+
+        // Drop the instances the previous scene destroyed.
+        var kept = new List<Destructible>(pool.Count);
+        foreach (var pooled in pool)
+            if (pooled != null) kept.Add(pooled);
+        pool.Clear();
+        for (int i = kept.Count - 1; i >= 0; i--)
+            pool.Push(kept[i]);
+
+        if (idleHolder == null)
+        {
+            var holder = new GameObject("Destructible idle");
+            holder.SetActive(false);
+            idleHolder = holder.transform;
+        }
+
+        while (pool.Count < count)
+        {
+            Destructible created = Instantiate(prefab, idleHolder, false);
+            created.gameObject.SetActive(false);
+            created.poolPrefab = prefab;
+            pool.Push(created);
+        }
+    }
 
     /// <summary>Shows the break animation of <paramref name="prefab"/> at a position, reusing a finished one.</summary>
     public static Destructible Spawn(Destructible prefab, Vector3 position, Transform parent)
@@ -21,7 +60,11 @@ public class Destructible : MonoBehaviour
         if (prefab == null)
             return null;
 
-        if (Pools.TryGetValue(prefab, out var pool))
+        // Online, co-op presentation replicates each break renderer by identity; a reused
+        // instance coming back with the same identity was not shown again on clients, so
+        // online sessions keep one new instance per break, as before pooling.
+        bool online = Assets.Scripts.Netcode.NetSync.IsOnline;
+        if (!online && Pools.TryGetValue(prefab, out var pool))
         {
             while (pool.Count > 0)
             {
@@ -42,7 +85,8 @@ public class Destructible : MonoBehaviour
         Destructible created = parent != null
             ? Instantiate(prefab, position, Quaternion.identity, parent)
             : Instantiate(prefab, position, Quaternion.identity);
-        created.poolPrefab = prefab;
+        if (!online)
+            created.poolPrefab = prefab;
         return created;
     }
 

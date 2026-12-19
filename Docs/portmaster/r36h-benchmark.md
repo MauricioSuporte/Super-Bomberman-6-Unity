@@ -1044,3 +1044,44 @@ O grower caiu de 3–5 ms para ~1,0–1,3 ms nos quadros em que roda, e a mina i
 0,44 para 0,04 ms por quadro. O que resta é o quadro da própria detonação: ativar ~150
 partes com corpo físico e as consultas de física por tile. Reduzir isso exige mudar o que a
 IA, os itens e as bombas enxergam como explosão viva, e fica para uma próxima rodada.
+
+
+## 19/12/2026 — Quadro da detonação e animação de quebra online
+
+Diagnóstico (build com timers por consulta, média por quadro em ms):
+
+- 1-1: linhas 0,18 = chamas 0,07 + hitboxes 0,013 + blocos 0,011 + consultas por tile.
+  A ativação das partes (`SetActive(true)`) custava 0,045–0,064, cerca de 30% das linhas, e
+  as corrotinas de liberação mais 0,02. Entre as consultas por tile, a do tile destrutível
+  (0,013–0,033) era seis a dez vezes as outras: sem `DestructibleTileResolver` na cena (1-1
+  e Battle 1), cada dono de bomba refazia a busca na cena a cada quadro de explosão.
+- As capturas por onda de quebra (`fps-break-shot.flag`) mostram as animações de quebra
+  offline, também nas instâncias reaproveitadas. Online, a apresentação co-op replica cada
+  renderer por identidade, e uma instância reaproveitada não voltava a aparecer no cliente.
+
+Mudanças:
+
+- Online, cada quebra cria uma instância nova, como antes do pool; offline mantém o pool e
+  pré-cria 32 instâncias por prefab de quebra no carregamento da fase.
+- A parte de explosão liberada não é mais desativada: fica ativa com o `Rigidbody2D` fora da
+  simulação, renderers desligados e fora do registro `ComSceneObjects` (`IsLive` diz se está
+  em uso). Os clones do pré-aquecimento e do crescimento durante o pavio já passam pela
+  primeira ativação (`Awake`, corpo físico) e ficam estacionados.
+- Um relógio único libera as partes no tempo certo, no lugar de uma corrotina por parte.
+- Os resolvers de tile (destrutível, chão, indestrutível) são compartilhados entre os donos de
+  bomba, e a busca de um resolver ausente se repete no máximo duas vezes por segundo.
+
+Resultados (estresse, 20 s, 80–82 °C, mesmo protocolo do `final1`):
+
+| Cena | FPS antes → agora | Pior quadro com quebras | Explosão (ms/quadro, pior) |
+|---|---:|---:|---:|
+| 1-1 | 59,4 → 59,1 | 69 → 43 ms | 0,19 / 15,9 → 0,09 / 14,4 |
+| 2-5 | 51,4 → 50,2 | — | 0,09 / 12,4 → 0,06 / 4,2 |
+| 3-4#2 | 50,3 → 47,4–49,1 | 80 → 47–62 ms | 0,28 / 23,4 → 0,15 / 14,4 |
+| Battle 1 | 48,3 → 49,4 | 85 → 62 ms | 0,25 / 26,4 → 0,13 / 15,4 |
+
+O custo da explosão caiu pela metade e os picos de quebra baixaram 20–40 ms, mas a média de
+FPS não mudou: a 80 °C a CPU cai para 816 MHz, e 2-5, 3-4#2 e Battle 1 perdem o vsync em
+30–45% dos quadros fora das explosões. O próximo ganho de média está no custo fixo por
+quadro (IA COM ~4,6 ms no Battle, movimento e física dos jogadores ~1,6 ms, escuridão da
+3-4#2), não mais na detonação.

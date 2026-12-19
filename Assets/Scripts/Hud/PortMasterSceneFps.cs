@@ -609,6 +609,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         bool capture = File.Exists(Path.Combine(root, "fps-world3-images.flag"));
         // A screenshot after every scene sample, to check overlays such as edge markers.
         bool shotEveryScene = File.Exists(Path.Combine(root, "fps-shot.flag"));
+        bool breakShot = File.Exists(Path.Combine(root, "fps-break-shot.flag"));
         string config = Path.Combine(root, "fps-scenes.txt");
         string selection = File.Exists(config) ? File.ReadAllText(config).Trim() : "quick";
         if (selection == "rooms" || selection.StartsWith("Stage_3-", StringComparison.Ordinal))
@@ -796,6 +797,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 bool secondBomb = blastTest && File.Exists(Path.Combine(root, "fps-second-bomb.flag"));
                 bool wideBlast = bigBlast && gameplay && !blastTest && scene != "Stage_World3Hall";
                 var alive = new int[frames.Length];
+                int breakFrames = 0, breakWaves = 0;
                 if (wideBlast)
                     for (int i = 0; i < playerCount; i++)
                         if (players[i] && players[i].TryGetComponent<AbilitySystem>(out var abilities))
@@ -862,7 +864,21 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                         if (ms > 25) litSlow++;
                     }
                     if (wideBlast && count < alive.Length)
-                        alive[count] = ComSceneObjects<BombExplosion>.Get().Length * 1000 + ComSceneObjects<Destructible>.Get().Length;
+                    {
+                        int breaking = ComSceneObjects<Destructible>.Get().Length;
+                        alive[count] = ComSceneObjects<BombExplosion>.Get().Length * 1000 + breaking;
+                        // fps-break-shot.flag: one picture while blocks break, to check the animation.
+                        if (breaking == 0) breakFrames = 0;
+                        else if (breakShot && ++breakFrames == 6 && breakWaves < 3)
+                        {
+                            // One picture per wave: the first uses new instances, later ones reuse them.
+                            breakWaves++;
+                            yield return new WaitForEndOfFrame();
+                            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+                            File.WriteAllBytes(Path.Combine(root, label + ".break" + breakWaves + ".png"), shot.EncodeToPNG());
+                            Destroy(shot);
+                        }
+                    }
                     frames[count++] = ms;
                     if (ms > 1000d / 60) over++;
                     if (ms > 25) slow++;

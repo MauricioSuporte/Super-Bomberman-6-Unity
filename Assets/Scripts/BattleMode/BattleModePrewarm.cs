@@ -41,6 +41,7 @@ static class BattleModePrewarm
 
         // Cloning a part mid-match cost ~1 ms each on RK3326; a stage load hides it.
         BombExplosion.Prewarm(Resources.Load<BombExplosion>("Explosions/BombExplosion"), PooledExplosions);
+        PrewarmBlockBreaks(scene);
         // Once per session: the pierce flame frames come from a load of the whole item
         // sheet, which otherwise landed on the first pierce bomb of the session.
         BombExplosion.PreloadPierceSprites();
@@ -50,6 +51,25 @@ static class BattleModePrewarm
             return;
 
         DecodeSoundEffects(blackoutStage);
+    }
+
+    // Break animations a Pierce + Full Fire blast of four players may need at once.
+    const int PooledBlockBreaks = 32;
+    static readonly List<Destructible> breakPrefabs = new();
+
+    static void PrewarmBlockBreaks(Scene scene)
+    {
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            var manager = root.GetComponentInChildren<GameManager>(true);
+            if (manager == null)
+                continue;
+            breakPrefabs.Clear();
+            manager.GetDestructiblePrefabs(breakPrefabs);
+            foreach (Destructible prefab in breakPrefabs)
+                Destructible.Prewarm(prefab, PooledBlockBreaks);
+            return;
+        }
     }
 
     static void DecodeSoundEffects(bool explosionsOnly)

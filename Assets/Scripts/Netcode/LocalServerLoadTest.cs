@@ -1570,7 +1570,7 @@ namespace Assets.Scripts.Netcode
                     elapsed<1.5f||mechanismKind=="rocket"&&elapsed>4.8f&&elapsed<6.6f?.1f:.2f;
                 mechanismCaptureNext=Time.unscaledTime+interval;
                 if(NetworkManager.singleton is BombermanNetworkManager manager)manager.TraceMechanismViews(mechanismKind,mechanismPhase,mechanismRenderers,mechanismBlackoutPath);
-                GameplayLatencyDiagnostics.Write(GameplayLatencyDiagnostics.For("mechanism_capture",detail:"fixture="+mechanismKind+";phase="+mechanismPhase+";explosions="+FindObjectsByType<BombExplosion>().Length));
+                GameplayLatencyDiagnostics.Write(GameplayLatencyDiagnostics.For("mechanism_capture",detail:"fixture="+mechanismKind+";phase="+mechanismPhase+";explosions="+System.Array.FindAll(FindObjectsByType<BombExplosion>(),e=>e.IsLive).Length));
                 CaptureMountFrame(camera,$"mechanism-{mechanismPhase:D2}-{mechanismFrame++:D2}.png");
             }
             if (remoteWalk && walkStartedAt >= 0 && walkCaptureSerial < 60 && Time.unscaledTime >= walkCaptureNext)

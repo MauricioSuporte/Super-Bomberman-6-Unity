@@ -131,9 +131,14 @@ public partial class BombController : MonoBehaviour
 
     private GameManager _gm;
     private int lastTilemapDiscoveryFrame = -1;
-    private int lastDestructibleResolverFrame = -1;
-    private int lastGroundResolverFrame = -1;
-    private int lastIndestructibleResolverFrame = -1;
+    // Shared by every bomb owner: stages without a resolver made each owner search the
+    // whole scene on every frame it exploded a bomb (1-1 and Battle Mode 1 have none).
+    private static float nextDestructibleResolverSearch;
+    private static float nextGroundResolverSearch;
+    private static float nextIndestructibleResolverSearch;
+    private static DestructibleTileResolver sharedDestructibleResolver;
+    private static GroundTileResolver sharedGroundResolver;
+    private static IndestructibleTileResolver sharedIndestructibleResolver;
     private static int stageLayerMask;
     private AudioSource _localAudio;
     private MovementController cachedMovement;
@@ -523,14 +528,30 @@ public partial class BombController : MonoBehaviour
         return null;
     }
 
-    // Arenas without a resolver would repeat the scene search for every blast cell.
-    private static bool BeginResolverSearch(ref int lastFrame)
+    // Arenas without a resolver would repeat the scene search for every blast cell, so a
+    // missing resolver is searched for again at most twice a second and once per scene load.
+    private static bool BeginResolverSearch(ref float next)
     {
-        if (Application.isPlaying && lastFrame == Time.frameCount)
+        if (!Application.isPlaying)
+            return true;
+        if (Time.unscaledTime < next)
             return false;
 
-        lastFrame = Time.frameCount;
+        next = Time.unscaledTime + 0.5f;
         return true;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetResolverSearches()
+    {
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnResolverSceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnResolverSceneLoaded;
+        OnResolverSceneLoaded(default, default);
+    }
+
+    private static void OnResolverSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        nextDestructibleResolverSearch = nextGroundResolverSearch = nextIndestructibleResolverSearch = 0f;
     }
 
     private static int StageLayerMask =>
@@ -538,62 +559,86 @@ public partial class BombController : MonoBehaviour
 
     private void ResolveDestructibleTileResolver()
     {
-        if (destructibleTileResolver != null || !BeginResolverSearch(ref lastDestructibleResolverFrame))
+        if (destructibleTileResolver != null)
+            return;
+        if (sharedDestructibleResolver != null)
+        {
+            destructibleTileResolver = sharedDestructibleResolver;
+            return;
+        }
+        if (!BeginResolverSearch(ref nextDestructibleResolverSearch))
             return;
 
         destructibleTileResolver = FindAnyObjectByType<DestructibleTileResolver>();
-        if (destructibleTileResolver != null)
-            return;
 
-        if (destructibleTiles != null)
+        if (destructibleTileResolver == null && destructibleTiles != null)
             destructibleTileResolver = destructibleTiles.GetComponentInParent<DestructibleTileResolver>(true);
 
-        if (destructibleTileResolver != null)
-            return;
+        if (destructibleTileResolver == null)
+        {
+            var stage = GameObject.Find("Stage");
+            if (stage != null)
+                destructibleTileResolver = stage.GetComponentInChildren<DestructibleTileResolver>(true);
+        }
 
-        var stage = GameObject.Find("Stage");
-        if (stage != null)
-            destructibleTileResolver = stage.GetComponentInChildren<DestructibleTileResolver>(true);
+        if (Application.isPlaying)
+            sharedDestructibleResolver = destructibleTileResolver;
     }
 
     private void ResolveGroundTileResolver()
     {
-        if (groundTileResolver != null || !BeginResolverSearch(ref lastGroundResolverFrame))
+        if (groundTileResolver != null)
+            return;
+        if (sharedGroundResolver != null)
+        {
+            groundTileResolver = sharedGroundResolver;
+            return;
+        }
+        if (!BeginResolverSearch(ref nextGroundResolverSearch))
             return;
 
         groundTileResolver = FindAnyObjectByType<GroundTileResolver>();
-        if (groundTileResolver != null)
-            return;
 
-        if (groundTiles != null)
+        if (groundTileResolver == null && groundTiles != null)
             groundTileResolver = groundTiles.GetComponentInParent<GroundTileResolver>(true);
 
-        if (groundTileResolver != null)
-            return;
+        if (groundTileResolver == null)
+        {
+            var stage = GameObject.Find("Stage");
+            if (stage != null)
+                groundTileResolver = stage.GetComponentInChildren<GroundTileResolver>(true);
+        }
 
-        var stage = GameObject.Find("Stage");
-        if (stage != null)
-            groundTileResolver = stage.GetComponentInChildren<GroundTileResolver>(true);
+        if (Application.isPlaying)
+            sharedGroundResolver = groundTileResolver;
     }
 
     private void ResolveIndestructibleTileResolver()
     {
-        if (indestructibleTileResolver != null || !BeginResolverSearch(ref lastIndestructibleResolverFrame))
+        if (indestructibleTileResolver != null)
+            return;
+        if (sharedIndestructibleResolver != null)
+        {
+            indestructibleTileResolver = sharedIndestructibleResolver;
+            return;
+        }
+        if (!BeginResolverSearch(ref nextIndestructibleResolverSearch))
             return;
 
         indestructibleTileResolver = FindAnyObjectByType<IndestructibleTileResolver>();
-        if (indestructibleTileResolver != null)
-            return;
 
-        if (stageBoundsTiles != null)
+        if (indestructibleTileResolver == null && stageBoundsTiles != null)
             indestructibleTileResolver = stageBoundsTiles.GetComponentInParent<IndestructibleTileResolver>(true);
 
-        if (indestructibleTileResolver != null)
-            return;
+        if (indestructibleTileResolver == null)
+        {
+            var stage = GameObject.Find("Stage");
+            if (stage != null)
+                indestructibleTileResolver = stage.GetComponentInChildren<IndestructibleTileResolver>(true);
+        }
 
-        var stage = GameObject.Find("Stage");
-        if (stage != null)
-            indestructibleTileResolver = stage.GetComponentInChildren<IndestructibleTileResolver>(true);
+        if (Application.isPlaying)
+            sharedIndestructibleResolver = indestructibleTileResolver;
     }
 
     private void ResolveExplosionPrefab()

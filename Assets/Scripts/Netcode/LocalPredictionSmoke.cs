@@ -2273,6 +2273,7 @@ namespace Assets.Scripts.Netcode
                 bool approached = false;
                 foreach (var flame in FindObjectsByType<BombExplosion>())
                 {
+                    if (!flame.IsLive) continue;
                     Vector2 p = flame.transform.position;
                     if (Vector2.Distance(p, sourcePosition + direction) < .25f) approached = true;
                     if (Vector2.Distance(p, chosen.transform.position) < .25f || Vector2.Distance(p, (Vector2)chosen.transform.position + direction) < .25f)
@@ -2290,6 +2291,7 @@ namespace Assets.Scripts.Netcode
         void ObserveGeyserBarrier()
         {
             foreach (var flame in FindObjectsByType<BombExplosion>())
+                if (flame.IsLive)
                 foreach (var geyser in FindObjectsByType<GeyserLauncherBootstrap>(FindObjectsInactive.Include))
                 {
                     float distance = Vector2.Distance(flame.transform.position, geyser.transform.position);

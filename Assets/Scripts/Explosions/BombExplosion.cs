@@ -33,6 +33,21 @@ public class BombExplosion : MonoBehaviour
     public bool IsRevengeBomb { get; private set; }
 
     private Coroutine playRoutine;
+    // Scaled time at which ReleaseClock returns this part to the pool; negative when idle.
+    // A Full Fire blast plays ~150 parts at once and a coroutine per part was a measurable
+    // share of the detonation frame on RK3326.
+    private float releaseAt = -1f;
+    // A released part stays active with its body out of the simulation and its renderers
+    // off. Reactivating the GameObject rebuilt the physics body of every part of a blast,
+    // the largest share of a Full Fire detonation frame on RK3326.
+    private Rigidbody2D body;
+    private bool parked;
+
+    /// <summary>True while the part plays; false once released to the pool.</summary>
+    public bool IsLive => !isReleased && isActiveAndEnabled;
+    private bool onReleaseClock;
+    private static readonly List<BombExplosion> Timed = new();
+    private static ReleaseClock releaseClock;
     private BombExplosion poolPrefab;
     private bool pooledInstance;
     private bool isReleased;
@@ -94,6 +109,27 @@ public class BombExplosion : MonoBehaviour
         return created;
     }
 
+    /// <summary>
+    /// Runs the first activation (Awake, physics body) now and parks the part, so the blast
+    /// frame that spawns it only switches its body and renderers on.
+    /// </summary>
+    private BombExplosion WakeParked()
+    {
+        if (body == null)
+            TryGetComponent(out body);
+        if (body == null)
+            return this;
+
+        transform.SetParent(null, false);
+        isReleased = true;
+        body.simulated = false;
+        gameObject.SetActive(true);
+        ResetRenderers();
+        ComSceneObjects<BombExplosion>.Unregister(this);
+        parked = true;
+        return this;
+    }
+
     private static void PushIdle(BombExplosion prefab, BombExplosion instance)
     {
         if (!Pools.TryGetValue(prefab, out var pool))
@@ -109,7 +145,7 @@ public class BombExplosion : MonoBehaviour
         int alive = 0;
         if (Pools.TryGetValue(prefab, out var pool))
             foreach (var pooled in pool)
-                if (pooled != null && !pooled.gameObject.activeSelf) alive++;
+                if (pooled != null && pooled.isReleased) alive++;
         foreach (var playing in ComSceneObjects<BombExplosion>.Get())
             if (playing != null && playing.poolPrefab == prefab) alive++;
         return alive;
@@ -155,7 +191,7 @@ public class BombExplosion : MonoBehaviour
                 // At least one per frame, then only while the budget lasts.
                 do
                 {
-                    PushIdle(pair.Key, CreateIdle(pair.Key));
+                    PushIdle(pair.Key, CreateIdle(pair.Key).WakeParked());
                     alive++;
                     outOfTime = System.Diagnostics.Stopwatch.GetTimestamp() - started >= budget;
                 }
@@ -198,7 +234,7 @@ public class BombExplosion : MonoBehaviour
         }
 
         for (int alive = CountAlive(prefab); alive < count; alive++)
-            PushIdle(prefab, CreateIdle(prefab));
+            PushIdle(prefab, CreateIdle(prefab).WakeParked());
     }
 
     public static void PreloadPierceSprites()
@@ -229,6 +265,16 @@ public class BombExplosion : MonoBehaviour
     void Awake()
     {
         CaptureDefaultSprites();
+    }
+
+    private void SetPart(ExplosionPart part)
+    {
+        switch (part)
+        {
+            case ExplosionPart.Start: SetStart(); break;
+            case ExplosionPart.Middle: SetMiddle(); break;
+            case ExplosionPart.End: SetEnd(); break;
+        }
     }
 
     public void SetStart() => SetRenderer(start, ExplosionPart.Start);
@@ -264,8 +310,19 @@ public class BombExplosion : MonoBehaviour
         ResetRenderers();
         RestoreDefaultColliderStates();
 
-        if (!gameObject.activeSelf)
+        if (parked)
+        {
+            parked = false;
+            // Queries in this same frame must find the part where it now is.
+            body.position = position;
+            body.rotation = rotation.eulerAngles.z;
+            body.simulated = true;
+            ComSceneObjects<BombExplosion>.Register(this);
+        }
+        else if (!gameObject.activeSelf)
+        {
             gameObject.SetActive(true);
+        }
     }
 
     private void ResetRenderers()
@@ -295,6 +352,7 @@ public class BombExplosion : MonoBehaviour
         if (Owner != null) Owner.RecordExpiredSuitFlame(transform.position);
         isReleased = true;
         playRoutine = null;
+        releaseAt = -1f;
         ResetRenderers();
 
         if (!pooledInstance || poolPrefab == null)
@@ -309,7 +367,20 @@ public class BombExplosion : MonoBehaviour
             Pools[poolPrefab] = pool;
         }
 
-        gameObject.SetActive(false);
+        if (body == null)
+            TryGetComponent(out body);
+        if (body != null && gameObject.activeInHierarchy)
+        {
+            // What deactivating did, without destroying the physics body.
+            StopAllCoroutines();
+            body.simulated = false;
+            ComSceneObjects<BombExplosion>.Unregister(this);
+            parked = true;
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
         pool.Push(this);
     }
 
@@ -327,21 +398,86 @@ public class BombExplosion : MonoBehaviour
             return;
         }
 
+        StopTimers();
+        ReleaseAfter(seconds);
+    }
+
+    private void StopTimers()
+    {
         if (playRoutine != null)
             StopCoroutine(playRoutine);
+        playRoutine = null;
+        releaseAt = -1f;
+    }
 
-        playRoutine = StartCoroutine(DestroyRoutine(seconds));
+    private void ReleaseAfter(float seconds)
+    {
+        releaseAt = Time.time + seconds;
+        if (!onReleaseClock)
+        {
+            onReleaseClock = true;
+            Timed.Add(this);
+        }
+        if (releaseClock == null)
+            releaseClock = new GameObject("BombExplosion clock").AddComponent<ReleaseClock>();
+    }
+
+    // Releases due parts in one Update, as WaitForSeconds would have on the same clock.
+    private sealed class ReleaseClock : MonoBehaviour
+    {
+        private void Update()
+        {
+            float now = Time.time;
+            for (int i = Timed.Count - 1; i >= 0; i--)
+            {
+                BombExplosion part = Timed[i];
+                bool keep = part != null && part.releaseAt >= 0f && !part.isReleased;
+                if (keep && now < part.releaseAt)
+                    continue;
+
+                int last = Timed.Count - 1;
+                Timed[i] = Timed[last];
+                Timed.RemoveAt(last);
+                if (part == null)
+                    continue;
+                part.onReleaseClock = false;
+                if (keep)
+                    part.Release();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (releaseClock != this)
+                return;
+            releaseClock = null;
+            // Parts still listed belong to the scene being unloaded.
+            foreach (BombExplosion part in Timed)
+                if (part != null) part.onReleaseClock = false;
+            Timed.Clear();
+        }
     }
 
     public void Play(ExplosionPart part, Vector2 direction, float delay, float duration, Vector2 origin, bool usePierceSprites = false)
     {
-        if (playRoutine != null)
-            StopCoroutine(playRoutine);
+        StopTimers();
 
         this.usePierceSprites = usePierceSprites;
         SetOrigin(origin);
         SetDirection(direction);
-        playRoutine = StartCoroutine(PlayRoutine(part, delay, duration));
+        if (delay > 0f)
+        {
+            playRoutine = StartCoroutine(PlayRoutine(part, delay, duration));
+            return;
+        }
+
+        // What PlayRoutine does without a delay, minus the coroutine.
+        ResetRenderers();
+        SetPart(part);
+        if (duration <= 0f)
+            Release();
+        else
+            ReleaseAfter(duration);
     }
 
     public void SetCollisionEnabled(bool enabled)
@@ -360,8 +496,7 @@ public class BombExplosion : MonoBehaviour
 
     public void PlayDamageOnly(float duration, Vector2 origin)
     {
-        if (playRoutine != null)
-            StopCoroutine(playRoutine);
+        StopTimers();
 
         SetOrigin(origin);
         CurrentPart = ExplosionPart.Middle;
@@ -369,12 +504,11 @@ public class BombExplosion : MonoBehaviour
 
         if (duration <= 0f)
         {
-            playRoutine = null;
             Release();
             return;
         }
 
-        playRoutine = StartCoroutine(DestroyRoutine(duration));
+        ReleaseAfter(duration);
     }
 
     private void CaptureDefaultSprites()
@@ -519,12 +653,7 @@ public class BombExplosion : MonoBehaviour
         if (delay > 0f)
             yield return new WaitForSeconds(delay);
 
-        switch (part)
-        {
-            case ExplosionPart.Start: SetStart(); break;
-            case ExplosionPart.Middle: SetMiddle(); break;
-            case ExplosionPart.End: SetEnd(); break;
-        }
+        SetPart(part);
 
         if (duration <= 0f)
         {
@@ -535,13 +664,6 @@ public class BombExplosion : MonoBehaviour
 
         yield return new WaitForSeconds(duration);
 
-        playRoutine = null;
-        Release();
-    }
-
-    private IEnumerator DestroyRoutine(float seconds)
-    {
-        yield return new WaitForSeconds(seconds);
         playRoutine = null;
         Release();
     }

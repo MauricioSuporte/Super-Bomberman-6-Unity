@@ -224,6 +224,18 @@ public class GameManager : MonoBehaviour
     [Tooltip("Tiles indestrutiveis que aplicam sombra no Ground em Y-1. Se vazio, qualquer tile indestrutivel aplica sombra como antes.")]
     public TileBase[] indestructibleGroundShadowCasterTiles;
 
+    /// <summary>Adds every block-break prefab this stage can spawn to <paramref name="results"/>.</summary>
+    public void GetDestructiblePrefabs(List<Destructible> results)
+    {
+        if (destructiblePrefab != null && !results.Contains(destructiblePrefab))
+            results.Add(destructiblePrefab);
+        if (destructiblePrefabOverrides == null)
+            return;
+        foreach (DestructiblePrefabOverride entry in destructiblePrefabOverrides)
+            if (entry != null && entry.prefab != null && !results.Contains(entry.prefab))
+                results.Add(entry.prefab);
+    }
+
     public Destructible GetDestructiblePrefab(TileBase tile)
     {
         if (tile != null && destructiblePrefabOverrides != null)
