@@ -29,8 +29,11 @@ export UA_FRAME_RATE=60 UA_PAD_LAYOUT=nintendo UA_SDK_INT=26 ANDROID_SLES_OUTPUT
 chmod +x ./ua_host64
 trap 'pm_finish' EXIT
 while true; do
-  python3 -I ./update.py recover || exit 1
   external="$GAMEDIR/game/data/external"
+  # Starting Python costs ~0.5 s on RK3326: run the recovery only when update.py has work to do.
+  if [ ! -d "$GAMEDIR/game" ] || [ -e "$external/sb6-pending" ] || [ -e "$external/sb6-first-boot" ]; then
+    python3 -I ./update.py recover || exit 1
+  fi
   mkdir -p "$external" || exit 1
   touch "$external/portmaster.flag" "$external/sb6-updater-v1" || exit 1
   $GPTOKEYB2 ua_host64 -c "$GAMEDIR/exit.gptk" &

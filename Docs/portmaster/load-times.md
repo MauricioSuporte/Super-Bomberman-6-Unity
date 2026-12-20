@@ -14,6 +14,9 @@ Servidores headless ficam de fora.
 - `audio_ms` soma os `LoadAudioData` síncronos dentro da janela. Clipes acima de 50 ms aparecem em
   uma linha `audio clip=`.
 - `settle` resume os dois segundos seguintes: maior frame e excedente acima de 33 ms.
+- `boot` sai uma vez por processo, no primeiro frame: idade do processo (via `/proc`, que no PortMaster
+  inclui o host) em SubsystemRegistration, BeforeSceneLoad, `sceneLoaded` e primeiro frame. Sem `/proc`,
+  os tempos contam a partir de SubsystemRegistration.
 
 Só nos builds de diagnóstico (`SB6_PORTMASTER_FPS` ou Development), `SceneLoadLoopBreakdown` nomeia os
 subsistemas do PlayerLoop de qualquer frame acima de 250 ms após a carga. `LoadProbe.Mark` marca trechos
@@ -84,3 +87,65 @@ O travamento após o primeiro frame caiu de ~3,3 s para ~0,4 s na fase e de ~2,3
   e online, e o servidor headless não executa nenhum dos dois caminhos.
 - O teste auditivo das transições introdução → loop com carga em segundo plano está pendente, assim como
   a calibração de volume do Editor com Load In Background.
+
+## Inicialização até o título (20/12/2026)
+
+Medida no R36H com a build instalada (6956e097e) contra a nova (8e1b1ce + mudanças), no slot de
+teste `sb6teste`, alternando as variantes. Cada linha do `log.txt` recebeu horário de um leitor
+externo. O host grava o log em blocos, então só marcos espaçados são confiáveis. Na abertura fria, o
+cache de páginas foi limpo antes de cada execução (`drop_caches`). Esse é o caso real ao abrir pelo
+menu. Na abertura aquecida, os arquivos já estavam em memória.
+
+| Trecho (abertura fria, 3 execuções cada) | Instalada | Nova |
+|---|---:|---:|
+| Áudio iniciado → IL2CPP iniciado | 2,57–2,65 s | 2,29–2,39 s |
+| Início da Unity → primeiro frame do título | 6,57–6,65 s | 6,24–6,29 s |
+| Leitor → primeiro frame do título | 11,66–11,77 s | 11,35–11,40 s |
+| `update.py recover` no launcher (medido à parte) | 0,78–0,89 s (0,52 s aquecido) | omitido sem atualização pendente |
+
+Linha do tempo aquecida da build instalada: launcher ~1,7 s, host ~0,8 s (vídeo e ffmpeg), Unity ~5,2 s
+até o primeiro frame. Na abertura fria, o trecho antes da Unity sobe para ~5,1 s. `control.txt` do
+PortMaster custa 2,6 s frio, e as bibliotecas do host também pesam. Nenhum dos dois é código do jogo.
+
+Mudanças (todas as plataformas, offline e online iguais, porque não envolvem rede):
+
+1. **Pós-processamento do URP fora da build.** Nenhuma câmera liga pós-processamento, mas o Renderer 2D
+   referenciava o `PostProcessData` padrão. Com `m_PostProcessData` nulo (o toggle oficial do Renderer 2D) e
+   *Strip Unused Post Processing Variants and Resources* ligado, o URP deixa de incluir film grain, SMAA,
+   blue noise e 16 shaders de pós. O `globalgamemanagers.assets`, lido inteiro no boot, caiu de 14,3 MB
+   para 2,5 MB, com −0,34 s na abertura fria. Na aquecida, a diferença ficou dentro do ruído. Todos os
+   caminhos do Renderer2D já exigem `m_PostProcess != null` e `postProcessEnabled`, e o calor e a água do
+   mundo 3 (`StageHeatDistortionRendererFeature`) já tratam o caso sem pós. `StageDistortionTablesTests`
+   com GPU: 6/6.
+2. **Launcher sem Python a cada abertura.** `update.py recover` só roda quando há algo a recuperar: pasta
+   `game` ausente, `sb6-pending` ou `sb6-first-boot`. São os mesmos estados que `recover()` trata, e
+   `test_launcher_runs_recover_whenever_it_has_work` mantém os dois alinhados. O launcher fica fora da
+   troca interna, então só chega a quem instalar o ZIP completo.
+3. **Fontes do sistema.** O título e o menu de controles procuravam 13 fontes do sistema a cada atualização
+   do menu, sem guardar a falta. Eram 65 buscas e 65 linhas de log com stack trace por abertura no
+   PortMaster. Agora a busca pula fontes que já desenham o caractere e usa um cache por processo
+   (`LocalizedTmpFontFallback.FindOsFallback`). O log caiu para zero buscas, mas o tempo não mudou.
+   O travamento de ~0,6 s no título, nos dois primeiros segundos, continua, e a causa não foi isolada
+   (não são as fontes). `SceneLoadLoopBreakdown`, num build de diagnóstico, é o próximo passo.
+4. **Folhas de skin geradas com um sprite só.** O `ResourceManager` tinha 64.223 entradas, das quais
+   54 mil eram sprites das folhas de skin (138 sub-assets cada). Um A/B no aparelho com o índice reduzido
+   a uma entrada por folha (edição binária, só para medir) cortou ~0,7 s da Unity em abertura aquecida, e o
+   arquivo caiu de 8,7 MB para 4,3 MB. Agora as 329 folhas geradas além da paleta 1 importam como
+   `Single`; a paleta 1 de cada pasta continua fatiada, porque o `Player.prefab` usa os quadros dela e o
+   catálogo copia o layout dela para as outras paletas da pasta (`BomberSkinCatalog.txt` não mudou).
+   Jogadores, prévias do menu de skins e disfarce do Chameleon montam os quadros com `Sprite.Create`
+   pelo layout (`PlayerBomberSkinController.GetSheetFrames`), o mesmo caminho que os jogadores já
+   usavam na partida, com o mesmo cache e prefetch; não há `LoadAll` novo na partida nem na seleção.
+   Online, o catálogo co-op da 1-3 guarda um sprite por folha como base de textura (de 4,2 MB para
+   268 KB) e o cliente recria os quadros pelo retângulo enviado, como antes. O gerador converte novas
+   folhas no pré-build e `GeneratedSkinSheetsImportOneSpriteAndShareTheSlicedLayout` protege o formato.
+
+Pendente:
+
+- `global-metadata.dat` sem compressão no APK não mudou nada: o IL2CPP lê a cópia extraída em
+  `data/external/il2cpp`.
+- A linha `boot` da build medida usava `realtimeSinceStartup`, que saiu fora de ordem no host. A versão
+  final usa o Stopwatch para todos os marcos e ainda não rodou no aparelho.
+- Não houve validação com servidor dedicado e dois clientes. As mudanças não tocam rede nem gameplay,
+  mas a conferência visual da build nova no portátil ficou com o jogador (slot `SB6 Teste`).
+

@@ -1193,3 +1193,22 @@ na campanha e 6 no Battle):
 - O FPS médio continua limitado pela temperatura (~52 na 3-4 sala 2, 50–55 no Battle 1 com cinco
   COM Hard); o ganho aparece em ms por quadro. No Battle, a IA dos COM (`ComUpdate` ~4,5 ms) segue
   sendo o maior custo de script.
+
+## 2-5 apagada: furos de luz por grade (20/12/2026)
+
+Na 2-5 o escuro é uma `Image` de UI com `UI/SpotlightMask`; cada explosão registra cinco furos e o
+fragment shader percorria todos os furos em cada pixel da tela. No PortMaster e no Android,
+`SpotlightMaskGrid` divide a imagem em 16×14 células, e cada célula leva por vértice (`TEXCOORD1`,
+sem interpolação) os até quatro furos que a alcançam, com a mesma borda suave; célula com mais de
+quatro volta ao laço completo. O resultado visual é o mesmo e o caminho só muda quando a lista de
+furos muda. Clientes online passam por `PresentNetworkBlackout` → `FlushSpotlightsToShader`, então
+usam a mesma grade.
+
+| Stress da 2-5 (4P, Pierce + Full Fire) | p95 | p99 | > 25 ms | FPS |
+|---|---:|---:|---:|---:|
+| 8e1b1ce | 33,0 ms | 41,1 ms | 20 | 56,3 |
+| Com a grade (2 execuções) | 28,1 / 22,6 ms | 39,3 / 26,9 ms | 19 / 5 | 56,8 / 59,1 |
+
+- `fps-real-flow.flag` roda as fases como o jogador as começa (1 jogador, caminhada da introdução).
+  Na 3-3, barcos, gêiseres e a saída apareceram nas três salas também assim; o relato de objetos
+  invisíveis na 3-3 não foi reproduzido pelo harness.

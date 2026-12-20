@@ -140,19 +140,19 @@ namespace Assets.Scripts.Netcode
             if (!departing && Application.isPlaying && isActiveAndEnabled && InputState.currentUpdateType != InputUpdateType.Editor) RefreshInput();
         }
 
-        const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?";
+        internal const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?";
         InputDevice chatPad, releasingPad;
         bool triggerHeld, lowerCase;
 
         static bool OpenKeyHeld(Keyboard kb) => kb != null && (PlayerInputManager.Instance != null
             ? PlayerInputManager.Instance.ChatKeyHeld(kb) : kb.tKey.isPressed);
 
-        static int ToggleButton(InputDevice device) => PlayerInputManager.Instance != null
+        internal static int ToggleButton(InputDevice device) => PlayerInputManager.Instance != null
             ? PlayerInputManager.Instance.ChatButton(device, PlayerAction.ActionL2, 6) : 6;
 
         char CurrentLetter(int index) => lowerCase ? char.ToLowerInvariant(Letters[index]) : Letters[index];
         [Flags]
-        enum ChatKey
+        internal enum ChatKey
         {
             Toggle = 1, Send = 2, Shift = 4, Up = 8, Down = 16, Left = 32, Right = 64,
             Insert = 128, Erase = 256, Space = 512
@@ -161,7 +161,7 @@ namespace Assets.Scripts.Netcode
         int cursor;
         TextMeshProUGUI padKeys, padHelp;
 
-        static ChatKey PadMask(InputDevice device)
+        internal static ChatKey PadMask(InputDevice device)
         {
             if (device == null || !device.added || !device.enabled) return 0;
             UniversalControllerInput.ReadDirectionalDigital(device, .5f, false,
@@ -245,7 +245,7 @@ namespace Assets.Scripts.Netcode
             LocalizedTmpFontFallback.Apply(padHelp, true);
         }
 
-        static string ButtonName(InputDevice pad, int button)
+        internal static string ButtonName(InputDevice pad, int button)
         {
             bool xbox = pad is UnityEngine.InputSystem.XInput.XInputController;
             bool ps = pad is UnityEngine.InputSystem.DualShock.DualShockGamepad;

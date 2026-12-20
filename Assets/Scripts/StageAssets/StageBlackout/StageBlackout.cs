@@ -74,6 +74,10 @@ public sealed partial class StageBlackout : MonoBehaviour
 
     bool _spotlightsDirty;
     Coroutine _timedBlackoutRoutine;
+    SpotlightMaskGrid _spotlightGrid;
+
+    // Handheld GPUs pay for every box in every screen pixel of the UI darkness (Stage 2-5).
+    static bool UseSpotlightGrid => MobileControlsAutoBootstrap.IsPortMaster || Application.isMobilePlatform;
 
     void Awake()
     {
@@ -107,6 +111,7 @@ public sealed partial class StageBlackout : MonoBehaviour
         }
 
         if (blackoutImage != null) blackoutImage.raycastTarget = false;
+        if (blackoutImage != null && worldOverlay == null && UseSpotlightGrid) EnableSpotlightGrid();
         SetOutputVisible(false);
 
         _currentA = 0f;
@@ -121,6 +126,25 @@ public sealed partial class StageBlackout : MonoBehaviour
 
         _active = false;
         _spotlightsDirty = false;
+    }
+
+    void EnableSpotlightGrid()
+    {
+        if (_canvas != null)
+        {
+            _canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
+            _canvas.rootCanvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
+        }
+        _spotlightGrid = blackoutImage.GetComponent<SpotlightMaskGrid>();
+        if (_spotlightGrid == null) _spotlightGrid = blackoutImage.gameObject.AddComponent<SpotlightMaskGrid>();
+        ApplySpotlightGridKeyword();
+    }
+
+    void ApplySpotlightGridKeyword()
+    {
+        if (_matInstance == null) return;
+        if (_spotlightGrid != null) _matInstance.EnableKeyword(SpotlightMaskGrid.Keyword);
+        else _matInstance.DisableKeyword(SpotlightMaskGrid.Keyword);
     }
 
     void OnValidate()
@@ -184,7 +208,10 @@ public sealed partial class StageBlackout : MonoBehaviour
         if (active)
         {
             if (_matInstance == null && _originalMat != null)
+            {
                 _matInstance = Instantiate(_originalMat);
+                ApplySpotlightGridKeyword();
+            }
 
             if (_worldCamera == null) _worldCamera = Camera.main;
 
@@ -405,12 +432,15 @@ public sealed partial class StageBlackout : MonoBehaviour
         _matInstance.SetInteger(IdSpotlightCount, count);
         _matInstance.SetVectorArray(IdSpotlightCenters, _spotlightCentersCache);
         _matInstance.SetVectorArray(IdSpotlightHalfSize, _spotlightHalfSizeCache);
+        if (_spotlightGrid != null)
+            _spotlightGrid.SetBoxes(_spotlightCentersCache, _spotlightHalfSizeCache, _spotlightSoftnessCache, count);
         _matInstance.SetFloatArray(IdSpotlightSoftness, _spotlightSoftnessCache);
         _matInstance.SetFloatArray(IdSpotlightIntensity, _spotlightIntensityCache);
     }
 
     void ClearExplosionSpotlights()
     {
+        if (_spotlightGrid != null) _spotlightGrid.Clear();
         if (_matInstance == null) return;
         _matInstance.SetInteger(IdSpotlightCount, 0);
     }

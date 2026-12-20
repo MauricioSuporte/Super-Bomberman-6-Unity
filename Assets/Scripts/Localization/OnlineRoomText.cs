@@ -30,6 +30,11 @@ public sealed class OnlineRoomText
         "{0} 入力  {1} 削除  {2} 空白\n{3} Aa  {4} 送信  {5} 閉じる",
         "{0} LETRA  {1} BORRAR  {2} ESPACIO\n{3} Aa  {4} ENVIAR  {5} CERRAR",
         "{0} LETRA  {1} APAGA  {2} ESPAÇO\n{3} Aa  {4} ENVIA  {5} FECHA");
+    public string NamePadHelp => LanguageText(
+        "{0} TYPE  {1} ERASE  {2} SPACE\n{3} Aa  {4} CONFIRM  {5} CLOSE",
+        "{0} 入力  {1} 削除  {2} 空白\n{3} Aa  {4} 決定  {5} 閉じる",
+        "{0} LETRA  {1} BORRAR  {2} ESPACIO\n{3} Aa  {4} CONFIRMAR  {5} CERRAR",
+        "{0} LETRA  {1} APAGA  {2} ESPAÇO\n{3} Aa  {4} CONFIRMA  {5} FECHA");
     public string ChatPublic => LanguageText("PUBLIC CHAT", "全体チャット", "CHAT GENERAL", "CHAT GERAL");
     public string ChatRoom => LanguageText("ROOM CHAT", "ルームチャット", "CHAT DE SALA", "CHAT DA SALA");
     public string ChatPresence(string name, bool joined, bool you) => you

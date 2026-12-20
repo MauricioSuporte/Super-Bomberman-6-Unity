@@ -613,6 +613,9 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         // A screenshot after every scene sample, to check overlays such as edge markers.
         bool shotEveryScene = File.Exists(Path.Combine(root, "fps-shot.flag"));
         bool breakShot = File.Exists(Path.Combine(root, "fps-break-shot.flag"));
+        // fps-real-flow.flag: campaign stages as a player starts them, one player and the
+        // pre-intro walk, to check what the shortcut path could hide.
+        bool realFlow = File.Exists(Path.Combine(root, "fps-real-flow.flag"));
         // fps-probe-verify.flag: every reused movement probe is asked to Box2D again and compared.
         ObstacleProbeStats.Verify = File.Exists(Path.Combine(root, "fps-probe-verify.flag"));
         // fps-no-probe-cache.flag: A/B without the per-step movement probe cache.
@@ -646,7 +649,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                 !(selection == "campaign" && stage) && !(selection == "battle" && battle) &&
                 Array.IndexOf(names, scene) < 0) continue;
 
-            playerCount = battle ? 6 : stage ? 4 : 0;
+            playerCount = battle ? 6 : stage ? (realFlow ? 1 : 4) : 0;
             if (gameplay)
             {
                 if (!GameSession.Instance) new GameObject("GameSession").AddComponent<GameSession>();
@@ -662,7 +665,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     SaveSystem.SetBattleModePlayerControlModes(modes);
                     SaveSystem.SetBattleModeComputerLevel(BattleModeComputerLevel.Hard);
                 }
-                StageIntroTransition.SkipPreIntroWalkOnNextLoad();
+                if (!realFlow) StageIntroTransition.SkipPreIntroWalkOnNextLoad();
                 // The world map and battle menu prefetch skin sheets while the player navigates.
                 double menu = Time.realtimeSinceStartupAsDouble;
                 PlayerBomberSkinController.PrefetchActivePlayers(battle);

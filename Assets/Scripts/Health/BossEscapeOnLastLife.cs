@@ -59,7 +59,20 @@ public class BossEscapeOnLastLife : MonoBehaviour
     static int s_escapeRunningCount;
     public static bool AnyBossEscapeRunning => s_escapeRunningCount > 0;
 
+    // From the hit that leaves the boss on its last life until the escape ends. Resurrecting
+    // blocks wait meanwhile: one rising on the boss or on its route blocked the escape.
+    static int s_escapePendingCount;
+    public static bool HoldsTileRespawns => s_escapePendingCount > 0;
+
     bool escapeRegistered;
+    bool escapePendingRegistered;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCounts()
+    {
+        s_escapeRunningCount = 0;
+        s_escapePendingCount = 0;
+    }
 
     private void Awake()
     {
@@ -87,6 +100,7 @@ public class BossEscapeOnLastLife : MonoBehaviour
 
         UnlockPlayers();
         UnregisterEscapeRunning();
+        UnregisterEscapePending();
     }
 
     private void OnDamaged(int amount)
@@ -95,7 +109,24 @@ public class BossEscapeOnLastLife : MonoBehaviour
         if (!health) return;
 
         if (health.life == 1)
+        {
             escapeArmed = true;
+            RegisterEscapePending();
+        }
+    }
+
+    private void RegisterEscapePending()
+    {
+        if (escapePendingRegistered) return;
+        escapePendingRegistered = true;
+        s_escapePendingCount++;
+    }
+
+    private void UnregisterEscapePending()
+    {
+        if (!escapePendingRegistered) return;
+        escapePendingRegistered = false;
+        s_escapePendingCount = Mathf.Max(0, s_escapePendingCount - 1);
     }
 
     private void OnHitInvulnerabilityEnded()
@@ -105,6 +136,7 @@ public class BossEscapeOnLastLife : MonoBehaviour
 
         escapeStarted = true;
         RegisterEscapeRunning();
+        RegisterEscapePending();
         StartCoroutine(EscapeRoutine());
     }
 
@@ -242,6 +274,7 @@ public class BossEscapeOnLastLife : MonoBehaviour
 
         UnlockPlayers();
         UnregisterEscapeRunning();
+        UnregisterEscapePending();
 
         if (destroyBossGameObject)
         {
@@ -294,6 +327,12 @@ public class BossEscapeOnLastLife : MonoBehaviour
 
         float stepEps = Mathf.Max(reachEpsilon, tile * 0.08f);
 
+        // A block that rose before the escape began can still stand in the way. Without
+        // progress for a moment, the boss steps onto the tile instead of pushing against it.
+        const float StallSeconds = 0.75f;
+        float stalled = 0f;
+        float lastRemaining = float.MaxValue;
+
         while (t < maxTime)
         {
             if (escapeFinished) yield break;
@@ -319,6 +358,17 @@ public class BossEscapeOnLastLife : MonoBehaviour
             float absRemaining = Mathf.Abs(remaining);
 
             if (absRemaining <= stepEps || Mathf.Sign(remaining) != Mathf.Sign(dirSign))
+            {
+                SnapBossTo(tileCenter);
+                break;
+            }
+
+            if (absRemaining < lastRemaining - 0.001f)
+            {
+                lastRemaining = absRemaining;
+                stalled = 0f;
+            }
+            else if ((stalled += Time.deltaTime) >= StallSeconds)
             {
                 SnapBossTo(tileCenter);
                 break;

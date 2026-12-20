@@ -72,7 +72,7 @@ public sealed class ResurrectingAnimatedTileProgressHandler : MonoBehaviour, IDe
 
             Vector2 center = destructTm.GetCellCenterWorld(cell);
 
-            if (IsOccupied(center, tile.overlapBoxSize))
+            if (IsBlocked(center, tile.overlapBoxSize))
             {
                 yield return new WaitForSeconds(retry);
                 continue;
@@ -128,7 +128,7 @@ public sealed class ResurrectingAnimatedTileProgressHandler : MonoBehaviour, IDe
                 }
 
                 center = destructTm.GetCellCenterWorld(cell);
-                if (IsOccupied(center, tile.overlapBoxSize))
+                if (IsBlocked(center, tile.overlapBoxSize))
                 {
                     yield return new WaitForSeconds(retry);
                     continue;
@@ -283,7 +283,7 @@ public sealed class ResurrectingAnimatedTileProgressHandler : MonoBehaviour, IDe
             }
 
             center = destructTm.GetCellCenterWorld(cell);
-            if (IsOccupied(center, tile.overlapBoxSize))
+            if (IsBlocked(center, tile.overlapBoxSize))
             {
                 yield return new WaitForSeconds(retry);
                 continue;
@@ -316,6 +316,11 @@ public sealed class ResurrectingAnimatedTileProgressHandler : MonoBehaviour, IDe
         groundTm.SetTile(cell, original);
         groundTm.RefreshTile(cell);
     }
+
+    // A defeated boss escaping across the arena would be walled in by a rising block, so no
+    // block starts or finishes rising meanwhile. Animations already under way are left to play.
+    private bool IsBlocked(Vector2 worldCenter, float size) =>
+        BossEscapeOnLastLife.HoldsTileRespawns || IsOccupied(worldCenter, size);
 
     private bool IsOccupied(Vector2 worldCenter, float size)
     {

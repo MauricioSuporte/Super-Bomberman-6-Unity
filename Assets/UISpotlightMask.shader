@@ -29,6 +29,8 @@ Shader "UI/SpotlightMask"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            // SpotlightMaskGrid: each grid cell names the few boxes that reach it.
+            #pragma multi_compile_local _ SPOTLIGHT_GRID
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
@@ -39,6 +41,7 @@ Shader "UI/SpotlightMask"
                 float3 positionOS : POSITION;
                 half4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                float4 slots : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -47,6 +50,7 @@ Shader "UI/SpotlightMask"
                 float4 positionCS : SV_POSITION;
                 half4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                nointerpolation float4 slots : TEXCOORD1;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -76,6 +80,7 @@ Shader "UI/SpotlightMask"
                 output.positionCS = TransformObjectToHClip(input.positionOS);
                 output.uv = TRANSFORM_TEX(input.uv, _MainTex);
                 output.color = input.color;
+                output.slots = input.slots;
                 return output;
             }
 
@@ -96,18 +101,38 @@ Shader "UI/SpotlightMask"
                 return 1.0 - smoothstep(0.0, max(softness, 1e-5), outside + inside);
             }
 
+            float SpotlightHole(float2 uv, int index)
+            {
+                return ComputeBoxHole(uv, _SpotlightCenters[index].xy, _SpotlightHalfSize[index].xy,
+                    _SpotlightSoftness[index]) * saturate(_SpotlightIntensity[index]);
+            }
+
+            // A slot names a box index, or is negative for none.
+            float SlotHole(float2 uv, float slot, int count)
+            {
+                if (slot < -0.5) return 0.0;
+                int index = (int)(slot + 0.5);
+                return index < count ? SpotlightHole(uv, index) : 0.0;
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 half4 baseColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 float hole = ComputeCircularHole(input.uv, _Center.xy, _Radius, _Softness, _EllipseX, _EllipseY);
                 int count = min(_SpotlightCount, MAX_SPOTLIGHTS);
 
-                for (int index = 0; index < count; index++)
+#if defined(SPOTLIGHT_GRID)
+                if (input.slots.x > -1.5)
                 {
-                    float boxHole = ComputeBoxHole(input.uv, _SpotlightCenters[index].xy,
-                        _SpotlightHalfSize[index].xy, _SpotlightSoftness[index]);
-                    hole = max(hole, boxHole * saturate(_SpotlightIntensity[index]));
+                    hole = max(hole, SlotHole(input.uv, input.slots.x, count));
+                    hole = max(hole, SlotHole(input.uv, input.slots.y, count));
+                    hole = max(hole, SlotHole(input.uv, input.slots.z, count));
+                    hole = max(hole, SlotHole(input.uv, input.slots.w, count));
                 }
+                else
+#endif
+                for (int index = 0; index < count; index++)
+                    hole = max(hole, SpotlightHole(input.uv, index));
 
                 half4 color = _Color;
                 color.a *= (1.0 - hole) * baseColor.a;

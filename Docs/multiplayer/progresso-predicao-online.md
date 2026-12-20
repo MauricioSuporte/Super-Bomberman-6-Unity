@@ -6247,3 +6247,17 @@ O Actions43115713402/job130843038109 falhou antes de compilar/publicar: Game Pro
 Validação ampliada:1120/1120 Unity (core/COM/chat/lobby),218/218PythonCi e16/16RoomDirectory. O primeiro full teve1119/1120 por uma suposição de scheduling no teste de chat: vários yield null não garantem novo Time.frameCount. O teste agora espera o frame seguinte para verificar release após Enter/Esc, mantendo a guarda de produção e a asserção de bloqueio no frame de fechamento; full repetido passou. Runtime C# de gameplay não foi alterado nesta correção; os peers P0 anteriores mantêm seu escopo, sem serem apresentados como nova execução.
 
 Conhecimento e evidências preservados antes de limpeza. Ver Docs/multiplayer/arquivo-evidencias-predicao.md: ZIP validado com12.112 arquivos; cerca de31,95GiB de alvos antigos identificados. A exclusão automática foi bloqueada pela política da ferramenta; nenhum alvo apagado. Script manual conferido e índice no arquivo local. Código/testes/skills/documentação/saves/cache ativo não são alvos. A publicação corrigida será identificada pelo novo commit/Actions, não por reexecutar o job antigo no commit d8e0122de.
+
+## Ajustes de HML e inicialização no PortMaster — 20/12/2026
+
+Mudanças de apresentação, UI e conteúdo, sem tocar protocolo nem estado de rede:
+
+- **Folhas de skin.** As 329 folhas geradas além da paleta 1 importam como um sprite só; os quadros vêm do layout da paleta 1, por `Sprite.Create`, nos jogadores, no menu de skins e no disfarce do Chameleon. Online, o catálogo co-op da 1-3 leva um sprite por folha como base de textura, e o cliente recria cada quadro pelo retângulo enviado, como antes.
+- **Teclado do nome no PortMaster** segue o padrão do chat do L2 (A insere, B apaga, Y espaço, X maiúsculas, Start confirma, L2 fecha), no lobby online.
+- **MagnetBomber na 2-6:** com a fuga pendente, os blocos que renascem esperam, e a fuga não trava se um bloco surgir no caminho. Vale offline e no servidor, que é quem executa o chefe online.
+- **2-5 apagada:** os furos de luz são calculados por grade, nos clientes offline e online.
+- **Som:** "Geral" é a primeira opção do menu.
+
+Validação: 1274/1274 EditMode (OnlineRoom, BattleModeCom, OnlineChat, OnlineLobbyInput), 245/245 Python Ci e 19/19 RoomDirectory. No R36H, o build FPS (8e1b1ce mais estas mudanças) passou pelo stress da 2-5 e pela 3-3 em fluxo real.
+
+Limites: não houve sessão com servidor dedicado e dois clientes, nem conferência manual do teclado, do MagnetBomber ou do menu de skins no aparelho. A invisibilidade na 3-3 não foi reproduzida. O relato de SFX não foi confirmado: todos os caminhos de som de bomba, chute, soco, quique e Louie aplicam `SfxVolume`.

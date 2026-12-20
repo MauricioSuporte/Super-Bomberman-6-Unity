@@ -262,10 +262,10 @@ public class TitleScreenController : MonoBehaviour
     const int VIDEO_IDX_FULLSCREEN = 0;
     const int VIDEO_IDX_WINDOWSIZE = 1;
 
-    const int SOUND_IDX_MUSIC = 0;
-    const int SOUND_IDX_SFX = 1;
-    const int SOUND_IDX_VOICES = 2;
-    const int SOUND_IDX_MASTER = 3;
+    const int SOUND_IDX_MASTER = 0;
+    const int SOUND_IDX_MUSIC = 1;
+    const int SOUND_IDX_SFX = 2;
+    const int SOUND_IDX_VOICES = 3;
     const float SOUND_VOLUME_STEP = 0.1f;
 
     const int RESET_SAVE_IDX_CANCEL = 0;
@@ -279,7 +279,6 @@ public class TitleScreenController : MonoBehaviour
     bool bootedSession;
 
     Material runtimeMenuMat;
-    readonly System.Collections.Generic.List<TMP_FontAsset> runtimeLanguageFallbackFontAssets = new();
     bool warnedMissingJapaneseFallback;
     RectTransform menuRect;
 
@@ -423,14 +422,6 @@ public class TitleScreenController : MonoBehaviour
     {
         if (runtimeMenuMat != null)
             Destroy(runtimeMenuMat);
-
-        for (int i = 0; i < runtimeLanguageFallbackFontAssets.Count; i++)
-        {
-            if (runtimeLanguageFallbackFontAssets[i] != null)
-                Destroy(runtimeLanguageFallbackFontAssets[i]);
-        }
-
-        runtimeLanguageFallbackFontAssets.Clear();
     }
 
     RectTransform ResolveReferenceRect()
@@ -2602,10 +2593,10 @@ public class TitleScreenController : MonoBehaviour
         {
             menuText.text =
                 "<align=left>" +
+                $"<size={size}>{GameTextDatabase.Online.MasterVolume}</size>\n" +
                 $"<size={size}>{TitleLabel(text.MusicVolume, "MUSICA")}</size>\n" +
                 $"<size={size}>{TitleLabel(text.SfxVolume, "SFX")}</size>\n" +
-                $"<size={size}>{TitleLabel(text.Voices, "VOZES")}</size>\n" +
-                $"<size={size}>{GameTextDatabase.Online.MasterVolume}</size>" +
+                $"<size={size}>{TitleLabel(text.Voices, "VOZES")}</size>" +
                 "</align>";
 
             EnsureVideoValuesText();
@@ -2615,7 +2606,7 @@ public class TitleScreenController : MonoBehaviour
                 string music = $"{GameAudioSettings.VolumePercent(GameAudioSettings.MusicVolume)}%";
                 string sfx = $"{GameAudioSettings.VolumePercent(GameAudioSettings.SfxVolume)}%";
                 string voices = GameAudioSettings.VoicesEnabled ? text.On : text.Off;
-                videoValuesText.text = $"{music}\n{sfx}\n{voices}\n{GameAudioSettings.VolumePercent(GameAudioSettings.MasterVolume)}%";
+                videoValuesText.text = $"{GameAudioSettings.VolumePercent(GameAudioSettings.MasterVolume)}%\n{music}\n{sfx}\n{voices}";
             }
 
             return;
@@ -2734,6 +2725,12 @@ public class TitleScreenController : MonoBehaviour
             return;
 
         char probeCharacter = GetFallbackProbeCharacter(language);
+        if (LocalizedTmpFontFallback.AllDraw(probeCharacter, menuText != null ? menuText.font : null,
+                pushStartText != null ? pushStartText.font : null, footerText != null ? footerText.font : null,
+                bossRushLockedText != null ? bossRushLockedText.font : null,
+                videoValuesText != null ? videoValuesText.font : null))
+            return;
+
         TMP_FontAsset fallback = ResolveJapaneseFallbackFontAsset(probeCharacter);
         if (fallback == null)
             return;
@@ -2767,29 +2764,10 @@ public class TitleScreenController : MonoBehaviour
             }
         }
 
-        for (int i = 0; i < runtimeLanguageFallbackFontAssets.Count; i++)
-        {
-            TMP_FontAsset fallback = runtimeLanguageFallbackFontAssets[i];
-            if (fallback != null && fallback.HasCharacter(probeCharacter, false, true))
-                return fallback;
-        }
-
-        if (japaneseFallbackOsFontNames != null)
-        {
-            for (int i = 0; i < japaneseFallbackOsFontNames.Length; i++)
-            {
-                string familyName = japaneseFallbackOsFontNames[i];
-                if (string.IsNullOrWhiteSpace(familyName))
-                    continue;
-
-                TMP_FontAsset created = CreateJapaneseFallbackFromOsFont(familyName, probeCharacter);
-                if (created == null)
-                    continue;
-
-                runtimeLanguageFallbackFontAssets.Add(created);
-                return created;
-            }
-        }
+        TMP_FontAsset created = LocalizedTmpFontFallback.FindOsFallback(japaneseFallbackOsFontNames, probeCharacter,
+            Mathf.Max(16, japaneseFallbackSamplingPointSize));
+        if (created != null)
+            return created;
 
         if (!warnedMissingJapaneseFallback)
         {
@@ -2798,38 +2776,6 @@ public class TitleScreenController : MonoBehaviour
         }
 
         return null;
-    }
-
-    TMP_FontAsset CreateJapaneseFallbackFromOsFont(string familyName, char probeCharacter)
-    {
-        try
-        {
-            int samplingPointSize = Mathf.Max(16, japaneseFallbackSamplingPointSize);
-            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
-                familyName,
-                "Regular",
-                samplingPointSize
-            );
-
-            if (fontAsset == null)
-                return null;
-
-            fontAsset.name = familyName + " Japanese Fallback";
-            fontAsset.atlasPopulationMode = AtlasPopulationMode.DynamicOS;
-            fontAsset.isMultiAtlasTexturesEnabled = true;
-
-            if (!fontAsset.HasCharacter(probeCharacter, false, true))
-            {
-                Destroy(fontAsset);
-                return null;
-            }
-
-            return fontAsset;
-        }
-        catch (System.Exception)
-        {
-            return null;
-        }
     }
 
     static void AddFallbackFont(TMP_FontAsset source, TMP_FontAsset fallback)

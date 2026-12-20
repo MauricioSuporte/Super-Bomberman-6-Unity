@@ -194,7 +194,6 @@ public class ControlsConfigMenu : MonoBehaviour
     int confirmResetPlayerId;
 
     Material runtimeMenuMat;
-    readonly List<TMP_FontAsset> runtimeLanguageFallbackFontAssets = new();
     bool warnedMissingLanguageFallback;
     Coroutine cursorPulseRoutine;
     Dictionary<PlayerAction, Binding> bulkSnapshot;
@@ -549,14 +548,6 @@ public class ControlsConfigMenu : MonoBehaviour
     {
         if (runtimeMenuMat != null)
             Destroy(runtimeMenuMat);
-
-        for (int i = 0; i < runtimeLanguageFallbackFontAssets.Count; i++)
-        {
-            if (runtimeLanguageFallbackFontAssets[i] != null)
-                Destroy(runtimeLanguageFallbackFontAssets[i]);
-        }
-
-        runtimeLanguageFallbackFontAssets.Clear();
     }
 
     void ResolveMenuLayoutRoot()
@@ -750,6 +741,10 @@ public class ControlsConfigMenu : MonoBehaviour
             return;
 
         char probeCharacter = GetFallbackProbeCharacter(language);
+        if (LocalizedTmpFontFallback.AllDraw(probeCharacter, menuText != null ? menuText.font : null,
+                footerText != null ? footerText.font : null))
+            return;
+
         TMP_FontAsset fallback = ResolveLanguageFallbackFontAsset(probeCharacter);
         if (fallback == null)
             return;
@@ -780,29 +775,10 @@ public class ControlsConfigMenu : MonoBehaviour
             }
         }
 
-        for (int i = 0; i < runtimeLanguageFallbackFontAssets.Count; i++)
-        {
-            TMP_FontAsset fallback = runtimeLanguageFallbackFontAssets[i];
-            if (fallback != null && fallback.HasCharacter(probeCharacter, false, true))
-                return fallback;
-        }
-
-        if (localizedFallbackOsFontNames != null)
-        {
-            for (int i = 0; i < localizedFallbackOsFontNames.Length; i++)
-            {
-                string familyName = localizedFallbackOsFontNames[i];
-                if (string.IsNullOrWhiteSpace(familyName))
-                    continue;
-
-                TMP_FontAsset created = CreateFallbackFromOsFont(familyName, probeCharacter);
-                if (created == null)
-                    continue;
-
-                runtimeLanguageFallbackFontAssets.Add(created);
-                return created;
-            }
-        }
+        TMP_FontAsset created = LocalizedTmpFontFallback.FindOsFallback(localizedFallbackOsFontNames, probeCharacter,
+            Mathf.Max(16, localizedFallbackSamplingPointSize));
+        if (created != null)
+            return created;
 
         if (!warnedMissingLanguageFallback)
         {
@@ -811,38 +787,6 @@ public class ControlsConfigMenu : MonoBehaviour
         }
 
         return null;
-    }
-
-    TMP_FontAsset CreateFallbackFromOsFont(string familyName, char probeCharacter)
-    {
-        try
-        {
-            int samplingPointSize = Mathf.Max(16, localizedFallbackSamplingPointSize);
-            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
-                familyName,
-                "Regular",
-                samplingPointSize
-            );
-
-            if (fontAsset == null)
-                return null;
-
-            fontAsset.name = familyName + " Controls Fallback";
-            fontAsset.atlasPopulationMode = AtlasPopulationMode.DynamicOS;
-            fontAsset.isMultiAtlasTexturesEnabled = true;
-
-            if (!fontAsset.HasCharacter(probeCharacter, false, true))
-            {
-                Destroy(fontAsset);
-                return null;
-            }
-
-            return fontAsset;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
     }
 
     static void AddFallbackFont(TMP_FontAsset source, TMP_FontAsset fallback)

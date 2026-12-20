@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -74,3 +75,16 @@ class PortMasterTests(unittest.TestCase):
         self.game.rename(self.root / 'game.previous')
         update.recover(self.root)
         self.assertEqual((self.ext / 'SaveData/save.dat').read_bytes(), b'progress')
+
+    def test_launcher_runs_recover_whenever_it_has_work(self):
+        # The launcher skips Python when recover() would do nothing; its guard must name every state
+        # recover() reacts to: a missing game folder, an unconfirmed boot and a first boot to confirm.
+        launcher = (Path(update.__file__).resolve().parents[1] / 'Super Bomberman 6.sh').read_text(encoding='utf-8')
+        guard = next(line for line in launcher.splitlines() if 'sb6-pending' in line)
+        for state in ('! -d "$GAMEDIR/game"', '$external/sb6-pending', '$external/sb6-first-boot'):
+            self.assertIn(state, guard)
+        self.assertIn('python3 -I ./update.py recover', launcher.split(guard, 1)[1].splitlines()[1])
+        source = Path(update.__file__).read_text(encoding='utf-8')
+        recover = source[source.index('def recover('):source.index('def main(')]
+        self.assertEqual(set(re.findall(r"'data/external/(sb6-[a-z-]+)'", recover)) | {'sb6-pending'},
+                         {'sb6-pending', 'sb6-first-boot'})

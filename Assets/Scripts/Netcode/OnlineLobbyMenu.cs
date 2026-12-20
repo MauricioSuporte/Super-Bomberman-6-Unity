@@ -12,7 +12,7 @@ namespace Assets.Scripts.Netcode
 {
     public partial class OnlineLobbyMenu : MonoBehaviour
     {
-        public bool ChatModalOpen => (nameRoot != null && nameRoot.activeSelf) || passwordOpen || creationOpen;
+        public bool ChatModalOpen => (nameRoot != null && nameRoot.activeSelf) || passwordOpen || creationOpen || NamePadReleasing;
         GameObject canvasRoot;
         [SerializeField] TMP_FontAsset lobbyFont;
         [SerializeField] AudioClip moveCursorSfx;
@@ -267,6 +267,9 @@ namespace Assets.Scripts.Netcode
             nameEntry.GetComponent<Outline>().effectColor = Gold;
             nameEntry.GetComponent<Outline>().effectDistance = Vector2.one;
             nameText = Label(nameEntry.transform, "Name", 0, 0, 212, 24, 8);
+            namePadKeys = Label(nameRoot.transform, "PadKeys", 0, -8, 220, 32, 6);
+            namePadKeys.richText = true;
+            namePadKeys.gameObject.SetActive(false);
             CloseTouchKeyboard();
             nameRoot.SetActive(false);
             CreateBrowser(panel.transform);
@@ -685,6 +688,14 @@ namespace Assets.Scripts.Netcode
             nameCursor = Mathf.Min(editedName.Length, NameLength - 1);
             OpenTouchKeyboard(value, false);
             nameRoot.SetActive(true); nameRoot.transform.SetAsLastSibling();
+            bool pad = UseNamePad;
+            namePadKeys.gameObject.SetActive(pad);
+            // The letter grid takes the hint area; the button help moves under it.
+            Position(nameHints.rectTransform, 0, pad ? -44 : -30, 220, pad ? 22 : 44);
+            nameHints.enableAutoSizing = pad;
+            nameHints.fontSizeMin = 5;
+            nameHints.fontSizeMax = 6;
+            if (pad) BeginNamePad();
 #if ENABLE_INPUT_SYSTEM
             if (UnityEngine.InputSystem.Keyboard.current != null)
             {
@@ -718,7 +729,10 @@ namespace Assets.Scripts.Netcode
             var input = PlayerInputManager.Instance;
             if (input == null) return;
             PollTouchKeyboard(false);
-            bool buttons = nameTextFrame != Time.frameCount;
+            bool pad = UseNamePad;
+            int padResult = pad ? UpdateNamePad() : 0;
+            // The grid moves its own cursor; the directions do not cycle characters there.
+            bool buttons = !pad && nameTextFrame != Time.frameCount;
             if (buttons && TextInputDown(PlayerAction.MoveLeft)) nameCursor = (nameCursor + NameLength - 1) % NameLength;
             if (buttons && TextInputDown(PlayerAction.MoveRight)) nameCursor = (nameCursor + 1) % NameLength;
             int delta = !buttons ? 0 : TextInputDown(PlayerAction.MoveUp) ? 1 : TextInputDown(PlayerAction.MoveDown) ? -1 : 0;
@@ -738,9 +752,11 @@ namespace Assets.Scripts.Netcode
                 display.Append(i == nameCursor ? "<color=#C080FF><u>" + (padded[i] == ' ' ? '_' : padded[i]) + "</u></color>" : padded[i].ToString());
             nameText.fontSize = editingRoomName ? 6 : 8;
             nameText.text = display.ToString();
-            nameHints.text = "<line-height=10px>" + GameTextDatabase.Online.NameHint + "</line-height>";
-            if (TextCancel) { CloseName(); PlayLobbySound(returnSfx); return; }
-            if (!TextConfirm) return;
+            nameHints.text = pad ? NamePadHelp() : "<line-height=10px>" + GameTextDatabase.Online.NameHint + "</line-height>";
+            bool cancel = pad ? padResult < 0 || touchCancel || keyboardCancel : TextCancel;
+            bool confirm = pad ? padResult > 0 || touchConfirm || keyboardConfirm : TextConfirm;
+            if (cancel) { CloseName(); PlayLobbySound(returnSfx); return; }
+            if (!confirm) return;
             if (!(editingRoomName ? ValidRoomName(editedName) : OnlineVersionAuthenticator.ValidPlayerName(editedName))) { invalidName = true; return; }
             if (editingRoomName) { createdRoomName = editedName.Trim(); customRoomName = true; }
             else OnlineVersionAuthenticator.PlayerName = editedName;

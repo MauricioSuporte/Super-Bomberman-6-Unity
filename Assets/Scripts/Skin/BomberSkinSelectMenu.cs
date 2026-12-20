@@ -2767,8 +2767,14 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
         var sprites = fullSheet ? null : Resources.LoadAll<Sprite>($"SelectionPreviews/{sheetName}");
         if (sprites == null || sprites.Length == 0)
         {
-            sprites = Resources.LoadAll<Sprite>(sheetPath);
+            // Generated palette sheets import as one sprite: take the frames the players use.
             fullPreviewSheets.Add(cacheKey);
+            map = new Dictionary<int, Sprite>();
+            foreach (var frame in PlayerBomberSkinController.GetSheetFrames(sheetPath))
+                if (frame.Value != null)
+                    map[frame.Key] = frame.Value;
+            sheetFrameCache[cacheKey] = map;
+            return map;
         }
 
         map = new Dictionary<int, Sprite>();

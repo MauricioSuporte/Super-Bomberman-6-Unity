@@ -162,4 +162,41 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.IsTrue(catalog.Contains("frames:", StringComparison.Ordinal) &&
             BomberSkinResourceCatalog.TryGetSheetLayout(BomberSkinResourceCatalog.BombermanGeneratedResourcesPath + "/Bomberman1", out _));
     }
+
+    [Test]
+    public void GeneratedSkinSheetsImportOneSpriteAndShareTheSlicedLayout()
+    {
+        // Palettes past the first import as one sprite, keeping their ~138 frame sprites out of
+        // the Resources index read at startup. Their frames come from the sliced palette 1.
+        const string root = "Assets/Resources/Sprites/Bombers";
+        int single = 0;
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:Texture2D", new[] { root }))
+        {
+            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.Contains("/Generated/", StringComparison.Ordinal))
+                continue;
+            var importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(path);
+            string folder = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            string palette1 = folder + "/" + System.IO.Path.GetFileName(folder) + "1.png";
+            string sheetPath = path.Substring("Assets/Resources/".Length, path.Length - "Assets/Resources/".Length - 4);
+            string palette1SheetPath = palette1.Substring("Assets/Resources/".Length, palette1.Length - "Assets/Resources/".Length - 4);
+            if (path == palette1)
+            {
+                Assert.AreEqual(UnityEditor.SpriteImportMode.Multiple, importer.spriteImportMode, path);
+                continue;
+            }
+            Assert.AreEqual(UnityEditor.SpriteImportMode.Single, importer.spriteImportMode, path);
+            var palette1Importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(palette1);
+            Assert.IsNotNull(palette1Importer, palette1);
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            palette1Importer.GetSourceTextureWidthAndHeight(out int width1, out int height1);
+            Assert.AreEqual((width1, height1), (width, height), path);
+            Assert.IsTrue(BomberSkinResourceCatalog.TryGetSheetLayout(sheetPath, out var layout), sheetPath);
+            Assert.IsTrue(BomberSkinResourceCatalog.TryGetSheetLayout(palette1SheetPath, out var layout1), palette1SheetPath);
+            Assert.AreSame(layout1, layout, name);
+            single++;
+        }
+        Assert.Greater(single, 300);
+    }
 }

@@ -65,6 +65,7 @@ public static class BomberSkinSheetGenerator
         if (generatedAny)
             AssetDatabase.Refresh();
 
+        ConvertGeneratedSheetsToSingleSprite();
         UpdatePlayerPrefabPalette1References();
 
         BomberHudPortraitGenerator.GenerateAll();
@@ -78,6 +79,10 @@ public static class BomberSkinSheetGenerator
         var names = new SortedSet<string>(StringComparer.Ordinal);
         var sheets = new SortedSet<string>(StringComparer.Ordinal);
         var sheetLayouts = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        // Generated palette sheets past the first import as one sprite; their frames are the
+        // ones of a sliced sheet in the same folder, which all palettes of a form share.
+        var folderLayouts = new Dictionary<string, string>(StringComparer.Ordinal);
+        var singleSheets = new List<(string folder, string sheetPath)>();
         var factories = new SpriteDataProviderFactories();
         factories.Init();
         foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { BombersRootAssetPath }))
@@ -111,9 +116,23 @@ public static class BomberSkinSheetGenerator
                 string sheetPath = resourcePath.Substring(0, resourcePath.LastIndexOf('.'));
                 sheets.Add(sheetPath);
                 string layout = DescribeSheetLayout(importer, spriteRects);
+                string folder = Path.GetDirectoryName(path).Replace('\\', '/');
                 if (layout != null)
+                {
                     sheetLayouts[sheetPath] = layout;
+                    if (IsGeneratedSheetPath(path) && !folderLayouts.ContainsKey(folder))
+                        folderLayouts[folder] = layout;
+                }
+                else if (importer.spriteImportMode == SpriteImportMode.Single && IsGeneratedSheetPath(path))
+                    singleSheets.Add((folder, sheetPath));
             }
+        }
+        foreach (var (folder, sheetPath) in singleSheets)
+        {
+            if (folderLayouts.TryGetValue(folder, out string layout))
+                sheetLayouts[sheetPath] = layout;
+            else
+                Debug.LogError($"[BomberSkinSheetGenerator] '{sheetPath}' has no sliced sheet in its folder to take frames from.");
         }
         var text = new StringBuilder(BomberSkinResourceCatalog.MetadataHeader).Append('\n');
         foreach (string name in names) text.Append("character:").Append(name).Append('\n');
@@ -139,6 +158,59 @@ public static class BomberSkinSheetGenerator
             return;
         File.WriteAllText(output, content, new UTF8Encoding(false));
         AssetDatabase.ImportAsset(output, ImportAssetOptions.ForceSynchronousImport);
+    }
+
+    static bool IsGeneratedSheetPath(string assetPath) =>
+        assetPath.Replace('\\', '/').Contains("/Generated/", StringComparison.Ordinal);
+
+    // Palette 1 stays sliced: the Player prefab refers to its frames, and the catalog reads
+    // every other palette's frames from it.
+    static bool KeepsSlicedFrames(string assetPath)
+    {
+        string folder = Path.GetFileName(Path.GetDirectoryName(assetPath));
+        return Path.GetFileNameWithoutExtension(assetPath) == folder + "1";
+    }
+
+    /// <summary>
+    /// Imports generated palette sheets as a single sprite. Each sliced sheet put ~138 sprites
+    /// into the Resources index that the player reads at startup (54k entries, ~0.7 s on the
+    /// R36H); the game builds the frames from the sheet texture and the catalog layout instead.
+    /// </summary>
+    [MenuItem("Tools/Sprites/Import Generated Bomber Sheets As One Sprite")]
+    public static void ConvertGeneratedSheetsToSingleSprite()
+    {
+        var factories = new SpriteDataProviderFactories();
+        factories.Init();
+        var converted = new List<string>();
+        AssetDatabase.StartAssetEditing();
+        try
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { BombersRootAssetPath }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!IsGeneratedSheetPath(path) || KeepsSlicedFrames(path) ||
+                    AssetImporter.GetAtPath(path) is not TextureImporter importer ||
+                    importer.textureType != TextureImporterType.Sprite ||
+                    importer.spriteImportMode != SpriteImportMode.Multiple)
+                    continue;
+                var provider = factories.GetSpriteEditorDataProviderFromObject(importer);
+                if (provider != null)
+                {
+                    provider.InitSpriteEditorDataProvider();
+                    provider.SetSpriteRects(Array.Empty<SpriteRect>());
+                    provider.Apply();
+                }
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.SaveAndReimport();
+                converted.Add(path);
+            }
+        }
+        finally
+        {
+            AssetDatabase.StopAssetEditing();
+        }
+        if (converted.Count > 0)
+            Debug.Log($"[BomberSkinSheetGenerator] Imported {converted.Count} generated sheets as one sprite.");
     }
 
     // "ppu:index,x,y,width,height,pivotX,pivotY;..." for sheets of numbered sprites without

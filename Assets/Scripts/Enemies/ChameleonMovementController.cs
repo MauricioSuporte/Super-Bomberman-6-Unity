@@ -452,15 +452,11 @@ public class ChameleonMovementController : EnemyMovementController
             return;
 
         string sheetPath = SelectDisguiseSheetPath(out string selectionDescription);
-        Sprite[] sprites = Resources.LoadAll<Sprite>(sheetPath);
         disguiseFrameMap.Clear();
-
-        for (int i = 0; i < sprites.Length; i++)
-        {
-            Sprite sprite = sprites[i];
-            if (sprite != null && TryExtractFrameIndex(sprite.name, out int frameIndex) && !disguiseFrameMap.ContainsKey(frameIndex))
-                disguiseFrameMap.Add(frameIndex, sprite);
-        }
+        // The same frames the players use: generated palette sheets import as one sprite.
+        foreach (var frame in PlayerBomberSkinController.GetSheetFrames(sheetPath))
+            if (frame.Value != null)
+                disguiseFrameMap[frame.Key] = frame.Value;
 
         if (disguiseFrameMap.Count == 0)
             return;

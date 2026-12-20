@@ -555,6 +555,17 @@ public class PlayerBomberSkinController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// The frames of a skin sheet by frame index, shared with the players. Generated palette
+    /// sheets import as one sprite, so their frames exist only through the catalog layout.
+    /// </summary>
+    public static IReadOnlyDictionary<int, Sprite> GetSheetFrames(string sheetPath)
+    {
+        int slash = sheetPath.LastIndexOf('/');
+        return slash <= 0 ? new Dictionary<int, Sprite>()
+            : BuildFrameMap(sheetPath.Substring(0, slash), sheetPath.Substring(slash + 1));
+    }
+
     static Dictionary<int, Sprite> BuildFrameMap(string spritesResourcesPath, string sheetName)
     {
         string sheetPath = $"{spritesResourcesPath}/{sheetName}";
