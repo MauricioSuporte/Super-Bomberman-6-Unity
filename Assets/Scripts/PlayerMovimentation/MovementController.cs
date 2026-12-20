@@ -1964,22 +1964,22 @@ public partial class MovementController : MonoBehaviour, IKillable
     {
         Color color = useBlack ? Color.black : Color.white;
 
-        var hudPortrait = FindAnyObjectByType<HudPortraitInGridLayout>();
+        var hudPortrait = FrameObjectCache<HudPortraitInGridLayout>.AnyTracked();
         if (hudPortrait != null)
             hudPortrait.SetPlayerPortraitTint(playerId, color);
 
-        var battleHud = FindAnyObjectByType<BattleModeHud>();
+        var battleHud = FrameObjectCache<BattleModeHud>.AnyTracked();
         if (battleHud != null)
             battleHud.SetPlayerPortraitTint(playerId, color);
     }
 
     void ClearHudPortraitBlinkColor()
     {
-        var hudPortrait = FindAnyObjectByType<HudPortraitInGridLayout>();
+        var hudPortrait = FrameObjectCache<HudPortraitInGridLayout>.AnyTracked();
         if (hudPortrait != null)
             hudPortrait.ClearPlayerPortraitTint(playerId);
 
-        var battleHud = FindAnyObjectByType<BattleModeHud>();
+        var battleHud = FrameObjectCache<BattleModeHud>.AnyTracked();
         if (battleHud != null)
             battleHud.ClearPlayerPortraitTint(playerId);
     }
@@ -4101,11 +4101,11 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (!IsPlayer())
             return;
 
-        var hud = FindAnyObjectByType<HudPortraitInGridLayout>();
+        var hud = FrameObjectCache<HudPortraitInGridLayout>.AnyTracked();
         if (hud != null)
             hud.OnPlayerDied(PlayerId);
 
-        var battleHud = FindAnyObjectByType<BattleModeHud>();
+        var battleHud = FrameObjectCache<BattleModeHud>.AnyTracked();
         if (battleHud != null)
             battleHud.OnPlayerDied(PlayerId);
     }
@@ -4115,11 +4115,11 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (!IsPlayer())
             return;
 
-        var hud = FindAnyObjectByType<HudPortraitInGridLayout>();
+        var hud = FrameObjectCache<HudPortraitInGridLayout>.AnyTracked();
         if (hud != null)
             hud.OnPlayerRespawn(PlayerId);
 
-        var battleHud = FindAnyObjectByType<BattleModeHud>();
+        var battleHud = FrameObjectCache<BattleModeHud>.AnyTracked();
         if (battleHud != null)
             battleHud.OnPlayerRespawn(PlayerId);
     }

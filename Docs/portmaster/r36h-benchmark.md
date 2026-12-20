@@ -1085,3 +1085,47 @@ FPS não mudou: a 80 °C a CPU cai para 816 MHz, e 2-5, 3-4#2 e Battle 1 perdem 
 30–45% dos quadros fora das explosões. O próximo ganho de média está no custo fixo por
 quadro (IA COM ~4,6 ms no Battle, movimento e física dos jogadores ~1,6 ms, escuridão da
 3-4#2), não mais na detonação.
+
+## 19/12/2026 — Preparação da renderização na CPU
+
+Medição: cópia do URP 17.7 embutida só no projeto QA, com cronômetros em cada etapa de
+`UniversalRenderPipeline.Render` gravados no `.phases` (estresse, 20 s, ms por quadro na
+thread principal):
+
+| Etapa | 1-1 | 2-5 | 3-4#2 | Battle 1 |
+|---|---:|---:|---:|---:|
+| Total do `Render` | 3,75 | 4,30 | 5,73 | 4,34 |
+| `Submit` (nativo) | 1,17 | 1,25 | 1,79 | 1,61 |
+| `Cull` (nativo) | 0,66 | 0,75 | 1,42 | 0,80 |
+| Gravação do grafo do Renderer2D | 0,51 | 0,57 | 0,61 | 0,56 |
+| Execução do render graph | 0,18 | 0,20 | 0,21 | 0,20 |
+| Callback de fim de contexto (marcadores de borda) | 0,22 | 0,37 | 0,39 | 0,00 |
+| Demais etapas do URP (dados, volume, hash, compilação, limpeza) | ~0,5 | ~0,5 | ~0,5 | ~0,5 |
+
+- As cenas têm só 12–43 renderers ativos. O `Submit` cresce ~22 µs por draw sobre uma base
+  de ~0,75 ms, e o `Cull` tem ~0,6 ms fixos: a maior parte é custo fixo do URP, não dos sprites.
+- A/B no QA, todos descartados: renderer Universal (forward) no lugar do Renderer2D com o
+  mesmo custo; animação dos tilemaps congelada, 0,07–0,1 ms; canvases do HUD ocultos, 0,25 ms
+  no Battle e nada na campanha. O A/B do SRP Batcher não rodou (aparelho acima de 80 °C).
+- Os marcadores de borda custam ~0,2–0,4 ms só nos quadros com jogador fora da tela (já são
+  um único batch GL). O render target agora só é trocado nesses quadros.
+- Profiler nativo: a thread principal se chama "Unity Main Thre" (com espaços). Com
+  `UA_PROF=250 UA_PROF_THREADS="Unity Main Thre"` num `prof.env` lido pelo lançador do SB6 FPS
+  e `touch game/prof.req` durante a partida, o `prof-N.txt` sai em `sb6fps/game`. Os nomes do
+  `libunity.so` do build são só os exportados (build id diferente do Release do Editor), então
+  os nomes nativos não são confiáveis; os do IL2CPP são.
+
+Mudanças no código do jogo (todas as plataformas, offline e online):
+
+- `MovementController` pintava o retrato do HUD a cada quadro enquanto o jogador pisca com
+  duas buscas `FindAnyObjectByType` na cena inteira, uma delas sempre sem resultado (o HUD
+  do outro modo). `HudPortraitInGridLayout` e `BattleModeHud` se registram em
+  `FrameObjectCache<T>` e os avisos de retrato usam `AnyTracked()`, que não varre a cena.
+- Os resolvers de tile se registram do mesmo jeito; a busca de reserva por um resolver
+  inativo ou ausente roda no máximo a cada 5 s.
+- O log do código Konami só monta a mensagem com os logs ligados.
+
+Resultado no Battle 1: corrotinas 1,00 → 0,34 ms por quadro e `FixedUpdate` 1,30 → 1,05 ms. A
+preparação da renderização em si não tem mais folga relevante no código do jogo: o próximo
+ganho por quadro está nos scripts (`Update` 2–3 ms na campanha e ~8 ms no Battle com 5 COM,
+`FixedUpdate` ~2,5 ms na 2-5 e na 3-4#2, `LateUpdate` 3,4 ms na 3-4#2).

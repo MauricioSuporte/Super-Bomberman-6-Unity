@@ -19,8 +19,11 @@ public sealed class IndestructibleTileResolver : MonoBehaviour
 
     void Awake()
     {
+        FrameObjectCache<IndestructibleTileResolver>.Track(this);
         Rebuild();
     }
+
+    void OnDestroy() => FrameObjectCache<IndestructibleTileResolver>.Untrack(this);
 
     void OnEnable() => ComSceneObjects<IndestructibleTileResolver>.Invalidate();
 

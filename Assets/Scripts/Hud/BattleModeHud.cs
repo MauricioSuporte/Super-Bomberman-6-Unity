@@ -328,8 +328,13 @@ public sealed class BattleModeHud : MonoBehaviour
         CleanupRuntimeUi();
     }
 
+    // Players tint their portrait every frame while they blink: they find the HUD in the
+    // registry instead of searching the scene.
+    void Awake() => FrameObjectCache<BattleModeHud>.Track(this);
+
     void OnDestroy()
     {
+        FrameObjectCache<BattleModeHud>.Untrack(this);
         CleanupRuntimeUi();
     }
 

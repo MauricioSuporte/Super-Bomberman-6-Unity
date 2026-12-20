@@ -60,6 +60,29 @@ public static class FrameObjectCache<T> where T : Object
         return any;
     }
 
+    /// <summary>
+    /// FindAnyObjectByType&lt;T&gt;() for a type that Tracks every instance from Awake to
+    /// OnDestroy, without searching the scene: a type that is absent costs nothing.
+    /// </summary>
+    public static T AnyTracked()
+    {
+        if (!Application.isPlaying)
+            return Object.FindAnyObjectByType<T>();
+
+        for (int i = 0; i < tracked.Count; i++)
+        {
+            T item = tracked[i];
+            if (item == null)
+            {
+                tracked.RemoveAt(i--);
+                continue;
+            }
+            if (item is Component component && component.gameObject.activeInHierarchy)
+                return item;
+        }
+        return null;
+    }
+
     public static T[] Active()
     {
         if (!Application.isPlaying)

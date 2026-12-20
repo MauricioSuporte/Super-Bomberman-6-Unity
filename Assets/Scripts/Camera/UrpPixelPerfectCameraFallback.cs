@@ -142,11 +142,9 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
     {
         if (markerAtlas == null || markerAtlasMaterial == null)
             return;
-        RenderTexture previous = RenderTexture.active;
-        RenderTexture.active = null;
-        GL.Viewport(new Rect(0, 0, Screen.width, Screen.height));
+        // The back buffer is bound only on frames that draw a marker: switching the render
+        // target every frame cost ~0.25 ms on RK3326 with no player near an edge.
         DrawMarkers(imgui: false);
-        RenderTexture.active = previous;
     }
 
     internal void DrawMarkers()
@@ -219,7 +217,14 @@ public sealed class UrpPixelPerfectCameraFallback : MonoBehaviour
         bool atlas = markerAtlas != null && markerAtlasMaterial != null;
         // With an atlas the markers are drawn after rendering; IMGUI is the fallback only.
         if (imgui && !atlas) DrawPlayerMarkers(count, scale, 1f);
-        else if (!imgui && atlas) DrawAtlasMarkers(count, scale, 1f);
+        else if (!imgui && atlas)
+        {
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = null;
+            GL.Viewport(new Rect(0, 0, Screen.width, Screen.height));
+            DrawAtlasMarkers(count, scale, 1f);
+            RenderTexture.active = previous;
+        }
     }
 
     void PrepareMarkerStyle(float scale)

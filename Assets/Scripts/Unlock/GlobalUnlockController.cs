@@ -134,7 +134,8 @@ public class GlobalUnlockController : MonoBehaviour
         if (pressed == KonamiToken.None)
             return;
 
-        SLog($"Input token received={pressed} | currentStep={konamiStep}");
+        if (EnableSurgicalLogs)
+            SLog($"Input token received={pressed} | currentStep={konamiStep}");
 
         if (AdvanceKonami(pressed))
         {

@@ -529,7 +529,7 @@ public partial class BombController : MonoBehaviour
     }
 
     // Arenas without a resolver would repeat the scene search for every blast cell, so a
-    // missing resolver is searched for again at most twice a second and once per scene load.
+    // missing resolver is searched for again at most every five seconds and once per scene load.
     private static bool BeginResolverSearch(ref float next)
     {
         if (!Application.isPlaying)
@@ -537,7 +537,7 @@ public partial class BombController : MonoBehaviour
         if (Time.unscaledTime < next)
             return false;
 
-        next = Time.unscaledTime + 0.5f;
+        next = Time.unscaledTime + 5f;
         return true;
     }
 
@@ -566,10 +566,10 @@ public partial class BombController : MonoBehaviour
             destructibleTileResolver = sharedDestructibleResolver;
             return;
         }
-        if (!BeginResolverSearch(ref nextDestructibleResolverSearch))
+        // Resolvers register themselves; the scene search below only finds an inactive one.
+        destructibleTileResolver = FrameObjectCache<DestructibleTileResolver>.AnyTracked();
+        if (destructibleTileResolver == null && !BeginResolverSearch(ref nextDestructibleResolverSearch))
             return;
-
-        destructibleTileResolver = FindAnyObjectByType<DestructibleTileResolver>();
 
         if (destructibleTileResolver == null && destructibleTiles != null)
             destructibleTileResolver = destructibleTiles.GetComponentInParent<DestructibleTileResolver>(true);
@@ -594,10 +594,10 @@ public partial class BombController : MonoBehaviour
             groundTileResolver = sharedGroundResolver;
             return;
         }
-        if (!BeginResolverSearch(ref nextGroundResolverSearch))
+        // Resolvers register themselves; the scene search below only finds an inactive one.
+        groundTileResolver = FrameObjectCache<GroundTileResolver>.AnyTracked();
+        if (groundTileResolver == null && !BeginResolverSearch(ref nextGroundResolverSearch))
             return;
-
-        groundTileResolver = FindAnyObjectByType<GroundTileResolver>();
 
         if (groundTileResolver == null && groundTiles != null)
             groundTileResolver = groundTiles.GetComponentInParent<GroundTileResolver>(true);
@@ -622,10 +622,10 @@ public partial class BombController : MonoBehaviour
             indestructibleTileResolver = sharedIndestructibleResolver;
             return;
         }
-        if (!BeginResolverSearch(ref nextIndestructibleResolverSearch))
+        // Resolvers register themselves; the scene search below only finds an inactive one.
+        indestructibleTileResolver = FrameObjectCache<IndestructibleTileResolver>.AnyTracked();
+        if (indestructibleTileResolver == null && !BeginResolverSearch(ref nextIndestructibleResolverSearch))
             return;
-
-        indestructibleTileResolver = FindAnyObjectByType<IndestructibleTileResolver>();
 
         if (indestructibleTileResolver == null && stageBoundsTiles != null)
             indestructibleTileResolver = stageBoundsTiles.GetComponentInParent<IndestructibleTileResolver>(true);

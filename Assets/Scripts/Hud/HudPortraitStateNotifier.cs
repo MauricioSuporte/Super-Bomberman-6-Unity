@@ -12,10 +12,10 @@ public static class HudPortraitStateNotifier
 
     internal static void Apply(int playerId, HudPortraitState state, bool active)
     {
-        HudPortraitInGridLayout normalHud = Object.FindAnyObjectByType<HudPortraitInGridLayout>();
+        HudPortraitInGridLayout normalHud = FrameObjectCache<HudPortraitInGridLayout>.AnyTracked();
         normalHud?.SetPlayerPortraitState(playerId, state, active);
 
-        BattleModeHud battleHud = Object.FindAnyObjectByType<BattleModeHud>();
+        BattleModeHud battleHud = FrameObjectCache<BattleModeHud>.AnyTracked();
         battleHud?.SetPlayerPortraitState(playerId, state, active);
     }
 }

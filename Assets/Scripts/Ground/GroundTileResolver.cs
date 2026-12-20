@@ -20,8 +20,11 @@ public sealed class GroundTileResolver : MonoBehaviour
 
     void Awake()
     {
+        FrameObjectCache<GroundTileResolver>.Track(this);
         Rebuild();
     }
+
+    void OnDestroy() => FrameObjectCache<GroundTileResolver>.Untrack(this);
 
     void OnValidate()
     {

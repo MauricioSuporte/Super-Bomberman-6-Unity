@@ -66,6 +66,12 @@ public sealed class HudPortraitInGridLayout : MonoBehaviour
     bool loaded;
     bool runtimeLayoutApplied;
 
+    // Players tint their portrait every frame while they blink: they find the HUD in the
+    // registry instead of searching the scene.
+    void Awake() => FrameObjectCache<HudPortraitInGridLayout>.Track(this);
+
+    void OnDestroy() => FrameObjectCache<HudPortraitInGridLayout>.Untrack(this);
+
     void OnEnable()
     {
         runtimeLayoutApplied = false;

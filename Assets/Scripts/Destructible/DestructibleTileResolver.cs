@@ -22,8 +22,11 @@ public sealed class DestructibleTileResolver : MonoBehaviour
 
     void Awake()
     {
+        FrameObjectCache<DestructibleTileResolver>.Track(this);
         Rebuild();
     }
+
+    void OnDestroy() => FrameObjectCache<DestructibleTileResolver>.Untrack(this);
 
     void OnValidate()
     {
