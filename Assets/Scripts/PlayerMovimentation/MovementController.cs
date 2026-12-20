@@ -718,7 +718,7 @@ public partial class MovementController : MonoBehaviour, IKillable
             r.enabled = on;
 
         // The sprite may have been hidden independently of its animation.
-        if (r.TryGetComponent(out SpriteRenderer sr) && sr != null && sr.enabled != on)
+        if (r.TryGetOwnSpriteRenderer(out SpriteRenderer sr) && sr.enabled != on)
             sr.enabled = on;
     }
 
@@ -736,7 +736,7 @@ public partial class MovementController : MonoBehaviour, IKillable
     }
 
     static bool IsVisibleFoot(AnimatedSpriteRenderer r) =>
-        r != null && r.enabled && r.TryGetComponent<SpriteRenderer>(out var s) && s.enabled && s.gameObject.activeInHierarchy;
+        r != null && r.enabled && r.TryGetOwnSpriteRenderer(out var s) && s.enabled && s.gameObject.activeInHierarchy;
 
     private void DisableAllFootSprites()
     {
@@ -1398,6 +1398,8 @@ public partial class MovementController : MonoBehaviour, IKillable
                dualSwitchTimer > 0f;
     }
 
+    BombKickAbility cachedKickAbility;
+
     public void ApplyDirectionFromVector(Vector2 dir)
     {
         if (IsRidingPlaying())
@@ -1415,8 +1417,10 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (dir != Vector2.zero)
             SetFacingDirection(dir, "ApplyDirectionFromVector");
 
-        if (!predictLocally && dir != Vector2.zero && TryGetComponent<BombKickAbility>(out var kickAbility) && kickAbility != null)
-            kickAbility.NotifyOwnerDirectionChanged(dir);
+        // Called every frame while walking: keep the kick ability instead of asking for it.
+        if (!predictLocally && dir != Vector2.zero &&
+            (cachedKickAbility != null || TryGetComponent(out cachedKickAbility)))
+            cachedKickAbility.NotifyOwnerDirectionChanged(dir);
 
         if (externalVisualSuppressed || visualOverrideActive)
             return;

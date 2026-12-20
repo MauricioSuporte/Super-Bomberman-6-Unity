@@ -48,6 +48,9 @@ public class PlayerInputManager : MonoBehaviour
     private readonly Dictionary<int, MovementController> playerControllers = new();
     private readonly HashSet<int> playersUsingSpringLauncher = new();
     private readonly bool[] playersRidingBoat = new bool[MaxSupportedPlayerId + 1];
+    // Looked up with the per-frame player cache; held actions ask for it on every query.
+    private readonly StunReceiver[] playerStunReceivers = new StunReceiver[MaxSupportedPlayerId + 1];
+    private readonly MovementController[] playerStunOwners = new MovementController[MaxSupportedPlayerId + 1];
     private readonly bool[] playersUsingSpringLauncherState = new bool[MaxSupportedPlayerId + 1];
     private readonly bool[,] rawHeldCache = new bool[MaxSupportedPlayerId + 1, PlayerActionCount];
     private readonly bool[,] rawDownCache = new bool[MaxSupportedPlayerId + 1, PlayerActionCount];
@@ -383,10 +386,18 @@ public class PlayerInputManager : MonoBehaviour
             playerControllers.TryGetValue(playerId, out mc);
         }
 
-        return mc != null &&
-               mc.TryGetComponent(out StunReceiver stunReceiver) &&
-               stunReceiver != null &&
-               stunReceiver.IsStunned;
+        if (mc == null)
+            return false;
+
+        // The receiver is kept per player object; the stun itself is still read live.
+        if (playerStunOwners[playerId] != mc)
+        {
+            mc.TryGetComponent(out playerStunReceivers[playerId]);
+            playerStunOwners[playerId] = mc;
+        }
+
+        StunReceiver stunReceiver = playerStunReceivers[playerId];
+        return stunReceiver != null && stunReceiver.IsStunned;
     }
 
     public PlayerInputProfile GetPlayer(int playerId)

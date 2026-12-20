@@ -85,6 +85,8 @@ namespace Assets.Scripts.Netcode
 
         void LateUpdate()
         {
+            // Offline every step below returns at once; skip the component lookups each frame.
+            if (!NetSync.IsOnline && !GameplayLatencyDiagnostics.Enabled) return;
             LateUpdateCore();
             // Runs at order 1000, after every default-order presenter: the last word on which player body is visible.
             if (!isServer) GetComponent<NetworkPlayerAnimation>()?.EnforceAuthorityPose();

@@ -347,6 +347,12 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             if (mover.ComposesConveyorInNetworkTick(this)) continue;
 
             int objectKey = GetObjectKey(mover.gameObject);
+            // Off the belt with no turn pending, TryGetConveyorTarget returns false and has
+            // no state to clear: skip the four ability lookups each physics step.
+            if (!lockedTargetCellByObject.ContainsKey(objectKey) &&
+                !IsActiveConveyorCell(groundTilemap.WorldToCell(mover.Rigidbody.position)))
+                continue;
+
             if (ShouldIgnorePlayerConveyorEffect(mover))
             {
                 ClearObjectConveyorState(objectKey);

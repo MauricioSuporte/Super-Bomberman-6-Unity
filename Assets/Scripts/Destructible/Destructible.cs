@@ -11,6 +11,7 @@ public class Destructible : MonoBehaviour
     // instances are reused per prefab. OnEnable restarts AnimatedSpriteRenderer from frame 0.
     static readonly Dictionary<Destructible, Stack<Destructible>> Pools = new();
     Destructible poolPrefab;
+    AnimatedSpriteRenderer breakAnimation;
 
     // Inactive parent for break animations cloned ahead of time, one per scene.
     static Transform idleHolder;
@@ -77,6 +78,10 @@ public class Destructible : MonoBehaviour
                 if (target.parent != parent)
                     target.SetParent(parent, false);
                 target.SetPositionAndRotation(position, Quaternion.identity);
+                // The animation keeps the position it first played at as its base; without
+                // this the break showed up again over a block broken earlier.
+                if (reused.breakAnimation != null || reused.TryGetComponent(out reused.breakAnimation))
+                    reused.breakAnimation.RebaseVisualPosition();
                 reused.gameObject.SetActive(true);
                 return reused;
             }

@@ -443,17 +443,14 @@ public sealed class ElectroMovementController : PersecutingEnemyMovementControll
             sr.flipX = (dir == Vector2.right);
     }
 
+    // Checked every physics step: one shared array instead of a new one per call.
+    static readonly Vector2[] LineOfSightDirections = { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
+
     private bool TryGetPlayerDirectionLineOfSight(out Vector2 dirToPlayer)
     {
         dirToPlayer = Vector2.zero;
 
-        Vector2[] dirs =
-        {
-            Vector2.up,
-            Vector2.down,
-            Vector2.left,
-            Vector2.right
-        };
+        Vector2[] dirs = LineOfSightDirections;
 
         int mask = obstacleMask | playerLayerMask;
 

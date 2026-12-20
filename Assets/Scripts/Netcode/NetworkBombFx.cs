@@ -492,13 +492,22 @@ namespace Assets.Scripts.Netcode
             PresentFrame(Time.deltaTime, Time.unscaledDeltaTime);
         }
 
+        bool offlinePresentationCleared;
+
         void PresentFrame(float deltaTime, float unscaledDeltaTime)
         {
             if (!NetSync.IsOnline || isServer || !NetworkClient.active)
             {
-                ClearKickPlayback();
+                // Offline nothing fills the client presentation state (every producer checks
+                // the net mode first), so one clear is enough instead of thirteen per frame.
+                if (NetSync.IsOnline || !offlinePresentationCleared)
+                {
+                    ClearKickPlayback();
+                    offlinePresentationCleared = !NetSync.IsOnline;
+                }
                 return;
             }
+            offlinePresentationCleared = false;
             UpdateTileMotionPresentation();
             UpdatePlacementPresentation(unscaledDeltaTime);
             UpdateRidingPresentation(deltaTime, unscaledDeltaTime);

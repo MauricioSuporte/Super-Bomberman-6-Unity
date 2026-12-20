@@ -1129,3 +1129,44 @@ Resultado no Battle 1: corrotinas 1,00 → 0,34 ms por quadro e `FixedUpdate` 1,
 preparação da renderização em si não tem mais folga relevante no código do jogo: o próximo
 ganho por quadro está nos scripts (`Update` 2–3 ms na campanha e ~8 ms no Battle com 5 COM,
 `FixedUpdate` ~2,5 ms na 2-5 e na 3-4#2, `LateUpdate` 3,4 ms na 3-4#2).
+
+## 20/12/2026 — Animação de quebra fantasma e scripts do jogador
+
+Correção visual: a animação de quebra reaproveitada do pool aparecia de novo sobre um bloco
+quebrado antes. O `AnimatedSpriteRenderer` guarda no `Awake` a posição local em que o objeto
+começou e devolve o objeto a ela ao desativar e a cada quadro aplicado; uma instância movida
+enquanto inativa voltava ao lugar da primeira quebra. `Destructible.Spawn` agora chama
+`RebaseVisualPosition()` antes de reativar. As partes de explosão têm `Rigidbody2D`, e o
+componente não mexe na posição delas. Validado com capturas da segunda e da terceira onda
+de quebra na 1-1: só os tiles atingidos pela chama atual mostram a animação.
+
+Medição dos scripts do jogador (cronômetros por método só no QA, ms por quadro, 4 jogadores
+na campanha e 6 no Battle):
+
+| Script | 1-1 | 2-5 | 3-4#2 | Battle 1 |
+|---|---:|---:|---:|---:|
+| `MovementController.FixedUpdate` | 0,79 | 0,98 | 1,35 | 1,46 |
+| `MovementController.Update` (entrada) | 0,51 | 0,49 | 0,62 | 1,09 |
+| `InactivityAnimation.Update` | 0,25 | 0,25 | 0,29 | 0,32 |
+| `BombController.Update` | 0,18 | 0,19 | 0,22 | 0,34 |
+| `NetworkBombFx.LateUpdate` | 0,13 → 0,01 | 0,14 → 0,01 | 0,16 → 0,01 | 0,17 → 0,01 |
+| `NetworkMountAnimation.LateUpdate` | 0,06 → 0,00 | 0,08 → 0,01 | 0,11 → 0,01 | 0,11 → 0,01 |
+| Esteiras (`BattleMode5ConveyorController.FixedUpdate`) | — | — | 0,48 → 0,18 | — |
+
+- Dentro do `FixedUpdate` do jogador, as sobreposições de física (`GetObstacleHitCount`) somam
+  0,26–0,57 ms e são chamadas várias vezes por passo por `IsSolidAt` e `IsBlockedAtPosition`.
+  Memorizar essas consultas dentro do passo exige cuidado: um chute dentro da checagem de
+  bloqueio muda o mundo no meio do passo.
+- Offline, `NetworkBombFx` limpava treze estados de previsão de cliente a cada quadro, e
+  `NetworkMountAnimation` fazia buscas de componente que retornavam sem efeito; agora a limpeza
+  roda uma vez e o `LateUpdate` sai cedo. Online, o comportamento é o mesmo de antes.
+- As esteiras pulam as quatro buscas de habilidade por jogador fora da esteira e sem curva
+  pendente (o alvo retornaria falso sem estado para limpar).
+- Caches por objeto: habilidade de chute no `ApplyDirectionFromVector`, `SpriteRenderer` do
+  próprio objeto no `AnimatedSpriteRenderer`, `StunReceiver` por jogador no `PlayerInputManager`
+  (o atordoamento continua lido ao vivo). O Electro não aloca mais o vetor de direções a cada passo.
+- O profiler nativo perde a pilha quando o código nativo não tem frame pointer: 53–79% das
+  amostras ficam sem origem, e os nomes nativos aparecem trocados. Use os cronômetros por método
+  do QA (`PortMasterSceneFps.Scope`) para custos de script.
+- Os logs pesados do movimento (`LogCurve`, `LogBombEscape`) têm `[Conditional]` e não custam
+  nada no build; nenhum pico das medições teve coleta de GC.

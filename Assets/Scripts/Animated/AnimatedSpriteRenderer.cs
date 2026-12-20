@@ -143,6 +143,25 @@ public class AnimatedSpriteRenderer : MonoBehaviour
 
     bool imageSearched;
 
+    SpriteRenderer ownSpriteRenderer;
+    bool ownSpriteSearched;
+
+    /// <summary>
+    /// The SpriteRenderer on this same object, as TryGetComponent returns it, looked up once.
+    /// Movement toggles it every frame while walking.
+    /// </summary>
+    public bool TryGetOwnSpriteRenderer(out SpriteRenderer renderer)
+    {
+        if (!ownSpriteSearched)
+        {
+            TryGetComponent(out ownSpriteRenderer);
+            ownSpriteSearched = true;
+        }
+
+        renderer = ownSpriteRenderer;
+        return renderer != null;
+    }
+
     void EnsureTargets()
     {
         if (spriteRenderer == null)
@@ -318,6 +337,18 @@ public class AnimatedSpriteRenderer : MonoBehaviour
 
         animationTime = sequenceDuration / Mathf.Max(1, framesInCycle);
         animationTime = Mathf.Max(animationTime, 0.0001f);
+    }
+
+    /// <summary>
+    /// Takes the visual's current local position as the base frame offsets are added to.
+    /// The base is captured once in Awake, so an instance moved while inactive (a pooled
+    /// one) would otherwise jump back to where it first played when enabled or disabled.
+    /// </summary>
+    public void RebaseVisualPosition()
+    {
+        EnsureTargets();
+        if (visualTransform != null)
+            initialVisualLocalPosition = visualTransform.localPosition;
     }
 
     public void RefreshFrame() => ApplyFrame();
