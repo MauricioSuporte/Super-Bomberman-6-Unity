@@ -475,6 +475,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
             frameStart = 0;
             Array.Clear(totals, 0, totals.Length);
             scriptTicks.Clear();
+            ObstacleProbeStats.Reset();
             frames = 0;
             last = 0;
             Collecting = true;
@@ -491,6 +492,8 @@ public sealed class PortMasterSceneFps : MonoBehaviour
                     writer.WriteLine(names[i] + "," + (totals[i] * scale).ToString("F3", CultureInfo.InvariantCulture));
             foreach (var pair in scriptTicks)
                 writer.WriteLine("script." + pair.Key + "," + (pair.Value * scale).ToString("F3", CultureInfo.InvariantCulture));
+            writer.WriteLine(FormattableString.Invariant(
+                $"probe,hits={ObstacleProbeStats.Hits},misses={ObstacleProbeStats.Misses},verify={ObstacleProbeStats.Verify},mismatches={ObstacleProbeStats.Mismatches},order={ObstacleProbeStats.OrderMismatches}"));
             foreach (string spike in spikes)
                 writer.WriteLine(spike);
         }
@@ -610,6 +613,12 @@ public sealed class PortMasterSceneFps : MonoBehaviour
         // A screenshot after every scene sample, to check overlays such as edge markers.
         bool shotEveryScene = File.Exists(Path.Combine(root, "fps-shot.flag"));
         bool breakShot = File.Exists(Path.Combine(root, "fps-break-shot.flag"));
+        // fps-probe-verify.flag: every reused movement probe is asked to Box2D again and compared.
+        ObstacleProbeStats.Verify = File.Exists(Path.Combine(root, "fps-probe-verify.flag"));
+        // fps-no-probe-cache.flag: A/B without the per-step movement probe cache.
+        typeof(MovementController).GetField("obstacleProbeCacheDisabled",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+            ?.SetValue(null, File.Exists(Path.Combine(root, "fps-no-probe-cache.flag")));
         string config = Path.Combine(root, "fps-scenes.txt");
         string selection = File.Exists(config) ? File.ReadAllText(config).Trim() : "quick";
         if (selection == "rooms" || selection.StartsWith("Stage_3-", StringComparison.Ordinal))

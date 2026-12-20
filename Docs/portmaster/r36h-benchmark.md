@@ -1170,3 +1170,26 @@ na campanha e 6 no Battle):
   do QA (`PortMasterSceneFps.Scope`) para custos de script.
 - Os logs pesados do movimento (`LogCurve`, `LogBombEscape`) têm `[Conditional]` e não custam
   nada no build; nenhum pico das medições teve coleta de GC.
+
+## 20/12/2026 — Reaproveitamento das caixas de colisão do movimento
+
+- O `MovementController` repetia, no mesmo passo, a mesma caixa de `OverlapBox` em várias
+  checagens (curva, deslize, bloqueio, bomba). Agora o resultado fica guardado durante um
+  `FixedUpdate` ou `Update` do jogador (até 16 caixas, comparação exata de posição e tamanho) e é
+  descartado a cada `Rigidbody.position =`, a cada habilidade que trata um bloqueio (chute,
+  empurrão) e quando o filtro de obstáculos muda. Fora desse escopo, a consulta é direta como antes.
+- Validação no R36H com `fps-probe-verify.flag` (refaz a consulta e compara): 0 divergências em
+  1-1, 2-5, 3-3 (três salas), 3-4 sala 2, Battle 1 e Battle 5; cerca de 20% das consultas
+  reaproveitadas. `fps-no-probe-cache.flag` desliga o cache para A/B: no Battle 1,
+  `PlayerMovement` caiu de 0,81 para 0,71 ms por quadro, e `PlayerPhysicsStep` de 0,83 para 0,78 ms.
+- O primeiro build travou (SIGSEGV) porque o invólucro da habilidade chamava a si mesmo. Os testes
+  EditMode `MovementProbeCache_*` agora cobrem esse caminho com uma habilidade que tira o bloco da
+  frente, além de rotas com pilares e curvas no meio do tile, comparando posição a posição com o
+  cache desligado.
+- Matriz de colisão 2D: `Explosion` não gera mais contato com `Explosion` nem com `Stage`. Nenhum
+  objeto dessas camadas tem `OnTrigger*`/`OnCollision*` que reaja ao outro; as consultas por
+  camada (`OverlapBox`, raycasts) não usam a matriz. `Physics2DFixedUpdate` na 3-4 sala 2 caiu de
+  1,22 para 1,01 ms por quadro; no Battle 1 ficou igual.
+- O FPS médio continua limitado pela temperatura (~52 na 3-4 sala 2, 50–55 no Battle 1 com cinco
+  COM Hard); o ganho aparece em ms por quadro. No Battle, a IA dos COM (`ComUpdate` ~4,5 ms) segue
+  sendo o maior custo de script.

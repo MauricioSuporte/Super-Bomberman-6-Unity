@@ -393,6 +393,7 @@ public partial class MovementController : MonoBehaviour, IKillable
     {
         Rigidbody.linearVelocity = Vector2.zero;
         Rigidbody.position = position;
+        InvalidateObstacleProbes();
         transform.position = new Vector3(position.x, position.y, transform.position.z);
     }
 
@@ -832,6 +833,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (!ShouldSimulateLocallyOrPredict)
             return;
 
+        using var obstacleProbeCache = BeginObstacleProbeCache();
         using var performanceSample = BattleModePerformanceMarkers.PlayerUpdate.Auto();
         using var timing = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.PlayerMovement);
 
@@ -2007,6 +2009,7 @@ public partial class MovementController : MonoBehaviour, IKillable
 
     private void RebuildObstacleContactFilter()
     {
+        InvalidateObstacleProbes();
         obstacleContactFilter = new ContactFilter2D { useLayerMask = true };
         obstacleContactFilter.SetLayerMask(obstacleMask);
         obstacleContactFilter.useTriggers = true;
@@ -2017,9 +2020,94 @@ public partial class MovementController : MonoBehaviour, IKillable
         RebuildObstacleContactFilter();
     }
 
+    // One movement step asks the same boxes several times (IsSolidAt, IsBlockedAtPosition,
+    // alignment, centering, corridor lock). While a step runs, each box is asked to Box2D once and
+    // its colliders are reused; the filters after the query still read bombs and abilities live.
+    // Anything that can move a collider mid-step (an ability handling a blocked hit, a teleport of
+    // the body, a new contact filter) drops the stored boxes.
+    struct ObstacleProbe
+    {
+        public Vector2 position, size;
+        public int count;
+        public Collider2D[] hits;
+    }
+
+    readonly ObstacleProbe[] obstacleProbes = new ObstacleProbe[16];
+    int obstacleProbeCount;
+    int obstacleProbeDepth;
+    static bool obstacleProbeCacheDisabled; // Tests and the FPS harness compare both paths.
+
+    readonly struct ObstacleProbeScope : IDisposable
+    {
+        readonly MovementController owner;
+        public ObstacleProbeScope(MovementController owner) => this.owner = owner;
+        public void Dispose()
+        {
+            if (owner != null && --owner.obstacleProbeDepth <= 0)
+            {
+                owner.obstacleProbeDepth = 0;
+                owner.obstacleProbeCount = 0;
+            }
+        }
+    }
+
+    ObstacleProbeScope BeginObstacleProbeCache()
+    {
+        if (obstacleProbeDepth++ == 0)
+            obstacleProbeCount = 0;
+        return new ObstacleProbeScope(this);
+    }
+
+    void InvalidateObstacleProbes() => obstacleProbeCount = 0;
+
+    bool HandleBlockedHit(IMovementAbility ability, Collider2D hit, Vector2 dir)
+    {
+        // A kick or push moves bombs and syncs transforms: the stored boxes are stale either way.
+        InvalidateObstacleProbes();
+        bool handled = ability.TryHandleBlockedHit(hit, dir, tileSize, obstacleMask);
+        InvalidateObstacleProbes();
+        return handled;
+    }
+
     private int GetObstacleHitCount(Vector2 worldPosition, Vector2 size)
     {
-        return Physics2D.OverlapBox(worldPosition, size, 0f, obstacleContactFilter, obstacleOverlapBuffer);
+        if (obstacleProbeDepth == 0 || obstacleProbeCacheDisabled)
+            return Physics2D.OverlapBox(worldPosition, size, 0f, obstacleContactFilter, obstacleOverlapBuffer);
+
+        for (int i = 0; i < obstacleProbeCount; i++)
+        {
+            ref ObstacleProbe probe = ref obstacleProbes[i];
+            // Exact match: Vector2 == tolerates 1e-5, and a probe must see exactly its own box.
+            if (probe.position.x == worldPosition.x && probe.position.y == worldPosition.y &&
+                probe.size.x == size.x && probe.size.y == size.y)
+            {
+                Array.Copy(probe.hits, obstacleOverlapBuffer, probe.count);
+#if SB6_PORTMASTER_FPS
+                if (ObstacleProbeStats.Verify)
+                    ObstacleProbeStats.Check(
+                        Physics2D.OverlapBox(worldPosition, size, 0f, obstacleContactFilter, ObstacleProbeStats.Fresh),
+                        probe.hits, probe.count, name, worldPosition);
+                else
+                    ObstacleProbeStats.Hit();
+#endif
+                return probe.count;
+            }
+        }
+
+        int count = Physics2D.OverlapBox(worldPosition, size, 0f, obstacleContactFilter, obstacleOverlapBuffer);
+#if SB6_PORTMASTER_FPS
+        ObstacleProbeStats.Miss();
+#endif
+        if (obstacleProbeCount < obstacleProbes.Length)
+        {
+            ref ObstacleProbe stored = ref obstacleProbes[obstacleProbeCount++];
+            stored.position = worldPosition;
+            stored.size = size;
+            stored.count = count;
+            stored.hits ??= new Collider2D[obstacleOverlapBuffer.Length];
+            Array.Copy(obstacleOverlapBuffer, stored.hits, count);
+        }
+        return count;
     }
 
     private bool IsSolidAtCustom(Vector2 worldPosition, float sizeMul)
@@ -2089,6 +2177,7 @@ public partial class MovementController : MonoBehaviour, IKillable
             return;
 
         MotionDiagnosticProbe.SimulationTick(this);
+        using var obstacleProbeCache = BeginObstacleProbeCache();
         using var performanceSample = BattleModePerformanceMarkers.PlayerFixedUpdate.Auto();
         using var timing = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.PlayerPhysicsStep);
 
@@ -2960,7 +3049,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                         var ability = movementAbilities[i];
                         if (ability != null && ability.IsEnabled && (!predictLocally || ability is BombKickAbility))
                         {
-                            if (ability.TryHandleBlockedHit(hit, dirForSize, tileSize, obstacleMask))
+                            if (HandleBlockedHit(ability, hit, dirForSize))
                             {
                                 if (IsKickMovingForMotor(hitBomb))
                                     _lastAdjKickedBomb = hitBomb;
@@ -3039,7 +3128,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                             var ability = movementAbilities[i];
                             if (ability != null && ability.IsEnabled && (!predictLocally || ability is BombKickAbility))
                             {
-                                if (ability.TryHandleBlockedHit(bombCollider, dirForSize, tileSize, obstacleMask))
+                                if (HandleBlockedHit(ability, bombCollider, dirForSize))
                                 {
                                     if (IsKickMovingForMotor(bomb))
                                         _lastAdjKickedBomb = bomb;
@@ -3103,7 +3192,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                         var ability = movementAbilities[i];
                         if (ability != null && ability.IsEnabled && (!predictLocally || ability is BombKickAbility))
                         {
-                            if (ability.TryHandleBlockedHit(bombCollider, dirForSize, tileSize, obstacleMask))
+                            if (HandleBlockedHit(ability, bombCollider, dirForSize))
                             {
                                 if (IsKickMovingForMotor(bomb))
                                     _lastAdjKickedBomb = bomb;
@@ -3913,6 +4002,7 @@ public partial class MovementController : MonoBehaviour, IKillable
             Rigidbody.linearVelocity = Vector2.zero;
             Rigidbody.angularVelocity = 0f;
             Rigidbody.position = worldPosition;
+            InvalidateObstacleProbes();
         }
 
         transform.position = new Vector3(worldPosition.x, worldPosition.y, transform.position.z);
@@ -4202,6 +4292,7 @@ public partial class MovementController : MonoBehaviour, IKillable
 
             if (snapToPortalCenter)
                 Rigidbody.position = portalCenter;
+                InvalidateObstacleProbes();
         }
 
         if (snapToPortalCenter)
@@ -4798,6 +4889,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         {
             Rigidbody.linearVelocity = Vector2.zero;
             Rigidbody.position = worldPos;
+            InvalidateObstacleProbes();
         }
         else
         {
@@ -5745,7 +5837,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                         signedAxisOffset < 0 && perpendicularOffset <= tileSize * 0.25f)
                     {
                         MotionDiagnosticProbe.KickContact(this, bomb, dir, playerToBombDist);
-                        if (ability.TryHandleBlockedHit(bombCollider, dir, tileSize, obstacleMask))
+                        if (HandleBlockedHit(ability, bombCollider, dir))
                         {
                             GetComponent<Assets.Scripts.Netcode.NetworkBombFx>()?.MarkInitialMotorHold(bomb);
                             _lastAdjKickedBomb = bomb;
@@ -5754,7 +5846,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                     }
                     continue;
                 }
-                bool handled = ability.TryHandleBlockedHit(bombCollider, dir, tileSize, obstacleMask);
+                bool handled = HandleBlockedHit(ability, bombCollider, dir);
 
                 LogBombEscape(
                     $"[KickAdj] RESULT ability:{ability.GetType().Name} bomb:{bomb.name} handled:{handled} " +
