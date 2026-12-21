@@ -6260,4 +6260,4 @@ Mudanças de apresentação, UI e conteúdo, sem tocar protocolo nem estado de r
 
 Validação: 1274/1274 EditMode (OnlineRoom, BattleModeCom, OnlineChat, OnlineLobbyInput), 245/245 Python Ci e 19/19 RoomDirectory. No R36H, o build FPS (8e1b1ce mais estas mudanças) passou pelo stress da 2-5 e pela 3-3 em fluxo real.
 
-Limites: não houve sessão com servidor dedicado e dois clientes, nem conferência manual do teclado, do MagnetBomber ou do menu de skins no aparelho. A invisibilidade na 3-3 não foi reproduzida. O relato de SFX não foi confirmado: todos os caminhos de som de bomba, chute, soco, quique e Louie aplicam `SfxVolume`.
+Limites: não houve sessão com servidor dedicado e dois clientes, nem conferência manual do teclado, do MagnetBomber ou do menu de skins no aparelho. A invisibilidade relatada era na 2-3 (ordem de desenho empatada com os tilemaps); foi corrigida e conferida pelo jogador no slot SB6 Teste, junto com os demais ajustes. O relato de SFX não foi confirmado: todos os caminhos de som de bomba, chute, soco, quique e Louie aplicam `SfxVolume`.

@@ -1210,5 +1210,8 @@ usam a mesma grade.
 | Com a grade (2 execuções) | 28,1 / 22,6 ms | 39,3 / 26,9 ms | 19 / 5 | 56,8 / 59,1 |
 
 - `fps-real-flow.flag` roda as fases como o jogador as começa (1 jogador, caminhada da introdução).
-  Na 3-3, barcos, gêiseres e a saída apareceram nas três salas também assim; o relato de objetos
-  invisíveis na 3-3 não foi reproduzido pelo harness.
+- 2-3: molas, barco, submarino e porta de saída estavam em Default/0, empatados com os tilemaps de
+  chão, água e blocos fixos. Com o empate, o Unity 6000.7 passou a desenhá-los por baixo; no R36H
+  eles estavam ativos e dentro da câmera, mas sumidos. Agora usam a ordem 1, acima do chão e abaixo
+  dos jogadores (4–5). A correção vem do prefab e da cena, então vale offline e online. Conferido
+  pelo jogador no slot `SB6 Teste`.
