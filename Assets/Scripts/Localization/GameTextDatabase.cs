@@ -938,6 +938,21 @@ public static partial class GameTextDatabase
         TeamMembers = "TEAM MEMBERS",
         RuleConfig = "RULE CONFIG",
         StageSelect = "STAGE SELECT",
+        VariantSelect = "VARIANT SELECT",
+        ArenaVariants = new[] { "ORIGINAL", "CENTER", "MAZE", "INNER START", "ALL ITEMS" },
+        PowerZoneVariants = new[] { "ORIGINAL", "FORTRESS", "PINBALL", "BARRAGE", "CROSSROADS" },
+        GrateVariants = new[] { "ORIGINAL", "SHUTTERS", "TWIN WALLS", "BASTION", "FIRE CROSS" },
+        MagnetVariants = new[] { "ORIGINAL", "VORTEX", "FURNACE", "CROSSFIRE", "CHAIN REACTION" },
+        BlackoutVariants = new[] { "ORIGINAL", "POLES", "TRIANGLE", "ORBIT", "CONSTELLATION" },
+        PortalRailVariants = new[] { "ORIGINAL", "WINGS", "FORK", "JUNCTION", "TWIN SWITCH" },
+        MinecartVariants = new[] { "ORIGINAL", "SLALOM", "CASCADE", "SPIRAL", "CROWN" },
+        WetlandsVariants = new[] { "ORIGINAL", "ISLETS", "RAPIDS", "MANGROVE", "LAGOON" },
+        PortalZoneVariants = new[] { "ORIGINAL", "JUNCTION", "SIDELINES", "ORBIT", "PRISM" },
+        ArrowZoneVariants = new[] { "ORIGINAL", "PINBALL", "CROSSFIRE", "MIRRORS", "ROULETTE" },
+        ConveyorZoneVariants = new[] { "ORIGINAL", "TWIN ENGINES", "CHICANE", "EXPRESS", "WINDMILL" },
+        SpringZoneVariants = new[] { "ORIGINAL", "DIAMOND", "TWIN RINGS", "SLALOM", "STARLIGHT" },
+        PowderZoneVariants = new[] { "ORIGINAL", "CROSS", "HOURGLASS", "ZIGZAG", "CASTLE" },
+        BombZoneVariants = new[] { "ORIGINAL", "TURBINE", "BUNKERS", "TWIN RUNWAYS", "BULLSEYE" },
         SpecificSettings = "SPECIFIC SETTINGS",
         SelectMusic = "SELECT MUSIC",
         SelectItems = "SELECT ITEMS",
@@ -984,6 +999,21 @@ public static partial class GameTextDatabase
         TeamMembers = "チームメンバー",
         RuleConfig = "ルール設定",
         StageSelect = "ステージ選択",
+        VariantSelect = "バリエーション選択",
+        ArenaVariants = new[] { "オリジナル", "中央", "迷路", "内側", "全てアイテム" },
+        PowerZoneVariants = new[] { "オリジナル", "要塞", "ピンボール", "集中砲火", "交差ゲート" },
+        GrateVariants = new[] { "オリジナル", "シャッター", "二重壁", "砦", "炎の十字" },
+        MagnetVariants = new[] { "オリジナル", "うずしお", "溶鉱炉", "十字砲火", "連鎖反応" },
+        BlackoutVariants = new[] { "オリジナル", "両極", "三角形", "軌道", "星座" },
+        PortalRailVariants = new[] { "オリジナル", "翼", "分岐", "交差点", "二重分岐" },
+        MinecartVariants = new[] { "オリジナル", "スラローム", "滝", "らせん", "王冠" },
+        WetlandsVariants = new[] { "オリジナル", "小島", "急流", "マングローブ", "入り江" },
+        PortalZoneVariants = new[] { "オリジナル", "交差点", "サイドライン", "軌道", "プリズム" },
+        ArrowZoneVariants = new[] { "オリジナル", "ピンボール", "十字砲火", "鏡", "ルーレット" },
+        ConveyorZoneVariants = new[] { "オリジナル", "双発", "シケイン", "急行", "風車" },
+        SpringZoneVariants = new[] { "オリジナル", "ダイヤ", "二重リング", "スラローム", "星座" },
+        PowderZoneVariants = new[] { "オリジナル", "十字", "砂時計", "ジグザグ", "城" },
+        BombZoneVariants = new[] { "オリジナル", "タービン", "トーチカ", "滑走路", "まと" },
         SpecificSettings = "詳細設定",
         SelectMusic = "音楽選択",
         SelectItems = "アイテム選択",
@@ -1030,6 +1060,21 @@ public static partial class GameTextDatabase
         TeamMembers = "MIEMBROS DEL EQUIPO",
         RuleConfig = "CONFIGURAR REGLAS",
         StageSelect = "SELECCIÓN DE FASE",
+        VariantSelect = "SELECCIÓN DE VARIANTE",
+        ArenaVariants = new[] { "ORIGINAL", "CENTRO", "LABERINTO", "INTERIOR", "SOLO OBJETOS" },
+        PowerZoneVariants = new[] { "ORIGINAL", "FORTALEZA", "PINBALL", "BOMBARDEO", "CRUCE" },
+        GrateVariants = new[] { "ORIGINAL", "PERSIANAS", "DOBLE MURO", "BASTIÓN", "CRUZ DE FUEGO" },
+        MagnetVariants = new[] { "ORIGINAL", "VÓRTICE", "HORNO", "FUEGO CRUZADO", "REACCIÓN" },
+        BlackoutVariants = new[] { "ORIGINAL", "POLOS", "TRIÁNGULO", "ÓRBITA", "CONSTELACIÓN" },
+        PortalRailVariants = new[] { "ORIGINAL", "ALAS", "BIFURCACIÓN", "CRUCE", "DOBLE DESVÍO" },
+        MinecartVariants = new[] { "ORIGINAL", "ZIGZAG", "CASCADA", "ESPIRAL", "CORONA" },
+        WetlandsVariants = new[] { "ORIGINAL", "ISLOTES", "RÁPIDOS", "MANGLAR", "LAGUNA" },
+        PortalZoneVariants = new[] { "ORIGINAL", "CRUCE", "LATERALES", "ÓRBITA", "PRISMA" },
+        ArrowZoneVariants = new[] { "ORIGINAL", "PINBALL", "FUEGO CRUZADO", "ESPEJOS", "RULETA" },
+        ConveyorZoneVariants = new[] { "ORIGINAL", "DOS MOTORES", "CHICANA", "EXPRESO", "MOLINO" },
+        SpringZoneVariants = new[] { "ORIGINAL", "DIAMANTE", "DOS AROS", "ESLALON", "CONSTELACIÓN" },
+        PowderZoneVariants = new[] { "ORIGINAL", "CRUZ", "RELOJ DE ARENA", "ZIGZAG", "CASTILLO" },
+        BombZoneVariants = new[] { "ORIGINAL", "TURBINA", "BÚNKERES", "DOBLE PISTA", "DIANA" },
         SpecificSettings = "AJUSTES ESPECÍFICOS",
         SelectMusic = "SELECCIONAR MÚSICA",
         SelectItems = "SELECCIONAR OBJETOS",
@@ -1076,6 +1121,21 @@ public static partial class GameTextDatabase
         TeamMembers = "MEMBROS DO TIME",
         RuleConfig = "CONFIGURAR REGRAS",
         StageSelect = "SELEÇÃO DE FASE",
+        VariantSelect = "SELEÇÃO DE VARIANTE",
+        ArenaVariants = new[] { "ORIGINAL", "CENTRO", "LABIRINTO", "INTERIOR", "SÓ ITENS" },
+        PowerZoneVariants = new[] { "ORIGINAL", "FORTALEZA", "FLIPERAMA", "BOMBARDEIO", "CRUZAMENTO" },
+        GrateVariants = new[] { "ORIGINAL", "PERSIANAS", "MURO DUPLO", "BASTIÃO", "CRUZ DE FOGO" },
+        MagnetVariants = new[] { "ORIGINAL", "VÓRTICE", "FORNALHA", "FOGO CRUZADO", "REAÇÃO EM CADEIA" },
+        BlackoutVariants = new[] { "ORIGINAL", "POLOS", "TRIÂNGULO", "ÓRBITA", "CONSTELAÇÃO" },
+        PortalRailVariants = new[] { "ORIGINAL", "ASAS", "BIFURCAÇÃO", "ENTRONCAMENTO", "DESVIO DUPLO" },
+        MinecartVariants = new[] { "ORIGINAL", "ZIGUE-ZAGUE", "CASCATA", "ESPIRAL", "COROA" },
+        WetlandsVariants = new[] { "ORIGINAL", "ILHOTAS", "CORREDEIRAS", "MANGUE", "LAGOA" },
+        PortalZoneVariants = new[] { "ORIGINAL", "ENTRONCAMENTO", "LATERAIS", "ÓRBITA", "PRISMA" },
+        ArrowZoneVariants = new[] { "ORIGINAL", "PINBALL", "FOGO CRUZADO", "ESPELHOS", "ROLETA" },
+        ConveyorZoneVariants = new[] { "ORIGINAL", "DOIS MOTORES", "CHICANE", "EXPRESSO", "MOINHO" },
+        SpringZoneVariants = new[] { "ORIGINAL", "DIAMANTE", "DOIS AROS", "SLALOM", "CONSTELAÇÃO" },
+        PowderZoneVariants = new[] { "ORIGINAL", "CRUZ", "AMPULHETA", "ZIGUE-ZAGUE", "CASTELO" },
+        BombZoneVariants = new[] { "ORIGINAL", "TURBINA", "BUNKERS", "PISTA DUPLA", "ALVO" },
         SpecificSettings = "CONFIGURAÇÕES ESPECÍFICAS",
         SelectMusic = "SELECIONAR MÚSICA",
         SelectItems = "SELECIONAR ITENS",
@@ -1495,6 +1555,21 @@ public sealed class BattleModeMenuText
     public string TeamMembers;
     public string RuleConfig;
     public string StageSelect;
+    public string VariantSelect;
+    public string[] ArenaVariants;
+    public string[] BombZoneVariants;
+    public string[] PowderZoneVariants;
+    public string[] SpringZoneVariants;
+    public string[] ConveyorZoneVariants;
+    public string[] ArrowZoneVariants;
+    public string[] PowerZoneVariants;
+    public string[] GrateVariants;
+    public string[] MagnetVariants;
+    public string[] BlackoutVariants;
+    public string[] PortalRailVariants;
+    public string[] MinecartVariants;
+    public string[] WetlandsVariants;
+    public string[] PortalZoneVariants;
     public string SpecificSettings;
     public string SelectMusic;
     public string SelectItems;

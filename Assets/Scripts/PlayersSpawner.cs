@@ -189,9 +189,6 @@ public sealed class PlayersSpawner : MonoBehaviour
 
             EnsureWorld3PlayerWaterEffect(go);
 
-            if (IsWorld3WaterStage() && go.GetComponent<StageAssets.World3WaterRippleTrail>() == null)
-                go.AddComponent<StageAssets.World3WaterRippleTrail>();
-
             var move = go.GetComponent<MovementController>();
             var bomb = go.GetComponent<BombController>();
 
@@ -301,6 +298,10 @@ public sealed class PlayersSpawner : MonoBehaviour
         if (spawnPoints != null && index < spawnPoints.Length && spawnPoints[index] != null)
             return spawnPoints[index].position;
 
+        int stage = BattleArenaLayout.Stage(gameObject.scene.name);
+        if (stage != 0)
+            return BattleArenaLayout.WorldSpawn(BattleArenaLayout.Current(gameObject.scene.name), index, stage);
+
         if (preset != null && index < preset.Length)
             return new Vector3(preset[index].x, preset[index].y, 0f);
 
@@ -369,15 +370,17 @@ public sealed class PlayersSpawner : MonoBehaviour
 
     public static void EnsureWorld3PlayerWaterEffect(GameObject player)
     {
-        if (player != null && IsWorld3WaterStage() && !player.TryGetComponent<PlayerWaterSubmersionEffect>(out _))
+        if (!player || !IsWorld3WaterStage()) return;
+        if (!player.TryGetComponent<PlayerWaterSubmersionEffect>(out _))
             player.AddComponent<PlayerWaterSubmersionEffect>();
+        if (!player.TryGetComponent<StageAssets.World3WaterRippleTrail>(out _))
+            player.AddComponent<StageAssets.World3WaterRippleTrail>();
     }
 
-    static bool IsWorld3WaterStage()
+    internal static bool IsWorld3WaterStage()
     {
-        return string.Equals(
-            SceneManager.GetActiveScene().name,
-            "Stage_3-1",
-            StringComparison.OrdinalIgnoreCase);
+        string scene = SceneManager.GetActiveScene().name;
+        return string.Equals(scene, "Stage_3-1", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(scene, "BattleMode_8", StringComparison.OrdinalIgnoreCase);
     }
 }

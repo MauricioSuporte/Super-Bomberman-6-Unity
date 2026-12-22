@@ -77,9 +77,12 @@ public sealed partial class StageBlackout
                 ? worldOverlay.CaptureNetworkRoomLights() : Array.Empty<Vector4>() };
     }
 
+    bool UsesNetworkBlackout => BombermanNetworkManager.IsCoopStage ||
+        BattleArenaLayout.Stage(gameObject.scene.name) == 13;
+
     public void PublishNetworkBlackout()
     {
-        if (!NetSync.IsServer || !NetworkServer.active || !BombermanNetworkManager.IsCoopStage || NetworkServer.isLoadingScene ||
+        if (!NetSync.IsServer || !NetworkServer.active || !UsesNetworkBlackout || NetworkServer.isLoadingScene ||
             Time.unscaledTime < nextNetworkBlackoutSample) return;
         nextNetworkBlackoutSample = Time.unscaledTime + .05f;
         var view = CaptureNetworkBlackout();
@@ -91,7 +94,7 @@ public sealed partial class StageBlackout
 
     void PublishNetworkBlackoutClear()
     {
-        if (!NetSync.IsServer || !NetworkServer.active || !BombermanNetworkManager.IsCoopStage) return;
+        if (!NetSync.IsServer || !NetworkServer.active || !UsesNetworkBlackout) return;
         var view = lastNetworkBlackout.path != null ? lastNetworkBlackout : CaptureNetworkBlackout();
         view.time = NetworkTime.localTime; view.active = false; view.alpha = 0;
         view.explosions = Array.Empty<BlackoutSpotlight>(); view.roomLights = Array.Empty<Vector4>();
@@ -147,6 +150,9 @@ public sealed partial class StageBlackout
                         HalfSizeInTiles = light.halfSize, Intensity = light.intensity };
             tileWorldSize = view.tileSize; extraTilesAroundExplosion = view.extraTiles; explosionSpotlightSoftness = view.softness;
             worldOverlay?.ApplyNetworkRoomLights(view.roomLights, view.vision, view.roomActive);
+            if ((appliedNetworkBlackoutRevision == 0 || _active != view.active) &&
+                BattleArenaLayout.Stage(view.scene) == 13 && TryGetComponent<SwapGroundTileBlackoutHandler>(out var switches))
+                switches.PresentLightSwitches(view.active);
             appliedNetworkBlackoutRevision = view.revision;
         }
         // Native blackout fading uses unscaled time, including during a gameplay

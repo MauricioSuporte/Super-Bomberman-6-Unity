@@ -464,6 +464,7 @@ MonoBehaviour:
   indestructibleGroundShadowTile: {fileID: 11400000, guid: 059a491e99b946f4881921529bf603a7, type: 2}
   shadowDestructibleTile: {fileID: 0}
   groundShadowIgnoredTiles:
+  - {fileID: 11400000, guid: 95cfde997e1443f28eaa6784134b920a, type: 2}
   - {fileID: 11400000, guid: 2fcef206c32ff0b409dd0d7fb3edf0dd, type: 2}
   - {fileID: 11400000, guid: e4da377a8090de74db86b4d71688d23c, type: 2}
   indestructibleGroundShadowCasterTiles: []
@@ -5592,6 +5593,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9dd6d5fd832f4bb49bb70c0b4f3c80d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode7PortalController
+  bluePortal: {fileID: 11400000, guid: 2fcef206c32ff0b409dd0d7fb3edf0dd, type: 2}
+  redPortal: {fileID: 11400000, guid: e4da377a8090de74db86b4d71688d23c, type: 2}
+  greenPortal: {fileID: 11400000, guid: 95cfde997e1443f28eaa6784134b920a, type: 2}
   portalCells:
   - {x: -5, y: 2}
   - {x: 3, y: 2}

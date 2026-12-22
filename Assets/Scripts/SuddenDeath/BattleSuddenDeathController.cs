@@ -957,7 +957,7 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
 
     void NotifyBattleMode6RedirectionIndestructiblePlaced(Vector3Int cell)
     {
-        if (!string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, "BattleMode_6", System.StringComparison.Ordinal))
+        if (BattleArenaLayout.ActiveMechanic(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) != 6)
             return;
 
         var controllers = FindObjectsByType<BattleMode6RedirectionController>(FindObjectsInactive.Exclude);

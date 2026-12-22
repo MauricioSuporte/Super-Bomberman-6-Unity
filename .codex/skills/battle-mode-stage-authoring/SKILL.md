@@ -1,0 +1,134 @@
+---
+name: battle-mode-stage-authoring
+description: Crie, adapte ou revise arenas e variantes do Battle Mode em Super-Bomberman-6-Unity. Use para BattleMode_N, layouts e spawns P1–P6, blocos aleatórios, mecânicas de arena, seleção e miniaturas de variantes ou adaptação de uma referência do Super Bomberman 5 Recomp. Não se aplica a fases da campanha nem a ajustes isolados de COM.
+---
+
+# Arenas do Battle Mode
+
+Leia o AGENTS.md da árvore atual, o contrato em `Docs/multiplayer/contrato-validacao-offline-online.md` e as skills irmãs de Unity, Online e Prediction. Consulte [o mapa de integração do Battle](../super-bomberman-6-unity/references/battle-mode.md). Para investigar o SB5, leia [como o Recomp separa mapas, spawns e regras](references/sb5-recomp.md).
+
+## Antes de desenhar
+
+- Localize a cena real em `Assets/Scenes/BattleMode_N.unity`, o controlador da mecânica e seu parcial de rede, a entrada no build, o prefab BattleModeSystems, o catálogo do menu, as regras e o desbloqueio. Confira overrides de spawn, células do piso, colisores, borda, sombras, objetos e posições em coordenadas de mundo. Não confunda o índice da fase com o ID da variante.
+- Para uma fase existente, conserve a cena e sua mecânica em todas as opções. Para uma fase nova, confira também limites de índices, catálogo de miniaturas, save, HUD, COM, pausa e fluxo de volta. Não amplie limites globais só para criar variantes.
+- Parta de cinco escolhas, Original e quatro alternativas. Preserve a identidade da Original. Dê às demais formações e rotas próprias. Compare os **conjuntos de seis casas** antes do shuffle. Trocar P1 por P2 na mesma formação não cria outra abertura. Preserve exceções intencionais, como os spawns da Normal Zone derivados da referência.
+- Especifique o que fica fixo, o que varia por rodada e como a mecânica atua nas novas posições. Em Bomb Zone, mantenha a mira e os disparos periódicos de `BattleMode2FallingBombController` inclusive no Alvo. Em arenas com trilhos, esteiras, portais ou buracos, preserve células funcionais, rotas e destinos seguros. O preenchimento retangular de Bomb Zone não serve automaticamente para pisos especiais.
+
+## Montagem e spawns
+
+Use `Assets/Scripts/BattleMode/BattleArenaLayout.cs` como fonte comum da partida, prévia e testes. Estenda `Stage`, `HasVariants`, `Current`, `Spawn`, `IsWall`, `IsReserved`, `PlacementCells` e `Populate` conforme necessário. Confira todo argumento de fase, inclusive métodos com padrão 1. Preserve posições em `PlayersSpawner.ResolveSpawnPosition` e `GetResolvedSpawnPosition`. O shuffle de jogadores ativos é aplicado uma única vez pelo fluxo existente.
+
+Para as arenas regulares atuais, use 13 colunas × 11 linhas sem a borda. A origem lógica é o canto superior esquerdo. A célula Unity é `(-7 + x, 4 - y, 0)`. Confira a Grid real antes de reutilizar essa transformação. Em Bomb Zone, o desenho de cada alternativa embute as posições e saídas.
+
+| Símbolo | Uso |
+| --- | --- |
+| `#` | Pilar fixo. Inclua todas as interseções de x e y ímpares. |
+| `.` | Casa elegível para sorteio. |
+| `+` | Piso garantido, curva de fuga ou passagem livre. |
+| `1` a `6` | Uma ocorrência de cada slot inicial, sempre livre. |
+
+Rode o verificador na raiz antes de abrir o Unity. Ele aceita vários rascunhos UTF-8 de uma mesma arena, sem aspas ou borda, ou as quatro máscaras BombZone atuais.
+
+```powershell
+python .codex/skills/battle-mode-stage-authoring/scripts/check_layout.py Assets/Scripts/BattleMode/BattleArenaLayout.cs
+```
+
+- Depois de remover todos os destrutíveis, cada janela 2×2 deve conter pelo menos um indestrutível. Verifique conectividade de todo o piso. Se a arena depende de transporte, modele o caminho real e teste a travessia.
+- No pior sorteio, trate cada ponto como bloqueado e os outros cinco spawns como ocupados. Plante a primeira bomba sem sair do spawn. Procure por BFS ortogonal uma casa fora da linha **e** da coluna da bomba em até cinco passos, sem atravessar a bomba de novo. Prefira dois ou três. Teste P1–P6 mesmo quando houver menos jogadores. A inspiração é `tools/coop4_check.py` do SB6 SNES. O critério local é mais estrito por exigir a bomba no início do caminho.
+- Sorteie sem reposição fora das reservas. Mantenha folga real para que sementes diferentes alterem o conjunto ocupado. Hoje a montagem deixa pelo menos seis candidatas vazias. Compare conjuntos, não só a ordem. Verifique se há espaço para o pool de itens configurado.
+- Em `GameManager.Awake`, monte antes dos objetos ocultos. Em `Start`, respeite quantidades, sombras, limites, colisores e itens. A variante Só itens pertence à fase 1, índice 4. Ela inicia com zero destrutíveis e 75 coletáveis no chão. Use `StartsWithItems(stage, variant)` e preserve o caminho de montarias. Nunca aplique essa regra a toda quinta opção.
+
+## Pólvora da fase 3
+
+Em `PowderZone`, mantenha os seis dígitos do layout como fonte dos spawns, inclusive na Original. A cena usava posições personalizadas para P5 e P6. Deixe os overrides desligados e confirme as posições resolvidas no jogo. Para testar rascunhos com o verificador, substitua A–H por pontos em cópias temporárias. Isso força a busca a evitar a pólvora. Calcule a capacidade de blocos separadamente usando só os pontos do desenho real.
+
+As letras seguem a ordem serializada de `powderGroundTiles`. A/B são retas superior e inferior, C/D são laterais esquerda e direita, E/F/G/H são curvas superior esquerda, superior direita, inferior direita e inferior esquerda. Feche um único circuito com saídas recíprocas. Preserve a lista de tiles ignorados pelas sombras. Compare a pintura do Ground, a prévia, a consulta de COM, as chamas, as áreas de dano e o piso restaurado. Revalide a geometria serializada de segmentos se mudar a Original. Nenhum sorteio ou abrigo obrigatório deve depender de uma casa do trilho.
+
+## Molas da fase 4
+
+Em `SpringZone`, S indica o tile de mola usado pelo controlador no Ground e o ícone vermelho e azul na prévia. A Original tem 11 molas e mantém P5 em (-3, -2) e P6 em (1, 0) no mundo. Deixe os overrides de cena desligados. Para verificar os rascunhos, substitua S por ponto em cópias temporárias e recalcule o número de candidatas reais sem incluir as molas. Mantenha duas casas + adjacentes a cada mola, independentes dos spawns. A fuga da primeira bomba precisa funcionar sem salto.
+
+Confira `CopySpringWorldPositions` e `CopyLandingWorldPositions`, também usados pela IA. Compare o Ground e os spawns com os marcadores do menu. Use o cenário de teste `-load-test-launchers arena` com servidor dedicado e dois clientes para conferir saltos autorizados e devolução de controle. O controlador já trata as animações e o sorteio de destinos na autoridade.
+
+## Esteiras da fase 5
+
+Em `ConveyorZone`, use `> v < ^` para a saída inicial de cada casa, R para inverter o sentido e F para alternar velocidade. As setas seguem a grade de cima para baixo. `ConveyorStep` devolve o deslocamento no mundo, com Y positivo para cima. Os comandos e as esteiras devem ficar livres de blocos, spawns e fugas obrigatórias. Para validar a fuga com o script de rascunhos, substitua esses seis símbolos por pontos em cópias temporárias.
+
+Cada casa de esteira tem um único antecessor e sucessor ortogonal. É possível montar vários circuitos independentes. Os dois comandos atuam em todos. A paleta da cena começa pelas retas para direita, baixo, esquerda e cima, seguidas das curvas em sentido horário a partir do canto superior esquerdo. Curvas para a esquerda invertem os quadros da animação. Preserve o caminho da campanha e a sincronização de fase de `BattleMode5ConveyorController.Network.cs`.
+
+Valide `TryGetConveyorMotion` nas duas direções e velocidades, confira a orientação do Ground em cada curva e compare os dois clientes com a autoridade. Na miniatura use as setas do estado inicial, setas duplas para inversão e raio para velocidade.
+
+## Setas da fase 6
+
+Em `ArrowZone`, use `> v < ^` para setas fixas e `R D L U` para setas que giram 90° no sentido horário por impacto. As letras correspondem às mesmas quatro direções. Na Original, `ArrowCell` também faz os quatro spawns dos cantos compartilharem as setas fixas da cena antiga. Os marcadores desses jogadores ficam deslocados para a borda da prévia. As setas redirecionam bombas chutadas e não empurram o jogador. Para validar a fuga em rascunhos, troque os símbolos de seta por + e confira a capacidade real contando só os pontos.
+
+Coloque setas giratórias em cruzamentos livres nos quatro sentidos após a quebra dos blocos. Reserve a saída inicial. Confira os tiles animados, as sombras e a cor diferenciada após cada quarto de volta. A prévia mostra o sentido inicial. Chutes, COM e Louie amarelo devem consultar o sentido atual no controlador.
+
+Mantenha no máximo 16 setas giratórias por variante com o formato atual de `ArrowState`. O servidor transmite dois bits de direção absoluta por seta em ordem de leitura. Valide semente da rodada, variante, revisão e ausência de simulação local de impactos nos clientes. Confira uma volta completa após quatro impactos e a imutabilidade das setas fixas.
+
+## Portais da fase 7
+
+Em `PortalZone`, B, R e G indicam os portais azuis, vermelhos e verdes. Cada cor forma um par alinhado ou os quatro cantos de um retângulo. A Original mantém o circuito azul da cena. A montagem converte a ordem de leitura em sentido horário e separa os destinos por cor. Preserve a sequência serializada de `Stage_3-4`, que compartilha o controlador.
+
+Deixe duas saídas + por portal e reserve o pouso da bomba três casas após o destino, na direção do portal seguinte da mesma cor. Confira todas as entradas com `TryGetClockwiseDestination` e `TryGetBombPortalTrajectory`. Use pontos no lugar das letras em cópias temporárias para verificar a fuga sem teleporte. Os portais também impedem o plantio de bombas. Os três tiles animados devem ficar na lista de exceções de sombra da cena e usar os quatro quadros da cor correta.
+
+Compare o piso com as cores da miniatura e os destinos usados pela IA. Exercite o fluxo online com `-load-test-launchers portal7` nos dois clientes e no servidor dedicado, verificando a devolução do controle após sair do portal.
+
+## Áreas alagadas da fase 8
+
+Use os tiles animados de água da 3-1, com sombra da borda superior e sombra da madeira abaixo dos pilares. Mantenha as três águas na lista de exceções das sombras. A chuva usa a câmera da arena e as coberturas de Ground, Destructibles, Indestructibles e Roof para posicionar respingos. Confira a submersão de jogadores, bombas e montarias.
+
+Na máscara, O reserva o centro de um arbusto com furo e T o de um arbusto fechado. A variante fixa os nove tiles de cada arbusto durante toda a rodada. Mantenha o quadrado 3×3 dentro da arena, sem sobrepor outro arbusto nem esconder um spawn. O índice de cada par TopGrass segue a ordem de leitura no Roof. Confira que os sprites ficam estáveis no servidor e nos dois clientes. Na prévia, o centro azul indica a abertura.
+
+## Carrinho da fase 9
+
+Em MinecartZone, S é a estação fixa. Siga > v < ^ até retornar a S ou chegar a X. Em L, R e U, siga para esquerda, direita ou cima no trajeto principal. O botão B seleciona a ramificação para baixo. Ambos os caminhos permanecem visíveis com o ramal inativo escurecido. Preserve o trajeto em andamento até o desembarque. O servidor envia a seleção atual e a próxima em cada snapshot.
+
+A ordem de groundShadowIgnoredTiles é Trail_0 a Trail_6 seguida de trilhoBrinquedo_9, _7, _0 e _8 da fase 12 para paradas rumo a leste, sul, oeste e norte e os dois estados do botão. Reserve estação, primeiro passo, botão, curvas, desvio, paradas e as casas de desembarque. Sorteie destrutíveis também sobre as retas. Use BattleMode9_destructible_6 sobre o trilho e BattleMode_9_0 fora dele, ambos com opacidade integral. O carrinho espera no batente até o próximo embarque e refaz o ramal de volta. Aplique uma mudança pendente de destino na próxima saída da estação inicial. Reserve o desembarque da volta. Verifique a fuga sem depender do trilho, substituindo os símbolos por pontos no verificador.
+
+Use -load-test-launchers cart9 no servidor e nos dois clientes. Compare CopyRailTiles, StationTile e ExitTile com a prévia e teste os dois destinos com o mesmo embarque. Verifique a quebra de blocos pelo carrinho, o salto a partir da última casa, o controle restaurado e a espera no batente e a viagem de volta. Preserve os caminhos da fase 12 e da campanha 3-2.
+
+## Arenas equipadas das fases 10 e 11
+
+- Compartilhe as cinco máscaras de PowerZone, sem blocos destrutíveis. Preserve o equipamento inicial e as cordas da 11. Apenas Fortaleza acrescenta pilares.
+- Resolva a mecânica adicional com ArenaMechanic tanto no jogo quanto na miniatura e na IA. Fliperama usa duas setas fixas e duas giratórias da 6 com saídas livres. Cruzamento usa as posições originais da 7 com pares diagonais azul e verde. Sobreponha os quadros recortados ao piso original sem substituir o Ground.
+- Bombardeio usa uma mira sincronizada e deriva os dois outros alvos com SalvoTarget em linhas e colunas diferentes. Mantenha as três casas livres de pilares e indique as três miras na prévia. A fase 2 mantém um único alvo.
+
+## Estações e portais da fase 12
+
+Use PortalRails em BattleArenaLayout. A a K seguem a paleta da cena com trilhoBrinquedo_0 a _9 e CartPortal. A, H, I e J são batentes com partida para leste, norte, sul e oeste. B e C são retas. D a G são curvas. Cada um dos quatro trajetos precisa de uma curva e um portal K. Preserve o desenho original junto com as rotas serializadas da cena. Deixe os trilhos livres dos blocos opacos e mantenha os overrides de spawn da cena desligados. Reserve a casa atrás de cada estação com + e as fugas sem usar trilhos.
+
+Nas variantes 3 a 5, ! seleciona o outro ramal. Use d ou g para alternar a saída horizontal e e para a vertical. Confira os dois caminhos em ReadPortalRoutes. O desenho usa as duas saídas com o ramal inativo escurecido. O botão também seleciona a estação de destino em PortalDestination. Durante a viagem, mantenha o trecho ativo até o desembarque e replique a escolha pendente pelos bits existentes do carrinho.
+
+Confira a prévia, o estado dos dois ramais, a parada no batente e a devolução do controle offline e com -load-test-launchers cart12 no servidor e nos dois clientes. Use um perfil de teste com a fase desbloqueada. Preserve o bloqueio do jogo.
+
+## Interruptores da fase 13
+
+Em BlackoutZone, ! é um interruptor acionado por explosão. A Original usa a posição de mundo (-1, 0). As variantes têm de um a cinco interruptores, sem compartilhar linhas nem colunas. Reserve ao menos dois acessos livres por interruptor e valide a fuga sem passar por eles.
+
+Mantenha os dois estados da luz nas posições 2 e 3 de groundShadowIgnoredTiles, na ordem tileA e tileB do SwapGroundTileBlackoutHandler. Todos começam em A com a arena escura. Cada acerto alterna a iluminação da sala e atualiza os demais interruptores existentes. O servidor decide a mudança. A fase 13 usa BlackoutView sem carregar o catálogo da campanha. PresentLightSwitches reflete o estado aprovado na apresentação dos clientes. Confira os tiles e o blackout em ambos os clientes e a lâmpada amarela no menu.
+
+## Dinamites e ímãs da fase 14
+
+MagnetZone usa D para dinamite, F para o PowerGround da 2-1 e < ^ > v para a direção inicial dos ímãs. A Original preserva três dinamites na coluna central e dois ímãs virados à esquerda. Cada ímã substitui um indestrutível ou adiciona um obstáculo. Reserve duas casas + à frente para a atração funcionar já no início. Confira a rotação por explosão e a sincronização dos ímãs nos clientes. Refaça a lista do controlador após montar as camadas.
+
+A montagem lê a dinamite da cena na posição de mundo (-1, 3) antes de limpar os blocos. Mantenha o tile intensificador na primeira posição de groundShadowIgnoredTiles, o PowerGroundTileHandler com raio 10 e o GroundTileResolver da 2-1. As variantes 3 a 5 incluem a percepção de PowerGround dos COM. Marque os três tipos de tile na prévia. Teste a fuga sem usar dinamites, ímãs ou intensificadores.
+
+## Grades da fase 15
+
+Em GrateZone, O bloqueia o movimento mas deixa o fogo passar. # é o bloco metálico que interrompe a explosão. A Original usa 30 grades. Preserve a ordem de groundShadowIgnoredTiles com Hole_0 primeiro e o Indestructible da 2-5 em segundo. Só Hole_0 pertence ao PassThroughIndestructibleTileHandler e à lista de substituíveis da morte súbita. Mantenha a borda superior do piso sem projetar essa faixa sob os pilares.
+
+Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo no pior sorteio. Confira a diferença entre os dois tipos na miniatura. Teste com uma explosão sem perfuração nas duas barreiras e compare as posições no servidor e em dois clientes. Em Cruz de Fogo, a coluna central permite atravessar cinco grades seguidas.
+
+## Seleção e sincronização
+
+- Em `BattleModeMenu.cs`, `BattleModeMenu.Variants.cs` e `OnlineBattleModeMenu.cs`, mantenha o fluxo Fase → Variante → Configurações específicas. B percorre o inverso, preserva o cursor da variante e anima a miniatura entre as três posições, inclusive se o usuário inverter a direção durante o movimento. A/Start confirma sem dupla ativação. Preserve sons, controles e fases sem variantes.
+- `variantChoice == 0` representa o carrossel. Escolhas 1–5 correspondem a IDs 0–4. Invalide a prévia ao mudar de fase, inclusive no observador. Atualize as quatro línguas de `GameTextDatabase` e o fallback japonês. Use o título SELEÇÃO DE VARIANTE, miniatura pequena e nome acima do mapa, opções à direita, a mesma mão das configurações e os seis marcadores pulsando em cerca de um segundo por sentido. Confira no jogo a escala inteira e o enquadramento.
+- Use a paleta comum da prévia, pilares cinza `#999999`, blocos marrom-claro `#C18B5F` e losangos dourados para coletáveis. Uma amostra fixa do sorteio é aceitável no menu. Derive paredes, pontos iniciais e mecânicas dos dados reais.
+- Confira `SaveSystem.SetBattleModeStageIndex`, `SaveData`, `OnlineBattleSettings` e `OnlineRoomSession`. Mantenha saves antigos na Original. Na rede, o servidor envia a nova semente no snapshot antes de Mirror marcar os clientes como não prontos em `ServerChangeScene`. Clientes reconstroem o mapa determinístico sem sortear resultados locais. O servidor controla itens, dano e mecânicas. Não duplique efeitos no host.
+
+## Evidência de conclusão
+
+Estenda os testes de `BattleModeComEditModeTests.cs` e `Editor/OnlineRoomEditModeTests.cs`. Inclua o novo ID nas matrizes de fases, valide contagens e identidade de layouts, posições distintas, fugas, conectividade, 2×2, sementes, prévias e ida/volta. O verificador de texto não cobre a cena nem substitui os gates do AGENTS.md.
+
+Execute compilação, baseline EditMode e as duas suítes Python. Compare as células reais e os spawns antes do shuffle com os marcadores, teste offline e com servidor dedicado e dois clientes, COM e host conforme aplicável. Verifique a mecânica por variante, nova rodada, pausa, morte, interrupção e retorno. Guarde capturas, relatórios, hashes e manifesto. Identifique claramente testes sintéticos, visuais e pendências. Para montarias, conte `MountWorldPickup` na autoridade e `NetworkWorldMount` nos clientes antes de os jogadores coletarem os itens.

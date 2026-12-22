@@ -1,13 +1,13 @@
 using System.Collections.Generic;
+using Assets.Scripts.Netcode;
+using Mirror;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
 [RequireComponent(typeof(GroundTileResolver))]
-public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTileHandler, IGroundTileBombAtHandler
+public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTileHandler, IGroundTileBombAtHandler, IGroundTileExplosionHitHandler
 {
-    const string BattleMode6SceneName = "BattleMode_6";
-
     public enum ArrowDirection
     {
         Up,
@@ -40,32 +40,117 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
     [SerializeField] private TileBase leftShadowTile;
     [SerializeField] private TileBase rightShadowTile;
 
-    [Header("Arrow Positions")]
-    [SerializeField] private ArrowCell[] arrows;
-
     readonly Dictionary<Vector3Int, ArrowDirection> arrowDirectionsByCell = new();
+    readonly List<Vector3Int> turningCells = new();
     readonly HashSet<TileBase> registeredTiles = new();
+    int arenaVariant = -1;
+    uint revision;
+    float nextStateTime;
 
-    void Awake()
+    public struct ArrowState : NetworkMessage
     {
-        ResolveReferences();
-        RebuildArrowMap();
-        ApplyArrowTiles();
-        RegisterResolverTiles();
+        public int seed, variant;
+        public uint revision, directions;
     }
 
     void OnEnable()
     {
         ResolveReferences();
-        RebuildArrowMap();
-        ApplyArrowTiles();
+        ConfigureArena(BattleArenaLayout.Current(gameObject.scene.name));
         RegisterResolverTiles();
     }
 
-    void OnDisable()
+    void OnDisable() => UnregisterResolverTiles();
+
+    internal void ConfigureArena(int variant)
     {
-        UnregisterResolverTiles();
-        arrowDirectionsByCell.Clear();
+        if (arenaVariant != variant)
+        {
+            arenaVariant = variant;
+            arrowDirectionsByCell.Clear();
+            turningCells.Clear();
+            revision = 0;
+            for (int y = 0; y < 11; y++)
+            for (int x = 0; x < 13; x++)
+            {
+                char tile = BattleArenaLayout.ArrowCell(variant, x, y, BattleArenaLayout.Stage(gameObject.scene.name));
+                ArrowDirection direction;
+                switch (BattleArenaLayout.ArrowHeading(tile))
+                {
+                    case '^': direction = ArrowDirection.Up; break;
+                    case '>': direction = ArrowDirection.Right; break;
+                    case 'v': direction = ArrowDirection.Down; break;
+                    case '<': direction = ArrowDirection.Left; break;
+                    default: continue;
+                }
+                var cell = new Vector3Int(x - 7, 4 - y, 0);
+                arrowDirectionsByCell.Add(cell, direction);
+                if (BattleArenaLayout.TurnsOnBlast(tile)) turningCells.Add(cell);
+            }
+        }
+        foreach (var cell in arrowDirectionsByCell.Keys)
+            RefreshArrowTileAt(cell);
+    }
+
+    internal static ArrowDirection Clockwise(ArrowDirection direction) => direction switch
+    {
+        ArrowDirection.Up => ArrowDirection.Right,
+        ArrowDirection.Right => ArrowDirection.Down,
+        ArrowDirection.Down => ArrowDirection.Left,
+        _ => ArrowDirection.Up
+    };
+
+    public void OnExplosionHit(BombController source, Vector2 worldPos, Vector3Int cell, TileBase groundTile)
+    {
+        if (!NetSync.ShouldSimulateLocally || !turningCells.Contains(cell)) return;
+        arrowDirectionsByCell[cell] = Clockwise(arrowDirectionsByCell[cell]);
+        RefreshArrowTileAt(cell);
+        revision++;
+        PublishState();
+    }
+
+    // Send absolute directions so a late observer never needs to replay explosions.
+    void Update()
+    {
+        if (NetSync.IsServer && revision != 0 && Time.unscaledTime >= nextStateTime)
+            PublishState();
+    }
+
+    internal uint PackDirections()
+    {
+        uint bits = 0;
+        for (int i = 0; i < turningCells.Count; i++)
+            bits |= (uint)arrowDirectionsByCell[turningCells[i]] << (2 * i);
+        return bits;
+    }
+
+    void PublishState()
+    {
+        if (!NetSync.IsServer || !NetworkServer.active || NetworkServer.isLoadingScene) return;
+        nextStateTime = Time.unscaledTime + 1f;
+        NetworkServer.SendToReady(new ArrowState
+        {
+            seed = SaveSystem.BattleConfigurationData.battleLayoutSeed,
+            variant = arenaVariant,
+            revision = revision,
+            directions = PackDirections()
+        });
+    }
+
+    internal void ReceiveState(ArrowState state)
+    {
+        if (NetSync.Mode != NetSync.NetMode.Client || NetworkServer.active ||
+            state.variant != arenaVariant || state.seed != SaveSystem.BattleConfigurationData.battleLayoutSeed ||
+            !NetworkInputHistory.IsNewer(state.revision, revision)) return;
+        revision = state.revision;
+        for (int i = 0; i < turningCells.Count; i++)
+        {
+            var cell = turningCells[i];
+            var direction = (ArrowDirection)((state.directions >> (2 * i)) & 3u);
+            if (arrowDirectionsByCell[cell] == direction) continue;
+            arrowDirectionsByCell[cell] = direction;
+            RefreshArrowTileAt(cell);
+        }
     }
 
     public bool TryModifyExplosion(
@@ -80,7 +165,6 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
         Vector2Int tile,
         out Vector2Int direction)
     {
-        RebuildArrowMap();
         if (!arrowDirectionsByCell.TryGetValue(
                 ToCell(tile),
                 out ArrowDirection arrowDirection))
@@ -99,11 +183,8 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
             return;
 
         destination.Clear();
-        if (arrows == null)
-            return;
-
-        for (int i = 0; i < arrows.Length; i++)
-            destination.Add(arrows[i]);
+        foreach (var pair in arrowDirectionsByCell)
+            destination.Add(new ArrowCell { position = (Vector2Int)pair.Key, direction = pair.Value });
     }
 
     public void OnBombAt(
@@ -113,10 +194,8 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
         TileBase groundTile,
         GameObject bombGo)
     {
-        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || !IsBattleMode6Active() || bombGo == null)
+        if (!NetSync.ShouldSimulateLocally || !IsBattleMode6Active() || bombGo == null)
             return;
-
-        RebuildArrowMap();
 
         if (!arrowDirectionsByCell.TryGetValue(cell, out ArrowDirection direction))
             return;
@@ -136,53 +215,14 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
         RefreshArrowTileAt(below);
     }
 
-    [ContextMenu("Apply Arrow Tiles")]
-    void ApplyArrowTiles()
+    void RefreshArrowTileAt(Vector3Int cell)
     {
-        ResolveReferences();
-        if (groundTilemap == null || arrows == null)
-            return;
-
-        bool changed = false;
-        for (int i = 0; i < arrows.Length; i++)
-            changed |= RefreshArrowTileAt(ToCell(arrows[i].position), refreshTilemap: false);
-
-        if (changed)
-            groundTilemap.RefreshAllTiles();
-    }
-
-    bool RefreshArrowTileAt(Vector3Int cell, bool refreshTilemap = true)
-    {
-        ResolveReferences();
-        RebuildArrowMap();
-
-        if (groundTilemap == null)
-            return false;
-
-        if (!arrowDirectionsByCell.TryGetValue(cell, out ArrowDirection direction))
-            return false;
-
-        TileBase tile = GetArrowTile(direction, HasIndestructibleAbove(cell));
-        if (tile == null || groundTilemap.GetTile(cell) == tile)
-            return false;
-
-        groundTilemap.SetTile(cell, tile);
-
-        if (refreshTilemap)
-            groundTilemap.RefreshTile(cell);
-
-        return true;
-    }
-
-    void RebuildArrowMap()
-    {
-        arrowDirectionsByCell.Clear();
-
-        if (arrows == null)
-            return;
-
-        for (int i = 0; i < arrows.Length; i++)
-            arrowDirectionsByCell[ToCell(arrows[i].position)] = arrows[i].direction;
+        if (groundTilemap == null || !arrowDirectionsByCell.TryGetValue(cell, out var direction)) return;
+        var tile = GetArrowTile(direction, HasIndestructibleAbove(cell));
+        if (tile == null) return;
+        if (groundTilemap.GetTile(cell) != tile) groundTilemap.SetTile(cell, tile);
+        // Tint the full animated tile, including its shadow and every pulse frame.
+        groundTilemap.SetColor(cell, turningCells.Contains(cell) ? new Color32(255, 211, 48, 255) : new Color32(255, 255, 255, 255));
     }
 
     void RegisterResolverTiles()
@@ -325,5 +365,5 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
     }
 
     static bool IsBattleMode6Active()
-        => string.Equals(SceneManager.GetActiveScene().name, BattleMode6SceneName, System.StringComparison.Ordinal);
+        => BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) == 6;
 }

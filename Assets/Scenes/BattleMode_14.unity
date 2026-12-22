@@ -449,7 +449,8 @@ MonoBehaviour:
   groundShadowTile: {fileID: 11400000, guid: 3e355ed44d23fef46a7eb05733d490d5, type: 2}
   indestructibleGroundShadowTile: {fileID: 0}
   shadowDestructibleTile: {fileID: 0}
-  groundShadowIgnoredTiles: []
+  groundShadowIgnoredTiles:
+  - {fileID: 11400000, guid: aa353b3ac74079e48a8ac5187d9756c0, type: 2}
   indestructibleGroundShadowCasterTiles: []
   autoResolveStageTilemaps: 1
   restartAfterDeathSeconds: 4
@@ -3460,6 +3461,8 @@ GameObject:
   - component: {fileID: 732032084}
   - component: {fileID: 732032083}
   - component: {fileID: 732032082}
+  - component: {fileID: 732032086}
+  - component: {fileID: 732032087}
   m_Layer: 6
   m_Name: Stage
   m_TagString: Untagged
@@ -3497,6 +3500,36 @@ Transform:
   - {fileID: 285353615}
   m_Father: {fileID: 679601671}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &732032086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732032079}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62241670fbcb74c4aaa9e884b9cac159, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PowerGroundTileHandler
+  boostedRadius: 10
+--- !u!114 &732032087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732032079}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6d76f13ac00e74dbd4c75930cfa7e1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GroundTileResolver
+  groups:
+  - id: PowerGround
+    tiles:
+    - {fileID: 11400000, guid: aa353b3ac74079e48a8ac5187d9756c0, type: 2}
+    handler: {fileID: 732032086}
 --- !u!114 &732032082
 MonoBehaviour:
   m_ObjectHideFlags: 0

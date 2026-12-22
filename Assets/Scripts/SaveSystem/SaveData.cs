@@ -49,6 +49,8 @@ public sealed class SaveData : PersonalAchievementData
     public bool battleModeDomino;
     public int battleModeThrowRange = 3;
     public int battleModeStageIndex = 1;
+    public int battleVariant;
+    public int battleLayoutSeed;
     public int battleModeMusicSelectionMask = 0;
     public int[] battleModePlayerControlModes =
     {

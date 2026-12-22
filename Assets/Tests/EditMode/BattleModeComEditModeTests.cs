@@ -7,6 +7,882 @@ using UnityEngine.Tilemaps;
 
 public abstract class BattleModeComEditModeTests
 {
+    [Test]
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
+        if (stage is 10 or 11)
+        {
+            Assert.IsEmpty(first);
+            return;
+        }
+        Assert.IsNotEmpty(first);
+        CollectionAssert.AreEqual(first, BattleArenaLayout.PlacementCells(variant, 17, stage));
+        for (int seed = 18; seed < 50; seed++)
+        {
+            var next = BattleArenaLayout.PlacementCells(variant, seed, stage);
+            Assert.AreEqual(first.Count, next.Count);
+            CollectionAssert.AllItemsAreUnique(next);
+            CollectionAssert.AreNotEquivalent(first, next);
+            foreach (var cell in next)
+            {
+                Assert.IsFalse(BattleArenaLayout.IsWall(variant, cell.x, cell.y, stage));
+                Assert.IsFalse(BattleArenaLayout.IsReserved(variant, cell.x, cell.y, stage));
+            }
+        }
+    }
+
+    [TestCase(0, 30, 0)]
+    [TestCase(1, 18, 18)]
+    [TestCase(2, 14, 20)]
+    [TestCase(3, 18, 20)]
+    [TestCase(4, 13, 22)]
+    public void GrateZoneKeepsBothSidesOfAFiringLaneOpen(int variant, int grates, int shields)
+    {
+        bool Open(int x, int y) => !BattleArenaLayout.IsWall(variant, x, y, 15) &&
+            BattleArenaLayout.IsReserved(variant, x, y, 15);
+
+        int lanes = 0;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            if (BattleArenaLayout.IsGrate(variant, x, y))
+            {
+                Assert.IsTrue(BattleArenaLayout.IsWall(variant, x, y, 15));
+                grates--;
+                if ((Open(x - 1, y) && Open(x + 1, y)) || (Open(x, y - 1) && Open(x, y + 1)))
+                    lanes++;
+            }
+            else if (BattleArenaLayout.IsWall(variant, x, y, 15)) shields--;
+        }
+        Assert.AreEqual(0, grates);
+        Assert.AreEqual(0, shields);
+        if (variant != 0) Assert.GreaterOrEqual(lanes, 2);
+    }
+
+    [TestCase(0, 3, 2, 0)]
+    [TestCase(1, 4, 4, 0)]
+    [TestCase(2, 4, 2, 1)]
+    [TestCase(3, 5, 3, 2)]
+    [TestCase(4, 6, 4, 4)]
+    public void MagnetZoneReservesSpecialTilesAndPullLanes(int variant, int charges, int magnets, int boosts)
+    {
+        var steps = new[] { Vector2Int.left, Vector2Int.down, Vector2Int.right, Vector2Int.up };
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            char tile = BattleArenaLayout.MagnetZoneCell(variant, x, y);
+            int direction = BattleArenaLayout.MagnetDirection(tile);
+            if (direction < 0 && tile != 'D' && tile != 'F') continue;
+            Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 14));
+            Assert.AreEqual(direction >= 0, BattleArenaLayout.IsWall(variant, x, y, 14));
+            if (tile == 'D') charges--;
+            else if (tile == 'F') boosts--;
+            else
+            {
+                magnets--;
+                for (int distance = 1; distance <= 2; distance++)
+                {
+                    var lane = new Vector2Int(x, y) + steps[direction] * distance;
+                    Assert.AreEqual('+', BattleArenaLayout.MagnetZoneCell(variant, lane.x, lane.y));
+                }
+            }
+        }
+        Assert.AreEqual(0, charges);
+        Assert.AreEqual(0, magnets);
+        Assert.AreEqual(0, boosts);
+    }
+
+    [Test]
+    public void BlackoutSwitchesAreReachableAndNeverShareABlastAxis([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var rows = new HashSet<int>();
+        var columns = new HashSet<int>();
+        foreach (var cell in BattleArenaLayout.LightSwitchCells(variant))
+        {
+            int x = cell.x + 7, y = 4 - cell.y;
+            Assert.IsTrue(rows.Add(y) && columns.Add(x));
+            Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 13));
+            Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 13));
+            if (variant == 0) Assert.AreEqual(new Vector3Int(-1, 0, 0), cell);
+            int approaches = 0;
+            foreach (var step in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+            {
+                int nx = x + step.x, ny = y + step.y;
+                if (!BattleArenaLayout.IsWall(variant, nx, ny, 13) && BattleArenaLayout.IsReserved(variant, nx, ny, 13))
+                    approaches++;
+            }
+            Assert.GreaterOrEqual(approaches, 2);
+        }
+        Assert.AreEqual(variant + 1, rows.Count);
+    }
+
+    [Test]
+    public void MysteryCartsUsesVariantSpawnsForAllSixPlayers()
+    {
+        string scene = System.IO.File.ReadAllText("Assets/Scenes/BattleMode_12.unity", System.Text.Encoding.UTF8);
+        StringAssert.DoesNotContain("useCustomSpawn: 1", scene);
+    }
+
+    [Test]
+    public void PortalRailsKeepStopsClearAndSwitchDestinations([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var normal = BattleMode9MinecartController.ReadPortalRoutes(variant, false, out var button);
+        var alternate = BattleMode9MinecartController.ReadPortalRoutes(variant, true, out var otherButton);
+        Assert.AreEqual(4, normal.Length);
+        Assert.AreEqual(4, alternate.Length);
+        Assert.AreEqual(button, otherButton);
+        Assert.AreEqual(variant >= 2, button != default);
+        int forks = 0;
+        for (int i = 0; i < normal.Length; i++)
+        {
+            var route = normal[i];
+            Assert.AreEqual(route.startCell, alternate[i].startCell);
+            if (route.portalCell != alternate[i].portalCell) forks++;
+            var step = Vector2Int.RoundToInt(((Vector2)(route.startCell - route.cornerCell)).normalized);
+            var exit = route.startCell + step;
+            Assert.AreEqual('+', BattleArenaLayout.PortalTrack(variant, exit.x + 7, 4 - exit.y));
+            Assert.AreNotEqual(BattleMode9MinecartController.PortalDestination(i, false),
+                BattleMode9MinecartController.PortalDestination(i, true));
+        }
+        Assert.AreEqual(variant < 2 ? 0 : variant == 4 ? 2 : 1, forks);
+    }
+
+    [Test]
+    public void BarrageTargetsStayPlayableInThreeDistinctRowsAndColumns()
+    {
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            if (BattleArenaLayout.IsWall(3, x, y, 10)) continue;
+            var first = new Vector2Int(x - 7, 4 - y);
+            var rows = new System.Collections.Generic.HashSet<int>();
+            var columns = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 3; i++)
+            {
+                var cell = BattleMode2FallingBombController.SalvoTarget(first, i);
+                Assert.IsTrue(rows.Add(cell.y) && columns.Add(cell.x));
+                Assert.That(cell.x, Is.InRange(-7, 5));
+                Assert.That(cell.y, Is.InRange(-6, 4));
+                Assert.IsFalse(BattleArenaLayout.IsWall(3, cell.x + 7, 4 - cell.y, 10));
+            }
+        }
+    }
+
+    [Test]
+    public void PowerArenasShareGimmicksAndCrossOriginalPortalPairs([Values(10, 11)] int stage)
+    {
+        int[] mechanics = { 0, 0, 6, 2, 7 };
+        for (int v = 0; v < mechanics.Length; v++)
+            Assert.AreEqual(mechanics[v], BattleArenaLayout.ArenaMechanic(stage, v));
+
+        int arrows = 0, rotating = 0, portals = 0;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            char cell = BattleArenaLayout.ArrowCell(2, x, y, stage);
+            if ("^v<>".Contains(BattleArenaLayout.ArrowHeading(cell).ToString()))
+            {
+                arrows++;
+                if ("UDLR".Contains(cell.ToString())) rotating++;
+            }
+
+            char color = BattleArenaLayout.PortalColor(4, x, y, stage);
+            Assert.AreEqual(BattleArenaLayout.PortalColor(0, x, y) != '\0', color != '\0');
+            if (color == '\0') continue;
+            portals++;
+            Assert.AreEqual((x < 6) == (y < 5) ? 'B' : 'G', color);
+        }
+        Assert.AreEqual(4, arrows);
+        Assert.AreEqual(2, rotating);
+        Assert.AreEqual(4, portals);
+    }
+
+    [Test]
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage)
+    {
+        for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
+        for (int y = 0; y < 10; y++)
+        for (int x = 0; x < 12; x++)
+        {
+            bool divided = BattleArenaLayout.IsWall(variant, x, y, stage)
+                || BattleArenaLayout.IsWall(variant, x + 1, y, stage)
+                || BattleArenaLayout.IsWall(variant, x, y + 1, stage)
+                || BattleArenaLayout.IsWall(variant, x + 1, y + 1, stage);
+            Assert.IsTrue(divided, $"Stage {stage}, variant {variant}: open 2x2 at ({x}, {y})");
+        }
+    }
+
+    [Test]
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage)
+    {
+        var formations = new List<HashSet<Vector3Int>>();
+        for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
+        {
+            var starts = new HashSet<Vector3Int>();
+            for (int slot = 0; slot < 6; slot++)
+            {
+                var point = BattleArenaLayout.Spawn(variant, slot, stage);
+                Assert.AreEqual(new Vector3Int(point.x - 7, 4 - point.y, 0),
+                    BattleArenaLayout.WorldSpawn(variant, slot, stage));
+                starts.Add(point);
+            }
+            foreach (var previous in formations)
+                Assert.IsFalse(previous.SetEquals(starts), $"Arena {stage} variant {variant} repeats an earlier formation");
+            formations.Add(starts);
+        }
+    }
+
+    [Test]
+    public void PortalColorsKeepPlayersAndBombsOnTheSameRoute([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var root = new GameObject("Portal routes");
+        root.SetActive(false);
+        try
+        {
+            var controller = root.AddComponent<BattleMode7PortalController>();
+            controller.ConfigureArena(variant, null);
+            var cells = new List<Vector2Int>();
+            controller.CopyPortalCells(cells);
+            Assert.AreEqual(4 + 2 * variant, cells.Count);
+            CollectionAssert.AllItemsAreUnique(cells);
+            var starts = new HashSet<Vector2Int>();
+            for (int slot = 0; slot < 6; slot++)
+                starts.Add((Vector2Int)BattleArenaLayout.WorldSpawn(variant, slot, 7));
+
+            char ColorAt(Vector2Int p) => BattleArenaLayout.PortalColor(variant, p.x + 7, 4 - p.y);
+            bool Clear(Vector2Int p)
+            {
+                int x = p.x + 7, y = 4 - p.y;
+                return x >= 0 && x < 13 && y >= 0 && y < 11 &&
+                    !BattleArenaLayout.IsWall(variant, x, y, 7) && BattleArenaLayout.IsReserved(variant, x, y, 7);
+            }
+
+            var directions = new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+            foreach (var source in cells)
+            {
+                Assert.IsTrue(Clear(source));
+                Assert.IsFalse(starts.Contains(source));
+                int exits = 0;
+                foreach (var direction in directions)
+                {
+                    var neighbor = source + direction;
+                    if (Clear(neighbor) && !starts.Contains(neighbor) && !cells.Contains(neighbor)) exits++;
+                }
+                Assert.GreaterOrEqual(exits, 2);
+                Assert.IsTrue(controller.TryGetClockwiseDestination(source, out var destination));
+                Assert.AreNotEqual(source, destination);
+                Assert.AreEqual(ColorAt(source), ColorAt(destination));
+                Assert.IsTrue(controller.TryGetBombPortalTrajectory(source, out var bombExit, out var heading, out var landing));
+                Assert.AreEqual(destination, bombExit);
+                Assert.IsTrue(controller.TryGetClockwiseDestination(destination, out var following));
+                Assert.AreEqual(following - destination, heading * Mathf.RoundToInt(Vector2Int.Distance(following, destination)));
+                Assert.AreEqual(destination + heading * 3, landing);
+                Assert.IsTrue(Clear(landing));
+                Assert.IsFalse(cells.Contains(landing));
+            }
+            foreach (char color in "BRG")
+            {
+                var group = cells.FindAll(p => ColorAt(p) == color);
+                if (variant == 0 && color != 'B') { Assert.IsEmpty(group); continue; }
+                Assert.That(group.Count, Is.EqualTo(2).Or.EqualTo(4));
+                var current = group[0];
+                int area = 0;
+                var visited = new HashSet<Vector2Int>();
+                for (int i = 0; i < group.Count; i++)
+                {
+                    Assert.IsTrue(visited.Add(current));
+                    Assert.IsTrue(controller.TryGetClockwiseDestination(current, out var next));
+                    area += current.x * next.y - next.x * current.y;
+                    current = next;
+                }
+                Assert.AreEqual(group[0], current);
+                if (group.Count == 4) Assert.Less(area, 0);
+            }
+        }
+        finally { Object.DestroyImmediate(root); }
+    }
+
+    [Test]
+    public void ArrowHitsRotateOnlyColoredCellsAndReplayAbsoluteDirections([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var root = new GameObject("Arrow test");
+        root.SetActive(false);
+        var previous = Assets.Scripts.Netcode.NetSync.Mode;
+        try
+        {
+            Assets.Scripts.Netcode.NetSync.Mode = Assets.Scripts.Netcode.NetSync.NetMode.Offline;
+            var owner = root.AddComponent<BattleMode6RedirectionController>();
+            var peer = root.AddComponent<BattleMode6RedirectionController>();
+            owner.ConfigureArena(variant);
+            peer.ConfigureArena(variant);
+            var cells = new List<BattleMode6RedirectionController.ArrowCell>();
+            owner.CopyArrowCells(cells);
+            var rotating = new List<Vector2Int>();
+            foreach (var arrow in cells)
+            {
+                var point = arrow.position;
+                int x = point.x + 7, y = 4 - point.y;
+                Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 6));
+                Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 6));
+                bool turns = BattleArenaLayout.TurnsOnBlast(BattleArenaLayout.ArrowCell(variant, x, y));
+                if (turns)
+                {
+                    rotating.Add(point);
+                    Assert.That(x, Is.InRange(1, 11));
+                    Assert.That(y, Is.InRange(1, 9));
+                    Assert.IsFalse(BattleArenaLayout.IsWall(variant, x - 1, y, 6));
+                    Assert.IsFalse(BattleArenaLayout.IsWall(variant, x + 1, y, 6));
+                    Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y - 1, 6));
+                    Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y + 1, 6));
+                }
+                Assert.IsTrue(owner.TryGetRedirection(point, out var start));
+                var expected = start;
+                for (int hit = 0; hit < 4; hit++)
+                {
+                    owner.OnExplosionHit(null, point, (Vector3Int)point, null);
+                    if (turns) expected = new Vector2Int(expected.y, -expected.x);
+                    Assert.IsTrue(owner.TryGetRedirection(point, out var actual));
+                    Assert.AreEqual(expected, actual);
+                }
+                Assert.AreEqual(start, expected);
+            }
+            Assert.That(rotating.Count, Is.InRange(1, 16));
+            Assert.Greater(cells.Count, rotating.Count);
+            var p = rotating[0];
+            uint initial = owner.PackDirections();
+            owner.OnExplosionHit(null, p, (Vector3Int)p, null);
+            var state = new BattleMode6RedirectionController.ArrowState
+            {
+                seed = SaveSystem.BattleConfigurationData.battleLayoutSeed,
+                variant = variant, directions = owner.PackDirections(), revision = 2
+            };
+            Assets.Scripts.Netcode.NetSync.Mode = Assets.Scripts.Netcode.NetSync.NetMode.Client;
+            peer.OnExplosionHit(null, p, (Vector3Int)p, null);
+            Assert.AreEqual(initial, peer.PackDirections());
+            state.seed++;
+            peer.ReceiveState(state);
+            Assert.AreEqual(initial, peer.PackDirections());
+            state.seed--;
+            peer.ReceiveState(state);
+            Assert.AreEqual(owner.PackDirections(), peer.PackDirections());
+            state.revision = 1;
+            state.directions = initial;
+            peer.ReceiveState(state);
+            Assert.AreEqual(owner.PackDirections(), peer.PackDirections());
+        }
+        finally
+        {
+            Assets.Scripts.Netcode.NetSync.Mode = previous;
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void ConveyorVariantsHaveDistinctClosedPathsAndAccessibleControls()
+    {
+        string scene = System.IO.File.ReadAllText("Assets/Scenes/BattleMode_5.unity", System.Text.Encoding.UTF8);
+        StringAssert.DoesNotContain("useCustomSpawn: 1", scene);
+        Assert.AreEqual(new Vector3Int(-3, -2, 0), BattleArenaLayout.WorldSpawn(0, 4, 5));
+        Assert.AreEqual(new Vector3Int(1, 0, 0), BattleArenaLayout.WorldSpawn(0, 5, 5));
+        var layouts = new List<HashSet<Vector3Int>>();
+        int[] expectedLoops = { 1, 2, 1, 2, 1 };
+        for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
+        {
+            var next = new Dictionary<Vector3Int, Vector3Int>();
+            var controls = new List<char>();
+            for (int y = 0; y < 11; y++)
+            for (int x = 0; x < 13; x++)
+            {
+                char tile = BattleArenaLayout.ConveyorCell(variant, x, y);
+                var step = BattleArenaLayout.ConveyorStep(tile);
+                if (tile is 'R' or 'F') controls.Add(tile);
+                else if (step == Vector3Int.zero) continue;
+                Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 5));
+                Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 5));
+                var world = new Vector3Int(x - 7, 4 - y, 0);
+                if (step != Vector3Int.zero) next.Add(world, world + step);
+            }
+            CollectionAssert.AreEquivalent(new[] { 'R', 'F' }, controls);
+            // Every belt cell has exactly one predecessor, including reverse turns.
+            CollectionAssert.AreEquivalent(next.Keys, next.Values);
+            var cells = new HashSet<Vector3Int>(next.Keys);
+            foreach (var previous in layouts) Assert.IsFalse(previous.SetEquals(cells));
+            layouts.Add(cells);
+            int loops = 0;
+            var visited = new HashSet<Vector3Int>();
+            foreach (var start in cells)
+            {
+                if (visited.Contains(start)) continue;
+                int length = 0;
+                var cell = start;
+                while (visited.Add(cell))
+                {
+                    cell = next[cell];
+                    length++;
+                }
+                Assert.AreEqual(start, cell);
+                Assert.GreaterOrEqual(length, 4);
+                loops++;
+            }
+            Assert.AreEqual(expectedLoops[variant], loops);
+        }
+    }
+
+    [Test]
+    public void SpringLayoutsHaveDistinctPadsAndTwoGuaranteedLandingOptions()
+    {
+        string scene = System.IO.File.ReadAllText("Assets/Scenes/BattleMode_4.unity", System.Text.Encoding.UTF8);
+        StringAssert.DoesNotContain("useCustomSpawn: 1", scene);
+        Assert.AreEqual(new Vector3Int(-3, -2, 0), BattleArenaLayout.WorldSpawn(0, 4, 4));
+        Assert.AreEqual(new Vector3Int(1, 0, 0), BattleArenaLayout.WorldSpawn(0, 5, 4));
+        int[] counts = { 11, 10, 12, 11, 9 };
+        var layouts = new List<HashSet<Vector3Int>>();
+        var directions = new[] { Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down };
+        for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
+        {
+            var springs = new HashSet<Vector3Int>();
+            var starts = new HashSet<Vector3Int>();
+            for (int i = 0; i < 6; i++) starts.Add(BattleArenaLayout.Spawn(variant, i, 4));
+            for (int y = 0; y < 11; y++)
+            for (int x = 0; x < 13; x++)
+            {
+                if (!BattleArenaLayout.IsSpring(variant, x, y)) continue;
+                var cell = new Vector3Int(x, y, 0);
+                springs.Add(cell);
+                Assert.IsFalse(starts.Contains(cell));
+                Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 4));
+                Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 4));
+                int landings = 0;
+                foreach (var direction in directions)
+                {
+                    var p = cell + direction;
+                    if (p.x < 0 || p.x >= 13 || p.y < 0 || p.y >= 11 || starts.Contains(p)) continue;
+                    if (!BattleArenaLayout.IsSpring(variant, p.x, p.y) &&
+                        !BattleArenaLayout.IsWall(variant, p.x, p.y, 4) &&
+                        BattleArenaLayout.IsReserved(variant, p.x, p.y, 4)) landings++;
+                }
+                Assert.GreaterOrEqual(landings, 2, $"Spring {cell} in variant {variant}");
+            }
+            Assert.AreEqual(counts[variant], springs.Count);
+            foreach (var previous in layouts) Assert.IsFalse(previous.SetEquals(springs));
+            layouts.Add(springs);
+        }
+    }
+
+    [Test]
+    public void PowderSceneLeavesSpawnSelectionToTheVariant()
+    {
+        string scene = System.IO.File.ReadAllText("Assets/Scenes/BattleMode_3.unity", System.Text.Encoding.UTF8);
+        StringAssert.DoesNotContain("useCustomSpawn: 1", scene);
+        Assert.AreEqual(new Vector3Int(-3, -2, 0), BattleArenaLayout.WorldSpawn(0, 4, 3));
+        Assert.AreEqual(new Vector3Int(1, 0, 0), BattleArenaLayout.WorldSpawn(0, 5, 3));
+    }
+
+    [Test]
+    public void PowderRoutesAreDistinctClosedLoopsWithClearGround()
+    {
+        var routes = new List<HashSet<Vector3Int>>();
+        // Exit bits follow right, down, left, up in preview coordinates.
+        int[] exits = { 5, 5, 10, 10, 3, 6, 12, 9 };
+        var steps = new[] { Vector3Int.right, Vector3Int.up, Vector3Int.left, Vector3Int.down };
+        for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
+        {
+            var route = new HashSet<Vector3Int>();
+            for (int y = 0; y < 11; y++)
+            for (int x = 0; x < 13; x++)
+            {
+                int tile = BattleArenaLayout.PowderTile(variant, x, y);
+                if (tile < 0) continue;
+                Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 3));
+                Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 3));
+                var cell = new Vector3Int(x, y, 0);
+                route.Add(cell);
+                for (int i = 0; i < 4; i++)
+                {
+                    if ((exits[tile] & (1 << i)) == 0) continue;
+                    var next = cell + steps[i];
+                    Assert.That(next.x, Is.InRange(0, 12));
+                    Assert.That(next.y, Is.InRange(0, 10));
+                    int other = BattleArenaLayout.PowderTile(variant, next.x, next.y);
+                    Assert.IsTrue(other >= 0 && (exits[other] & (1 << ((i + 2) % 4))) != 0,
+                        $"Disconnected fuse at {cell} on variant {variant}");
+                }
+            }
+            foreach (var previous in routes) Assert.IsFalse(previous.SetEquals(route));
+            routes.Add(route);
+            Assert.IsNotEmpty(route);
+            var visited = new HashSet<Vector3Int>();
+            var current = new List<Vector3Int>(route)[0];
+            while (visited.Add(current))
+            {
+                int mask = exits[BattleArenaLayout.PowderTile(variant, current.x, current.y)];
+                for (int i = 0; i < 4; i++)
+                {
+                    var next = current + steps[i];
+                    if ((mask & (1 << i)) == 0 || visited.Contains(next)) continue;
+                    current = next;
+                    break;
+                }
+            }
+            CollectionAssert.AreEquivalent(route, visited);
+        }
+    }
+
+    [TestCase(0, false)]
+    [TestCase(1, true)]
+    [TestCase(2, false)]
+    [TestCase(3, true)]
+    [TestCase(4, true)]
+    public void MinecartSwitchDivertsFromSameStationAndProtectsExits(int variant, bool branched)
+    {
+        Assert.AreEqual(branched, BattleArenaLayout.TryGetRailButton(variant, out var button));
+        var main = new List<Vector3Int>();
+        var branch = new List<Vector3Int>();
+        BattleArenaLayout.CopyMinecartPath(variant, main);
+        BattleArenaLayout.CopyMinecartPath(variant, branch, true);
+        Assert.AreEqual(main[0], branch[0]);
+        Assert.AreEqual(main[1], branch[1]);
+        Assert.AreEqual(branched, main[main.Count - 1] != branch[branch.Count - 1]);
+        var reserved = new HashSet<Vector3Int> { main[0], main[1] };
+        if (branched)
+        {
+            Assert.IsFalse(main.Contains(button) || branch.Contains(button));
+            reserved.Add(button);
+            int split = 0;
+            while (main[split + 1] == branch[split + 1]) split++;
+            var junction = main[split];
+            reserved.Add(junction);
+            Assert.IsTrue(BattleArenaLayout.IsRailJunction(variant, junction.x + 7, 4 - junction.y));
+            Assert.AreNotEqual(BattleArenaLayout.RailTile(variant, junction.x + 7, 4 - junction.y),
+                BattleArenaLayout.RailTile(variant, junction.x + 7, 4 - junction.y, true));
+        }
+        foreach (var path in new[] { main, branch })
+        {
+            var end = path[path.Count - 1];
+            if (end != path[0])
+            {
+                var back = new List<Vector3Int>();
+                BattleArenaLayout.CopyMinecartPath(variant, back, path == branch, true);
+                Assert.AreEqual(end, back[0]);
+                Assert.AreEqual(path[0], back[back.Count - 1]);
+                reserved.Add(back[back.Count - 1] * 2 - back[back.Count - 2]);
+                back.Reverse();
+                CollectionAssert.AreEqual(path, back);
+            }
+            reserved.Add(end);
+            reserved.Add(end * 2 - path[path.Count - 2]);
+            for (int i = 1; i < path.Count; i++)
+            {
+                Assert.AreEqual(1, (path[i] - path[i - 1]).sqrMagnitude);
+                Assert.IsFalse(BattleArenaLayout.IsWall(variant, path[i].x + 7, 4 - path[i].y, 9));
+            }
+        }
+        foreach (var p in reserved)
+        {
+            Assert.IsFalse(BattleArenaLayout.IsWall(variant, p.x + 7, 4 - p.y, 9));
+            Assert.IsTrue(BattleArenaLayout.IsReserved(variant, p.x + 7, 4 - p.y, 9));
+        }
+        for (int seed = 0; seed < 64; seed++)
+        {
+            bool onRail = false;
+            foreach (var p in BattleArenaLayout.PlacementCells(variant, seed, 9))
+            {
+                var cell = new Vector3Int(p.x - 7, 4 - p.y, 0);
+                Assert.IsFalse(reserved.Contains(cell));
+                onRail |= main.Contains(cell) || branch.Contains(cell);
+            }
+            Assert.IsTrue(onRail);
+        }
+    }
+
+    [TestCase(0, 29, 0)]
+    [TestCase(1, 23, 7)]
+    [TestCase(2, 16, 8)]
+    [TestCase(3, 37, 9)]
+    [TestCase(4, 33, 0)]
+    public void MinecartTracksHaveOneStationAndSafeExit(int variant, int count, int stop)
+    {
+        var path = new List<Vector3Int>();
+        BattleArenaLayout.CopyMinecartPath(variant, path);
+        Assert.AreEqual(count, path.Count);
+        var visited = new HashSet<Vector3Int>();
+        for (int i = 0; i < path.Count; i++)
+        {
+            var p = path[i];
+            int x = p.x + 7, y = 4 - p.y;
+            int tile = BattleArenaLayout.RailTile(variant, x, y);
+            Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 9));
+            if (i > 0) Assert.AreEqual(1, (p - path[i - 1]).sqrMagnitude);
+            if (i == 0) Assert.AreEqual(0, tile);
+            else if (i == path.Count - 1) Assert.AreEqual(stop, tile);
+            else Assert.That(tile, Is.InRange(1, 6));
+            if (tile is not (1 or 2)) Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 9));
+            if (i < path.Count - 1 || stop != 0) Assert.IsTrue(visited.Add(p));
+        }
+        Assert.AreEqual(stop == 0, path[0] == path[count - 1]);
+        var branch = new List<Vector3Int>();
+        BattleArenaLayout.CopyMinecartPath(variant, branch, true);
+        visited.UnionWith(branch);
+        var exit = path[count - 1] * 2 - path[count - 2];
+        Assert.IsFalse(BattleArenaLayout.IsWall(variant, exit.x + 7, 4 - exit.y, 9));
+        Assert.IsTrue(BattleArenaLayout.IsReserved(variant, exit.x + 7, 4 - exit.y, 9));
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+            Assert.AreEqual(visited.Contains(new Vector3Int(x - 7, 4 - y, 0)),
+                BattleArenaLayout.RailTile(variant, x, y) >= 0);
+    }
+
+    [TestCase(0, 2, 2)]
+    [TestCase(1, 4, 0)]
+    [TestCase(2, 3, 2)]
+    [TestCase(3, 6, 3)]
+    [TestCase(4, 4, 2)]
+    public void WetlandCanopiesKeepStartsVisibleAndCentersOpen(int variant, int expected, int openings)
+    {
+        int open = 0;
+        var covered = new HashSet<Vector3Int>();
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            if (!BattleArenaLayout.IsBushCenter(variant, x, y)) continue;
+            if (BattleArenaLayout.HasBushOpening(variant, x, y)) open++;
+            Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 8));
+            Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 8));
+            Assert.That(x, Is.InRange(1, 11));
+            Assert.That(y, Is.InRange(1, 9));
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+                Assert.IsTrue(covered.Add(new Vector3Int(x + dx, y + dy, 0)));
+        }
+        Assert.AreEqual(openings, open);
+        Assert.AreEqual(expected * 9, covered.Count);
+        for (int slot = 0; slot < 6; slot++)
+            Assert.IsFalse(covered.Contains(BattleArenaLayout.Spawn(variant, slot, 8)));
+    }
+
+    [TestCase(1, 0, 30)]
+    [TestCase(1, 1, 34)]
+    [TestCase(1, 2, 44)]
+    [TestCase(1, 3, 30)]
+    [TestCase(1, 4, 30)]
+    [TestCase(2, 0, 30)]
+    [TestCase(2, 1, 42)]
+    [TestCase(2, 2, 44)]
+    [TestCase(2, 3, 38)]
+    [TestCase(2, 4, 38)]
+    [TestCase(3, 0, 30)]
+    [TestCase(3, 1, 30)]
+    [TestCase(3, 2, 30)]
+    [TestCase(3, 3, 30)]
+    [TestCase(3, 4, 30)]
+    [TestCase(4, 0, 30)]
+    [TestCase(4, 1, 34)]
+    [TestCase(4, 2, 34)]
+    [TestCase(4, 3, 36)]
+    [TestCase(4, 4, 34)]
+    [TestCase(5, 0, 30)]
+    [TestCase(5, 1, 30)]
+    [TestCase(5, 2, 30)]
+    [TestCase(5, 3, 30)]
+    [TestCase(5, 4, 30)]
+    [TestCase(6, 0, 30)]
+    [TestCase(6, 1, 34)]
+    [TestCase(6, 2, 34)]
+    [TestCase(6, 3, 32)]
+    [TestCase(6, 4, 34)]
+    [TestCase(8, 0, 30)]
+    [TestCase(8, 1, 34)]
+    [TestCase(8, 2, 34)]
+    [TestCase(8, 3, 34)]
+    [TestCase(8, 4, 34)]
+    [TestCase(10, 0, 30)]
+    [TestCase(10, 1, 42)]
+    [TestCase(10, 2, 30)]
+    [TestCase(10, 3, 30)]
+    [TestCase(10, 4, 30)]
+    [TestCase(15, 0, 30)]
+    [TestCase(15, 1, 36)]
+    [TestCase(15, 2, 34)]
+    [TestCase(15, 3, 38)]
+    [TestCase(15, 4, 35)]
+    [TestCase(14, 0, 32)]
+    [TestCase(14, 1, 38)]
+    [TestCase(14, 2, 38)]
+    [TestCase(14, 3, 35)]
+    [TestCase(14, 4, 38)]
+    [TestCase(13, 0, 30)]
+    [TestCase(13, 1, 34)]
+    [TestCase(13, 2, 34)]
+    [TestCase(13, 3, 34)]
+    [TestCase(13, 4, 34)]
+    [TestCase(12, 0, 30)]
+    [TestCase(12, 1, 30)]
+    [TestCase(12, 2, 30)]
+    [TestCase(12, 3, 30)]
+    [TestCase(12, 4, 30)]
+    [TestCase(11, 0, 30)]
+    [TestCase(11, 1, 42)]
+    [TestCase(11, 2, 30)]
+    [TestCase(11, 3, 30)]
+    [TestCase(11, 4, 30)]
+    [TestCase(9, 0, 30)]
+    [TestCase(9, 1, 30)]
+    [TestCase(9, 2, 30)]
+    [TestCase(9, 3, 30)]
+    [TestCase(9, 4, 30)]
+    [TestCase(7, 0, 30)]
+    [TestCase(7, 1, 34)]
+    [TestCase(7, 2, 34)]
+    [TestCase(7, 3, 34)]
+    [TestCase(7, 4, 34)]
+    public void ArenaVariantsKeepSixDistinctStarts(int stage, int variant, int expectedWalls)
+    {
+        int walls = 0;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+            if (BattleArenaLayout.IsWall(variant, x, y, stage)) walls++;
+        Assert.AreEqual(expectedWalls, walls);
+        // Every lane must join the rest of the arena once all soft blocks are gone.
+        var reachable = new HashSet<Vector3Int> { Vector3Int.zero };
+        var pending = new Queue<Vector3Int>();
+        pending.Enqueue(Vector3Int.zero);
+        var directions = new[] { Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down };
+        while (pending.Count > 0)
+        {
+            var cell = pending.Dequeue();
+            foreach (var direction in directions)
+            {
+                var next = cell + direction;
+                if (next.x >= 0 && next.x < 13 && next.y >= 0 && next.y < 11 &&
+                    !BattleArenaLayout.IsWall(variant, next.x, next.y, stage) && reachable.Add(next))
+                    pending.Enqueue(next);
+            }
+        }
+        Assert.AreEqual(13 * 11 - walls, reachable.Count);
+        var starts = new HashSet<Vector3Int>();
+        for (int i = 0; i < 6; i++)
+        {
+            var p = BattleArenaLayout.Spawn(variant, i, stage);
+            Assert.IsTrue(starts.Add(p));
+            Assert.IsFalse(BattleArenaLayout.IsWall(variant, p.x, p.y, stage));
+            Assert.IsTrue(BattleArenaLayout.IsReserved(variant, p.x, p.y, stage));
+        }
+    }
+
+    [Test]
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var root = new GameObject("Arena safety", typeof(Grid));
+        root.SetActive(false);
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        try
+        {
+            Tilemap Layer(string name)
+            {
+                var layer = new GameObject(name);
+                layer.transform.SetParent(root.transform);
+                return layer.AddComponent<Tilemap>();
+            }
+
+            var game = root.AddComponent<GameManager>();
+            game.groundTile = tile;
+            game.indestructibleGroundShadowTile = tile;
+            game.groundTilemap = Layer("Ground");
+            game.destructibleTilemap = Layer("Destructibles");
+            game.indestructibleTilemap = Layer("Indestructibles");
+            for (int y = 0; y < 11; y++)
+            for (int x = 0; x < 13; x++)
+            {
+                var cell = new Vector3Int(x - 7, 4 - y, 0);
+                if (BattleArenaLayout.IsWall(0, x, y))
+                    game.indestructibleTilemap.SetTile(cell, tile);
+                else
+                {
+                    game.groundTilemap.SetTile(cell, tile);
+                    game.destructibleTilemap.SetTile(cell, tile);
+                }
+            }
+            var pickups = BattleArenaLayout.Populate(game, variant, 4622, stage);
+            if (stage == 1 && variant == BattleArenaLayout.AllItems)
+            {
+                Assert.AreEqual(75, pickups.Count);
+                CollectionAssert.AllItemsAreUnique(pickups);
+                Assert.AreEqual(0, game.destructibleTilemap.GetUsedTilesCount());
+                foreach (var cell in pickups)
+                    Assert.IsTrue(game.groundTilemap.HasTile(cell));
+            }
+            else
+            {
+                Assert.IsNull(pickups);
+                Assert.AreEqual(stage is not (10 or 11), game.destructibleTilemap.GetUsedTilesCount() > 0);
+            }
+            AssertFirstBombEscape(game, variant, stage);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(tile);
+        }
+    }
+
+    static void AssertFirstBombEscape(GameManager game, int variant, int stage)
+    {
+        bool Walkable(Vector3Int point)
+        {
+            var cell = new Vector3Int(point.x - 7, 4 - point.y, 0);
+            return game.groundTilemap.HasTile(cell) && !game.indestructibleTilemap.HasTile(cell)
+                && !game.destructibleTilemap.HasTile(cell)
+                && BattleArenaLayout.IsReserved(variant, point.x, point.y, stage)
+                && (stage != 3 || BattleArenaLayout.PowderTile(variant, point.x, point.y) < 0)
+                && (stage != 4 || !BattleArenaLayout.IsSpring(variant, point.x, point.y))
+                && (stage != 5 || BattleArenaLayout.ConveyorCell(variant, point.x, point.y) is '+' or (>= '1' and <= '6'))
+                && (stage is not (10 or 11) || variant != 2 || BattleArenaLayout.ArrowCell(variant, point.x, point.y, stage) is '+' or (>= '1' and <= '6'))
+                && (stage is not (10 or 11) || variant != 4 || BattleArenaLayout.PortalColor(variant, point.x, point.y, stage) == '\0')
+                && (stage != 14 || BattleArenaLayout.MagnetZoneCell(variant, point.x, point.y) is '+' or (>= '1' and <= '6'))
+                && (stage != 13 || !BattleArenaLayout.IsLightSwitch(variant, point.x, point.y))
+                && (stage != 12 || BattleArenaLayout.PortalTrack(variant, point.x, point.y) is '+' or (>= '1' and <= '6'))
+                && (stage != 9 || BattleArenaLayout.RailTile(variant, point.x, point.y) < 0)
+                && (stage != 7 || BattleArenaLayout.PortalColor(variant, point.x, point.y) == '\0');
+        }
+
+        var directions = new[] { Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down };
+        var starts = new HashSet<Vector3Int>();
+        for (int i = 0; i < 6; i++)
+            starts.Add(BattleArenaLayout.Spawn(variant, i, stage));
+
+        // Same five-step escape budget as SB6 SNES coop4_check.spawn_safety.
+        // Plant immediately, assume maximum range and never cross another start.
+        for (int slot = 0; slot < 6; slot++)
+        {
+            var bomb = BattleArenaLayout.Spawn(variant, slot, stage);
+            Assert.IsTrue(Walkable(bomb), $"Stage {stage}, variant {variant}, P{slot + 1} starts blocked");
+            var seen = new HashSet<Vector3Int>(starts);
+            var queue = new Queue<(Vector3Int cell, int steps)>();
+            queue.Enqueue((bomb, 0));
+            bool safe = false;
+            while (queue.Count > 0)
+            {
+                var (cell, steps) = queue.Dequeue();
+                if (cell.x != bomb.x && cell.y != bomb.y)
+                {
+                    safe = true;
+                    break;
+                }
+                if (steps == 5) continue;
+                foreach (var direction in directions)
+                {
+                    var next = cell + direction;
+                    if (next.x < 0 || next.x >= 13 || next.y < 0 || next.y >= 11 ||
+                        !seen.Add(next) || !Walkable(next))
+                        continue;
+                    queue.Enqueue((next, steps + 1));
+                }
+            }
+            Assert.IsTrue(safe, $"Stage {stage}, variant {variant}, P{slot + 1} cannot escape a bomb at {bomb}");
+        }
+    }
+
     [TestCase(typeof(BattleModeComBombPassAbility))]
     [TestCase(typeof(BattleModeComControlBombAbility))]
     [TestCase(typeof(BattleModeComControlBombAwarenessAbility))]

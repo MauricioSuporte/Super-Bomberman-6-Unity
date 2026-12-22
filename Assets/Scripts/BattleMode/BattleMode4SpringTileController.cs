@@ -607,6 +607,14 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
         return true;
     }
 
+    internal void PaintSprings(Tilemap floor, int variant)
+    {
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+            if (BattleArenaLayout.IsSpring(variant, x, y))
+                floor.SetTile(new Vector3Int(x - 7, 4 - y, 0), springGroundTiles[0]);
+    }
+
     public void CopySpringWorldPositions(List<Vector2> destination)
     {
         if (destination == null)

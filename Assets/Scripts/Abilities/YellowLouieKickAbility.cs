@@ -11,7 +11,6 @@ using UnityEngine.Tilemaps;
 public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
 {
     public const string AbilityId = "YellowLouieDestructibleKick";
-    const string BattleMode6SceneName = "BattleMode_6";
     const string KickStopClipResourcesPath = "Sounds/kickstop";
     static AudioClip cachedKickStopClip;
 
@@ -1135,7 +1134,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
 
     void TryApplyStage6Redirection(Bomb frontBomb, ref Vector2 kickDir, float tileSize)
     {
-        if (!string.Equals(SceneManager.GetActiveScene().name, BattleMode6SceneName, System.StringComparison.Ordinal))
+        if (BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) != 6)
             return;
 
         if (frontBomb == null || frontBomb.HasExploded)

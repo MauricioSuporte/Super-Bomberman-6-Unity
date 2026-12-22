@@ -514,6 +514,9 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     private TextMeshProUGUI stageNameText;
     private TextMeshProUGUI stageLockedHintText;
     private int selectedStageIndex;
+    // Zero selects arenas. Choices 1..5 map to the zero-based layout IDs.
+    private int variantChoice;
+    private readonly Sprite[] variantPreviews = new Sprite[BattleArenaLayout.Count];
     private int stageCarouselFromIndex;
     private int stageCarouselDirection;
     private float stageCarouselElapsed;
@@ -2799,6 +2802,10 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         EnsureStageSelectBuilt();
         HideStageLockedHint();
         selectedStageIndex = Mathf.Clamp(SaveSystem.GetBattleModeStageIndex() - 1, 0, GetBattleStageCount() - 1);
+        // Keep the confirmed choice when backing out of specific settings.
+        // The first Back inside the variant list clears it and restores the carousel.
+        if (!BattleArenaLayout.HasVariants(selectedStageIndex + 1))
+            variantChoice = 0;
         stageCarouselFromIndex = selectedStageIndex;
         stageCarouselDirection = 0;
         stageCarouselElapsed = 0f;
@@ -2834,7 +2841,10 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                 MenuDirectionalPressed(input, PlayerAction.MoveUp, out _) ||
                 input.GetDown(GameSession.MinPlayerId, PlayerAction.ActionL)))
             {
-                BeginStageCarouselMove(-1);
+                if (variantChoice > 0)
+                    variantChoice = WrapIndex(variantChoice - 2, BattleArenaLayout.Count) + 1;
+                else
+                    BeginStageCarouselMove(-1);
                 HideStageLockedHint();
                 moved = true;
             }
@@ -2843,7 +2853,10 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                      MenuDirectionalPressed(input, PlayerAction.MoveDown, out _) ||
                      input.GetDown(GameSession.MinPlayerId, PlayerAction.ActionR)))
             {
-                BeginStageCarouselMove(1);
+                if (variantChoice > 0)
+                    variantChoice = WrapIndex(variantChoice, BattleArenaLayout.Count) + 1;
+                else
+                    BeginStageCarouselMove(1);
                 HideStageLockedHint();
                 moved = true;
             }
@@ -2856,8 +2869,13 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             else if (input.GetDown(GameSession.MinPlayerId, PlayerAction.ActionB))
             {
                 PlaySfx(returnSfx, returnSfxVolume);
-                stageSelectionReturnedToRuleConfig = true;
-                done = true;
+                if (variantChoice > 0)
+                    variantChoice = 0;
+                else
+                {
+                    stageSelectionReturnedToRuleConfig = true;
+                    done = true;
+                }
             }
             else if (input.GetDown(GameSession.MinPlayerId, PlayerAction.ActionA) ||
                      input.GetDown(GameSession.MinPlayerId, PlayerAction.Start))
@@ -2873,8 +2891,17 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                 }
 
                 PlaySfx(confirmSfx, confirmSfxVolume);
-                SaveSystem.SetBattleModeStageIndex(stageIndex);
-                done = true;
+                if (BattleArenaLayout.HasVariants(stageIndex) && variantChoice == 0)
+                {
+                    var settings = SaveSystem.BattleConfigurationData;
+                    variantChoice = settings.battleModeStageIndex == stageIndex
+                        ? Mathf.Clamp(settings.battleVariant, 0, BattleArenaLayout.Count - 1) + 1 : 1;
+                }
+                else
+                {
+                    SaveSystem.SetBattleModeStageIndex(stageIndex, Mathf.Max(0, variantChoice - 1));
+                    done = true;
+                }
             }
 
             UpdateStageSelectVisuals();
@@ -2995,6 +3022,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
         stageSelectRoot.anchoredPosition = stageSelectRootOffset;
         TickStageCarouselAnimation();
+        if (UpdateVariantPanel()) return;
 
         if (stageCarouselViewport != null)
         {
@@ -3133,6 +3161,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             int zeroBasedStageIndex = WrapIndex(stageCarouselFromIndex + offset, count);
             float relativePosition = offset - (direction * easedProgress);
             ApplyStageCarouselImage(image, zeroBasedStageIndex + 1, relativePosition);
+            if (!stageCarouselAnimating && offset == 0)
+                PlaceThumbnail(image.rectTransform, ThumbnailSlot.Carousel, stageThumbnailOffset, GetStageThumbnailUiSize());
         }
     }
 
@@ -6358,39 +6388,46 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
     private void CreateSpecificSettingsCursor()
     {
+        specificCursorRt = CreateSettingsHand(specificSettingsRoot, "SpecificSettingsCursor", out specificCursorRenderer);
+    }
+
+    private RectTransform CreateSettingsHand(RectTransform parent, string cursorName, out AnimatedSpriteRenderer hand)
+    {
+        hand = null;
         AnimatedSpriteRenderer source = leftPanel != null ? leftPanel.CursorRenderer : null;
         GameObject cursorGo;
 
         if (source != null)
         {
-            cursorGo = Instantiate(source.gameObject, specificSettingsRoot, false);
-            cursorGo.name = "SpecificSettingsCursor";
-            specificCursorRenderer = cursorGo.GetComponent<AnimatedSpriteRenderer>();
+            cursorGo = Instantiate(source.gameObject, parent, false);
+            cursorGo.name = cursorName;
+            hand = cursorGo.GetComponent<AnimatedSpriteRenderer>();
         }
         else
         {
-            cursorGo = new GameObject("SpecificSettingsCursor", typeof(RectTransform));
+            cursorGo = new GameObject(cursorName, typeof(RectTransform));
         }
 
-        specificCursorRt = cursorGo.transform as RectTransform;
-        if (specificCursorRt == null)
-            specificCursorRt = cursorGo.AddComponent<RectTransform>();
+        var rect = cursorGo.transform as RectTransform;
+        if (rect == null)
+            rect = cursorGo.AddComponent<RectTransform>();
 
-        specificCursorRt.anchorMin = new Vector2(0.5f, 0.5f);
-        specificCursorRt.anchorMax = new Vector2(0.5f, 0.5f);
-        specificCursorRt.pivot = new Vector2(0.5f, 0.5f);
-        specificCursorRt.sizeDelta = specificCursorSize;
-        specificCursorRt.localScale = Vector3.one;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = specificCursorSize;
+        rect.localScale = Vector3.one;
 
-        if (specificCursorRenderer != null)
+        if (hand != null)
         {
-            specificCursorRenderer.SetFrozen(false);
-            specificCursorRenderer.frameOffsets = null;
-            specificCursorRenderer.idle = true;
-            specificCursorRenderer.loop = true;
-            specificCursorRenderer.CurrentFrame = 0;
-            specificCursorRenderer.RefreshFrame();
+            hand.SetFrozen(false);
+            hand.frameOffsets = null;
+            hand.idle = true;
+            hand.loop = true;
+            hand.CurrentFrame = 0;
+            hand.RefreshFrame();
         }
+        return rect;
     }
 
     private void UpdateSpecificSettingsVisuals()
@@ -6414,8 +6451,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             imageRt.anchorMin = new Vector2(0.5f, 0.5f);
             imageRt.anchorMax = new Vector2(0.5f, 0.5f);
             imageRt.pivot = new Vector2(0.5f, 0.5f);
-            imageRt.anchoredPosition = specificStageImageOffset;
-            imageRt.sizeDelta = GetSpecificStageImageUiSize();
+            PlaceThumbnail(imageRt, ThumbnailSlot.Settings, specificStageImageOffset, GetSpecificStageImageUiSize());
             specificStageImage.sprite = GetBattleStageThumbnail(stageIndex);
             specificStageImage.color = specificStageImage.sprite != null ? Color.white : specificStageImageFallbackColor;
             specificStageImage.enabled = true;
@@ -6992,7 +7028,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             MenuState.SkinSelect => GameTextDatabase.BattleModeMenu.CharacterSelect,
             MenuState.TeamSelect => GameTextDatabase.BattleModeMenu.TeamMembers,
             MenuState.RuleConfig => GameTextDatabase.BattleModeMenu.RuleConfig,
-            MenuState.StageSelect => GameTextDatabase.BattleModeMenu.StageSelect,
+            MenuState.StageSelect => variantChoice > 0 ? GameTextDatabase.BattleModeMenu.VariantSelect : GameTextDatabase.BattleModeMenu.StageSelect,
             MenuState.SpecificSettings => GameTextDatabase.BattleModeMenu.SpecificSettings,
             MenuState.MusicSelect => GameTextDatabase.BattleModeMenu.SelectMusic,
             MenuState.ItemSelect => GameTextDatabase.BattleModeMenu.SelectItems,
@@ -7172,6 +7208,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             MenuState.SkinSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.CharacterSelect, english.CharacterSelect),
             MenuState.TeamSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.TeamMembers, english.TeamMembers),
             MenuState.RuleConfig => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.RuleConfig, english.RuleConfig),
+            MenuState.StageSelect when variantChoice > 0 => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.VariantSelect, english.VariantSelect),
             MenuState.StageSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.StageSelect, english.StageSelect),
             MenuState.SpecificSettings => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.SpecificSettings, english.SpecificSettings),
             MenuState.MusicSelect => backgroundFrames.Get(MenuBackgroundStyle.BattleMode, text.SelectMusic, english.SelectMusic),

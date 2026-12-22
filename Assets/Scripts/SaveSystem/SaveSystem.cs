@@ -601,7 +601,7 @@ public static partial class SaveSystem
         return stageIndex;
     }
 
-    public static void SetBattleModeStageIndex(int stageIndex)
+    public static void SetBattleModeStageIndex(int stageIndex, int variant = 0)
     {
         EnsureLoaded();
 
@@ -609,10 +609,12 @@ public static partial class SaveSystem
         if (!IsBattleModeStageUnlocked(normalized))
             normalized = 1;
 
-        if (BattleData.battleModeStageIndex == normalized)
+        variant = normalized == stageIndex && BattleArenaLayout.HasVariants(normalized) && variant >= 0 && variant < BattleArenaLayout.Count ? variant : 0;
+        if (BattleData.battleModeStageIndex == normalized && BattleData.battleVariant == variant)
             return;
 
         BattleData.battleModeStageIndex = normalized;
+        BattleData.battleVariant = variant;
         SaveBattleConfiguration();
     }
 

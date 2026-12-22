@@ -24,7 +24,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
     }
 
     [System.Serializable]
-    struct PortalRailRoute
+    internal struct PortalRailRoute
     {
         public Vector2Int startCell;
         public Vector2Int cornerCell;
@@ -32,6 +32,8 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
     }
 
     [Header("Rail")]
+    [SerializeField] private TileBase trackBlock;
+    internal TileBase TrackBlock => trackBlock;
     [SerializeField] private Vector2Int stationCell = new(-1, -4);
     [SerializeField] private Vector2Int exitCellOffset = new(1, 0);
     [SerializeField]
@@ -168,6 +170,10 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
     readonly List<SpriteRenderer> portalVisualRenderers = new();
 
     Transform cartVisualRoot;
+    int minecartVariant;
+    Vector3Int railButton;
+    bool hasRailButton, railButtonOccupied, divertedRail, requestedBranch, returnTrip;
+
     Vector2 currentCartDirection = Vector2.right;
     MovementController currentRider;
     float cartMovePixelAccumulator;
@@ -414,16 +420,76 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         if (railPath.Count == 0)
             BuildRailPath();
 
+        var players = StageAssets.World3RoomProgressionController.GetPlayers();
+        if (hasRailButton && !GamePauseController.IsPaused)
+            CheckRailButton(players);
         if (currentRider != null)
             return;
 
         Vector3Int station = GetActiveStationCell();
-        var players = StageAssets.World3RoomProgressionController.GetPlayers();
         for (int i = 0; i < players.Length; i++)
         {
             if (TryHandlePlayerAtStation(players[i], station))
                 break;
         }
+    }
+
+    void CheckRailButton(MovementController[] players)
+    {
+        bool occupied = false;
+        foreach (var mover in players)
+        {
+            if (!mover || !mover.Rigidbody || !mover.CompareTag("Player") || mover.isDead ||
+                mover.IsEndingStage || activeRiders.Contains(mover) || WorldToCell(mover.Rigidbody.position) != railButton)
+                continue;
+            if (mover.TryGetComponent<PinkLouieJumpAbility>(out var jump) && jump.JumpActive) continue;
+            occupied = true;
+            break;
+        }
+
+        if (occupied && !railButtonOccupied)
+        {
+            // Never change the path being traversed by an active ride.
+            bool next = !requestedBranch;
+            ApplyRailRoute(currentRider || returnTrip ? divertedRail : next, next, returnTrip);
+            PublishNetworkCart(force: true);
+        }
+        railButtonOccupied = occupied;
+    }
+
+    void ApplyRailRoute(bool diverted, bool requested, bool returning)
+    {
+        if (divertedRail == diverted && requestedBranch == requested && returnTrip == returning) return;
+        requestedBranch = requested;
+        if (gameObject.scene.name == BattleMode12SceneName)
+        {
+            if (divertedRail != diverted)
+            {
+                divertedRail = diverted;
+                BuildRailPath();
+            }
+            var arena = FrameObjectCache<GameManager>.Any();
+            if (arena && arena.gameObject.scene == gameObject.scene) PaintPortalRails(arena);
+            return;
+        }
+        if (divertedRail != diverted || returnTrip != returning)
+        {
+            divertedRail = diverted;
+            returnTrip = returning;
+            BattleArenaLayout.CopyMinecartPath(minecartVariant, railPath, divertedRail, returnTrip);
+            SetRailEndpoints();
+        }
+        var game = FrameObjectCache<GameManager>.Any();
+        if (game && game.gameObject.scene == gameObject.scene)
+            BattleArenaLayout.PaintMinecartRoute(game, minecartVariant, divertedRail, requestedBranch, returnTrip);
+    }
+
+    void SetRailEndpoints()
+    {
+        stationCell = (Vector2Int)railPath[0];
+        var end = railPath[railPath.Count - 1];
+        var direction = end - railPath[railPath.Count - 2];
+        exitCellOffset = (Vector2Int)(end + direction - railPath[0]);
     }
 
     bool TryHandlePlayerAtStation(MovementController mover, Vector3Int station)
@@ -499,8 +565,11 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         Vector2 exitWorld = GetCellCenter(exitCell);
         Vector2 startFacing = battleMode12
             ? GetRouteStartDirection(startRouteIndex)
-            : stage32Shuttle ? GetIdleDirection() : Vector2.right;
-        Vector2 exitFacing = battleMode12 ? startFacing : Cardinalize(exitWorld - stationWorld);
+            : GetIdleDirection();
+        // An open route unloads one tile beyond the bumper, facing the final straight.
+        Vector2 railEndWorld = !battleMode12 && !stage32Shuttle && railPath.Count > 0
+            ? GetCellCenter(railPath[railPath.Count - 1]) : stationWorld;
+        Vector2 exitFacing = battleMode12 ? startFacing : Cardinalize(exitWorld - railEndWorld);
         if (exitFacing == Vector2.zero)
             exitFacing = Vector2.right;
         Vector2 enterFacing = ResolveEnterHopFacing(mover, exitFacing);
@@ -508,7 +577,9 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         if (battleMode12)
         {
             destinationRouteIndex =
-                GetRandomOtherBattleMode12RouteIndex(startRouteIndex);
+                hasRailButton
+                    ? PortalDestination(startRouteIndex, divertedRail)
+                    : GetRandomOtherBattleMode12RouteIndex(startRouteIndex);
             Vector2 destinationExitFacing =
                 GetRouteExitDirection(destinationRouteIndex);
             if (destinationExitFacing == Vector2.zero)
@@ -534,6 +605,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         CancelActiveMountMovementAbilities(mover);
         RideState state = CaptureAndApplyRideState(mover);
         activeStates[mover] = state;
+        bool reachedStop = false;
 
         try
         {
@@ -588,6 +660,9 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             else
             {
                 yield return MoveCartAroundRail(mover, state);
+                reachedStop = !state.forcedExit && !state.cartDestroyedBySuddenDeath &&
+                    railPath.Count > 1 && railPath[0] != railPath[railPath.Count - 1] &&
+                    GetCurrentCartTile() == (Vector2Int)railPath[railPath.Count - 1];
             }
 
             if (mover == null || mover.isDead || mover.IsEndingStage)
@@ -597,7 +672,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             Vector2 actualExitFacing = state.forcedExit ? state.forcedExitFacing : exitFacing;
             Vector2 exitStartWorld = (state.forcedExit || battleMode12 || stage32Shuttle) && mover != null && mover.Rigidbody != null
                 ? mover.Rigidbody.position
-                : stationWorld;
+                : railEndWorld;
 
             StopRideLoopSfx();
             HideRiderHeadOnly(state);
@@ -650,6 +725,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
                 if (battleMode12)
                 {
                     battleMode12CurrentRouteIndex = destinationRouteIndex;
+                    if (hasRailButton) ApplyRailRoute(requestedBranch, requestedBranch, false);
                     Vector2 idlePosition = GetCellCenter(ToCell(battleMode12Routes[battleMode12CurrentRouteIndex].startCell));
                     Vector2 idleDirection = GetRouteStartDirection(battleMode12CurrentRouteIndex);
                     SetCartWorldPosition(idlePosition);
@@ -664,8 +740,13 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
                 }
                 else
                 {
-                    SetCartWorldPosition(stationWorld);
-                    UpdateCartVisual(Vector2.right, moving: false);
+                    // A bumper becomes the next boarding point. Keep its route
+                    // until the return trip reaches the original junction side.
+                    bool returning = reachedStop ? !returnTrip : returnTrip;
+                    ApplyRailRoute(returning ? divertedRail : requestedBranch, requestedBranch, returning);
+                    SnapCartToStation();
+                    currentCartDirection = GetIdleDirection();
+                    UpdateCartVisual(currentCartDirection, moving: false);
                 }
 
                 SetCartVisible(!hideCartWhenIdleAtStation);
@@ -2379,8 +2460,83 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             waitingForStationExit.Add(mover);
     }
 
+    internal static PortalRailRoute[] ReadPortalRoutes(int variant, bool diverted, out Vector3Int button)
+    {
+        button = default;
+        var routes = new List<PortalRailRoute>(4);
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            char symbol = BattleArenaLayout.PortalTrack(variant, x, y);
+            if (symbol == '!') button = new Vector3Int(x - 7, 4 - y, 0);
+            Vector2Int step = symbol switch
+            {
+                'A' => Vector2Int.right, 'J' => Vector2Int.left,
+                'H' => Vector2Int.down, 'I' => Vector2Int.up,
+                _ => Vector2Int.zero
+            };
+            if (step == Vector2Int.zero) continue;
+
+            // Walk in map coordinates (rows grow downwards) until the only bend.
+            var cell = new Vector2Int(x, y);
+            var route = new PortalRailRoute { startCell = new Vector2Int(x - 7, 4 - y) };
+            bool fork = false;
+            for (int distance = 1; distance < 24; distance++)
+            {
+                cell += step;
+                int tile = BattleArenaLayout.PortalRailTile(variant, cell.x, cell.y, diverted);
+                if (tile == 10)
+                {
+                    route.portalCell = new Vector2Int(cell.x - 7, 4 - cell.y);
+                    // Start at a switchable station, preserving order when toggled.
+                    if (fork) routes.Insert(0, route);
+                    else routes.Add(route);
+                    break;
+                }
+                if (tile is 1 or 2) continue;
+                if (tile is < 3 or > 6) throw new System.InvalidOperationException("Disconnected portal rail.");
+                route.cornerCell = new Vector2Int(cell.x - 7, 4 - cell.y);
+                fork = char.IsLower(BattleArenaLayout.PortalTrack(variant, cell.x, cell.y));
+                step = step.x == 0
+                    ? (tile is 3 or 5 ? Vector2Int.right : Vector2Int.left)
+                    : (tile is 3 or 4 ? Vector2Int.down : Vector2Int.up);
+            }
+        }
+        return routes.ToArray();
+    }
+
+    internal void PaintPortalRails(GameManager game)
+    {
+        if (railPath.Count == 0) BuildRailPath();
+        BattleArenaLayout.PaintPortalRails(game, minecartVariant, divertedRail, requestedBranch, railPath);
+    }
+
     void BuildRailPath()
     {
+        if (gameObject.scene.name == BattleMode12SceneName)
+        {
+            minecartVariant = BattleArenaLayout.Current(BattleMode12SceneName);
+            if (minecartVariant != 0)
+                battleMode12Routes = ReadPortalRoutes(minecartVariant, divertedRail, out railButton);
+            hasRailButton = minecartVariant >= 2;
+            railPath.Clear();
+            foreach (var route in battleMode12Routes)
+            {
+                AppendCellsBetween(railPath, ToCell(route.startCell), ToCell(route.cornerCell));
+                AppendCellsBetween(railPath, ToCell(route.cornerCell), ToCell(route.portalCell));
+            }
+            ConfigureForActiveScene();
+            return;
+        }
+        if (gameObject.scene.name == BattleMode9SceneName)
+        {
+            minecartVariant = BattleArenaLayout.Current(BattleMode9SceneName);
+            hasRailButton = BattleArenaLayout.TryGetRailButton(minecartVariant, out railButton);
+            BattleArenaLayout.CopyMinecartPath(minecartVariant, railPath, divertedRail, returnTrip);
+            SetRailEndpoints();
+            return;
+        }
+
         railPath.Clear();
 
         for (int i = 0; railSegments != null && i < railSegments.Length; i++)
@@ -2861,6 +3017,9 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
     Vector2 GetIdleDirection()
     {
+        if (returnTrip && railPath.Count > 1)
+            return (Vector2)(Vector3)(railPath[1] - railPath[0]);
+
         if (IsStage32Room3ShuttleActive())
             return Vector2.right;
 
@@ -2891,6 +3050,9 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
         return routeIndex;
     }
+
+    // Two four-station cycles. Neither branch strands the cart in a pair.
+    internal static int PortalDestination(int source, bool diverted) => (source + (diverted ? 3 : 1)) % 4;
 
     int GetRandomOtherBattleMode12RouteIndex(int sourceRouteIndex)
     {

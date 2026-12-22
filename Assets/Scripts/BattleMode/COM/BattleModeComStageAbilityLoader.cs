@@ -22,7 +22,20 @@ public static class BattleModeComStageAbilityLoader
         if (playerObject == null)
             return false;
 
-        return SceneManager.GetActiveScene().name switch
+        string scene = SceneManager.GetActiveScene().name;
+        bool extra = scene == BattleMode14SceneName && BattleArenaLayout.Current(scene) >= 2 &&
+            EnsureAbility<BattleModeComStage8PowerGroundAwarenessAbility>(playerObject);
+        if (scene is BattleMode10SceneName or BattleMode11SceneName)
+        {
+            extra = BattleArenaLayout.ActiveMechanic(scene) switch
+            {
+                2 => EnsureAbility<BattleModeComStage2FallingBombAbility>(playerObject),
+                6 => EnsureAbility<BattleModeComStage6RedirectionKickAbility>(playerObject),
+                7 => EnsureAbility<BattleModeComStage7PortalEscapeAbility>(playerObject),
+                _ => false
+            };
+        }
+        return scene switch
         {
             BattleMode2SceneName =>
                 EnsureAbility<BattleModeComStage2FallingBombAbility>(playerObject),
@@ -42,15 +55,15 @@ public static class BattleModeComStageAbilityLoader
                 EnsureAbility<BattleModeComStage9MinecartAbility>(playerObject),
             BattleMode10SceneName =>
                 EnsureAbility<BattleModeComStage10PowerZoneAggressionAbility>(
-                    playerObject),
+                    playerObject) || extra,
             BattleMode11SceneName =>
                 EnsureAbility<BattleModeComStage11ImpulseRopeAbility>(
-                    playerObject),
+                    playerObject) || extra,
             BattleMode12SceneName =>
                 EnsureAbility<BattleModeComStage9MinecartAbility>(playerObject),
             BattleMode14SceneName =>
                 EnsureAbility<BattleModeComStage14DynamiteMagnetAbility>(
-                    playerObject),
+                    playerObject) || extra,
             BattleMode15SceneName =>
                 EnsureAbility<BattleModeComStage15PassThroughBlastAbility>(
                     playerObject),

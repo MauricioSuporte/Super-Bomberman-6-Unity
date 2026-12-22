@@ -491,7 +491,17 @@ MonoBehaviour:
   groundShadowTile: {fileID: 0}
   indestructibleGroundShadowTile: {fileID: 0}
   shadowDestructibleTile: {fileID: 0}
-  groundShadowIgnoredTiles: []
+  groundShadowIgnoredTiles:
+  - {fileID: 11400000, guid: 737aa1dab68c2e64dab92ed355808ca0, type: 2}
+  - {fileID: 11400000, guid: 932ffad7dec9f2144b9165e10a610108, type: 2}
+  - {fileID: 11400000, guid: b7d645bab73b6e04db3fa86d0f8b223f, type: 2}
+  - {fileID: 11400000, guid: bd0cf2ff301855e4c90b633c73a328fb, type: 2}
+  - {fileID: 11400000, guid: 5cd5a73ddab60884ab6862e7082e1904, type: 2}
+  - {fileID: 11400000, guid: ee5daa2c089ae22439d5334e78126889, type: 2}
+  - {fileID: 11400000, guid: 60bbbec6593f62a408f32df1a8537dcf, type: 2}
+  - {fileID: 11400000, guid: 8e8cd78433695e34e94a2575540a7717, type: 2}
+  - {fileID: 11400000, guid: 2fcef206c32ff0b409dd0d7fb3edf0dd, type: 2}
+  - {fileID: 11400000, guid: 95cfde997e1443f28eaa6784134b920a, type: 2}
   indestructibleGroundShadowCasterTiles: []
   autoResolveStageTilemaps: 1
   restartAfterDeathSeconds: 4
@@ -2661,6 +2671,8 @@ GameObject:
   m_Component:
   - component: {fileID: 732032081}
   - component: {fileID: 732032080}
+  - component: {fileID: 732032083}
+  - component: {fileID: 2300600003}
   m_Layer: 6
   m_Name: Stage
   m_TagString: Untagged
@@ -5402,6 +5414,109 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2011670927}
   m_CullTransparentMesh: 1
+--- !u!114 &732032083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732032079}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6d76f13ac00e74dbd4c75930cfa7e1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GroundTileResolver
+  groups: []
+--- !u!114 &2300600003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732032079}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5379b1edd1a4edbab1cdd1ae945e4d0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode6RedirectionController
+  groundTilemap: {fileID: 672307155}
+  indestructibleTilemap: {fileID: 818279435}
+  groundTileResolver: {fileID: 732032083}
+  upTile: {fileID: 11400000, guid: 737aa1dab68c2e64dab92ed355808ca0, type: 2}
+  downTile: {fileID: 11400000, guid: 932ffad7dec9f2144b9165e10a610108, type: 2}
+  leftTile: {fileID: 11400000, guid: b7d645bab73b6e04db3fa86d0f8b223f, type: 2}
+  rightTile: {fileID: 11400000, guid: bd0cf2ff301855e4c90b633c73a328fb, type: 2}
+  upShadowTile: {fileID: 11400000, guid: 5cd5a73ddab60884ab6862e7082e1904, type: 2}
+  downShadowTile: {fileID: 11400000, guid: ee5daa2c089ae22439d5334e78126889, type: 2}
+  leftShadowTile: {fileID: 11400000, guid: 60bbbec6593f62a408f32df1a8537dcf, type: 2}
+  rightShadowTile: {fileID: 11400000, guid: 8e8cd78433695e34e94a2575540a7717, type: 2}
+--- !u!1 &2107777000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2107777001}
+  - component: {fileID: 2107777002}
+  m_Layer: 0
+  m_Name: BattleMode7Portals
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &2107777001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2107777000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2107777002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2107777000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd6d5fd832f4bb49bb70c0b4f3c80d2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode7PortalController
+  bluePortal: {fileID: 11400000, guid: 2fcef206c32ff0b409dd0d7fb3edf0dd, type: 2}
+  redPortal: {fileID: 11400000, guid: e4da377a8090de74db86b4d71688d23c, type: 2}
+  greenPortal: {fileID: 11400000, guid: 95cfde997e1443f28eaa6784134b920a, type: 2}
+  portalCells:
+  - {x: -5, y: 2}
+  - {x: 3, y: 2}
+  - {x: 3, y: -4}
+  - {x: -5, y: -4}
+  teleportSeconds: 0.5
+  retriggerGraceSeconds: 0.05
+  snapToDestinationCenter: 1
+  spawnTeleportStars: 1
+  teleportStarSprites:
+  - {fileID: 695743192020375121, guid: e13029cf022e4c2694b3c8c9d9059d00, type: 3}
+  - {fileID: 1637399009915619187, guid: e13029cf022e4c2694b3c8c9d9059d00, type: 3}
+  teleportStarCount: 32
+  teleportStarLifetime: 0.32
+  teleportStarDriftRange: {x: 0.16, y: 0.42}
+  teleportStarPathJitter: 0.22
+  teleportStarAnimationFrameTime: 0.1
+  teleportStarSortingOrder: 90
+  enterSfx: {fileID: 8300000, guid: 3a69a95a01f31564ea9dced21d22ba67, type: 3}
+  enterSfxVolume: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -5414,3 +5529,4 @@ SceneRoots:
   - {fileID: 290470827}
   - {fileID: 59654250}
   - {fileID: 1334625510}
+  - {fileID: 2107777001}

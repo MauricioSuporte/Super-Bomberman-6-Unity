@@ -200,6 +200,12 @@ namespace Assets.Scripts.Netcode
                 if (message.scene != SceneManager.GetActiveScene().name) return;
                 foreach (var blackout in coopBlackoutSources) if (blackout != null) blackout.ReceiveNetworkBlackout(message);
             });
+            RegisterRemoteWorldHandler<BattleMode6RedirectionController.ArrowState>(message =>
+            {
+                if (BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) != 6) return;
+                var arrows = FindAnyObjectByType<BattleMode6RedirectionController>();
+                if (arrows != null) arrows.ReceiveState(message);
+            });
             RegisterRemoteWorldHandler<PowderTrailFrame>(message =>
             {
                 if (message.scene != SceneManager.GetActiveScene().name) return;
@@ -240,6 +246,12 @@ namespace Assets.Scripts.Netcode
         void CoopSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             ClearCoopWorld();
+            // Light Zone shares blackout snapshots without loading a co-op scene catalog.
+            if (!IsCoopStage && BattleArenaLayout.Stage(scene.name) != 13) return;
+            var blackouts = new List<StageBlackout>();
+            foreach (var blackout in FindObjectsByType<StageBlackout>(FindObjectsInactive.Include))
+                if (blackout.gameObject.scene == scene) blackouts.Add(blackout);
+            coopBlackoutSources = blackouts.ToArray();
             if (!IsCoopStage) return;
             coopScene = scene.name;
             coopCatalog = Resources.Load<CoopSceneCatalog>("CoopScenes/" + scene.name);
@@ -252,10 +264,6 @@ namespace Assets.Scripts.Netcode
             IndexCatalog(coopCatalog.tiles, coopTileIds);
             IndexCatalog(coopCatalog.materials, coopMaterialIds);
             IndexCatalog(coopCatalog.sounds, coopSoundIds);
-            var blackouts = new List<StageBlackout>();
-            foreach (var blackout in FindObjectsByType<StageBlackout>(FindObjectsInactive.Include))
-                if (blackout.gameObject.scene == scene) blackouts.Add(blackout);
-            coopBlackoutSources = blackouts.ToArray();
             var conveyors = new List<BattleMode5ConveyorController>();
             foreach (var conveyor in FindObjectsByType<BattleMode5ConveyorController>(FindObjectsInactive.Include))
                 if (conveyor.gameObject.scene == scene) conveyors.Add(conveyor);

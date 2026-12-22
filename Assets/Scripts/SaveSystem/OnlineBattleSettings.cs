@@ -14,6 +14,12 @@ public static partial class SaveSystem
         EnsureLoaded();
         if (onlineBattleData == null) onlineBattleData = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
     }
+    public static void BeginOnlineArenaRound()
+    {
+        BeginOnlineBattleSettings();
+        onlineBattleData.battleLayoutSeed = Guid.NewGuid().GetHashCode();
+    }
+
     public static void EndOnlineBattleSettings() => onlineBattleData = null;
     public static void ApplyOnlineBattleSettings(string json)
     {
@@ -38,6 +44,8 @@ public static partial class SaveSystem
             battleModeDomino = value.battleModeDomino,
             battleModeThrowRange = value.battleModeThrowRange,
             battleModeStageIndex = value.battleModeStageIndex,
+            battleVariant = value.battleVariant,
+            battleLayoutSeed = value.battleLayoutSeed,
             battleModeMusicSelectionMask = value.battleModeMusicSelectionMask,
             battleModePlayerControlModes = value.battleModePlayerControlModes,
             battleModePlayerTeams = value.battleModePlayerTeams,
@@ -78,6 +86,8 @@ public static partial class SaveSystem
         public bool battleModeDomino;
         public int battleModeThrowRange = 3;
         public int battleModeStageIndex;
+        public int battleVariant;
+        public int battleLayoutSeed;
         public int battleModeMusicSelectionMask;
         public int[] battleModePlayerControlModes;
         public int[] battleModePlayerTeams;

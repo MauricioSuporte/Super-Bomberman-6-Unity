@@ -363,11 +363,45 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
         }
     }
 
+    internal void PaintTrail(Tilemap floor, int variant)
+    {
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            int tile = BattleArenaLayout.PowderTile(variant, x, y);
+            if (tile >= 0)
+                floor.SetTile(new Vector3Int(x - 7, 4 - y, 0), powderGroundTiles[tile]);
+        }
+    }
+
     private void BuildTrailCells()
     {
         trailCells.Clear();
         spriteSetByCell.Clear();
         explosionTransformByCell.Clear();
+
+        int variant = BattleArenaLayout.Current(gameObject.scene.name);
+        if (variant > 0)
+        {
+            for (int y = 0; y < 11; y++)
+            for (int x = 0; x < 13; x++)
+            {
+                int tile = BattleArenaLayout.PowderTile(variant, x, y);
+                if (tile < 0) continue;
+                var cell = new Vector3Int(x - 7, 4 - y, 0);
+                trailCells.Add(cell);
+                spriteSetByCell[cell] = tile < 2 ? TrailSpriteSet.Horizontal :
+                    tile < 4 ? TrailSpriteSet.Vertical : TrailSpriteSet.Corner;
+                explosionTransformByCell[cell] = tile switch
+                {
+                    1 => GetFlipYMatrix(),
+                    3 => GetFlipXMatrix(),
+                    >= 4 => GetRotateRightMatrix(tile - 4),
+                    _ => Matrix4x4.identity
+                };
+            }
+            return;
+        }
 
         for (int i = 0; horizontalSegments != null && i < horizontalSegments.Length; i++)
         {

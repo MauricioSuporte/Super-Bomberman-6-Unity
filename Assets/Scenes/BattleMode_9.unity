@@ -511,6 +511,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5edcebce86e657142a651b447f32f11f, type: 2}
   - {fileID: 11400000, guid: 8607928d033d2394e9f3e50dcdfd0c87, type: 2}
   - {fileID: 11400000, guid: 4e5b232c8f636e0428f9b55c2ca1b4cb, type: 2}
+  - {fileID: 11400000, guid: f457d13c9560d3a43bdb0a06a150fa90, type: 2}
+  - {fileID: 11400000, guid: 388d939cd70819248b6bb2b9afaa37ea, type: 2}
+  - {fileID: 11400000, guid: b58a6ed5c785d0d47b02575bc8a60561, type: 2}
+  - {fileID: 11400000, guid: 18c7615da0182424b8d166c2dfcf2fcc, type: 2}
+  - {fileID: 11400000, guid: 7bb5289eae593fd4897405c1bcdb461a, type: 2}
+  - {fileID: 11400000, guid: 30b07e78dee6f6b499a6fd1cf719734b, type: 2}
   indestructibleGroundShadowCasterTiles: []
   autoResolveStageTilemaps: 1
   restartAfterDeathSeconds: 4
@@ -3490,10 +3496,10 @@ MonoBehaviour:
   - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: 0, y: 0}
-  - useCustomSpawn: 1
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: -3, y: -2}
-  - useCustomSpawn: 1
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: 1, y: 0}
   playersParent: {fileID: 0}
@@ -6378,6 +6384,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0244ea4da9984ac7b7277a08259e2eaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode9MinecartController
+  trackBlock: {fileID: 11400000, guid: e161422a671f25641b0cea5cc4b1b019, type: 2}
   stationCell: {x: -1, y: -4}
   exitCellOffset: {x: 1, y: 0}
   railSegments:

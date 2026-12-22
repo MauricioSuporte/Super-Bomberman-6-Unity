@@ -614,7 +614,7 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
-    public void RoofAuthoritySnapshotRetainsClearedCellsForLateObserversAndClosing()
+    public void RoofAuthoritySnapshotRetainsClearedCellsForLateObserversAndRestoration()
     {
         var oldMode = NetSync.Mode;
         var actor = new GameObject("RoofSnapshot"); actor.SetActive(false);
@@ -631,15 +631,14 @@ public sealed partial class OnlineRoomEditModeTests
             typeof(BattleMode8RoofController).GetField("roofTiles", flags).SetValue(controller,
                 new[] { new BattleMode8RoofController.RoofTileSwap { closedTile = closed } });
             var cell = new Vector3Int(1, 2); map.SetTile(cell, closed);
-            typeof(BattleMode8RoofController).GetField("closed", flags).SetValue(controller, false);
-            typeof(BattleMode8RoofController).GetMethod("ApplyCurrentState", flags).Invoke(controller, null); Assert.IsNull(map.GetTile(cell));
             var capture = typeof(BattleMode8RoofController).GetMethod("CaptureNetworkRoofTiles", flags);
+            Assert.IsTrue((bool)capture.Invoke(controller, null));
+            map.SetTile(cell, null);
             Assert.IsTrue((bool)capture.Invoke(controller, null));
             var cells = (List<Vector3Int>)typeof(BattleMode8RoofController).GetField("networkRoofCellBuffer", flags).GetValue(controller);
             var indices = (List<int>)typeof(BattleMode8RoofController).GetField("networkRoofTileBuffer", flags).GetValue(controller);
             CollectionAssert.AreEqual(new[] { cell }, cells); CollectionAssert.AreEqual(new[] { -1 }, indices);
-            typeof(BattleMode8RoofController).GetField("closed", flags).SetValue(controller, true);
-            typeof(BattleMode8RoofController).GetMethod("ApplyCurrentState", flags).Invoke(controller, null);
+            map.SetTile(cell, closed);
             Assert.AreSame(closed, map.GetTile(cell)); Assert.IsTrue((bool)capture.Invoke(controller, null));
             CollectionAssert.AreEqual(new[] { 0 }, indices);
         }
@@ -652,7 +651,7 @@ public sealed partial class OnlineRoomEditModeTests
     [TestCase(NetSync.NetMode.Offline)]
     [TestCase(NetSync.NetMode.Host)]
     [TestCase(NetSync.NetMode.Client)]
-    public void RoofNativeStateChangesRequireSimulationAuthority(NetSync.NetMode mode)
+    public void RoofKeepsVariantTilesWithoutLocalAnimation(NetSync.NetMode mode)
     {
         var oldMode = NetSync.Mode;
         var actor = new GameObject("RoofAuthority"); actor.SetActive(false);
@@ -667,14 +666,33 @@ public sealed partial class OnlineRoomEditModeTests
             NetSync.Mode = mode;
             var controller = actor.AddComponent<BattleMode8RoofController>();
             typeof(BattleMode8RoofController).GetField("roofTilemap", flags).SetValue(controller, map);
-            typeof(BattleMode8RoofController).GetField("roofTiles", flags).SetValue(controller,
-                new[] { new BattleMode8RoofController.RoofTileSwap { closedTile = closed, openTile = opened } });
-            map.SetTile(Vector3Int.zero, opened);
-            typeof(BattleMode8RoofController).GetMethod("Awake", flags).Invoke(controller, null);
-            typeof(BattleMode8RoofController).GetMethod("OnEnable", flags).Invoke(controller, null);
-            typeof(BattleMode8RoofController).GetMethod("ApplyCurrentState", flags).Invoke(controller, null);
-            Assert.AreSame(mode == NetSync.NetMode.Client ? opened : closed, map.GetTile(Vector3Int.zero),
-                "Client startup/context-menu paths must not reset an approved roof phase; offline/host retain the native path.");
+            var pairs = new BattleMode8RoofController.RoofTileSwap[9];
+            for (int i = 0; i < pairs.Length; i++)
+                pairs[i] = new BattleMode8RoofController.RoofTileSwap { closedTile = closed, openTile = opened };
+            typeof(BattleMode8RoofController).GetField("roofTiles", flags).SetValue(controller, pairs);
+            var configure = typeof(BattleMode8RoofController).GetMethod("ConfigureArena", flags);
+            var update = typeof(BattleMode8RoofController).GetMethod("Update", flags);
+            void AssertBush(int x, int y, UnityEngine.Tilemaps.Tile expected)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    Assert.AreSame(expected, map.GetTile(new Vector3Int(x + dx, -y + dy, 0)));
+            }
+
+            configure.Invoke(controller, new object[] { 3, Vector3Int.zero });
+            update.Invoke(controller, null);
+            AssertBush(2, 2, opened);
+            AssertBush(6, 2, closed);
+            AssertBush(10, 2, opened);
+            AssertBush(2, 8, closed);
+            AssertBush(6, 8, opened);
+            AssertBush(10, 8, closed);
+
+            configure.Invoke(controller, new object[] { 0, Vector3Int.zero });
+            update.Invoke(controller, null);
+            AssertBush(4, 2, opened);
+            AssertBush(8, 8, opened);
+            Assert.IsNull(map.GetTile(new Vector3Int(6, -2, 0)));
         }
         finally
         {
@@ -683,7 +701,7 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
-    public void RoofClientPresentsApprovedNullAndTransitionTilesOnTimelineWithBoundedHistory()
+    public void RoofClientPresentsApprovedNullAndOpenTilesOnTimelineWithBoundedHistory()
     {
         var oldMode = NetSync.Mode;
         var clientState = typeof(NetworkClient).GetField("connectState", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
@@ -702,10 +720,10 @@ public sealed partial class OnlineRoomEditModeTests
             var controller = actor.AddComponent<BattleMode8RoofController>();
             typeof(BattleMode8RoofController).GetField("roofTilemap", flags).SetValue(controller, map);
             typeof(BattleMode8RoofController).GetField("roofTiles", flags).SetValue(controller, new[] {
-                new BattleMode8RoofController.RoofTileSwap { closedTile = tiles[0], firstTransitionTile = tiles[1], secondTransitionTile = tiles[2] } });
+                new BattleMode8RoofController.RoofTileSwap { closedTile = tiles[0], openTile = tiles[1] } });
             var cell = new Vector3Int(2, 3); map.SetTile(cell, tiles[0]);
             var state = new RoofTileState { scene = actor.scene.name, path = controller.NetworkRoofPath, revision = 1,
-                time = NetworkTime.time - 0.1, cells = new[] { cell }, tiles = new[] { 1 } };
+                time = NetworkTime.time - 0.1, cells = new[] { cell }, tiles = new[] { 3 } };
             using (var writer = NetworkWriterPool.Get()) { writer.Write(state); state = new NetworkReader(writer.ToArray()).Read<RoofTileState>(); }
             var present = typeof(BattleMode8RoofController).GetMethod("PresentNetworkRoof", flags);
             controller.ReceiveNetworkRoof(state); present.Invoke(controller, null); Assert.AreSame(tiles[1], map.GetTile(cell));
@@ -717,7 +735,7 @@ public sealed partial class OnlineRoomEditModeTests
             paused.SetValue(null, false); present.Invoke(controller, null); Assert.IsNull(map.GetTile(cell), "An approved open roof can clear tiles even for a late observer.");
             controller.ReceiveNetworkRoof(state); present.Invoke(controller, null); Assert.IsNull(map.GetTile(cell), "A stale phase must not rewind the roof.");
             state.revision = 3; state.tiles = new[] { 99 }; controller.ReceiveNetworkRoof(state); Assert.AreEqual(1, history.Count);
-            state.tiles = new[] { 3 }; controller.ReceiveNetworkRoof(state); Assert.AreEqual(1, history.Count, "Reject null catalog entries; clearing is explicit -1.");
+            state.tiles = new[] { 1 }; controller.ReceiveNetworkRoof(state); Assert.AreEqual(1, history.Count, "Reject null catalog entries; clearing is explicit -1.");
             state.tiles = new[] { 0 }; state.path = "WrongPath"; controller.ReceiveNetworkRoof(state); Assert.AreEqual(1, history.Count);
             state.path = controller.NetworkRoofPath; state.scene = "WrongScene"; controller.ReceiveNetworkRoof(state); Assert.AreEqual(1, history.Count);
             state.scene = actor.scene.name; state.time = double.NaN; controller.ReceiveNetworkRoof(state); Assert.AreEqual(1, history.Count);
@@ -4887,6 +4905,60 @@ public sealed partial class OnlineRoomEditModeTests
         SaveSystem.EndOnlineBattleSettings();
         SaveSystem.ApplyOnlineBattleSettings(snapshot);
         Assert.AreEqual(3, SaveSystem.GetBattleModeStageIndex());
+        SaveSystem.SetBattleModeStageIndex(1, 2);
+        SaveSystem.BeginOnlineArenaRound();
+        int seed = SaveSystem.BattleConfigurationData.battleLayoutSeed;
+        string maze = SaveSystem.CaptureOnlineBattleSettings();
+        SaveSystem.SetBattleModeStageIndex(1);
+        SaveSystem.BeginOnlineArenaRound();
+        SaveSystem.ApplyOnlineBattleSettings(maze);
+        Assert.AreEqual(2, BattleArenaLayout.Current("BattleMode_1"));
+        Assert.AreEqual(0, BattleArenaLayout.Current("BattleMode_15"));
+        Assert.AreEqual(seed, SaveSystem.BattleConfigurationData.battleLayoutSeed);
+        SaveSystem.SetBattleModeStageIndex(2, 4);
+        SaveSystem.BeginOnlineArenaRound();
+        string target = SaveSystem.CaptureOnlineBattleSettings();
+        SaveSystem.SetBattleModeStageIndex(1);
+        SaveSystem.ApplyOnlineBattleSettings(target);
+        Assert.AreEqual(4, BattleArenaLayout.Current("BattleMode_2"));
+        Assert.AreEqual(0, BattleArenaLayout.Current("BattleMode_1"));
+        Assert.IsFalse(BattleArenaLayout.StartsWithItems(2, 4));
+        foreach (int stage in new[] { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 })
+        for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
+        {
+            // The host can choose a bonus stage even when the receiving profile has it locked.
+            bool unlocked = SaveSystem.Data.battleModeStage11Unlocked;
+            bool unlocked12 = SaveSystem.Data.battleModeStage12Unlocked;
+            bool unlocked13 = SaveSystem.Data.battleModeStage13Unlocked;
+            bool unlocked14 = SaveSystem.Data.battleModeStage14Unlocked;
+            bool unlocked15 = SaveSystem.Data.battleModeStage15Unlocked;
+            try
+            {
+                SaveSystem.Data.battleModeStage11Unlocked = true;
+                SaveSystem.Data.battleModeStage12Unlocked = true;
+                SaveSystem.Data.battleModeStage13Unlocked = true;
+                SaveSystem.Data.battleModeStage14Unlocked = true;
+                SaveSystem.Data.battleModeStage15Unlocked = true;
+                SaveSystem.SetBattleModeStageIndex(stage, variant);
+            }
+            finally
+            {
+                SaveSystem.Data.battleModeStage11Unlocked = unlocked;
+                SaveSystem.Data.battleModeStage12Unlocked = unlocked12;
+                SaveSystem.Data.battleModeStage13Unlocked = unlocked13;
+                SaveSystem.Data.battleModeStage14Unlocked = unlocked14;
+                SaveSystem.Data.battleModeStage15Unlocked = unlocked15;
+            }
+            SaveSystem.BeginOnlineArenaRound();
+            int arenaSeed = SaveSystem.BattleConfigurationData.battleLayoutSeed;
+            string arenaSnapshot = SaveSystem.CaptureOnlineBattleSettings();
+            SaveSystem.SetBattleModeStageIndex(1);
+            SaveSystem.ApplyOnlineBattleSettings(arenaSnapshot);
+            Assert.AreEqual(stage, SaveSystem.BattleConfigurationData.battleModeStageIndex);
+            Assert.AreEqual(variant, BattleArenaLayout.Current($"BattleMode_{stage}"));
+            Assert.AreEqual(arenaSeed, SaveSystem.BattleConfigurationData.battleLayoutSeed);
+            Assert.IsFalse(BattleArenaLayout.StartsWithItems(stage, variant));
+        }
     }
 
     [UnityTest]
@@ -4925,6 +4997,34 @@ public sealed partial class OnlineRoomEditModeTests
             Assert.AreEqual(page.Key, applied.step);
             Assert.AreEqual(2, applied.selectedPlayer);
             Assert.AreEqual(1, applied.ruleIndex);
+            if (page.Key == "StageSelect")
+            {
+                view.stage = 0;
+                view.variantChoice = 3;
+                menu.ApplyOnlineMenuView(JsonUtility.FromJson<BattleModeMenu.OnlineView>(JsonUtility.ToJson(view)));
+                var options = panel.transform.Find("VariantSelect/Options");
+                Assert.IsTrue(options.gameObject.activeInHierarchy);
+                var hand = options.Find("VariantCursor");
+                Assert.IsTrue(hand.gameObject.activeSelf);
+                var layout = options.Find("Layout").GetComponent<UnityEngine.UI.Image>();
+                Assert.AreEqual(6, layout.transform.childCount);
+                var preview = layout.sprite;
+                var position = hand.localPosition;
+                view.variantChoice = 5;
+                menu.ApplyOnlineMenuView(JsonUtility.FromJson<BattleModeMenu.OnlineView>(JsonUtility.ToJson(view)));
+                Assert.AreNotSame(preview, layout.sprite);
+                Assert.Less(hand.localPosition.y, position.y);
+                var allItems = layout.sprite;
+                view.stage = 1;
+                menu.ApplyOnlineMenuView(JsonUtility.FromJson<BattleModeMenu.OnlineView>(JsonUtility.ToJson(view)));
+                Assert.AreNotSame(allItems, layout.sprite);
+                Assert.AreEqual(GameTextDatabase.BattleModeMenu.BombZoneVariants[4],
+                    options.Find("Variant4").GetComponent<TMPro.TMP_Text>().text);
+                view.variantChoice = 0;
+                menu.ApplyOnlineMenuView(JsonUtility.FromJson<BattleModeMenu.OnlineView>(JsonUtility.ToJson(view)));
+                Assert.IsFalse(options.gameObject.activeInHierarchy);
+                Assert.IsTrue(panel.transform.Find("StageCarouselViewport").gameObject.activeSelf);
+            }
         }
         view.step = "SkinSelect";
         view.characters = true;

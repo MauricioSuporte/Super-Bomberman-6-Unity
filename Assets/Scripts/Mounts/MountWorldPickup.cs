@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
 [RequireComponent(typeof(Collider2D))]
@@ -48,10 +47,7 @@ public sealed class MountWorldPickup : MonoBehaviour
         if (_col != null)
             _col.enabled = true;
 
-        if (string.Equals(
-                SceneManager.GetActiveScene().name,
-                "Stage_3-1",
-                System.StringComparison.OrdinalIgnoreCase) &&
+        if (PlayersSpawner.IsWorld3WaterStage() &&
             !TryGetComponent<PlayerWaterSubmersionEffect>(out _))
         {
             gameObject.AddComponent<PlayerWaterSubmersionEffect>();

@@ -12,7 +12,7 @@ namespace Assets.Scripts.Netcode
         public uint revision;
         public double time;
         public Vector3Int[] cells;
-        // Index into the authored swaps, four tiles per swap; -1 clears a cell.
+        // Keep the original four-slot stride. Only closed (0), open (3) and clear (-1) are used.
         public int[] tiles;
     }
 }
@@ -43,7 +43,7 @@ public sealed partial class BattleMode8RoofController
     {
         if (index < 0 || roofTiles == null || index / 4 >= roofTiles.Length) return null;
         var swap = roofTiles[index / 4];
-        return (index % 4) switch { 0 => swap.closedTile, 1 => swap.firstTransitionTile, 2 => swap.secondTransitionTile, _ => swap.openTile };
+        return (index % 4) switch { 0 => swap.closedTile, 3 => swap.openTile, _ => null };
     }
 
     int NetworkRoofTileIndex(TileBase tile)
@@ -53,10 +53,10 @@ public sealed partial class BattleMode8RoofController
         return -2;
     }
 
-    void PublishNetworkRoof(bool force = false)
+    void PublishNetworkRoof()
     {
         if (!NetSync.IsServer || !NetworkServer.active || NetworkServer.isLoadingScene || roofTilemap == null ||
-            !IsBattleMode8Active() || (!force && Time.unscaledTime < nextNetworkRoofHeartbeat)) return;
+            !IsBattleMode8Active() || Time.unscaledTime < nextNetworkRoofHeartbeat) return;
         if (!CaptureNetworkRoofTiles()) return;
         nextNetworkRoofHeartbeat = Time.unscaledTime + 0.5f;
         NetworkServer.SendToReady(new RoofTileState { scene = gameObject.scene.name, path = NetworkRoofPath,
@@ -69,8 +69,6 @@ public sealed partial class BattleMode8RoofController
         if (roofTilemap == null) return false;
         foreach (var cell in roofTilemap.cellBounds.allPositionsWithin)
             if (NetworkRoofTileIndex(roofTilemap.GetTile(cell)) >= 0) networkRoofCells.Add(cell);
-        // An open tile may be null; include remembered cells so late clients clear it.
-        foreach (var cell in closedTileByClearedCell.Keys) networkRoofCells.Add(cell);
         if (networkRoofCells.Count > MaxNetworkRoofCells) return false;
         networkRoofCellBuffer.Clear(); networkRoofTileBuffer.Clear();
         foreach (var cell in networkRoofCells)

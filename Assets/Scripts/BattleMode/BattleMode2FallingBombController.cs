@@ -6,7 +6,23 @@ using UnityEngine.Tilemaps;
 [DisallowMultipleComponent]
 public sealed partial class BattleMode2FallingBombController : MonoBehaviour
 {
-    const string BattleMode2SceneName = "BattleMode_2";
+    // The network warning carries one authoritative cell. All peers and COM
+    // reconstruct the other two cells on the 13x11 Power Zone grid.
+    internal static Vector2Int SalvoTarget(Vector2Int first, int index)
+    {
+        if (index == 0) return first;
+        int x = first.x + 7;
+        int y = 4 - first.y;
+        int offset = (x + y) % 2 == 0 ? 3 : 4;
+        int column = (x + (index == 1 ? 4 : 9)) % 13;
+        int row = (y + (index == 1 ? offset : 11 - offset)) % 11;
+        if ((column & row & 1) != 0) row++; // Skip alternating pillars.
+        return new Vector2Int(column - 7, 4 - row);
+    }
+
+    internal bool TripleSalvo => BattleArenaLayout.Stage(gameObject.scene.name) is 10 or 11;
+    readonly SpriteRenderer[] flankMarkers = new SpriteRenderer[2];
+    readonly Bomb[] volley = new Bomb[3];
     const string TargetSpriteResourcesPath = "Sprites/MadBomber/target";
 
     [Header("Timing")]
@@ -74,7 +90,7 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
             return;
 
         Scene activeScene = SceneManager.GetActiveScene();
-        if (!string.Equals(activeScene.name, BattleMode2SceneName, System.StringComparison.Ordinal))
+        if (BattleArenaLayout.ActiveMechanic(activeScene.name) != 2)
             return;
 
         if (FindAnyObjectByType<BattleMode2FallingBombController>() != null)
@@ -117,6 +133,8 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
     {
         if (targetRenderer != null)
             Destroy(targetRenderer.gameObject);
+        foreach (var marker in flankMarkers)
+            if (marker) Destroy(marker.gameObject);
     }
 
     IEnumerator FallingBombLoop()
@@ -141,15 +159,16 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
             if (HasSuddenDeathStarted())
                 break;
 
-            Bomb launchedBomb = LaunchBomb(targetWorld);
-            if (launchedBomb == null)
+            volley[0] = LaunchBomb(targetWorld);
+            if (TripleSalvo)
             {
-                yield return null;
-                continue;
+                var first = (Vector2Int)targetCell;
+                for (int i = 1; i < volley.Length; i++)
+                    volley[i] = LaunchBomb(GetCellCenterWorld((Vector3Int)SalvoTarget(first, i)));
             }
-
-            while (launchedBomb != null && !launchedBomb.HasExploded && !HasSuddenDeathStarted())
-                yield return null;
+            foreach (var bomb in volley)
+                while (bomb != null && !bomb.HasExploded && !HasSuddenDeathStarted())
+                    yield return null;
         }
 
         HideTarget();
@@ -287,6 +306,7 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
                 return candidate;
         }
 
+        if (TripleSalvo) return (Vector3Int)minCell;
         return new Vector3Int(
             Random.Range(minCell.x, maxCell.x + 1),
             Random.Range(minCell.y, maxCell.y + 1),
@@ -378,6 +398,23 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
         Color c = Color.white;
         c.a = targetMaxAlpha;
         targetRenderer.color = c;
+        if (TripleSalvo)
+            for (int i = 0; i < flankMarkers.Length; i++)
+                flankMarkers[i] = Instantiate(targetRenderer, transform);
+    }
+
+    void LateUpdate()
+    {
+        if (!targetRenderer || !flankMarkers[0]) return;
+        for (int i = 0; i < flankMarkers.Length; i++)
+        {
+            var marker = flankMarkers[i];
+            marker.enabled = targetRenderer.enabled;
+            if (!marker.enabled) continue;
+            marker.color = targetRenderer.color;
+            Vector2Int cell = SalvoTarget(Vector2Int.RoundToInt(targetWarningWorldPosition), i + 1);
+            marker.transform.position = new Vector3(cell.x, cell.y, targetRenderer.transform.position.z);
+        }
     }
 
     void HideTarget()
@@ -390,6 +427,8 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
             return;
 
         targetRenderer.enabled = false;
+        foreach (var marker in flankMarkers)
+            if (marker) marker.enabled = false;
     }
 
     bool HasSuddenDeathStarted()
@@ -409,10 +448,5 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
     }
 
     static bool IsBattleMode2Active()
-    {
-        return string.Equals(
-            SceneManager.GetActiveScene().name,
-            BattleMode2SceneName,
-            System.StringComparison.Ordinal);
-    }
+        => BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) == 2;
 }

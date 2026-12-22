@@ -13,6 +13,12 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
     const string DefaultEnterSfxResourcesPath = "Sounds/start";
     const int BombPortalPunchDistanceTiles = 3;
 
+    [Header("Battle Mode Portal Tiles")]
+    [SerializeField] AnimatedTile bluePortal;
+    [SerializeField] AnimatedTile redPortal;
+    [SerializeField] AnimatedTile greenPortal;
+    int[] arenaDestinations;
+
     [Header("Portal Cells")]
     [SerializeField]
     private Vector2Int[] portalCells =
@@ -179,6 +185,95 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
         host.AddComponent<BattleMode7PortalController>();
     }
 
+    // The original 16px animation includes pink floor outside the metal rim.
+    // Clip only the copies drawn over Power Zone and Gin Gin Deathmatch.
+    static Sprite ClipPortalFrame(Sprite source)
+    {
+        var frame = Instantiate(source);
+        // Horizontal bands from bottom to top, in sprite rectangle pixels.
+        int[] left = { 6, 4, 3, 2, 1, 2, 3, 5 };
+        int[] edges = { 0, 1, 2, 3, 4, 12, 14, 15, 16 };
+        var vertices = new Vector2[left.Length * 4];
+        var triangles = new ushort[left.Length * 6];
+        for (int i = 0; i < left.Length; i++)
+        {
+            int v = i * 4;
+            int right = 17 - left[i];
+            vertices[v] = new Vector2(left[i], edges[i]);
+            vertices[v + 1] = new Vector2(left[i], edges[i + 1]);
+            vertices[v + 2] = new Vector2(right, edges[i + 1]);
+            vertices[v + 3] = new Vector2(right, edges[i]);
+            int t = i * 6;
+            triangles[t] = triangles[t + 3] = (ushort)v;
+            triangles[t + 1] = (ushort)(v + 1);
+            triangles[t + 2] = triangles[t + 4] = (ushort)(v + 2);
+            triangles[t + 5] = (ushort)(v + 3);
+        }
+        frame.OverrideGeometry(vertices, triangles);
+        return frame;
+    }
+
+    readonly Dictionary<AnimatedTile, Sprite[]> clippedFrames = new();
+    readonly List<(SpriteRenderer visual, AnimatedTile tile)> overlays = new();
+
+    void AddPortalOverlay(Tilemap floor, Vector3Int cell, AnimatedTile tile)
+    {
+        if (!tile) return;
+        if (!clippedFrames.TryGetValue(tile, out var frames))
+        {
+            frames = System.Array.ConvertAll(tile.m_AnimatedSprites, ClipPortalFrame);
+            clippedFrames.Add(tile, frames);
+        }
+        var visual = new GameObject("Portal Rim").AddComponent<SpriteRenderer>();
+        visual.transform.SetParent(transform, false);
+        visual.transform.position = floor.GetCellCenterWorld(cell);
+        visual.gameObject.layer = floor.gameObject.layer;
+        var ground = floor.GetComponent<TilemapRenderer>();
+        visual.sortingLayerID = ground.sortingLayerID;
+        visual.sortingOrder = ground.sortingOrder + 1;
+        visual.sprite = frames[0];
+        overlays.Add((visual, tile));
+    }
+
+    void OnDestroy()
+    {
+        foreach (var frames in clippedFrames.Values)
+            foreach (var frame in frames) Destroy(frame);
+    }
+
+    internal void ConfigureArena(int variant, Tilemap floor)
+    {
+        var cells = new List<Vector2Int>(12);
+        var exits = new List<int>(12);
+        foreach (char color in "BRG")
+        {
+            var tile = color == 'B' ? bluePortal : color == 'R' ? redPortal : greenPortal;
+            int start = cells.Count;
+            for (int y = 0; y < 11; y++)
+            for (int x = 0; x < 13; x++)
+            {
+                if (BattleArenaLayout.PortalColor(variant, x, y, BattleArenaLayout.Stage(gameObject.scene.name)) != color) continue;
+                var cell = new Vector2Int(x - 7, 4 - y);
+                cells.Add(cell);
+                if (!floor) continue;
+                if (BattleArenaLayout.Stage(gameObject.scene.name) is 10 or 11)
+                    AddPortalOverlay(floor, ToCell(cell), tile);
+                else
+                    floor.SetTile(ToCell(cell), tile);
+            }
+
+            // In reading order the lower left precedes the lower right. Swap them
+            // to keep the original clockwise traversal within each color.
+            int count = cells.Count - start;
+            if (count == 4)
+                (cells[start + 2], cells[start + 3]) = (cells[start + 3], cells[start + 2]);
+            for (int i = 0; i < count; i++)
+                exits.Add(start + (i + 1) % count);
+        }
+        portalCells = cells.ToArray();
+        arenaDestinations = exits.ToArray();
+    }
+
     void Awake()
     {
         if (!IsSupportedSceneActive())
@@ -227,6 +322,12 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
     void Update()
     {
         using var performanceSample = BattleModePerformanceMarkers.ArenaUpdate.Auto();
+
+        foreach (var (visual, tile) in overlays)
+        {
+            var frames = clippedFrames[tile];
+            visual.sprite = frames[Mathf.FloorToInt(Time.time * tile.m_MinSpeed) % frames.Length];
+        }
 
         if (NetSync.Mode == NetSync.NetMode.Client || !IsSupportedSceneActive())
             return;
@@ -1453,7 +1554,8 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
 
     int GetClockwiseDestinationIndex(int portalIndex)
     {
-        return (portalIndex + 1) % portalCells.Length;
+        // Stage 3-4 still uses its own serialized sequence.
+        return arenaDestinations != null ? arenaDestinations[portalIndex] : (portalIndex + 1) % portalCells.Length;
     }
 
     static float SmoothTeleportT(float t)
@@ -1463,7 +1565,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
         => IsSupportedScene(SceneManager.GetActiveScene().name);
 
     static bool IsSupportedScene(string sceneName)
-        => string.Equals(sceneName, BattleMode7SceneName, System.StringComparison.Ordinal) ||
+        => BattleArenaLayout.ActiveMechanic(sceneName) == 7 ||
            string.Equals(sceneName, Stage34SceneName, System.StringComparison.Ordinal);
 
     static Tilemap FindTilemapByName(string tilemapName)

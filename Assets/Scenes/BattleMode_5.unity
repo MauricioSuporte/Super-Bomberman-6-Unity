@@ -496,6 +496,10 @@ MonoBehaviour:
   tileSombraChaoAbaixoDoIndestrutivel: {fileID: 11400000, guid: 9bd10ac513ccde8428dabad9f01dd9ab, type: 2}
   tileDestrutivelComSombraDoIndestrutivel: {fileID: 0}
   groundShadowIgnoredTiles:
+  - {fileID: 11400000, guid: 7bb5289eae593fd4897405c1bcdb461a, type: 2}
+  - {fileID: 11400000, guid: 30b07e78dee6f6b499a6fd1cf719734b, type: 2}
+  - {fileID: 11400000, guid: af28c47815a140948b083ddf83ee24bb, type: 2}
+  - {fileID: 11400000, guid: 71b8b7834e04eb44f9f94fb5a641e08f, type: 2}
   - {fileID: 11400000, guid: 5a74803de18fdcc40aa17b0c00d425b8, type: 2}
   - {fileID: 11400000, guid: cdb9d608c699ef04690974952557bab8, type: 2}
   - {fileID: 11400000, guid: 8d926c9e1a573f94394848870efec835, type: 2}
@@ -3658,12 +3662,12 @@ MonoBehaviour:
   - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: 0, y: 0}
-  - useCustomSpawn: 1
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
-    positionXY: {x: -3, y: -2}
-  - useCustomSpawn: 1
+    positionXY: {x: 0, y: 0}
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
-    positionXY: {x: 1, y: 0}
+    positionXY: {x: 0, y: 0}
   playersParent: {fileID: 0}
   isBossStage: 0
   clearExistingPlayersBeforeSpawn: 1
@@ -6644,7 +6648,15 @@ MonoBehaviour:
   - {x: 3, y: 2, z: 0}
   - {x: 3, y: -4, z: 0}
   - {x: -5, y: -4, z: 0}
-  conveyorGroundTiles: []
+  conveyorGroundTiles:
+  - {fileID: 11400000, guid: 134d41fbd86cc2640bce290177b2a262, type: 2}
+  - {fileID: 11400000, guid: 76db82ea5e00cd94ab99959cb8abd4c1, type: 2}
+  - {fileID: 11400000, guid: 8d926c9e1a573f94394848870efec835, type: 2}
+  - {fileID: 11400000, guid: bd2d0060010af394a8ab1055abb8c40e, type: 2}
+  - {fileID: 11400000, guid: 6686a8d1c0f06654685b56adb382d233, type: 2}
+  - {fileID: 11400000, guid: 3e5d2b4c5af830042b1b461240c39c11, type: 2}
+  - {fileID: 11400000, guid: 5a74803de18fdcc40aa17b0c00d425b8, type: 2}
+  - {fileID: 11400000, guid: cdb9d608c699ef04690974952557bab8, type: 2}
   upConveyorTile: {fileID: 0}
   downConveyorTile: {fileID: 0}
   leftConveyorTile: {fileID: 0}

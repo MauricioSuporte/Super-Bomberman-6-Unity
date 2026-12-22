@@ -1,0 +1,4 @@
+interface:
+  display_name: "SB6 Battle Mode Stages"
+  short_description: "Crie e valide arenas e variantes do Battle Mode no Unity"
+  default_prompt: "Use $battle-mode-stage-authoring para criar cinco variantes de uma arena do Battle Mode com spawns seguros e validar offline e online."

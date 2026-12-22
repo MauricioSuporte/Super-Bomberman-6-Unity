@@ -3299,12 +3299,12 @@ MonoBehaviour:
   - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: 0, y: 0}
-  - useCustomSpawn: 1
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
-    positionXY: {x: -3, y: -2}
-  - useCustomSpawn: 1
+    positionXY: {x: 0, y: 0}
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
-    positionXY: {x: 1, y: 0}
+    positionXY: {x: 0, y: 0}
   playersParent: {fileID: 0}
   isBossStage: 0
   clearExistingPlayersBeforeSpawn: 1

@@ -496,6 +496,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 18c7615da0182424b8d166c2dfcf2fcc, type: 2}
   - {fileID: 11400000, guid: f457d13c9560d3a43bdb0a06a150fa90, type: 2}
   - {fileID: 11400000, guid: e53c165d7b2bdbf42b6a1da1edf04a95, type: 2}
+  - {fileID: 11400000, guid: 7bb5289eae593fd4897405c1bcdb461a, type: 2}
+  - {fileID: 11400000, guid: 30b07e78dee6f6b499a6fd1cf719734b, type: 2}
   indestructibleGroundShadowCasterTiles: []
   autoResolveStageTilemaps: 1
   restartAfterDeathSeconds: 4
@@ -4630,10 +4632,10 @@ MonoBehaviour:
   - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: 0, y: 0}
-  - useCustomSpawn: 1
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: -7, y: -1}
-  - useCustomSpawn: 1
+  - useCustomSpawn: 0
     spawnPoint: {fileID: 0}
     positionXY: {x: 5, y: -1}
   playersParent: {fileID: 0}

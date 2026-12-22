@@ -804,7 +804,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             if (!TryGetOriginalConveyorAnimatedTile(currentTile, out AnimatedTile originalTile))
                 continue;
 
-            AnimatedTile stateTile = GetConveyorAnimatedTileForCurrentState(originalTile);
+            AnimatedTile stateTile = GetConveyorAnimatedTileForCurrentState(originalTile, reversedCorners.Contains(cell));
             if (stateTile == null || currentTile == stateTile)
                 continue;
 
@@ -832,7 +832,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         return true;
     }
 
-    AnimatedTile GetConveyorAnimatedTileForCurrentState(AnimatedTile originalTile)
+    AnimatedTile GetConveyorAnimatedTileForCurrentState(AnimatedTile originalTile, bool reversed)
     {
         if (originalTile == null)
             return null;
@@ -854,7 +854,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             conveyorAnimatedTileStates[originalTile] = state;
         }
 
-        if (clockwise)
+        if (clockwise != reversed)
             return fast ? state.clockwiseFast : state.clockwiseSlow;
 
         return fast ? state.counterClockwiseFast : state.counterClockwiseSlow;
@@ -901,8 +901,55 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         conveyorRuntimeTileOrigins[runtimeTile] = originalTile;
     }
 
+    readonly HashSet<Vector3Int> reversedCorners = new();
+    bool hasArenaLayout;
+
+    internal void PaintConveyors(Tilemap floor, int variant)
+    {
+        groundTilemap = floor;
+        conveyorCells.Clear();
+        orderedClockwiseCells.Clear();
+        clockwiseNextCell.Clear();
+        counterClockwiseNextCell.Clear();
+        reversedCorners.Clear();
+
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            char tile = BattleArenaLayout.ConveyorCell(variant, x, y);
+            var cell = new Vector3Int(x - 7, 4 - y, 0);
+            if (tile == 'R') floor.SetTile(cell, reverseDirectionTiles[0]);
+            if (tile == 'F') floor.SetTile(cell, speedToggleTiles[0]);
+            var step = BattleArenaLayout.ConveyorStep(tile);
+            if (step == Vector3Int.zero) continue;
+            conveyorCells.Add(cell);
+            clockwiseNextCell.Add(cell, cell + step);
+            counterClockwiseNextCell.Add(cell + step, cell);
+        }
+
+        // Palette order is right/down/left/up, then corners clockwise from top left.
+        // A left turn uses the same bend with its animation running backwards.
+        foreach (var cell in conveyorCells)
+        {
+            var incoming = cell - counterClockwiseNextCell[cell];
+            var outgoing = clockwiseNextCell[cell] - cell;
+            bool leftTurn = incoming.x * outgoing.y > incoming.y * outgoing.x;
+            if (leftTurn) reversedCorners.Add(cell);
+            var heading = leftTurn ? -incoming : outgoing;
+            int index = heading.x > 0 ? 0 : heading.y < 0 ? 1 : heading.x < 0 ? 2 : 3;
+            if (incoming != outgoing) index += 4;
+            floor.SetTile(cell, conveyorGroundTiles[index]);
+        }
+        hasArenaLayout = true;
+        RefreshControlTileVisuals();
+        RefreshConveyorAnimatedTileVisuals();
+    }
+
     void BuildConveyorPath()
     {
+        // The Battle Mode grid is fixed until scene teardown. Campaign belts can change.
+        if (hasArenaLayout) return;
+
         conveyorCells.Clear();
         orderedClockwiseCells.Clear();
         clockwiseNextCell.Clear();

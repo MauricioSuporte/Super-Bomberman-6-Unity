@@ -14,6 +14,7 @@ public sealed partial class BattleModeMenu
         public BattleModePlayerControlMode[] modes;
         public int selectedPlayer;
         public int stage;
+        public int variantChoice;
         public int wins;
         public int timer;
         public int difficulty;
@@ -50,7 +51,7 @@ public sealed partial class BattleModeMenu
     {
         return JsonUtility.ToJson(new OnlineView { step = state.ToString(), characters = OnlineCharacterSelectionActive,
             matchMode = (int)SelectedMatchMode, modes = playerModes, selectedPlayer = selectedPlayerIndex + 1,
-            stage = selectedStageIndex, wins = ruleBattlesToWin, timer = (int)ruleTimerMode,
+            stage = selectedStageIndex, variantChoice = variantChoice, wins = ruleBattlesToWin, timer = (int)ruleTimerMode,
             difficulty = (int)ruleComputerLevel, suddenDeath = (int)ruleSuddenDeath, revenge = ruleRevengeBomber, shuffle = ruleShufflePlayers,
             domino = ruleDomino, throwRange = ruleThrowRange,
             musicPreviewSequence = onlineMusicPreviewSequence, musicPreviewIndex = onlineMusicPreviewIndex,
@@ -193,6 +194,8 @@ public sealed partial class BattleModeMenu
         ruleDomino = view.domino;
         ruleThrowRange = Mathf.Clamp(view.throwRange, SaveSystem.MinBattleModeThrowRange, SaveSystem.MaxBattleModeThrowRange);
         selectedStageIndex = view.stage;
+        variantChoice = BattleArenaLayout.HasVariants(view.stage + 1)
+            ? Mathf.Clamp(view.variantChoice, 0, BattleArenaLayout.Count) : 0;
         stageCarouselFromIndex = view.carouselFrom;
         stageCarouselDirection = view.carouselDirection;
         stageCarouselElapsed = view.carouselElapsed;

@@ -380,8 +380,10 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
         return indestructibleTilemap.WorldToCell(worldPos);
     }
 
-    private void BuildMagnetListAndResetDirection()
+    internal void BuildMagnetListAndResetDirection()
     {
+        bool usePaintedDirection = NetSync.Mode == NetSync.NetMode.Client ||
+            BattleArenaLayout.Stage(gameObject.scene.name) == 14;
         _magnetCells.Clear();
         _dirIndexByCell.Clear();
         _magnetStateVersion++;
@@ -403,8 +405,8 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
                     continue;
 
                 _magnetCells.Add(c);
-                _dirIndexByCell[c] = NetSync.Mode == NetSync.NetMode.Client ? DirectionIndex(t) : 0;
-                if (NetSync.Mode != NetSync.NetMode.Client) ApplyDirectionTile(c, 0);
+                _dirIndexByCell[c] = usePaintedDirection ? DirectionIndex(t) : 0;
+                if (!usePaintedDirection) ApplyDirectionTile(c, 0);
             }
         }
     }
@@ -419,7 +421,7 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
         indestructibleTilemap.RefreshTile(cell);
     }
 
-    private TileBase GetTileForIndex(int idx)
+    internal TileBase GetTileForIndex(int idx)
     {
         return idx switch
         {

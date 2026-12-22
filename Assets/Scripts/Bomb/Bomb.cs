@@ -273,7 +273,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
 
     private void EnsureWorld3WaterSubmersion()
     {
-        if (!string.Equals(SceneManager.GetActiveScene().name, "Stage_3-1", System.StringComparison.OrdinalIgnoreCase))
+        if (!PlayersSpawner.IsWorld3WaterStage())
             return;
 
         if (!TryGetComponent<PlayerWaterSubmersionEffect>(out _))

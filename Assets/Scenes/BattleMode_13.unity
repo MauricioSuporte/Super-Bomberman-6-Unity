@@ -452,6 +452,8 @@ MonoBehaviour:
   groundShadowIgnoredTiles:
   - {fileID: 11400000, guid: 756b050627d458244ad31458cdbaafdd, type: 2}
   - {fileID: 11400000, guid: 487c1a204f266f44bb8376981ba2f009, type: 2}
+  - {fileID: 11400000, guid: cc2d5346686ed544c93c4e79ff7f600f, type: 2}
+  - {fileID: 11400000, guid: 2a61ac72231356949b91175a02f49811, type: 2}
   indestructibleGroundShadowCasterTiles: []
   autoResolveStageTilemaps: 1
   restartAfterDeathSeconds: 4

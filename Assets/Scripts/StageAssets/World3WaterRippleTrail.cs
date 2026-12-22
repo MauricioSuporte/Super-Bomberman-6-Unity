@@ -28,7 +28,7 @@ namespace StageAssets
 
         private void LateUpdate()
         {
-            if (groundTilemap == null || destructibleTilemap == null || gateSequence == null)
+            if (groundTilemap == null || destructibleTilemap == null || (gateSequence == null && gameObject.scene.name == "Stage_3-1"))
                 ResolveStageReferences();
 
             if (groundTilemap == null)

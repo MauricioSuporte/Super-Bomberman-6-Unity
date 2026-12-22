@@ -40,6 +40,11 @@ public sealed partial class BattleMode9MinecartController
 {
     uint networkStarRevision, receivedStarRevision, networkRideGeneration;
     MinecartPhase networkRidePhase;
+    // Segment indices fit in the low 16 bits. Carry absolute switch state on
+    // every stage 9 snapshot so late observers need no local trigger simulation.
+    const int BranchRailFlag = 1 << 16;
+    const int NextBranchFlag = 1 << 17;
+    const int ReturnTripFlag = 1 << 18;
     int networkRideSegment;
     float networkRideProgress, networkRideSpeed;
     NetworkPlayerInput presentedCartRider;
@@ -179,7 +184,9 @@ public sealed partial class BattleMode9MinecartController
             ? Time.fixedDeltaTime : 0.05f);
         var view = new MinecartView { scene = gameObject.scene.name, path = NetworkCartPath,
             position = transform.position, scale = Vector3.one, direction = currentCartDirection, renderer = 255,
-            generation = networkRideGeneration, phase = networkRidePhase, segment = networkRideSegment, paused = GamePauseController.IsPaused,
+            generation = networkRideGeneration, phase = networkRidePhase, segment = networkRideSegment |
+                (divertedRail ? BranchRailFlag : 0) | (requestedBranch ? NextBranchFlag : 0) |
+                (returnTrip ? ReturnTripFlag : 0), paused = GamePauseController.IsPaused,
             progress = networkRideProgress, speed = networkRideSpeed,
             riderOffset = currentRider != null ? currentRider.transform.position - transform.position : Vector3.zero,
             rider = currentRider != null && currentRider.TryGetComponent<NetworkIdentity>(out var rider) ? rider.netId : 0,
@@ -261,6 +268,9 @@ public sealed partial class BattleMode9MinecartController
         while (networkCartHistory.Count > 1 && networkCartHistory[1].time <= timeline) networkCartHistory.RemoveAt(0);
         var sample = networkCartHistory[0];
         if (sample.time > timeline) return;
+        if (gameObject.scene.name == BattleMode9SceneName || hasRailButton)
+            ApplyRailRoute(hasRailButton && (sample.segment & BranchRailFlag) != 0,
+                hasRailButton && (sample.segment & NextBranchFlag) != 0, (sample.segment & ReturnTripFlag) != 0);
         // An idle heartbeat can still be at the front of the buffer after the
         // entry message has claimed the local rider. Keep that claim until entry.
         if (sample.phase != MinecartPhase.Idle || presentedCartRider == null ||

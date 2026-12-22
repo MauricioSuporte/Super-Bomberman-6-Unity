@@ -452,12 +452,13 @@ MonoBehaviour:
   nextStageSceneName: Stage_1-2
   destructiblePrefab: {fileID: 3440613785117735154, guid: 75354832aaed18641b111a634067f982, type: 3}
   groundTilemap: {fileID: 672307155}
-  groundTile: {fileID: 0}
+  groundTile: {fileID: 11400000, guid: f0e92d504bea46c4bbfd7f2e06232ce3, type: 2}
   groundShadowTile: {fileID: 0}
   indestructibleGroundShadowTile: {fileID: 0}
   shadowDestructibleTile: {fileID: 0}
   groundShadowIgnoredTiles:
   - {fileID: 11400000, guid: d2db0be041467c6479c3be08cd9a9f85, type: 2}
+  - {fileID: 11400000, guid: 3bbbf86fdbc6a884caca205f18c009ab, type: 2}
   indestructibleGroundShadowCasterTiles: []
   autoResolveStageTilemaps: 1
   restartAfterDeathSeconds: 4

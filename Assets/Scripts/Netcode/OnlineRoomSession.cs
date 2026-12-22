@@ -835,6 +835,18 @@ namespace Assets.Scripts.Netcode
             SyncActivePlayersToSession();
         }
 
+        public override void ServerChangeScene(string newSceneName)
+        {
+            // Mirror marks peers not ready before OnServerChangeScene. Deliver
+            // the round seed first so clients have it when GameManager awakes.
+            if (NetworkServer.active && BattleArenaLayout.Stage(newSceneName) != 0)
+            {
+                global::SaveSystem.BeginOnlineArenaRound();
+                BroadcastRoom();
+            }
+            base.ServerChangeScene(newSceneName);
+        }
+
         public override void OnServerChangeScene(string newSceneName)
         {
             if (newSceneName == NetworkLobby.SceneName)

@@ -62,7 +62,10 @@ public sealed class BattleModeComStage2FallingBombAbility :
         }
 
         Vector2Int targetTile = WorldToTile(targetWorld);
-        if (!IsTileInBlastZone(targetTile, tile, explosionRadius))
+        if (!IsTileInBlastZone(targetTile, tile, explosionRadius) &&
+            !(fallingBombController.TripleSalvo &&
+              (IsTileInBlastZone(BattleMode2FallingBombController.SalvoTarget(targetTile, 1), tile, explosionRadius) ||
+               IsTileInBlastZone(BattleMode2FallingBombController.SalvoTarget(targetTile, 2), tile, explosionRadius))))
             return false;
 
         dangerSeconds = Mathf.Max(0.01f, warningSeconds);

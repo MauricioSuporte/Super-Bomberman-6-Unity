@@ -261,6 +261,7 @@ public class GameManager : MonoBehaviour
     private int totalDestructibleBlocks;
     private int destroyedDestructibleBlocks;
 
+    private List<Vector3Int> startingPickupCells;
     private readonly Dictionary<Vector3Int, GameObject> hiddenObjectSpawnsByCell = new();
     private readonly Dictionary<GameObject, MountedType> hiddenMountPrefabTypes = new();
     private readonly Dictionary<Vector3Int, TileBase> pendingIndestructibleShadowCells = new();
@@ -300,6 +301,7 @@ public class GameManager : MonoBehaviour
         if (autoResolveStageTilemaps)
             ResolveStageTilemapsIfNeeded();
 
+        startingPickupCells = BattleArenaLayout.Apply(this);
         portalPrefab = Resources.Load<EndStagePortal>(portalResourcesPath);
 
         ResolveGroundTileShadowHandlers();
@@ -350,8 +352,14 @@ public class GameManager : MonoBehaviour
 
         EnemiesAlive = FindObjectsByType<EnemyMovementController>(FindObjectsInactive.Exclude).Length;
 
-        if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsBattleArena ||
-            !Assets.Scripts.Netcode.OnlineVersionAuthenticator.RequestSpectator)
+        if (startingPickupCells != null)
+        {
+            if (Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+                SpawnStartingPickups(startingPickupCells);
+            startingPickupCells = null;
+        }
+        else if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsBattleArena ||
+                 !Assets.Scripts.Netcode.OnlineVersionAuthenticator.RequestSpectator)
             SetupHiddenObjects();
         ApplyDestructibleShadows();
         InitializeBattleRoundTimer();
@@ -665,6 +673,20 @@ public class GameManager : MonoBehaviour
         return null;
     }
 
+    void SpawnStartingPickups(List<Vector3Int> cells)
+    {
+        AutoItemDatabase.BuildIfNeeded();
+        ConfigureLegacyHiddenObjects(cells, fillAll: true);
+        foreach (var entry in hiddenObjectSpawnsByCell)
+        {
+            Vector3 position = groundTilemap.GetCellCenterWorld(entry.Key);
+            var pickup = Instantiate(entry.Value, position, Quaternion.identity);
+            PrepareSpawnedHiddenObject(pickup, entry.Value, position);
+            Assets.Scripts.Netcode.NetSpawn.Server(pickup);
+        }
+        hiddenObjectSpawnsByCell.Clear();
+    }
+
     void SetupHiddenObjects()
     {
         destroyedDestructibleBlocks = 0;
@@ -787,7 +809,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    void ConfigureLegacyHiddenObjects(List<Vector3Int> destructibleCells)
+    void ConfigureLegacyHiddenObjects(List<Vector3Int> destructibleCells, bool fillAll = false)
     {
         Shuffle(destructibleCells);
         int cursor = 0;
@@ -827,6 +849,18 @@ public class GameManager : MonoBehaviour
         TryAssignItem(destructibleCells, ref cursor, ItemType.RedLouieEgg, redLouieEggAmount);
         TryAssignItem(destructibleCells, ref cursor, ItemType.Clock, clockAmount);
         TryAssignItem(destructibleCells, ref cursor, ItemType.Skull, skullAmount);
+
+        if (fillAll)
+        {
+            // Repeat the configured, already shuffled pool. Empty presets still need a drop.
+            int poolSize = cursor;
+            if (poolSize == 0)
+                TryAssignItem(destructibleCells, ref cursor, ItemType.ExtraBomb, destructibleCells.Count);
+            else
+                for (; cursor < destructibleCells.Count; cursor++)
+                    hiddenObjectSpawnsByCell[destructibleCells[cursor]] =
+                        hiddenObjectSpawnsByCell[destructibleCells[cursor % poolSize]];
+        }
     }
 
     void TryAssignItem(List<Vector3Int> cells, ref int cursor, ItemType type, int amount)

@@ -111,11 +111,34 @@ public sealed class SwapGroundTileBlackoutHandler : MonoBehaviour, IGroundTileEx
             return;
         }
 
-        tm.SetTile(cell, next);
-        tm.RefreshTile(cell);
+        if (BattleArenaLayout.Stage(gameObject.scene.name) == 13)
+        {
+            ApplyLightSwitches(tm, next == tileA);
+        }
+        else
+        {
+            tm.SetTile(cell, next);
+            tm.RefreshTile(cell);
+        }
 
         bool blackoutOn = next == tileA;
         StageBlackout.Instance?.SetBlackoutActive(blackoutOn);
+    }
+
+    // Clients update only the switch sprites from the approved blackout view.
+    internal void PresentLightSwitches(bool dark)
+    {
+        var tm = ResolveTilemapEarly();
+        if (tm != null) ApplyLightSwitches(tm, dark);
+    }
+
+    private void ApplyLightSwitches(Tilemap tm, bool dark)
+    {
+        var previous = dark ? tileB : tileA;
+        var next = dark ? tileA : tileB;
+        foreach (var cell in BattleArenaLayout.LightSwitchCells(BattleArenaLayout.Current(gameObject.scene.name)))
+            if (tm.GetTile(cell) == previous)
+                tm.SetTile(cell, next);
     }
 
     public bool TryModifyExplosion(

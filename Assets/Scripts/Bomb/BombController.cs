@@ -2444,6 +2444,10 @@ public partial class BombController : MonoBehaviour
 
             BombExplosion explosion = BombExplosion.Spawn(explosionPrefab, p, Quaternion.identity);
             explosion.Play(part, direction, 0f, explosionDuration, origin, pierce);
+            _netFxCollector?.Add(new Assets.Scripts.Netcode.ExplosionFx
+            {
+                pos = p, part = (byte)part, dir = direction
+            });
         }
     }
 
