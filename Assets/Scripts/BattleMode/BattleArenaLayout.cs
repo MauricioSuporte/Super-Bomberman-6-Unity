@@ -1244,6 +1244,81 @@ public static class BattleArenaLayout
 
     internal static bool IsGrate(int variant, int x, int y) => GrateZone[variant][y][x] == 'O';
 
+    // Stone partitions deliberately split walking regions. + keeps the first escape clear.
+    static readonly string[][] HoppingMaze =
+    {
+        new[]
+        {
+            "1..#.....#..3",
+            "+###.###.###+",
+            "+#..++....#++",
+            "+###+#.#.###.",
+            "++#.5#.+#..#.",
+            "##+###+###+##",
+            ".#.+#..#6.#++",
+            ".###.#.#+###+",
+            "++#.....++.#+",
+            "+###.###.###+",
+            "4..#.....#..2",
+        },
+        new[]
+        {
+            "++1.#.5.#.3++",
+            "+#.###+###.#+",
+            "......++.....",
+            ".#.#######+#.",
+            "....#...#+...",
+            ".#.###+###.#.",
+            "...+#+..#....",
+            ".#.#######+#.",
+            "....+.+++....",
+            "+#.###+###.#+",
+            "++4.#.6.#.2++",
+        },
+        new[]
+        {
+            ".........+...",
+            ".#+#.#.#.#+#.",
+            "1++...5++.++3",
+            ".###.#.#+###.",
+            "####+###+####",
+            ".###.#+#.###.",
+            "####+###+####",
+            ".###.#+#.###.",
+            "4+++..6++.++2",
+            ".#+#.#.#+#+#.",
+            ".....+.......",
+        },
+        new[]
+        {
+            "1++..#.#..++3",
+            ".#+###.###+#.",
+            "...#.+#..#...",
+            ".###+#.#.###.",
+            ".#..#.+.#..#.",
+            "##5#.#.#.#6##",
+            ".#++#...#++#.",
+            ".###.#.#+###.",
+            "...#..#+.#...",
+            ".#+###.###+#.",
+            "4++..#.#..++2",
+        },
+        new[]
+        {
+            ".....+#......",
+            ".#.#.###+#.#.",
+            "..1++.+...3++",
+            ".#.#+###.#+#+",
+            "......#...++6",
+            "##+#######+##",
+            "5++...#..+...",
+            ".#+#.###.#.#.",
+            "..4++.+...2++",
+            ".#.#+###.#.#+",
+            "......#+.....",
+        },
+    };
+
     internal static int ArenaMechanic(int stage, int variant) => stage is 10 or 11
         ? variant switch { 2 => 6, 3 => 2, 4 => 7, _ => 0 }
         : stage;
@@ -1267,10 +1342,11 @@ public static class BattleArenaLayout
         "BattleMode_13" => 13,
         "BattleMode_14" => 14,
         "BattleMode_15" => 15,
+        "BattleMode_16" => 16,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 15;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= 16;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
@@ -1284,10 +1360,11 @@ public static class BattleArenaLayout
 
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage is >= 3 and <= 15 || (stage == 2 && variant > 0))
+        if (stage is >= 3 and <= 16 || (stage == 2 && variant > 0))
         {
             var rows = stage switch
             {
+                16 => HoppingMaze[variant],
                 15 => GrateZone[variant],
                 14 => MagnetZone[variant],
                 13 => BlackoutZone[variant],
@@ -1324,6 +1401,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 16) return HoppingMaze[variant][y][x] == '#';
         // The shared pillar grid keeps every 2x2 area divided after all bricks break.
         // Variants can add walls, but cannot remove these supports.
         if (x % 2 == 1 && y % 2 == 1) return true;
@@ -1353,6 +1431,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 16) return HoppingMaze[variant][y][x] != '.';
         if (stage == 15) return GrateZone[variant][y][x] != '.';
         if (stage == 14) return MagnetZoneCell(variant, x, y) != '.';
         if (stage == 13) return BlackoutZone[variant][y][x] != '.';
@@ -1430,6 +1509,7 @@ public static class BattleArenaLayout
 
         int target = stage switch
         {
+            16 => 42,
             15 => variant == 0 ? 70 : 60,
             14 => 68,
             13 => 70,
@@ -1522,7 +1602,7 @@ public static class BattleArenaLayout
                 solid = barriers[IsGrate(variant, x, y) ? 0 : 1];
             walls.SetTile(cell, wall ? solid : null);
             var ground = y == 0 ? shadow : !IsWall(variant, x, y - 1, stage) ? game.groundTile :
-                stage == 8 ? game.indestructibleGroundShadowTile : shadow;
+                stage is 8 or 16 ? game.indestructibleGroundShadowTile : shadow;
             // This floor has a distinct top border and no pillar shadows.
             if (stage == 15 && y > 0) ground = game.groundTile;
             if (stage == 13 && game.groundShadowTile && y > 0 && IsWall(variant, x, y - 1, stage))

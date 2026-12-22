@@ -142,6 +142,7 @@ public sealed partial class BattleModeMenu
             var names = stage switch
             {
                 10 or 11 => text.PowerZoneVariants,
+                16 => text.MazeVariants,
                 15 => text.GrateVariants,
                 14 => text.MagnetVariants,
                 13 => text.BlackoutVariants,

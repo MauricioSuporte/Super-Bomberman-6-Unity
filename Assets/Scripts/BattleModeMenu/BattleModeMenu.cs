@@ -207,11 +207,11 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     [SerializeField] private string ruleRedHex = "#FF3030";
 
     [Header("Stage Select")]
-    [SerializeField, Min(1)] private int battleStageCount = 15;
+    [SerializeField, Min(1)] private int battleStageCount = 16;
     [SerializeField] private string battleStageScenePrefix = "BattleMode_";
     [SerializeField] private string battleStageThumbnailResourceFormat = "BattleMode/BM{0} Miniature";
-    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[15];
-    [SerializeField] private string[] battleStageNames = new string[15];
+    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[16];
+    [SerializeField] private string[] battleStageNames = new string[16];
     [SerializeField] private Vector2 stageSelectRootOffset = Vector2.zero;
     [SerializeField] private Vector2 stageTitleOffset = new(0f, 272f);
     [SerializeField] private Vector2 stageTitleSize = new(520f, 42f);
@@ -3233,12 +3233,12 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
     private int GetBattleStageCount()
     {
-        return Mathf.Clamp(battleStageCount, 1, 15);
+        return Mathf.Clamp(battleStageCount, 1, 16);
     }
 
     private string GetBattleStageSceneName(int stageIndex)
     {
-        int normalized = Mathf.Clamp(stageIndex, 1, 15);
+        int normalized = Mathf.Clamp(stageIndex, 1, 16);
         return $"{battleStageScenePrefix}{normalized}";
     }
 
@@ -3500,6 +3500,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             {
                 if (selectedSpecificSettingIndex == SpecificSettingsOptions.Length - 1)
                 {
+                    PlaySfx(confirmSfx, confirmSfxVolume);
                     yield return PlayOptionCursorAdvanceAnimation(specificCursorRenderer);
                     yield return ConfirmSpecificSettingsStart();
                     yield break;
@@ -6304,7 +6305,6 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         StartSpecificSettingsCursorConfirmAnimation();
 
         GameMusicController.Instance?.StopMusic();
-        PlaySfx(confirmSfx, confirmSfxVolume);
         confirmed = true;
 
         yield return FadeOutRoutine(specificStartFadeSeconds);

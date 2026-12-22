@@ -79,6 +79,72 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         ClearActiveBounceVisual(Vector2.zero);
     }
 
+    private void Start()
+    {
+        if (_move && MazeJumpAbility.InArena && Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+            gameObject.AddComponent<MazeJumpAbility>();
+    }
+
+    internal bool MazeJumpActive { get; private set; }
+
+    internal bool TryMazeJump(Vector2 direction, bool crossObstacleOnly)
+    {
+        if (_resolveRoutine != null || !isActiveAndEnabled || !_col.enabled ||
+            !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || !MazeJumpAbility.InArena ||
+            _move.isDead || _move.InputLocked || _move.IsEndingStage || GamePauseController.IsPaused)
+            return false;
+
+        direction = NormalizeCardinal(direction);
+        if (direction == Vector2.zero) return false;
+        float size = _move.tileSize;
+        Vector2 start = SnapToGrid(_rb.position, size);
+        for (int i = 1; i <= 12; i++)
+        {
+            Vector2 point = start + direction * (i * size);
+            if (!MazeJumpAbility.InBounds(point) || IsActiveSuddenDeathIndestructibleAt(point))
+                return false;
+            if (IsBlockedAtPosition(point, direction)) continue;
+            if (crossObstacleOnly && i == 1) return false;
+            _resolveRoutine = StartCoroutine(MazeJump(start, direction, size));
+            return true;
+        }
+        return false;
+    }
+
+    private IEnumerator MazeJump(Vector2 origin, Vector2 direction, float size)
+    {
+        MazeJumpActive = true;
+        _move.SetInputLocked(true, true);
+        _move.ForceFacingDirection(direction);
+        _col.enabled = false;
+        _move.SetAllSpritesVisible(false);
+        Vector2 cell = origin;
+        // Recheck every landing. A bomb or sudden death can close the route mid-flight.
+        bool returning = false;
+        for (int step = 0; step < 24 && !_move.isDead; step++)
+        {
+            Vector2 next = cell + direction * size;
+            if (!MazeJumpAbility.InBounds(next) || IsActiveSuddenDeathIndestructibleAt(next))
+            {
+                if (returning) break;
+                returning = true;
+                direction = -direction;
+                continue;
+            }
+
+            PlayBounceSfx();
+            yield return MoveOneTile(cell, next, step == 0 ? 0.34f : 0.17f, direction, size, step == 0 ? 2f : 1f);
+            cell = next;
+            if (!IsActiveSuddenDeathIndestructibleAt(cell) && !IsBlockedAtPosition(cell, direction))
+                break;
+        }
+
+        ResetResolveState();
+        if (!_move.isDead) _move.ForceFacingDirection(direction);
+        if (!_move.isDead && IsBlockedAtPosition(cell, direction))
+            NotifyExternalPushed(direction);
+    }
+
     public void NotifyExternalPushed(Vector2 pushDir)
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
@@ -103,6 +169,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
 
     private void ResetResolveState()
     {
+        MazeJumpActive = false;
         _resolveRoomCellBoundsReady = false;
         _resolveRoutine = null;
         EmitNetworkBounce(transform.position, transform.position, 0, 0, false);
@@ -259,10 +326,10 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         finally { EmitNetworkBounce(transform.position, transform.position, 0, 0, false); }
     }
 
-    private IEnumerator MoveOneTile(Vector2 start, Vector2 end, float travelTime, Vector2 direction, float tileSize)
+    private IEnumerator MoveOneTile(Vector2 start, Vector2 end, float travelTime, Vector2 direction, float tileSize, float heightScale = 1f)
     {
         float t = 0f;
-        float arcHeight = Mathf.Max(0f, bounceArcHeightTiles) * Mathf.Max(0.0001f, tileSize);
+        float arcHeight = heightScale * Mathf.Max(0f, bounceArcHeightTiles) * Mathf.Max(0.0001f, tileSize);
         SetActiveBounceVisual(direction);
         EmitNetworkBounce(start, end, travelTime, arcHeight, true);
 

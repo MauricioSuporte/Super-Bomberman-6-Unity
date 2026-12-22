@@ -10,7 +10,7 @@ public static partial class SaveSystem
     private const string SaveFolderName = "SaveData";
     private const string SaveFileName = "save.dat";
     private const int MaxBossRushTopTimes = 3;
-    private const int BattleModeStageCount = 15;
+    private const int BattleModeStageCount = 16;
 
     private static bool loaded;
     private static SaveData data;
@@ -594,7 +594,7 @@ public static partial class SaveSystem
     public static int GetBattleModeStageIndex()
     {
         EnsureLoaded();
-        int stageIndex = Mathf.Clamp(BattleData.battleModeStageIndex, 1, 15);
+        int stageIndex = Mathf.Clamp(BattleData.battleModeStageIndex, 1, BattleModeStageCount);
         if (!IsBattleModeStageUnlocked(stageIndex))
             stageIndex = 1;
 
@@ -605,7 +605,7 @@ public static partial class SaveSystem
     {
         EnsureLoaded();
 
-        int normalized = Mathf.Clamp(stageIndex, 1, 15);
+        int normalized = Mathf.Clamp(stageIndex, 1, BattleModeStageCount);
         if (!IsBattleModeStageUnlocked(normalized))
             normalized = 1;
 
@@ -1096,7 +1096,7 @@ public static partial class SaveSystem
         d.battleModeSuddenDeath = (int)NormalizeBattleModeSuddenDeathSetting(d.battleModeSuddenDeath);
         d.battleModeShufflePlayers = Mathf.Clamp(d.battleModeShufflePlayers, 0, 2);
         d.battleModeThrowRange = NormalizeBattleModeThrowRange(d.battleModeThrowRange);
-        d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, 15);
+        d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, BattleModeStageCount);
         d.battleModeMusicSelectionMask = NormalizeBattleModeMusicSelectionMask(d.battleModeMusicSelectionMask);
         EnsureBattleModePlayerControlModes(d);
         EnsureBattleModePlayerTeams(d);

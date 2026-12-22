@@ -7,6 +7,12 @@ using UnityEngine.UI;
 
 public partial class StageIntroTransition
 {
+    // The dedicated server has no audio device. Use the same timeline on every peer.
+    internal const double BattleCountdownSeconds = 83520d / 22050d; // Imported Battle Start samples / Hz.
+
+    internal static int BattleCountdownNumber(double remaining) =>
+        Mathf.Clamp(Mathf.CeilToInt((float)(remaining * 3 / BattleCountdownSeconds)), 1, 3);
+
     IEnumerator BattleRoundEntrance()
     {
         if (!NetSync.IsOnline) PlayerPersistentStats.EnsureSessionBooted();
@@ -28,6 +34,9 @@ public partial class StageIntroTransition
         }
 
         HoldBattlePlayers();
+        bool graphical = !Application.isBatchMode && !(NetworkManager.singleton is BombermanNetworkManager manager && manager.IsDedicatedServer && !NetworkClient.active);
+        var fanfare = graphical ? Resources.Load<AudioClip>("Sounds/Battle Start") : null;
+        if (fanfare) RequestAudioDataLoad(fanfare);
         yield return PreloadIntroAudio();
         LoadProbe.Begin();
         FindAnyObjectByType<PlayersSpawner>()?.SpawnNow();
@@ -47,7 +56,6 @@ public partial class StageIntroTransition
         }
         if (fadeImage != null) fadeImage.gameObject.SetActive(false);
 
-        bool graphical = !Application.isBatchMode && !(NetworkManager.singleton is BombermanNetworkManager manager && manager.IsDedicatedServer && !NetworkClient.active);
         GameObject overlay = null;
         RectTransform safe = null;
         Image shade = null, cursor = null;
@@ -103,7 +111,7 @@ public partial class StageIntroTransition
 
         bool acknowledged = false;
         int readyFrames = 0;
-        double localRelease = Time.realtimeSinceStartupAsDouble + 3;
+        double localRelease = Time.realtimeSinceStartupAsDouble + BattleCountdownSeconds;
         while (NetSync.IsOnline && (BombermanNetworkManager.BattleReleaseTime == 0))
         {
             var hud = FindAnyObjectByType<BattleModeHud>();
@@ -131,6 +139,9 @@ public partial class StageIntroTransition
         double release = NetSync.IsOnline ? BombermanNetworkManager.BattleReleaseTime : localRelease;
         if (graphical)
         {
+            double remaining = release - (NetSync.IsOnline ? NetworkTime.time : Time.realtimeSinceStartupAsDouble);
+            if (!NetSync.IsOnline || !OnlineVersionAuthenticator.RequestSpectator || remaining > -0.25)
+                PlayBattleCountdown(fanfare, remaining);
             shade.color = new Color(0, 0, 0, 0.2f);
             waiting.enabled = false;
             title.fontSize = 18;
@@ -141,7 +152,7 @@ public partial class StageIntroTransition
         while ((NetSync.IsOnline ? NetworkTime.time : Time.realtimeSinceStartupAsDouble) < release)
         {
             double now = NetSync.IsOnline ? NetworkTime.time : Time.realtimeSinceStartupAsDouble;
-            if (title != null) title.text = Mathf.Clamp(Mathf.CeilToInt((float)(release - now)), 1, 3).ToString();
+            if (title != null) title.text = BattleCountdownNumber(release - now).ToString();
             if (cursor != null)
             {
                 float cursorElapsed = (float)(Time.realtimeSinceStartupAsDouble - cursorStartedAt);
@@ -154,7 +165,6 @@ public partial class StageIntroTransition
                     (float)(Time.realtimeSinceStartupAsDouble - cursorStartedAt));
             yield return null;
         }
-        if (graphical && (!OnlineVersionAuthenticator.RequestSpectator || NetworkTime.time - release < 0.25)) PlayBattleStartVoice();
         if (overlay != null) Destroy(overlay);
         GamePauseController.ClearPauseFlag();
         Time.timeScale = 1f;
@@ -164,16 +174,34 @@ public partial class StageIntroTransition
             BombermanNetworkManager.ApplySpectatorBattlePresentation();
     }
 
-    void PlayBattleStartVoice()
+    void PlayBattleCountdown(AudioClip fanfare, double remaining)
     {
+        // Scene-owned sources stop on exit. A late peer joins the clip at the current beat.
+        var sound = new GameObject("BattleCountdownAudio");
+        double now = AudioSettings.dspTime;
+        double voiceTime = now + System.Math.Max(0, remaining);
+        if (fanfare && remaining > 0)
+        {
+            var source = sound.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.clip = fanfare;
+            source.volume = GameAudioSettings.ApplySfxVolume(1f);
+            source.timeSamples = Mathf.Clamp(fanfare.samples - Mathf.RoundToInt((float)remaining * fanfare.frequency),
+                0, fanfare.samples - 1);
+            voiceTime = now + (double)(fanfare.samples - source.timeSamples) / fanfare.frequency;
+            source.Play();
+        }
+
         EnsureStartClipLoaded();
-        if (!playStartSfxOnIntroEnd || s_startSfxClip == null) return;
-        // The sound outlives the entrance overlay and plays once on each graphical peer.
-        var sound = new GameObject("BattleStartVoice", typeof(AudioSource));
-        var source = sound.GetComponent<AudioSource>();
-        source.playOnAwake = false;
-        source.PlayOneShot(s_startSfxClip, GameAudioSettings.ApplyVoiceSfxVolume(startSfxVolume));
-        Destroy(sound, s_startSfxClip.length + 0.25f);
+        if (playStartSfxOnIntroEnd && s_startSfxClip)
+        {
+            var voice = sound.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.clip = s_startSfxClip;
+            voice.volume = GameAudioSettings.ApplyVoiceSfxVolume(startSfxVolume);
+            voice.PlayScheduled(voiceTime);
+        }
+        Destroy(sound, (s_startSfxClip ? s_startSfxClip.length : 0) + 0.25f);
     }
 
     static Image CreateBattlePlayerCursor(RectTransform parent, int playerId)

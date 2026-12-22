@@ -998,10 +998,11 @@ MonoBehaviour:
   ruleBlueHex: '#2F90FF'
   ruleGreenHex: '#00FF3C'
   ruleRedHex: '#FF3030'
-  battleStageCount: 15
+  battleStageCount: 16
   battleStageScenePrefix: BattleMode_
   battleStageThumbnailResourceFormat: BattleMode/BM{0} Miniature
   battleStageThumbnails:
+  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
@@ -1033,6 +1034,7 @@ MonoBehaviour:
   - LIGHT ZONE
   - CASTLE ZONE
   - HOLE ZONE
+  - HOPPING MAZE
   stageSelectRootOffset: {x: 0, y: 0}
   stageTitleOffset: {x: 0, y: 272}
   stageTitleSize: {x: 520, y: 42}

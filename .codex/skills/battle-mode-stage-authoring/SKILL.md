@@ -120,6 +120,20 @@ Em GrateZone, O bloqueia o movimento mas deixa o fogo passar. # é o bloco metá
 
 Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo no pior sorteio. Confira a diferença entre os dois tipos na miniatura. Teste com uma explosão sem perfuração nas duas barreiras e compare as posições no servidor e em dois clientes. Em Cruz de Fogo, a coluna central permite atravessar cinco grades seguidas.
 
+## Fase 16 — Hopping Maze
+
+- Em `HoppingMaze`, as pedras substituem a grade regular de pilares. Cada 2×2 precisa de uma pedra e a fuga inicial de cada jogador continua sendo a pé. Verifique a conectividade depois de quebrar os cogumelos incluindo saltos cardinais até a primeira célula livre, sem atravessar a borda.
+- `MazeJumpAbility` é temporária. Y do SNES corresponde a `ActionC`. O servidor ou a partida local decide cada aterrissagem via `PlayerPushedOutOfInvalidTile`. Os clientes recebem os mesmos arcos do quique existente. Confira a HUD, o controle COM, o fim do salto e a morte súbita.
+- A miniatura vem de `Assets/Resources/BattleMode/BM16 Miniature.png`. A textura Maze em `Assets/Tiles/BattleMode/16` fornece as bordas. Mushroom_0 é o bloco vivo e 1–4 são a destruição. Preserve Canopy na primeira fileira de grama, Shade abaixo das pedras internas e Hurry na morte súbita.
+- Ao aumentar o catálogo, confira o tamanho serializado do menu, nomes, miniaturas, SaveData, SaveSystem, EditorBuildSettings e sincronização de seleção. Preserve os critérios das fases anteriores.
+
+- Reserve ao menos uma aterrissagem livre em cada linha e coluna para as bombas de revanche. O primeiro arco dura 0,34 s com altura dupla e os demais 0,17 s. Montado, use o salto da arena somente diante de pedra. Em chão livre, Y pertence à montaria. A destruição do cogumelo dura 0,5 s no total.
+
+## Abertura de rodada
+
+- A confirmação de início toca antes da animação do cursor. Na contagem, `BattleRoundEntrance` usa a duração importada de `Resources/Sounds/Battle Start` para dividir os três números e sincronizar a liberação com `OnlineBattleStart`. Se trocar o áudio, confira samples/frequency no Unity e atualize `BattleCountdownSeconds`. Agende o Start normal só uma vez por cliente gráfico.
+- Na fase 16, continue lendo a soltura do Y durante o quique. Teste três saltos seguidos com troca de direção e um toque nos últimos 150 ms do pouso.
+
 ## Seleção e sincronização
 
 - Em `BattleModeMenu.cs`, `BattleModeMenu.Variants.cs` e `OnlineBattleModeMenu.cs`, mantenha o fluxo Fase → Variante → Configurações específicas. B percorre o inverso, preserva o cursor da variante e anima a miniatura entre as três posições, inclusive se o usuário inverter a direção durante o movimento. A/Start confirma sem dupla ativação. Preserve sons, controles e fases sem variantes.

@@ -138,6 +138,9 @@ EditorBuildSettings:
     path: Assets/Scenes/BattleMode_15.unity
     guid: 2dc4763cb72df5248ae4b1860631bd00
   - enabled: 1
+    path: Assets/Scenes/BattleMode_16.unity
+    guid: 14e6bd2b7006491e9d162c7c2371c57e
+  - enabled: 1
     path: Assets/Scenes/OnlineLobby.unity
     guid: 8fc6a1501c42b4f34883566323e87f48
   m_configObjects: {}

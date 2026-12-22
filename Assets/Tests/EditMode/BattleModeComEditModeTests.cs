@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -771,7 +771,44 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void MazeJumpCanRearmDuringBounceWithoutRepeatingHeldInput()
+    {
+        bool held = false;
+        Assert.IsTrue(MazeJumpAbility.ReadJumpPress(ref held, true, true));
+        Assert.IsFalse(MazeJumpAbility.ReadJumpPress(ref held, true, false));
+        Assert.IsFalse(MazeJumpAbility.ReadJumpPress(ref held, false, false));
+        Assert.IsTrue(MazeJumpAbility.ReadJumpPress(ref held, true, false));
+        Assert.IsTrue(MazeJumpAbility.ReadJumpPress(ref held, true, true));
+    }
+
+    [Test]
+    public void BattleCountdownUsesThreeEvenBeats()
+    {
+        Assert.AreEqual(3, StageIntroTransition.BattleCountdownNumber(StageIntroTransition.BattleCountdownSeconds));
+        Assert.AreEqual(2, StageIntroTransition.BattleCountdownNumber(StageIntroTransition.BattleCountdownSeconds / 2));
+        Assert.AreEqual(1, StageIntroTransition.BattleCountdownNumber(0.01));
+    }
+
+    [Test]
+    public void MazeRevengeBombsHaveAnOpenLandingInEveryLane([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        for (int lane = 0; lane < 24; lane++)
+        {
+            bool horizontal = lane < 11;
+            bool open = false;
+            for (int i = 0; i < (horizontal ? 13 : 11); i++)
+            {
+                int x = horizontal ? i : lane - 11;
+                int y = horizontal ? lane : i;
+                open |= !BattleArenaLayout.IsWall(variant, x, y, 16) &&
+                    BattleArenaLayout.IsReserved(variant, x, y, 16);
+            }
+            Assert.IsTrue(open, $"Maze {variant}, lane {lane}");
+        }
+    }
+
+    [Test]
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

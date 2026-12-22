@@ -185,7 +185,7 @@ namespace Assets.Scripts.Netcode
             if (!NetworkServer.active || !IsBattleArena || !roundPlayersReady || battleReleaseTime != 0) return;
             if (!AreBattleScreensReady(NetworkServer.connections.Values, battleScreenReadyPeers)) return;
             battleStartScene = SceneManager.GetActiveScene().name;
-            battleReleaseTime = NetworkTime.time + 3.0;
+            battleReleaseTime = NetworkTime.time + StageIntroTransition.BattleCountdownSeconds;
             NetworkServer.SendToReady(new BattleStartSchedule { scene = battleStartScene, releaseTime = battleReleaseTime });
         }
 

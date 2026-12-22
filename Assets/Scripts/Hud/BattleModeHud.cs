@@ -334,6 +334,11 @@ public sealed class BattleModeHud : MonoBehaviour
 
     void OnDestroy()
     {
+        if (mazeJumpIcon)
+        {
+            Destroy(mazeJumpIcon.texture);
+            Destroy(mazeJumpIcon);
+        }
         FrameObjectCache<BattleModeHud>.Untrack(this);
         CleanupRuntimeUi();
     }
@@ -1028,6 +1033,33 @@ public sealed class BattleModeHud : MonoBehaviour
         SetImageSprite(slot.LifeNumber, null, false);
     }
 
+    Sprite mazeJumpIcon;
+
+    Sprite GetMazeJumpIcon()
+    {
+        if (mazeJumpIcon) return mazeJumpIcon;
+        var texture = new Texture2D(6, 6, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        // Gold arrow with a dark outline and launch marks against any team color.
+        string[] rows = { "..XX..", ".XWWX.", "XWYYWX", "XXYYXX", ".XOOX.", "W.XX.W" };
+        for (int y = 0; y < 6; y++)
+        for (int x = 0; x < 6; x++)
+            texture.SetPixel(x, 5 - y, rows[y][x] switch
+            {
+                'X' => new Color32(35, 16, 54, 255),
+                'W' => Color.white,
+                'Y' => new Color32(255, 234, 60, 255),
+                'O' => new Color32(255, 128, 20, 255),
+                _ => Color.clear
+            });
+        texture.Apply(false, true);
+        mazeJumpIcon = Sprite.Create(texture, new Rect(0, 0, 6, 6), Vector2.one * 0.5f, 6);
+        return mazeJumpIcon;
+    }
+
     void PopulateActivePowerups(PlayerPersistentStats.PlayerState state)
     {
         activePowerupBuffer.Clear();
@@ -1035,7 +1067,7 @@ public sealed class BattleModeHud : MonoBehaviour
             activePowerupBuffer.Add(null);
 
         activePowerupBuffer[0] = GetKickOrBombPassSprite(state);
-        activePowerupBuffer[1] = state != null && state.CanPunchBombs ? punchSprite : null;
+        activePowerupBuffer[1] = MazeJumpAbility.InArena ? GetMazeJumpIcon() : state != null && state.CanPunchBombs ? punchSprite : null;
         activePowerupBuffer[2] = state != null && state.HasLineBomb ? lineBombSprite :
             state != null && state.HasPowerGlove ? powerGloveSprite : null;
         activePowerupBuffer[3] = GetCurrentBombTypeSprite(state);
