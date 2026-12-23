@@ -131,9 +131,29 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 
 - O componente `BattleMode16MushroomRespawn` na cena da arena 16 sorteia uma espera de 7 a 13 s por cogumelo a cada destruição, tenta novamente a cada 0,25 s se houver ocupação e anima os quadros 4→1 por 0,5 s. Apenas a autoridade aprova o retorno. `BattleFeedback` 6/7/8 replica prévia, cancelamento e restauração. Preserve o chão, o item já revelado e a prioridade da morte súbita.
 
+### Como validar uma arena com saltos e regeneração
+
+1. Separe o teste de fuga inicial do teste de conectividade após a destruição. No primeiro, trate todas as posições sorteáveis e os outros cinco spawns como bloqueados. No segundo, avance até o primeiro pouso válido em cada direção. Teste também a bomba de revanche depois de todos os respawns. Reserve pelo menos uma casa por linha e coluna fora do sorteio.
+2. No teste de Y, use o caminho real de entrada do dono, com direção simultânea, troca de direção e botão mantido. Confirme que o quique não deixa movimento bloqueado nem troca a direção para cima ao pousar. Espere a montagem terminar antes de testar a habilidade própria em chão livre e o salto diante de pedra. Verifique o ícone em fundos de equipes diferentes.
+3. Ao criar variações de chão, revise as referências do GameManager, inclusive groundShadowIgnoredTiles. Preserve a primeira linha, a sombra dos pilares e o chão livre depois da remoção e do retorno de um bloco. A imagem viva não entra na sequência de quebra. Quatro quadros em 0,5 s correspondem a 0,125 s por quadro.
+4. Confira a ocupação também no último instante da animação inversa. Inclua itens pendentes, montarias, jogadores com colisor temporariamente desligado, bombas, chamas e morte súbita. Ao cancelar, remova a prévia sem criar colisão e tente novamente sem novo sorteio. Compare os tempos de várias células na mesma explosão e verifique que só a autoridade sorteia.
+
+## Fase 17 — Tractor Field
+
+- Em `TractorField`, mantenha as sete colunas pares livres de pilares. As marcas no topo da prévia usam as duas colunas de entrada iniciais do controlador. As entradas seguintes excluem a coluna anterior e a do outro trator.
+- Comece a primeira passagem na liberação da rodada, sem espera extra após o “Start”. O segundo trator entra 0,65 s depois do primeiro. Cada trator desce uma casa por segundo. Teste congelamento na pausa, reaparecimento em coluna diferente, saída dos dois na morte súbita e descarte dos visuais ao trocar a cena.
+- A coleta acontece na extremidade inferior da fila. Cada bomba real sai do registro do dono e da rede uma vez. Devolva somente cargas consumidas. A fila usa somente SpriteRenderer em idle, sem física, pavio ou dano. Não colete bombas no ar ou na mão de um jogador.
+- O servidor envia coluna, borda inferior, tamanho e ordem dos tipos de bomba da fila por `BattleFeedback` 9/10. Compare os dois clientes com o servidor durante a coleta, após a troca de coluna e ao entrar como espectador. Teste bombas consecutivas com o contador zerado, os dois donos e uma bomba na coluna vizinha.
+
+### Visuais de objetos recolhidos
+
+- Antes do despawn, capture o sprite idle e o identificador do prefab. Não mantenha bombas ativas, colisores ou referências à instância destruída para representar a carga. No cliente, resolva o prefab pelo catálogo do Mirror. Use a bomba comum como fallback quando faltar o identificador.
+- Para a fase 17, `BattleFeedback.path` carrega até 11 IDs de prefab, três por vetor, em ordem de coleta. Preserve os 32 bits de cada ID. O primeiro slot fica junto ao trator. Aplique a fila completa em cada atualização, inclusive ao reutilizar renderizadores de uma passagem anterior.
+- Teste uma fila mista iniciada por Power Bomb, uma bomba comum e outra especial. Compare os sprites nos dois clientes e confira o contador, o fim do pavio e a ausência de colisões. Teste também uma passagem seguinte com menos bombas.
+
 ## Abertura de rodada
 
-- A confirmação de início toca antes da animação do cursor. Na contagem, `BattleRoundEntrance` usa a duração importada de `Resources/Sounds/Battle Start` para dividir os três números e sincronizar a liberação com `OnlineBattleStart`. Se trocar o áudio, confira samples/frequency no Unity e atualize `BattleCountdownSeconds`. Agende o Start normal só uma vez por cliente gráfico.
+- A confirmação de início toca antes da animação do cursor. Na contagem, `BattleRoundEntrance` usa a duração importada de `Resources/Sounds/Battle Start` para dividir os três números e sincronizar a liberação com `OnlineBattleStart`. Se trocar o áudio, confira samples/frequency no Unity e atualize `BattleCountdownSeconds`. Agende o Start normal uma vez por cliente gráfico pelo fim audível do jingle (última amostra acima de −40 dB), sem aguardar o fim do contador. Mantenha Decompress On Load para ler a cauda com GetData e valide o deslocamento de quem entra atrasado.
 - Na fase 16, continue lendo a soltura do Y durante o quique. Teste três saltos seguidos com troca de direção e um toque nos últimos 150 ms do pouso.
 
 ## Seleção e sincronização

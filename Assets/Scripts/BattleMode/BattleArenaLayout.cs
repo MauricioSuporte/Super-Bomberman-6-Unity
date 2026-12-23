@@ -1319,6 +1319,80 @@ public static class BattleArenaLayout
         },
     };
 
+    static readonly string[][] TractorField =
+    {
+        new[]
+        {
+            "1++.......++2",
+            ".#+#.#.#.#+#.",
+            ".............",
+            ".#.#.#.#.#.#.",
+            ".............",
+            ".#5#.#.#.#6#.",
+            "..++......++.",
+            ".#.#.#.#.#.#.",
+            ".............",
+            ".#+#.#.#.#+#.",
+            "3++.......++4",
+        },
+        new[]
+        {
+            "..1++.....2++",
+            ".#.#+#.#.#.#+",
+            "...#.....#...",
+            ".#.#.#.#.#.#.",
+            "...#.....#...",
+            "5#.#.#.#.#.#6",
+            "++.#.....#.++",
+            ".#.#.#.#.#.#.",
+            "...#.....#...",
+            ".#.#+#.#.#.#+",
+            "..3++.....4++",
+        },
+        new[]
+        {
+            "......5++....",
+            ".#.#.#.#+#.#.",
+            "1#...#.#...#2",
+            "+#.#.#.#.#.#+",
+            "++.........++",
+            ".#.#.#.#.#.#.",
+            "...#.....#...",
+            ".#.#.#.#.#.#.",
+            "3#...#.#...#4",
+            "+#.#.#.#+#.#+",
+            "++....6++..++",
+        },
+        new[]
+        {
+            "1++.......++2",
+            ".#+#.#.#.#+#.",
+            ".............",
+            ".#.#.#.#.#.#.",
+            ".#...#.#...#.",
+            ".#.#5#.#6#.#.",
+            ".#.++#.#++.#.",
+            ".#.#.#.#.#.#.",
+            ".............",
+            ".#+#.#.#.#+#.",
+            "3++.......++4",
+        },
+        new[]
+        {
+            "....1++.2++..",
+            ".#.#.#+#.#+#.",
+            ".#.........#.",
+            ".#.#.#.#.#.#.",
+            "...#.....#...",
+            "5#.#.#.#.#.#6",
+            "++...#.#...++",
+            ".#.#.#.#.#.#.",
+            ".............",
+            ".#.#.#+#.#+#.",
+            "....3++.4++..",
+        },
+    };
+
     internal static int ArenaMechanic(int stage, int variant) => stage is 10 or 11
         ? variant switch { 2 => 6, 3 => 2, 4 => 7, _ => 0 }
         : stage;
@@ -1343,10 +1417,11 @@ public static class BattleArenaLayout
         "BattleMode_14" => 14,
         "BattleMode_15" => 15,
         "BattleMode_16" => 16,
+        "BattleMode_17" => 17,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 16;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= 17;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
@@ -1360,10 +1435,11 @@ public static class BattleArenaLayout
 
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage is >= 3 and <= 16 || (stage == 2 && variant > 0))
+        if (stage is >= 3 and <= 17 || (stage == 2 && variant > 0))
         {
             var rows = stage switch
             {
+                17 => TractorField[variant],
                 16 => HoppingMaze[variant],
                 15 => GrateZone[variant],
                 14 => MagnetZone[variant],
@@ -1401,6 +1477,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 17) return TractorField[variant][y][x] == '#';
         if (stage == 16) return HoppingMaze[variant][y][x] == '#';
         // The shared pillar grid keeps every 2x2 area divided after all bricks break.
         // Variants can add walls, but cannot remove these supports.
@@ -1431,6 +1508,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 17) return TractorField[variant][y][x] != '.';
         if (stage == 16) return HoppingMaze[variant][y][x] != '.';
         if (stage == 15) return GrateZone[variant][y][x] != '.';
         if (stage == 14) return MagnetZoneCell(variant, x, y) != '.';
@@ -1509,6 +1587,7 @@ public static class BattleArenaLayout
 
         int target = stage switch
         {
+            17 => 64,
             16 => 42,
             15 => variant == 0 ? 70 : 60,
             14 => 68,
@@ -1602,7 +1681,7 @@ public static class BattleArenaLayout
                 solid = barriers[IsGrate(variant, x, y) ? 0 : 1];
             walls.SetTile(cell, wall ? solid : null);
             var ground = y == 0 ? shadow : !IsWall(variant, x, y - 1, stage) ? game.groundTile :
-                stage is 8 or 16 ? game.indestructibleGroundShadowTile : shadow;
+                stage is 8 or 16 or 17 ? game.indestructibleGroundShadowTile : shadow;
             // This floor has a distinct top border and no pillar shadows.
             if (stage == 15 && y > 0) ground = game.groundTile;
             if (stage == 13 && game.groundShadowTile && y > 0 && IsWall(variant, x, y - 1, stage))

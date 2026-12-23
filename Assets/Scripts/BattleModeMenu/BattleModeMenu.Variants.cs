@@ -142,6 +142,7 @@ public sealed partial class BattleModeMenu
             var names = stage switch
             {
                 10 or 11 => text.PowerZoneVariants,
+                17 => text.TractorVariants,
                 16 => text.MazeVariants,
                 15 => text.GrateVariants,
                 14 => text.MagnetVariants,
@@ -385,6 +386,13 @@ public sealed partial class BattleModeMenu
                     bool vertical = u is 3 or 4 && (fuse is 2 or 3 || (fuse is 4 or 5 && v >= 3) || (fuse is 6 or 7 && v <= 4));
                     if (horizontal || vertical)
                         color = new Color32(255, 149, 43, 255);
+                }
+                if (previewStage == 17 && y == -1 && BattleMode17TractorController.IsEntry(variant, x))
+                {
+                    if (v <= 2 && u is >= 2 and <= 5) color = new Color32(242, 45, 122, 255);
+                    else if (v is 3 or 4 && u is 0 or 7) color = ink;
+                    else if (v is 3 or 4) color = shine;
+                    else if (v >= 5 && Mathf.Abs(u - 3) <= 7 - v) color = new Color32(255, 211, 41, 255);
                 }
                 // Launchers on the top rim and matching crosshairs on the floor.
                 if (mechanic == 2 && (x == 6 || (previewStage != 2 && x is 2 or 10)))

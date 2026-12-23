@@ -998,7 +998,7 @@ MonoBehaviour:
   ruleBlueHex: '#2F90FF'
   ruleGreenHex: '#00FF3C'
   ruleRedHex: '#FF3030'
-  battleStageCount: 16
+  battleStageCount: 17
   battleStageScenePrefix: BattleMode_
   battleStageThumbnailResourceFormat: BattleMode/BM{0} Miniature
   battleStageThumbnails:
@@ -1018,6 +1018,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
+  - {fileID: 21300000, guid: 3dc826e98d26413f92cd1d612b9b5a50, type: 3}
   battleStageNames:
   - NORMAL ZONE
   - BOMB ZONE
@@ -1035,6 +1036,7 @@ MonoBehaviour:
   - CASTLE ZONE
   - HOLE ZONE
   - HOPPING MAZE
+  - TRACTOR FIELD
   stageSelectRootOffset: {x: 0, y: 0}
   stageTitleOffset: {x: 0, y: 272}
   stageTitleSize: {x: 520, y: 42}

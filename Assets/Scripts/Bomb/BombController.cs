@@ -3787,14 +3787,27 @@ public partial class BombController : MonoBehaviour
         return true;
     }
 
+    internal bool TryCollectForTractor(Bomb bomb)
+    {
+        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || !bomb || bomb.Owner != this ||
+            bomb.HasExploded || _removedBombs.Contains(bomb.gameObject)) return false;
+
+        var instance = bomb.gameObject;
+        RemoveExternalBomb(instance, !bomb.IsRevengeBomb);
+        if (instance.TryGetComponent<Collider2D>(out var collider)) collider.enabled = false;
+        Assets.Scripts.Netcode.NetSpawn.Despawn(instance);
+        return true;
+    }
+
     public void DestroyBombExternally(GameObject bombGo, bool refund = true)
     {
-        if (bombGo == null)
-            return;
+        if (bombGo == null || _removedBombs.Contains(bombGo)) return;
+        RemoveExternalBomb(bombGo, refund);
+        Destroy(bombGo);
+    }
 
-        if (_removedBombs.Contains(bombGo))
-            return;
-
+    void RemoveExternalBomb(GameObject bombGo, bool refund)
+    {
         _removedBombs.Add(bombGo);
 
         UnregisterBomb(bombGo);
@@ -3812,8 +3825,6 @@ public partial class BombController : MonoBehaviour
 
         if (refund)
             bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
-
-        Destroy(bombGo);
     }
 
     public bool TryExplodeAllControlledBombs()

@@ -174,21 +174,38 @@ public partial class StageIntroTransition
             BombermanNetworkManager.ApplySpectatorBattlePresentation();
     }
 
+    // Ignore encoder padding and the quiet tail below -40 dB when cueing the voice.
+    // The fanfare itself continues to play through its natural fade.
+    internal static int VoiceCueFrame(float[] tail, int channels)
+    {
+        for (int i = tail.Length - 1; i >= 0; i--)
+            if (Mathf.Abs(tail[i]) >= 0.01f) return i / channels + 1;
+        return tail.Length / channels;
+    }
+
+    static int FanfareCue(AudioClip clip)
+    {
+        int frames = Mathf.Min(clip.samples, clip.frequency / 2);
+        int offset = clip.samples - frames;
+        var tail = new float[frames * clip.channels];
+        return clip.GetData(tail, offset) ? offset + VoiceCueFrame(tail, clip.channels) : clip.samples;
+    }
+
     void PlayBattleCountdown(AudioClip fanfare, double remaining)
     {
         // Scene-owned sources stop on exit. A late peer joins the clip at the current beat.
         var sound = new GameObject("BattleCountdownAudio");
-        double now = AudioSettings.dspTime;
-        double voiceTime = now + System.Math.Max(0, remaining);
+        double voiceDelay = System.Math.Max(0, remaining);
         if (fanfare && remaining > 0)
         {
             var source = sound.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.clip = fanfare;
             source.volume = GameAudioSettings.ApplySfxVolume(1f);
-            source.timeSamples = Mathf.Clamp(fanfare.samples - Mathf.RoundToInt((float)remaining * fanfare.frequency),
+            int offset = Mathf.Clamp(Mathf.RoundToInt((float)(BattleCountdownSeconds - remaining) * fanfare.frequency),
                 0, fanfare.samples - 1);
-            voiceTime = now + (double)(fanfare.samples - source.timeSamples) / fanfare.frequency;
+            source.timeSamples = offset;
+            voiceDelay = System.Math.Max(0, FanfareCue(fanfare) - offset) / (double)fanfare.frequency;
             source.Play();
         }
 
@@ -199,7 +216,7 @@ public partial class StageIntroTransition
             voice.playOnAwake = false;
             voice.clip = s_startSfxClip;
             voice.volume = GameAudioSettings.ApplyVoiceSfxVolume(startSfxVolume);
-            voice.PlayScheduled(voiceTime);
+            voice.PlayScheduled(AudioSettings.dspTime + voiceDelay);
         }
         Destroy(sound, (s_startSfxClip ? s_startSfxClip.length : 0) + 0.25f);
     }

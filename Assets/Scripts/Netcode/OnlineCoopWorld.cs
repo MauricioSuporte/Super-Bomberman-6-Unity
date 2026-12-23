@@ -905,6 +905,13 @@ namespace Assets.Scripts.Netcode
         void ApplyBattleFeedback(BattleFeedback message)
         {
             if (NetworkServer.active || !NetSync.IsOnline || message.scene != SceneManager.GetActiveScene().name) return;
+            if (message.kind is BattleMode17TractorController.LeftRoute or BattleMode17TractorController.RightRoute)
+            {
+                var game = GameManager.Instance;
+                if (game && game.TryGetComponent<BattleMode17TractorController>(out var tractors))
+                    tractors.Present(message);
+                return;
+            }
             if (message.kind is BattleMode16MushroomRespawn.Preview or BattleMode16MushroomRespawn.Cancel
                 or BattleMode16MushroomRespawn.Restore)
             {

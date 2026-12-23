@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -701,6 +701,11 @@ public abstract class BattleModeComEditModeTests
     [TestCase(10, 2, 30)]
     [TestCase(10, 3, 30)]
     [TestCase(10, 4, 30)]
+    [TestCase(17, 0, 30)]
+    [TestCase(17, 1, 38)]
+    [TestCase(17, 2, 40)]
+    [TestCase(17, 3, 38)]
+    [TestCase(17, 4, 36)]
     [TestCase(15, 0, 30)]
     [TestCase(15, 1, 36)]
     [TestCase(15, 2, 34)]
@@ -771,6 +776,49 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void TractorsVisitOpenColumnsAndKeepSeparateRoutes([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var starts = new List<int>();
+        for (int x = 0; x < 13; x++)
+        {
+            if (BattleMode17TractorController.IsEntry(variant, x)) starts.Add(x);
+            if (x % 2 == 0)
+                for (int y = 0; y < 11; y++) Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 17));
+        }
+        Assert.AreEqual(2, starts.Count);
+        var rng = new System.Random(17);
+        for (int i = 0; i < 100; i++)
+        {
+            int column = BattleMode17TractorController.NextColumn(starts[0], starts[1], rng);
+            Assert.IsFalse(starts.Contains(column));
+            Assert.AreEqual(0, column % 2);
+            starts[i % 2] = column;
+        }
+    }
+
+    [Test]
+    public void TractorSnapshotKeepsEveryCargoSlotInCollectionOrder()
+    {
+        var path = new Vector3Int[4];
+        uint[] ids = { 42, 0x80000000u, 7, 42, 18, 27, uint.MaxValue, 0, 22, 35, 81 };
+        for (int i = 0; i < ids.Length; i++)
+            BattleMode17TractorController.WriteCargoId(path, i, ids[i]);
+        for (int i = 0; i < ids.Length; i++)
+            Assert.AreEqual(ids[i], BattleMode17TractorController.ReadCargoId(path, i));
+        Assert.AreEqual(0u, BattleMode17TractorController.ReadCargoId(null, 0));
+        Assert.AreEqual(0u, BattleMode17TractorController.ReadCargoId(new Vector3Int[1], 3));
+    }
+
+    [Test]
+    public void TractorOnlyCollectsAtTheEndOfItsCargo()
+    {
+        Assert.IsTrue(BattleMode17TractorController.Touches(2, 4.5f, 0, new Vector2(-5, 4)));
+        Assert.IsFalse(BattleMode17TractorController.Touches(2, 4.5f, 2, new Vector2(-5, 4)));
+        Assert.IsTrue(BattleMode17TractorController.Touches(2, 4.5f, 2, new Vector2(-5, 2)));
+        Assert.IsFalse(BattleMode17TractorController.Touches(2, 4.5f, 2, new Vector2(-6, 2)));
+    }
+
+    [Test]
     public void MushroomDelaysVaryWithinTheConfiguredInterval()
     {
         var random = new System.Random(16);
@@ -809,6 +857,14 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void BattleVoiceFollowsAudibleFanfareInsteadOfCountdownEnd()
+    {
+        Assert.AreEqual(2, StageIntroTransition.VoiceCueFrame(new[] { 0.5f, -0.1f, 0.001f, 0f }, 1));
+        Assert.AreEqual(2, StageIntroTransition.VoiceCueFrame(new[] { 0f, 0f, 0f, 0.1f, 0f, 0f }, 2));
+        Assert.AreEqual(3, StageIntroTransition.VoiceCueFrame(new[] { 1f, 0f, -0.25f }, 1));
+    }
+
+    [Test]
     public void BattleCountdownUsesThreeEvenBeats()
     {
         Assert.AreEqual(3, StageIntroTransition.BattleCountdownNumber(StageIntroTransition.BattleCountdownSeconds));
@@ -835,7 +891,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

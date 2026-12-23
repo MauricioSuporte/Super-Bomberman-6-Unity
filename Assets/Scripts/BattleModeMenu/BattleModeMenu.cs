@@ -207,11 +207,11 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     [SerializeField] private string ruleRedHex = "#FF3030";
 
     [Header("Stage Select")]
-    [SerializeField, Min(1)] private int battleStageCount = 16;
+    [SerializeField, Min(1)] private int battleStageCount = 17;
     [SerializeField] private string battleStageScenePrefix = "BattleMode_";
     [SerializeField] private string battleStageThumbnailResourceFormat = "BattleMode/BM{0} Miniature";
-    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[16];
-    [SerializeField] private string[] battleStageNames = new string[16];
+    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[17];
+    [SerializeField] private string[] battleStageNames = new string[17];
     [SerializeField] private Vector2 stageSelectRootOffset = Vector2.zero;
     [SerializeField] private Vector2 stageTitleOffset = new(0f, 272f);
     [SerializeField] private Vector2 stageTitleSize = new(520f, 42f);
@@ -3233,12 +3233,12 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
     private int GetBattleStageCount()
     {
-        return Mathf.Clamp(battleStageCount, 1, 16);
+        return Mathf.Clamp(battleStageCount, 1, 17);
     }
 
     private string GetBattleStageSceneName(int stageIndex)
     {
-        int normalized = Mathf.Clamp(stageIndex, 1, 16);
+        int normalized = Mathf.Clamp(stageIndex, 1, 17);
         return $"{battleStageScenePrefix}{normalized}";
     }
 
