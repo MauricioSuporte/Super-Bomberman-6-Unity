@@ -2744,7 +2744,7 @@ public class GameManager : MonoBehaviour
         return MountedType.None;
     }
 
-    bool IsItemSpawnCellReserved(Vector3Int cell)
+    internal bool IsItemSpawnCellReserved(Vector3Int cell)
     {
         return reservedItemSpawnCells.Contains(cell) || pendingHiddenItemCells.Contains(cell);
     }

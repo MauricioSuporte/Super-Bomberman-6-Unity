@@ -771,6 +771,33 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void MushroomDelaysVaryWithinTheConfiguredInterval()
+    {
+        var random = new System.Random(16);
+        var delays = new HashSet<float>();
+        for (int i = 0; i < 32; i++)
+        {
+            float delay = BattleMode16MushroomRespawn.NextDelay(new Vector2(7f, 13f), random);
+            Assert.That(delay, Is.InRange(7f, 13f));
+            delays.Add(delay);
+        }
+        Assert.Greater(delays.Count, 1);
+        Assert.AreEqual(10f, BattleMode16MushroomRespawn.NextDelay(new Vector2(10f, 10f), random));
+        Assert.That(BattleMode16MushroomRespawn.NextDelay(new Vector2(13f, 7f), random), Is.InRange(7f, 13f));
+    }
+
+    [TestCase(0f, 3)]
+    [TestCase(0.124f, 3)]
+    [TestCase(0.125f, 2)]
+    [TestCase(0.25f, 1)]
+    [TestCase(0.375f, 0)]
+    [TestCase(0.499f, 0)]
+    public void MushroomRegrowthReversesTheFourBreakFrames(float elapsed, int expected)
+    {
+        Assert.AreEqual(expected, BattleMode16MushroomRespawn.ReverseFrame(elapsed, 4));
+    }
+
+    [Test]
     public void MazeJumpCanRearmDuringBounceWithoutRepeatingHeldInput()
     {
         bool held = false;

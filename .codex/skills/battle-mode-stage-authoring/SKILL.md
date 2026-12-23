@@ -129,6 +129,8 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 
 - Reserve ao menos uma aterrissagem livre em cada linha e coluna para as bombas de revanche. O primeiro arco dura 0,34 s com altura dupla e os demais 0,17 s. Montado, use o salto da arena somente diante de pedra. Em chão livre, Y pertence à montaria. A destruição do cogumelo dura 0,5 s no total.
 
+- O componente `BattleMode16MushroomRespawn` na cena da arena 16 sorteia uma espera de 7 a 13 s por cogumelo a cada destruição, tenta novamente a cada 0,25 s se houver ocupação e anima os quadros 4→1 por 0,5 s. Apenas a autoridade aprova o retorno. `BattleFeedback` 6/7/8 replica prévia, cancelamento e restauração. Preserve o chão, o item já revelado e a prioridade da morte súbita.
+
 ## Abertura de rodada
 
 - A confirmação de início toca antes da animação do cursor. Na contagem, `BattleRoundEntrance` usa a duração importada de `Resources/Sounds/Battle Start` para dividir os três números e sincronizar a liberação com `OnlineBattleStart`. Se trocar o áudio, confira samples/frequency no Unity e atualize `BattleCountdownSeconds`. Agende o Start normal só uma vez por cliente gráfico.

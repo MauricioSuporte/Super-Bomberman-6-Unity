@@ -905,6 +905,14 @@ namespace Assets.Scripts.Netcode
         void ApplyBattleFeedback(BattleFeedback message)
         {
             if (NetworkServer.active || !NetSync.IsOnline || message.scene != SceneManager.GetActiveScene().name) return;
+            if (message.kind is BattleMode16MushroomRespawn.Preview or BattleMode16MushroomRespawn.Cancel
+                or BattleMode16MushroomRespawn.Restore)
+            {
+                var game = GameManager.Instance;
+                if (game && game.TryGetComponent<BattleMode16MushroomRespawn>(out var mushrooms))
+                    mushrooms.ApplyPhase(message.kind, message.cell);
+                return;
+            }
             if (message.kind < 2)
             {
                 var suddenDeath = FindAnyObjectByType<BattleSuddenDeathController>();
