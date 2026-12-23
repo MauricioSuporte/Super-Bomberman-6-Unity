@@ -941,6 +941,7 @@ public static partial class GameTextDatabase
         VariantSelect = "VARIANT SELECT",
         ArenaVariants = new[] { "ORIGINAL", "CENTER", "MAZE", "INNER START", "ALL ITEMS" },
         PowerZoneVariants = new[] { "ORIGINAL", "FORTRESS", "PINBALL", "BARRAGE", "CROSSROADS" },
+        BoilerVariants = new[] { "ORIGINAL", "TWIN FLUES", "ZIGZAG", "COUNTERFLOW", "CRUCIBLE" },
         TractorVariants = new[] { "ORIGINAL", "FURROWS", "ORCHARD", "HEDGES", "VALLEY" },
         MazeVariants = new[] { "ORIGINAL", "RINGS", "BARRIERS", "DIAMONDS", "CROSS" },
         GrateVariants = new[] { "ORIGINAL", "SHUTTERS", "TWIN WALLS", "BASTION", "FIRE CROSS" },
@@ -1004,6 +1005,7 @@ public static partial class GameTextDatabase
         VariantSelect = "バリエーション選択",
         ArenaVariants = new[] { "オリジナル", "中央", "迷路", "内側", "全てアイテム" },
         PowerZoneVariants = new[] { "オリジナル", "要塞", "ピンボール", "集中砲火", "交差ゲート" },
+        BoilerVariants = new[] { "オリジナル", "双子の炉", "ジグザグ", "逆流", "るつぼ" },
         TractorVariants = new[] { "オリジナル", "うね", "果樹園", "生け垣", "谷" },
         MazeVariants = new[] { "オリジナル", "リング", "バリケード", "ひし形", "十字" },
         GrateVariants = new[] { "オリジナル", "シャッター", "二重壁", "砦", "炎の十字" },
@@ -1067,6 +1069,7 @@ public static partial class GameTextDatabase
         VariantSelect = "SELECCIÓN DE VARIANTE",
         ArenaVariants = new[] { "ORIGINAL", "CENTRO", "LABERINTO", "INTERIOR", "SOLO OBJETOS" },
         PowerZoneVariants = new[] { "ORIGINAL", "FORTALEZA", "PINBALL", "BOMBARDEO", "CRUCE" },
+        BoilerVariants = new[] { "ORIGINAL", "GEMELAS", "ZIGZAG", "CONTRAFLUJO", "CRISOL" },
         TractorVariants = new[] { "ORIGINAL", "SURCOS", "HUERTO", "SETOS", "VALLE" },
         MazeVariants = new[] { "ORIGINAL", "ANILLOS", "BARRERAS", "ROMBOS", "CRUZ" },
         GrateVariants = new[] { "ORIGINAL", "PERSIANAS", "DOBLE MURO", "BASTIÓN", "CRUZ DE FUEGO" },
@@ -1130,6 +1133,7 @@ public static partial class GameTextDatabase
         VariantSelect = "SELEÇÃO DE VARIANTE",
         ArenaVariants = new[] { "ORIGINAL", "CENTRO", "LABIRINTO", "INTERIOR", "SÓ ITENS" },
         PowerZoneVariants = new[] { "ORIGINAL", "FORTALEZA", "FLIPERAMA", "BOMBARDEIO", "CRUZAMENTO" },
+        BoilerVariants = new[] { "ORIGINAL", "GÊMEAS", "ZIGUE-ZAGUE", "CONTRAFLUXO", "CADINHO" },
         TractorVariants = new[] { "ORIGINAL", "SULCOS", "POMAR", "CERCAS", "VALE" },
         MazeVariants = new[] { "ORIGINAL", "ANÉIS", "BARREIRAS", "LOSANGOS", "CRUZ" },
         GrateVariants = new[] { "ORIGINAL", "PERSIANAS", "MURO DUPLO", "BASTIÃO", "CRUZ DE FOGO" },
@@ -1571,6 +1575,7 @@ public sealed class BattleModeMenuText
     public string[] ConveyorZoneVariants;
     public string[] ArrowZoneVariants;
     public string[] PowerZoneVariants;
+    public string[] BoilerVariants;
     public string[] TractorVariants;
     public string[] MazeVariants;
     public string[] GrateVariants;

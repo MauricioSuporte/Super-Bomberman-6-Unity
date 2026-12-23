@@ -10,7 +10,7 @@ public static partial class SaveSystem
     private const string SaveFolderName = "SaveData";
     private const string SaveFileName = "save.dat";
     private const int MaxBossRushTopTimes = 3;
-    private const int BattleModeStageCount = 17;
+    private const int BattleModeStageCount = 18;
 
     private static bool loaded;
     private static SaveData data;

@@ -142,6 +142,7 @@ public sealed partial class BattleModeMenu
             var names = stage switch
             {
                 10 or 11 => text.PowerZoneVariants,
+                18 => text.BoilerVariants,
                 17 => text.TractorVariants,
                 16 => text.MazeVariants,
                 15 => text.GrateVariants,
@@ -238,7 +239,10 @@ public sealed partial class BattleModeMenu
             char arrow = mechanic == 6 && !wall ? BattleArenaLayout.ArrowCell(variant, x, y, previewStage) : '.';
             var step = BattleArenaLayout.ConveyorStep(mechanic == 6 ? BattleArenaLayout.ArrowHeading(arrow) : conveyor);
             bool spring = previewStage == 4 && !wall && BattleArenaLayout.IsSpring(variant, x, y);
-            int fuse = previewStage == 3 && !wall ? BattleArenaLayout.PowderTile(variant, x, y) : -1;
+            char furnace = previewStage == 18 && x is >= 0 and < 13 && y is >= 0 and < 11
+                ? BattleArenaLayout.BoilerRoom[variant][y][x] : '.';
+            int fuse = furnace is >= 'a' and <= 'z' ? BattleMode18BoilerController.Preview(variant,x,y) :
+                previewStage == 3 && !wall ? BattleArenaLayout.PowderTile(variant, x, y) : -1;
             bool occupied = placements.Contains(new Vector3Int(x, y, 0));
             for (int v = 0; v < 8; v++)
             for (int u = 0; u < 8; u++)
@@ -379,6 +383,12 @@ public sealed partial class BattleModeMenu
                     else if (v is 2 or 4 && u is >= 2 and <= 4) color = new Color32(159, 249, 255, 255);
                     else if ((v == 3 && u == 4) || (v == 5 && u == 2) || (v == 6 && u is >= 1 and <= 5))
                         color = new Color32(59, 193, 225, 255);
+                }
+                if (furnace is 'O' or '!')
+                {
+                    int radius = Mathf.Abs(2*u-7) + Mathf.Abs(2*v-7);
+                    if (radius <= 8) color = radius <= 4 ? shine : new Color32(251, 65, 16, 255);
+                    if (furnace == 'O' && u is 2 or 5) color = ink;
                 }
                 if (fuse >= 0)
                 {

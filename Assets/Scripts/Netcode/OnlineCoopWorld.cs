@@ -905,6 +905,13 @@ namespace Assets.Scripts.Netcode
         void ApplyBattleFeedback(BattleFeedback message)
         {
             if (NetworkServer.active || !NetSync.IsOnline || message.scene != SceneManager.GetActiveScene().name) return;
+            if (message.kind is BattleMode18BoilerController.Doors or BattleMode18BoilerController.Warning or BattleMode18BoilerController.Fire)
+            {
+                var boiler = UnityEngine.Object.FindAnyObjectByType<BattleMode18BoilerController>();
+                if (boiler && boiler.gameObject.scene == SceneManager.GetActiveScene())
+                    boiler.Present(message.kind);
+                return;
+            }
             if (message.kind is BattleMode17TractorController.LeftRoute or BattleMode17TractorController.RightRoute)
             {
                 var game = GameManager.Instance;

@@ -132,6 +132,8 @@ public sealed class BoilerTriggerGroundTileHandler : MonoBehaviour, IGroundTileH
         to.x = Mathf.Round(to.x);
         to.y = Mathf.Round(to.y);
 
+        if (TryGetComponent<BattleMode18BoilerController>(out _))
+            Assets.Scripts.Netcode.BombermanNetworkManager.SendBattleFeedback(BattleMode18BoilerController.Doors);
         StartDoorOpenSequenceAll(source);
 
         if (routine != null)
@@ -153,6 +155,8 @@ public sealed class BoilerTriggerGroundTileHandler : MonoBehaviour, IGroundTileH
 
         return null;
     }
+
+    internal void PresentDoors() => StartDoorOpenSequenceAll(null);
 
     private void StartDoorOpenSequenceAll(BombController source)
     {
@@ -214,7 +218,11 @@ public sealed class BoilerTriggerGroundTileHandler : MonoBehaviour, IGroundTileH
         {
             var c = targets[i];
             if (tm.GetTile(c) == openDoorAnimationTile)
+            {
                 tm.SetTile(c, openedDoorTile);
+                if (openedDoorTile is Tile opened && TryGetComponent<BattleMode18BoilerController>(out var arena))
+                    arena.CoverDoor(tm, c, opened);
+            }
         }
 
         tm.RefreshAllTiles();

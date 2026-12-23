@@ -201,7 +201,9 @@ public partial class StageIntroTransition
             var source = sound.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.clip = fanfare;
-            source.volume = GameAudioSettings.ApplySfxVolume(1f);
+            // Match the active level of bomb placement and the Start voice (~-22 dBFS).
+            const float fanfareVolume = 0.43f;
+            source.volume = GameAudioSettings.ApplySfxVolume(fanfareVolume);
             int offset = Mathf.Clamp(Mathf.RoundToInt((float)(BattleCountdownSeconds - remaining) * fanfare.frequency),
                 0, fanfare.samples - 1);
             source.timeSamples = offset;

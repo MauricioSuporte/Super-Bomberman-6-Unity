@@ -1393,6 +1393,81 @@ public static class BattleArenaLayout
         },
     };
 
+    // O = door, ! = fuse socket, a-z = flame travel order.
+    internal static readonly string[][] BoilerRoom =
+    {
+        new[]
+        {
+            "1++.......++2",
+            ".#+#.#.#.#+#.",
+            "..efghijklm..",
+            ".#d#.###.#n#.",
+            "..cba###..o..",
+            ".#5#.#O#6#p#.",
+            "..++..!.++q..",
+            ".#.#.#.#.#r#.",
+            "...#yxwvuts..",
+            ".#+#.#.#.#+#.",
+            "3++.......++4",
+        },
+        new[]
+        {
+            "..1++.....2++",
+            ".###+#.#.###+",
+            ".###a...y###.",
+            ".#O#b#.#x#O#.",
+            "..!.c...w.!..",
+            "5#.#d#.#v#.#6",
+            "++gfe...uts++",
+            ".#h#.#.#.#r#.",
+            "..ijklmnopq..",
+            ".#.#+#.#.#.#+",
+            "..3++.....4++",
+        },
+        new[]
+        {
+            "......5++....",
+            ".#.#.###+#.#.",
+            "1+cba###..++2",
+            ".#d#.#O#.#+#.",
+            "..e...!......",
+            ".#f#.#.#.#.#.",
+            "..ghijklmno..",
+            ".#.#.#.#.#p#.",
+            "3++#wvutsrq+4",
+            ".#+#.#.#+#+#.",
+            "......6++....",
+        },
+        new[]
+        {
+            "1++...++2....",
+            ".#+#.#+#.###.",
+            "....efg.y###.",
+            ".#+#d#h#x#O#.",
+            "5++.c.i.w.!..",
+            ".###b#j#v#.#.",
+            ".###a.k.uts+6",
+            ".#O#.#l#.#r#.",
+            "..!...mnopq..",
+            ".#.#.#+#.#+#.",
+            "....3++...++4",
+        },
+        new[]
+        {
+            "..++1...2++..",
+            ".#+#.###.#+#.",
+            "..cba###.....",
+            ".#d#.#O#.#.#.",
+            "..e...!......",
+            "5#f#.###.#.#6",
+            "++g..###yxw++",
+            ".#h#.#O#.#v#.",
+            "..i.3+!.4+u..",
+            ".#j#.#+#.#t#.",
+            "..klmnopqrs..",
+        },
+    };
+
     internal static int ArenaMechanic(int stage, int variant) => stage is 10 or 11
         ? variant switch { 2 => 6, 3 => 2, 4 => 7, _ => 0 }
         : stage;
@@ -1418,10 +1493,11 @@ public static class BattleArenaLayout
         "BattleMode_15" => 15,
         "BattleMode_16" => 16,
         "BattleMode_17" => 17,
+        "BattleMode_18" => 18,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 17;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= 18;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
@@ -1435,10 +1511,11 @@ public static class BattleArenaLayout
 
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage is >= 3 and <= 17 || (stage == 2 && variant > 0))
+        if (stage is >= 3 and <= 18 || (stage == 2 && variant > 0))
         {
             var rows = stage switch
             {
+                18 => BoilerRoom[variant],
                 17 => TractorField[variant],
                 16 => HoppingMaze[variant],
                 15 => GrateZone[variant],
@@ -1477,6 +1554,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 18) return BoilerRoom[variant][y][x] is '#' or 'O';
         if (stage == 17) return TractorField[variant][y][x] == '#';
         if (stage == 16) return HoppingMaze[variant][y][x] == '#';
         // The shared pillar grid keeps every 2x2 area divided after all bricks break.
@@ -1508,6 +1586,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 18) return BoilerRoom[variant][y][x] != '.';
         if (stage == 17) return TractorField[variant][y][x] != '.';
         if (stage == 16) return HoppingMaze[variant][y][x] != '.';
         if (stage == 15) return GrateZone[variant][y][x] != '.';
@@ -1587,6 +1666,7 @@ public static class BattleArenaLayout
 
         int target = stage switch
         {
+            18 => 46,
             17 => 64,
             16 => 42,
             15 => variant == 0 ? 70 : 60,
@@ -1683,7 +1763,7 @@ public static class BattleArenaLayout
             var ground = y == 0 ? shadow : !IsWall(variant, x, y - 1, stage) ? game.groundTile :
                 stage is 8 or 16 or 17 ? game.indestructibleGroundShadowTile : shadow;
             // This floor has a distinct top border and no pillar shadows.
-            if (stage == 15 && y > 0) ground = game.groundTile;
+            if (stage == 18 || (stage == 15 && y > 0)) ground = game.groundTile;
             if (stage == 13 && game.groundShadowTile && y > 0 && IsWall(variant, x, y - 1, stage))
                 ground = game.groundShadowTile;
             if (stage == 9 && !wall)
@@ -1754,6 +1834,9 @@ public static class BattleArenaLayout
             if (roof && roof.gameObject.scene == game.gameObject.scene)
                 roof.ConfigureArena(variant, Origin);
         }
+
+        if (stage == 18 && floor.GetComponentInParent<BattleMode18BoilerController>() is { } boilers)
+            boilers.Configure(variant, Origin, walls, floor);
 
         var cells = PlacementCells(variant, seed, stage);
         bool items = StartsWithItems(stage, variant);

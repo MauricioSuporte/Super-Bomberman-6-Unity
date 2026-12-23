@@ -87,6 +87,27 @@ namespace Assets.Scripts.Explosions
         private bool hasExpectedSteamPos;
         private Vector3 expectedSteamWorldPos;
 
+        private bool arena;
+
+        internal void ConfigureArena(List<PowderTileEntry> trail, List<Vector3Int> vents)
+        {
+            arena = true;
+            orderedTiles = trail;
+            steamTileX = vents[0].x;
+            steamTileY = vents[0].y;
+            enableSecondSteam = vents.Count > 1;
+            if (enableSecondSteam)
+                secondSteamWorldOffset = groundTilemap.GetCellCenterWorld(vents[1]) - groundTilemap.GetCellCenterWorld(vents[0]);
+        }
+
+        internal void PresentArena(byte kind)
+        {
+            if (!arena) return;
+            if (kind == BattleMode18BoilerController.Warning) Warn();
+            else if (kind == BattleMode18BoilerController.Fire)
+                routine = StartCoroutine(IgniteOnceRoutine(visualOnly: true));
+        }
+
         private void Awake()
         {
             ResolveGroundTilemapIfNeeded();
@@ -142,6 +163,7 @@ namespace Assets.Scripts.Explosions
             while (true)
             {
                 yield return PreIgniteRoutine();
+                if (arena) Assets.Scripts.Netcode.BombermanNetworkManager.SendBattleFeedback(BattleMode18BoilerController.Fire);
                 yield return IgniteOnceRoutine();
                 yield return new WaitForSeconds(waitBetween);
             }
@@ -154,19 +176,27 @@ namespace Assets.Scripts.Explosions
             if (lead > 0f)
                 yield return new WaitForSeconds(lead);
 
+            if (arena) Assets.Scripts.Netcode.BombermanNetworkManager.SendBattleFeedback(BattleMode18BoilerController.Warning);
+            Warn();
+
+            float igniteDelay = Mathf.Max(0f, igniteAfterSfxDelaySeconds);
+            if (igniteDelay > 0f)
+                yield return new WaitForSeconds(igniteDelay);
+        }
+
+        private void Warn()
+        {
             if (preIgniteClip != null)
             {
                 ResolveSfxSourceIfNeeded();
-                if (sfxSource != null)
+                if (arena && sfxSource != null)
+                    sfxSource.PlayOneShot(preIgniteClip, GameAudioSettings.ApplySfxVolume(Mathf.Clamp01(preIgniteVolume)));
+                else if (sfxSource != null)
                     GameAudioSettings.PlaySfx(sfxSource, preIgniteClip, Mathf.Clamp01(preIgniteVolume));
             }
 
             StartSteamForBoiler();
             StartScreenRedFlash();
-
-            float igniteDelay = Mathf.Max(0f, igniteAfterSfxDelaySeconds);
-            if (igniteDelay > 0f)
-                yield return new WaitForSeconds(igniteDelay);
         }
 
         private void StartScreenRedFlash()
@@ -266,6 +296,13 @@ namespace Assets.Scripts.Explosions
             if (steamRendererA == null || steamRootA == null)
                 return;
 
+            // Battle floors and obstacles can sort over the prefab's default layer.
+            if (arena && groundTilemap.TryGetComponent<TilemapRenderer>(out var floor))
+            {
+                SortSteam(steamRendererA, floor);
+                if (enableSecondSteam) SortSteam(steamRendererB, floor);
+            }
+
             expectedSteamWorldPos = GetExpectedSteamWorldPos();
             hasExpectedSteamPos = true;
 
@@ -278,6 +315,15 @@ namespace Assets.Scripts.Explosions
             }
 
             steamRoutine = StartCoroutine(SteamRoutine(expectedSteamWorldPos));
+        }
+
+        private static void SortSteam(AnimatedSpriteRenderer steam, TilemapRenderer floor)
+        {
+            if (!steam || !steam.TryGetComponent<SpriteRenderer>(out var sprite)) return;
+            sprite.sortingLayerID = floor.sortingLayerID;
+            // Player and mount sprites use orders 4 and 5. Keep steam above both.
+            const int steamOrder = 8;
+            sprite.sortingOrder = Mathf.Clamp(floor.sortingOrder + 1, steamOrder, short.MaxValue);
         }
 
         private IEnumerator SteamRoutine(Vector3 expected)
@@ -331,7 +377,7 @@ namespace Assets.Scripts.Explosions
                 steamRootB.position = worldPos + secondSteamWorldOffset;
         }
 
-        private IEnumerator IgniteOnceRoutine(int startIndex = 0)
+        private IEnumerator IgniteOnceRoutine(int startIndex = 0, bool visualOnly = false)
         {
             int count = orderedTiles != null ? orderedTiles.Count : 0;
             if (count <= 0)
@@ -366,6 +412,9 @@ namespace Assets.Scripts.Explosions
                 var inst = Instantiate(powderIgniterPrefab, pos, Quaternion.identity);
                 if (inst != null)
                 {
+                    if (visualOnly)
+                        foreach (var hitbox in inst.GetComponentsInChildren<Collider2D>(true))
+                            hitbox.enabled = false;
                     inst.SetGroundSorting(groundRenderer);
                     inst.Play(ToFlameKind(e.kind), flameDur);
                 }

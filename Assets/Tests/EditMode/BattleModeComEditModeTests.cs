@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -661,6 +661,61 @@ public abstract class BattleModeComEditModeTests
             Assert.IsFalse(covered.Contains(BattleArenaLayout.Spawn(variant, slot, 8)));
     }
 
+    [TestCase(0, 1)]
+    [TestCase(1, 2)]
+    [TestCase(2, 1)]
+    [TestCase(3, 2)]
+    [TestCase(4, 2)]
+    public void BoilerTrailIsContinuousAndSocketsStayClear(int variant, int count)
+    {
+        var route = new SortedDictionary<char, Vector2Int>();
+        var map = BattleArenaLayout.BoilerRoom[variant];
+        int sockets = 0;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            char c = map[y][x];
+            if (c == '!')
+            {
+                Assert.AreEqual('O', map[y - 1][x]);
+                sockets++;
+            }
+            else if (c is >= 'a' and <= 'z') route.Add(c, new Vector2Int(x, y));
+            else continue;
+            Assert.IsFalse(BattleArenaLayout.IsWall(variant, x, y, 18));
+            Assert.IsTrue(BattleArenaLayout.IsReserved(variant, x, y, 18));
+        }
+        Assert.AreEqual(count, sockets);
+        Assert.IsNotEmpty(route);
+        // Both exits of every sprite must touch the next rail or a permanent
+        // stop. A random soft block cannot guarantee an endpoint every round.
+        foreach (var pair in route)
+        {
+            var p = pair.Value;
+            int shape = BattleMode18BoilerController.Preview(variant, p.x, p.y);
+            int stops = 0, links = 0;
+            void Check(int x, int y)
+            {
+                Assert.That(x, Is.InRange(0, 12));
+                Assert.That(y, Is.InRange(0, 10));
+                if (BattleArenaLayout.IsWall(variant, x, y, 18)) stops++;
+                else
+                {
+                    Assert.AreEqual(1, Mathf.Abs(map[y][x] - pair.Key), $"Open rail at {p}");
+                    links++;
+                }
+            }
+            if (shape is 0 or 5 or 6) Check(p.x - 1, p.y);
+            if (shape is 0 or 4 or 7) Check(p.x + 1, p.y);
+            if (shape is 2 or 6 or 7) Check(p.x, p.y - 1);
+            if (shape is 2 or 4 or 5) Check(p.x, p.y + 1);
+            Assert.AreEqual(2, links + stops);
+            Assert.AreEqual(pair.Key == 'a' || pair.Key == 'a' + route.Count - 1 ? 1 : 0, stops);
+        }
+        for (int j = 1; j < route.Count; j++)
+            Assert.AreEqual(1, (route[(char)('a' + j)] - route[(char)('a' + j - 1)]).sqrMagnitude);
+    }
+
     [TestCase(1, 0, 30)]
     [TestCase(1, 1, 34)]
     [TestCase(1, 2, 44)]
@@ -706,6 +761,11 @@ public abstract class BattleModeComEditModeTests
     [TestCase(17, 2, 40)]
     [TestCase(17, 3, 38)]
     [TestCase(17, 4, 36)]
+    [TestCase(18, 0, 36)]
+    [TestCase(18, 1, 40)]
+    [TestCase(18, 2, 36)]
+    [TestCase(18, 3, 40)]
+    [TestCase(18, 4, 40)]
     [TestCase(15, 0, 30)]
     [TestCase(15, 1, 36)]
     [TestCase(15, 2, 34)]
@@ -891,7 +951,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

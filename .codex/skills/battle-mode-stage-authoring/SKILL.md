@@ -151,10 +151,24 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 - Para a fase 17, `BattleFeedback.path` carrega até 11 IDs de prefab, três por vetor, em ordem de coleta. Preserve os 32 bits de cada ID. O primeiro slot fica junto ao trator. Aplique a fila completa em cada atualização, inclusive ao reutilizar renderizadores de uma passagem anterior.
 - Teste uma fila mista iniciada por Power Bomb, uma bomba comum e outra especial. Compare os sprites nos dois clientes e confira o contador, o fim do pavio e a ausência de colisões. Teste também uma passagem seguinte com menos bombas.
 
+## Fase 18 — Boiler Room
+
+- Reutilize os tiles e os componentes da 2-2. Na máscara `BoilerRoom`, `O` é a porta central inferior do corpo 3×3. Reserve as outras oito células com `#`, o acionador `!` logo abaixo e a saída de vapor três células acima da porta. Há uma ou duas caldeiras por variante.
+- Marque o trilho com letras minúsculas consecutivas a partir de `a`, em passos ortogonais. Apenas `.` recebe blocos sorteados. As pontas precisam terminar contra uma peça sólida na direção de saída do sprite. Prefira pilares ou a carcaça da caldeira para não depender do sorteio dos blocos. A direção da chama, o tile do chão e a prévia dependem dos vizinhos consecutivos, inclusive quando dois trechos passam lado a lado.
+- A primeira bomba em qualquer acionador abre as portas e alimenta o ciclo compartilhado. Preserve o GroundTileResolver no grid, a referência explícita de ScreenRedOverlay e os tempos da 2-2. Valide a sucção, o aviso com vapor e som, o fogo e a repetição. No Battle Mode só a autoridade captura e cria colisões. As mensagens BattleFeedback 11 a 13 apresentam portas, aviso e trilho nos clientes.
+
 ## Abertura de rodada
+
+- O jingle Battle Start usa ganho 0,43 antes do controle global de efeitos. A voz Start mantém ganho 0,5 e o controle de vozes. Se trocar o áudio, compare a mediana RMS das janelas ativas de 50 ms com BombPlace, Explosion e Start (cerca de −22 dBFS).
 
 - A confirmação de início toca antes da animação do cursor. Na contagem, `BattleRoundEntrance` usa a duração importada de `Resources/Sounds/Battle Start` para dividir os três números e sincronizar a liberação com `OnlineBattleStart`. Se trocar o áudio, confira samples/frequency no Unity e atualize `BattleCountdownSeconds`. Agende o Start normal uma vez por cliente gráfico pelo fim audível do jingle (última amostra acima de −40 dB), sem aguardar o fim do contador. Mantenha Decompress On Load para ler a cauda com GetData e valide o deslocamento de quem entra atrasado.
 - Na fase 16, continue lendo a soltura do Y durante o quique. Teste três saltos seguidos com troca de direção e um toque nos últimos 150 ms do pouso.
+
+## Retrato da fase
+
+- Monte o retrato em uma grade de 7×7 tiles de 16 px (112×112). Use os indestrutíveis da borda no perímetro e preencha o interior com o piso da fase. Coloque quatro pilares nas colunas e linhas 2 e 4, contando de zero. Deixe um tile de intervalo nos dois eixos. Centralize a mecânica, mantendo a escala original dos tiles. Se a mecânica ocupar 3×3, como a caldeira, substitua os quatro pilares pelo conjunto central. Não inclua blocos destrutíveis. Confira a miniatura no carrossel e no canto da tela de variantes.
+- Tome `Assets/Tiles/BattleMode/BM18.png` como referência aprovada. Use a moldura real da arena, com cantos e tubos orientados corretamente. Mantenha a caldeira 3×3 em escala 1:1 e desenhe o trilho em volta dela no anel de 5×5, com curvas nos cantos. Mostre os elementos que identificam a mecânica, mesmo quando o percurso do retrato for mais compacto que o do mapa. Quando o usuário fornecer a miniatura pronta, preserve o PNG sem reamostrar.
+- O retrato é diferente da prévia jogável de cada variante, que mostra também os destrutíveis, spawns e trajetos.
 
 ## Seleção e sincronização
 
