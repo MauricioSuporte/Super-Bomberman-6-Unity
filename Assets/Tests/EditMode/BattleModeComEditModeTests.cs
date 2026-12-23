@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -661,6 +661,63 @@ public abstract class BattleModeComEditModeTests
             Assert.IsFalse(covered.Contains(BattleArenaLayout.Spawn(variant, slot, 8)));
     }
 
+    [Test]
+    public void VolcanoReplicaCannotGainImpactAuthorityWhileDisconnecting()
+    {
+        var mode = Assets.Scripts.Netcode.NetSync.Mode;
+        var root = new GameObject("Volcano teardown", typeof(Grid));
+        root.SetActive(false);
+        try
+        {
+            var floor = new GameObject("Floor");
+            floor.transform.SetParent(root.transform);
+            var animator = root.AddComponent<StageAssets.Stage32VolcanoEyesAnimator>();
+            Assets.Scripts.Netcode.NetSync.Mode = Assets.Scripts.Netcode.NetSync.NetMode.Client;
+            animator.ConfigureArena(0, floor.AddComponent<Tilemap>(), Vector3Int.zero);
+            Assert.IsFalse(animator.CanSimulate);
+            Assets.Scripts.Netcode.NetSync.Mode = Assets.Scripts.Netcode.NetSync.NetMode.Offline;
+            Assert.IsFalse(animator.CanSimulate);
+        }
+        finally
+        {
+            Assets.Scripts.Netcode.NetSync.Mode = mode;
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void VolcanoCarouselSkipsReservedSceneInBothDirections()
+    {
+        Assert.AreEqual(19, BattleModeMenu.OffsetStageIndex(17, 1, 20));
+        Assert.AreEqual(17, BattleModeMenu.OffsetStageIndex(19, -1, 20));
+        Assert.AreEqual(0, BattleModeMenu.OffsetStageIndex(19, 1, 20));
+        Assert.AreEqual(19, BattleModeMenu.OffsetStageIndex(0, -1, 20));
+    }
+
+    [TestCase(0, 1)]
+    [TestCase(1, 1)]
+    [TestCase(2, 2)]
+    [TestCase(3, 1)]
+    [TestCase(4, 2)]
+    public void VolcanoCratersHaveSolidFootprints(int variant, int expected)
+    {
+        int count = 0;
+        var cells = new HashSet<Vector2Int>();
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            if (BattleArenaLayout.VolcanoField[variant][y][x] != 'O') continue;
+            count++;
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                Assert.IsTrue(cells.Add(new Vector2Int(x + dx, y + dy)));
+                Assert.IsTrue(BattleArenaLayout.IsWall(variant, x + dx, y + dy, 20));
+            }
+        }
+        Assert.AreEqual(expected, count);
+    }
+
     [TestCase(0, 1)]
     [TestCase(1, 2)]
     [TestCase(2, 1)]
@@ -761,6 +818,11 @@ public abstract class BattleModeComEditModeTests
     [TestCase(17, 2, 40)]
     [TestCase(17, 3, 38)]
     [TestCase(17, 4, 36)]
+    [TestCase(20, 0, 37)]
+    [TestCase(20, 1, 41)]
+    [TestCase(20, 2, 46)]
+    [TestCase(20, 3, 41)]
+    [TestCase(20, 4, 48)]
     [TestCase(18, 0, 36)]
     [TestCase(18, 1, 40)]
     [TestCase(18, 2, 36)]
@@ -951,7 +1013,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

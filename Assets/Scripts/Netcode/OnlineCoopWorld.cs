@@ -905,6 +905,13 @@ namespace Assets.Scripts.Netcode
         void ApplyBattleFeedback(BattleFeedback message)
         {
             if (NetworkServer.active || !NetSync.IsOnline || message.scene != SceneManager.GetActiveScene().name) return;
+            if (message.kind is BattleMode20VolcanoController.Wake or BattleMode20VolcanoController.Launch)
+            {
+                var volcano = UnityEngine.Object.FindAnyObjectByType<BattleMode20VolcanoController>();
+                if (volcano && volcano.gameObject.scene == SceneManager.GetActiveScene())
+                    volcano.Present(message.steps, message.kind, message.cell);
+                return;
+            }
             if (message.kind is BattleMode18BoilerController.Doors or BattleMode18BoilerController.Warning or BattleMode18BoilerController.Fire)
             {
                 var boiler = UnityEngine.Object.FindAnyObjectByType<BattleMode18BoilerController>();

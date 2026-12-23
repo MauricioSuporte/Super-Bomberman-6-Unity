@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Assets.Scripts.Netcode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -69,6 +70,48 @@ namespace StageAssets
         private int launchedEruptions;
         private float eruptionInAirSfxAt = -1f;
 
+        private int arenaIndex = -1;
+        private bool firstBurst;
+        // The network manager can switch to Offline before unloading the arena.
+        // Pending client impacts must never gain authority during that window.
+        private bool arenaReplica;
+        internal bool CanSimulate => !arenaReplica && NetSync.ShouldSimulateLocally;
+        private BattleSuddenDeathController suddenDeath;
+        private bool IsArena => arenaIndex >= 0;
+
+        internal void ConfigureArena(int index, Tilemap floor, Vector3Int center)
+        {
+            arenaIndex = index;
+            arenaReplica = !NetSync.ShouldSimulateLocally;
+            firstBurst = true;
+            groundTilemap = floor;
+            Vector3 origin = floor.GetCellCenterWorld(center);
+            transform.position = origin;
+            eruptionOrigin = origin + Vector3.up;
+            suddenDeath = FindAnyObjectByType<BattleSuddenDeathController>();
+        }
+
+        internal void PresentArena(byte kind, Vector3Int cell)
+        {
+            if (!IsArena || NetSync.ShouldSimulateLocally) return;
+            arenaReplica = true;
+            if (kind == BattleMode20VolcanoController.Wake)
+            {
+                BeginEyes(Time.time);
+                launchedEruptions = 0;
+            }
+            else
+                Launch(groundTilemap.GetCellCenterWorld(cell), Time.time);
+        }
+
+        private void BeginEyes(float now)
+        {
+            animationActive = true;
+            eruptionBurstStarted = false;
+            animationStartedAt = now;
+            eyeRenderer.enabled = true;
+        }
+
         private void Awake()
         {
             eyeRenderer = GetComponent<SpriteRenderer>();
@@ -100,12 +143,29 @@ namespace StageAssets
 
         private void Update()
         {
-            if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+            if (IsArena && !NetSync.ShouldSimulateLocally) arenaReplica = true;
+            if (arenaReplica && !NetSync.IsOnline)
+            {
+                enabled = false;
+                HideEyes();
+                return;
+            }
+            if (IsArena && (GamePauseController.IsPaused || Time.deltaTime <= 0f ||
+                (StageIntroTransition.Instance && StageIntroTransition.Instance.IntroRunning))) return;
+            if (!CanSimulate)
+            {
+                if (IsArena)
+                {
+                    if (animationActive) UpdateEyeAnimation(Time.time);
+                    UpdateEruptions(Time.time);
+                }
+                return;
+            }
             if (!HasValidConfiguration())
                 return;
 
             float now = Time.time;
-            if (roomBounds == null || !World3RoomProgressionController.IsRoomOccupied(roomBounds))
+            if (!IsArena && (roomBounds == null || !World3RoomProgressionController.IsRoomOccupied(roomBounds)))
             {
                 animationActive = false;
                 eruptionBurstStarted = false;
@@ -116,14 +176,14 @@ namespace StageAssets
             }
 
             if (float.IsPositiveInfinity(nextAnimationAt))
-                nextAnimationAt = now + GetRepeatDelay();
+                nextAnimationAt = now + GetRepeatDelay() + (firstBurst ? arenaIndex * 5f : 0f);
 
-            if (!animationActive && now >= nextAnimationAt)
+            if (!animationActive && now >= nextAnimationAt && !(suddenDeath && suddenDeath.SuddenDeathStarted))
             {
-                animationActive = true;
-                eruptionBurstStarted = false;
-                animationStartedAt = now;
-                eyeRenderer.enabled = true;
+                firstBurst = false;
+                BeginEyes(now);
+                if (IsArena)
+                    BombermanNetworkManager.SendBattleFeedback(BattleMode20VolcanoController.Wake, steps: arenaIndex);
             }
 
             if (animationActive)
@@ -135,13 +195,13 @@ namespace StageAssets
         private void UpdateEyeAnimation(float now)
         {
             float age = now - animationStartedAt;
-            if (!eruptionBurstStarted && age >= 1f)
+            if (!eruptionBurstStarted && age >= 1f && CanSimulate)
                 StartEruptionBurst(now);
 
             if (age >= animationDurationSeconds)
             {
                 animationActive = false;
-                nextAnimationAt = now + GetRepeatDelay();
+                if (CanSimulate) nextAnimationAt = now + GetRepeatDelay();
                 HideEyes();
                 return;
             }
@@ -172,18 +232,20 @@ namespace StageAssets
                 if (!TryTakeTarget(out Vector2 target))
                     break;
 
-                SpawnEruption(target, now);
-                launchedEruptions++;
-                PlaySfx(eruptionStartSfx);
-
-                if (launchedEruptions == EruptionsPerBurst)
-                    eruptionInAirSfxAt = now + EruptionInAirSfxDelaySeconds;
+                if (IsArena)
+                    BombermanNetworkManager.SendBattleFeedback(BattleMode20VolcanoController.Launch,
+                        cell: groundTilemap.WorldToCell(target), steps: arenaIndex);
+                Launch(target, now);
             }
         }
 
-        private void SpawnEruption(Vector2 target, float now)
+        private void Launch(Vector2 target, float now)
         {
-            if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+            launchedEruptions++;
+            PlaySfx(eruptionStartSfx);
+            if (launchedEruptions == EruptionsPerBurst)
+                eruptionInAirSfxAt = now + EruptionInAirSfxDelaySeconds;
+
             GameObject eruptionObject = new("Volcano Eruption");
             eruptionObject.transform.SetParent(transform, false);
             SpriteRenderer eruptionRenderer = eruptionObject.AddComponent<SpriteRenderer>();
@@ -220,7 +282,7 @@ namespace StageAssets
                 eruptionInAirSfxAt = -1f;
             }
 
-            if (eruptionBurstStarted && launchedEruptions < EruptionsPerBurst)
+            if (CanSimulate && eruptionBurstStarted && launchedEruptions < EruptionsPerBurst)
             {
                 float burstAge = now - (animationStartedAt + 1f);
                 LaunchScheduledEruptions(now, Mathf.Max(0f, burstAge));
@@ -270,10 +332,11 @@ namespace StageAssets
         private void BeginImpact(ActiveEruption eruption, float now)
         {
             PlaySfx(eruptionFallSfx);
-            ResolveBombController();
-            bombController?.SpawnSingleTileExplosionDamageForEffect(
-                eruption.Target,
-                EruptionImpactSeconds);
+            if (CanSimulate)
+            {
+                ResolveBombController();
+                bombController?.SpawnSingleTileExplosionDamageForEffect(eruption.Target, EruptionImpactSeconds);
+            }
 
             if (eruption.TargetRenderer != null)
                 Destroy(eruption.TargetRenderer.gameObject);
@@ -299,7 +362,7 @@ namespace StageAssets
         {
             availableTargets.Clear();
             ResolveGroundTilemap();
-            if (groundTilemap == null || roomBounds == null)
+            if (groundTilemap == null || (!IsArena && roomBounds == null))
                 return;
 
             foreach (Vector3Int cell in groundTilemap.cellBounds.allPositionsWithin)
@@ -308,7 +371,7 @@ namespace StageAssets
                     continue;
 
                 Vector3 center = groundTilemap.GetCellCenterWorld(cell);
-                if (roomBounds.OverlapPoint(center) && !HasIndestructibleTileAt(center))
+                if ((IsArena || roomBounds.OverlapPoint(center)) && !HasIndestructibleTileAt(center))
                     availableTargets.Add(center);
             }
         }
@@ -369,7 +432,7 @@ namespace StageAssets
         {
             if (clip != null && audioSource != null)
                 {
-                Assets.Scripts.Netcode.BombermanNetworkManager.CoopPlaySound(clip, eruptionSfxGain);
+                if (!IsArena) BombermanNetworkManager.CoopPlaySound(clip, eruptionSfxGain);
                 audioSource.PlayOneShot(clip, eruptionSfxGain * Mathf.Clamp01(GameAudioSettings.SfxVolume));
             }
         }

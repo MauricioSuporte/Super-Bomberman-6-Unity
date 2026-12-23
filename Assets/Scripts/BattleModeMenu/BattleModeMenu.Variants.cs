@@ -142,6 +142,7 @@ public sealed partial class BattleModeMenu
             var names = stage switch
             {
                 10 or 11 => text.PowerZoneVariants,
+                20 => text.VolcanoVariants,
                 18 => text.BoilerVariants,
                 17 => text.TractorVariants,
                 16 => text.MazeVariants,
@@ -239,6 +240,8 @@ public sealed partial class BattleModeMenu
             char arrow = mechanic == 6 && !wall ? BattleArenaLayout.ArrowCell(variant, x, y, previewStage) : '.';
             var step = BattleArenaLayout.ConveyorStep(mechanic == 6 ? BattleArenaLayout.ArrowHeading(arrow) : conveyor);
             bool spring = previewStage == 4 && !wall && BattleArenaLayout.IsSpring(variant, x, y);
+            bool crater = previewStage == 20 && x is >= 0 and < 13 && y is >= 0 and < 11 &&
+                BattleArenaLayout.VolcanoField[variant][y][x] == 'O';
             char furnace = previewStage == 18 && x is >= 0 and < 13 && y is >= 0 and < 11
                 ? BattleArenaLayout.BoilerRoom[variant][y][x] : '.';
             int fuse = furnace is >= 'a' and <= 'z' ? BattleMode18BoilerController.Preview(variant,x,y) :
@@ -384,6 +387,8 @@ public sealed partial class BattleModeMenu
                     else if ((v == 3 && u == 4) || (v == 5 && u == 2) || (v == 6 && u is >= 1 and <= 5))
                         color = new Color32(59, 193, 225, 255);
                 }
+                if (crater && u is >= 1 and <= 6 && v is >= 1 and <= 6)
+                    color = v > 3 && u is 3 or 4 ? new Color32(255, 227, 53, 255) : new Color32(237, 54, 12, 255);
                 if (furnace is 'O' or '!')
                 {
                     int radius = Mathf.Abs(2*u-7) + Mathf.Abs(2*v-7);

@@ -157,6 +157,13 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 - Marque o trilho com letras minúsculas consecutivas a partir de `a`, em passos ortogonais. Apenas `.` recebe blocos sorteados. As pontas precisam terminar contra uma peça sólida na direção de saída do sprite. Prefira pilares ou a carcaça da caldeira para não depender do sorteio dos blocos. A direção da chama, o tile do chão e a prévia dependem dos vizinhos consecutivos, inclusive quando dois trechos passam lado a lado.
 - A primeira bomba em qualquer acionador abre as portas e alimenta o ciclo compartilhado. Preserve o GroundTileResolver no grid, a referência explícita de ScreenRedOverlay e os tempos da 2-2. Valide a sucção, o aviso com vapor e som, o fogo e a repetição. No Battle Mode só a autoridade captura e cria colisões. As mensagens BattleFeedback 11 a 13 apresentam portas, aviso e trilho nos clientes.
 
+## Fase 20 — Volcano
+
+- O índice 19 está reservado. `BattleModeMenu.OffsetStageIndex` salta esse índice entre 18 e 20. Ao preencher 19, substitua os espaços reservados de nome e retrato, remova o salto e o bloqueio em SaveSystem e ajuste o teste de navegação. Preserve os IDs das arenas existentes.
+- Use os nove tiles animados e sólidos da 3-2. Na máscara `VolcanoField`, cada `O` representa o centro do vulcão, cercado por oito `#`. Posicione os olhos no centro e a origem dos disparos uma célula acima. Cada vulcão dispara cinco bolas de fogo. O segundo tem atraso inicial adicional de cinco segundos.
+- Reutilize `Stage32VolcanoEyesAnimator` com os alvos restritos ao piso jogável. Os eventos BattleFeedback 14 e 15 sincronizam a abertura dos olhos e cada alvo escolhido pela autoridade. Uma réplica permanece sem autoridade durante a desconexão, inclusive se NetSync voltar a Offline com projéteis em voo.
+- Valide os avisos de queda, impactos, destruição dos blocos e pausa durante o voo. Compare as sequências de alvos das duas réplicas com o servidor, incluindo as variantes com dois vulcões.
+
 ## Abertura de rodada
 
 - O jingle Battle Start usa ganho 0,43 antes do controle global de efeitos. A voz Start mantém ganho 0,5 e o controle de vozes. Se trocar o áudio, compare a mediana RMS das janelas ativas de 50 ms com BombPlace, Explosion e Start (cerca de −22 dBFS).

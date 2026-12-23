@@ -1468,6 +1468,80 @@ public static class BattleArenaLayout
         },
     };
 
+    internal static readonly string[][] VolcanoField =
+    {
+        new[]
+        {
+            "1++.......++2",
+            ".#+#.#.#.#+#.",
+            ".............",
+            ".#.#.#.#.#.#.",
+            ".....###.....",
+            ".#5#.#O#.#6#.",
+            "..++.###..++.",
+            ".#.#.#.#.#.#.",
+            ".............",
+            ".#+#.#.#.#+#.",
+            "3++.......++4",
+        },
+        new[]
+        {
+            "..1++.....2++",
+            ".#.#+#.#.#.#+",
+            "...###...#...",
+            ".#.#O#.#.#.#.",
+            "...###...#...",
+            "5#.#.#.#.#.#6",
+            "++.........++",
+            ".#.#.#.#.#.#.",
+            "...#.#.......",
+            ".#.#+#.#.#.#+",
+            "..3++.....4++",
+        },
+        new[]
+        {
+            "1++.....2++..",
+            ".#+#.#.#.#+#.",
+            ".........###.",
+            ".#.#.#.#.#O#.",
+            "5++..#...###.",
+            ".#+#.#.#.#.#.",
+            ".###...#..++6",
+            ".#O#.#.#.#+#.",
+            ".###.........",
+            ".#.#.#+#.#+#.",
+            "....3++...++4",
+        },
+        new[]
+        {
+            "......5++....",
+            ".#.#.#.#+#.#.",
+            "1++....#.#++2",
+            ".#+#.#.#.#+#.",
+            ".............",
+            ".#.#.#.#.#.#.",
+            "...#...###...",
+            ".#.#.#.#O#.#.",
+            "3++#...###++4",
+            ".#+#.#.#+#+#.",
+            "......6++....",
+        },
+        new[]
+        {
+            "....1++.2++..",
+            ".#.#.#+#.#+#.",
+            ".###.#.......",
+            ".#O#.#.#.#.#.",
+            ".###.....#.++",
+            "5#.#.#.#.#.#6",
+            "++.#.....###.",
+            ".#.#.#.#.#O#.",
+            "....3++#4###.",
+            ".#.#.#+#+#.#.",
+            "........++...",
+        },
+    };
+
     internal static int ArenaMechanic(int stage, int variant) => stage is 10 or 11
         ? variant switch { 2 => 6, 3 => 2, 4 => 7, _ => 0 }
         : stage;
@@ -1494,10 +1568,11 @@ public static class BattleArenaLayout
         "BattleMode_16" => 16,
         "BattleMode_17" => 17,
         "BattleMode_18" => 18,
+        "BattleMode_20" => 20,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 18;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= 18 or 20;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
@@ -1511,10 +1586,11 @@ public static class BattleArenaLayout
 
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage is >= 3 and <= 18 || (stage == 2 && variant > 0))
+        if (stage is >= 3 and <= 18 or 20 || (stage == 2 && variant > 0))
         {
             var rows = stage switch
             {
+                20 => VolcanoField[variant],
                 18 => BoilerRoom[variant],
                 17 => TractorField[variant],
                 16 => HoppingMaze[variant],
@@ -1554,6 +1630,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 20) return VolcanoField[variant][y][x] is '#' or 'O';
         if (stage == 18) return BoilerRoom[variant][y][x] is '#' or 'O';
         if (stage == 17) return TractorField[variant][y][x] == '#';
         if (stage == 16) return HoppingMaze[variant][y][x] == '#';
@@ -1586,6 +1663,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 20) return VolcanoField[variant][y][x] != '.';
         if (stage == 18) return BoilerRoom[variant][y][x] != '.';
         if (stage == 17) return TractorField[variant][y][x] != '.';
         if (stage == 16) return HoppingMaze[variant][y][x] != '.';
@@ -1666,6 +1744,7 @@ public static class BattleArenaLayout
 
         int target = stage switch
         {
+            20 => 57,
             18 => 46,
             17 => 64,
             16 => 42,
@@ -1763,7 +1842,7 @@ public static class BattleArenaLayout
             var ground = y == 0 ? shadow : !IsWall(variant, x, y - 1, stage) ? game.groundTile :
                 stage is 8 or 16 or 17 ? game.indestructibleGroundShadowTile : shadow;
             // This floor has a distinct top border and no pillar shadows.
-            if (stage == 18 || (stage == 15 && y > 0)) ground = game.groundTile;
+            if (stage is 18 or 20 || (stage == 15 && y > 0)) ground = game.groundTile;
             if (stage == 13 && game.groundShadowTile && y > 0 && IsWall(variant, x, y - 1, stage))
                 ground = game.groundShadowTile;
             if (stage == 9 && !wall)
@@ -1834,6 +1913,9 @@ public static class BattleArenaLayout
             if (roof && roof.gameObject.scene == game.gameObject.scene)
                 roof.ConfigureArena(variant, Origin);
         }
+
+        if (stage == 20 && floor.GetComponentInParent<BattleMode20VolcanoController>() is { } volcanoes)
+            volcanoes.Configure(variant, Origin, walls, floor);
 
         if (stage == 18 && floor.GetComponentInParent<BattleMode18BoilerController>() is { } boilers)
             boilers.Configure(variant, Origin, walls, floor);
