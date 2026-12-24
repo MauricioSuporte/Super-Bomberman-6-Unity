@@ -368,6 +368,24 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.IsFalse(fx.PlayerBounceActive); Assert.AreEqual(new Vector2(7, 3), f.body.position); Assert.IsTrue(f.collider.enabled);
     }
 
+    [Test]
+    public void LaunchOwnerSeesTheGeyserTakeoffAndRecoversTheDelayBeforeLanding()
+    {
+        using var f = new LaunchClientFixture(true);
+        var state = LaunchReceipt(NetworkTime.predictedTime - .2); state.elapsed = 0;
+        state.arc.kind = PlayerLaunchArc.LaunchKind.Geyser; state.arc.tileSize = 1;
+        f.input.ReceiveLaunchState(state); f.input.RestoreApprovedLaunchPosition();
+        Assert.That(f.body.position.x, Is.EqualTo(2).Within(.02f), "The first frame shows the start of the flight.");
+        var warp = typeof(NetworkPlayerInput).GetMethod("CatchUpLaunch", LaunchClientFixture.Private);
+        float previous = 0;
+        for (float elapsed = .25f; elapsed <= 1; elapsed += .05f)
+        {
+            float shown = (float)warp.Invoke(f.input, new object[] { state, elapsed });
+            Assert.GreaterOrEqual(shown, previous); Assert.LessOrEqual(shown, elapsed + .0001f); previous = shown;
+            if (elapsed >= .7f) Assert.AreEqual(elapsed, shown);
+        }
+    }
+
     [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
     public void LaunchMalformedRecipeCannotStartPresentation(int invalid)
     {

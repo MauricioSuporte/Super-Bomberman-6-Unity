@@ -34,6 +34,11 @@ public sealed class SpringLauncher : MonoBehaviour
     // Battle arenas have no campaign rooms, but their jumps wrap in the same way.
     internal void ConfigureArena(Collider2D bounds) => arenaBounds = bounds;
 
+    // A crossing also covers the stretch outside the screen on both sides.
+    internal const float ArenaCrossingSeconds = 1.1f;
+    private PlayerLaunchArc.LaunchKind FlightKind =>
+        arenaBounds ? PlayerLaunchArc.LaunchKind.Geyser : PlayerLaunchArc.LaunchKind.Spring;
+
     public void Configure(
         AnimatedSpriteRenderer visual,
         AudioClip sfx,
@@ -246,6 +251,8 @@ public sealed class SpringLauncher : MonoBehaviour
                 }
 
                 float duration = Mathf.Max(0.05f, jumpSeconds);
+                if (arenaBounds && WrapFlightPosition(end, arenaBounds, tileSize) != end)
+                    duration = Mathf.Max(duration, ArenaCrossingSeconds);
                 bool isUnmounted = !mover.IsMounted;
 
                 if (isUnmounted)
@@ -476,7 +483,7 @@ public sealed class SpringLauncher : MonoBehaviour
         }
 
         float elapsed = 0f;
-        var arc = new PlayerLaunchArc { start = start, end = end, duration = duration, height = arcWorld, tileSize = tileSize,
+        var arc = new PlayerLaunchArc { kind = FlightKind, start = start, end = end, duration = duration, height = arcWorld, tileSize = tileSize,
             bounded = launchRoomBounds != null, room = PlayerLaunchArc.Room(launchRoomBounds), rootCarriesHeight = true, quantizeVisual = false };
         using var launch = Assets.Scripts.Netcode.NetworkPlayerInput.PresentApprovedLaunch(mover, arc);
 
@@ -523,7 +530,7 @@ public sealed class SpringLauncher : MonoBehaviour
         }
 
         float elapsed = 0f;
-        var arc = new PlayerLaunchArc { start = start, end = end, duration = duration, height = arcWorld, tileSize = tileSize,
+        var arc = new PlayerLaunchArc { kind = FlightKind, start = start, end = end, duration = duration, height = arcWorld, tileSize = tileSize,
             bounded = launchRoomBounds != null, room = PlayerLaunchArc.Room(launchRoomBounds), rootCarriesHeight = true, quantizeVisual = false };
         using var launch = Assets.Scripts.Netcode.NetworkPlayerInput.PresentApprovedLaunch(mover, arc);
 
@@ -533,8 +540,7 @@ public sealed class SpringLauncher : MonoBehaviour
             arc.bounded = launchRoomBounds != null; arc.room = PlayerLaunchArc.Room(launchRoomBounds);
             if (GamePauseController.IsPaused) { launch.Progress(arc, elapsed, true); yield return null; continue; }
             launch.Progress(arc, elapsed, false);
-            float t = Mathf.Clamp01(elapsed / duration);
-            bool descendingNow = t >= 0.5f;
+            bool descendingNow = arc.Descending(elapsed);
 
             if (useMountJumpVisual && mountVisual != null)
                 mountVisual.SetJumpPhase(descendingNow);
@@ -594,7 +600,7 @@ public sealed class SpringLauncher : MonoBehaviour
         ClearAllUnmountedSpringArcOffsets(riding);
 
         float elapsed = 0f;
-        var arc = new PlayerLaunchArc { start = start, end = end, duration = duration, height = arcWorld, tileSize = tileSize,
+        var arc = new PlayerLaunchArc { kind = FlightKind, start = start, end = end, duration = duration, height = arcWorld, tileSize = tileSize,
             bounded = launchRoomBounds != null, room = PlayerLaunchArc.Room(launchRoomBounds), rootCarriesHeight = false, quantizeVisual = true };
         using var launch = Assets.Scripts.Netcode.NetworkPlayerInput.PresentApprovedLaunch(mover, arc);
 
@@ -604,15 +610,13 @@ public sealed class SpringLauncher : MonoBehaviour
             arc.bounded = launchRoomBounds != null; arc.room = PlayerLaunchArc.Room(launchRoomBounds);
             if (GamePauseController.IsPaused) { launch.Progress(arc, elapsed, true); yield return null; continue; }
             launch.Progress(arc, elapsed, false);
-            float t = Mathf.Clamp01(elapsed / duration);
-
             Vector2 flat = arc.Ground(elapsed);
             float arcY = arc.Height(elapsed);
 
             AnimatedSpriteRenderer activeRenderer = PickUnmountedSpringArcRenderer(
                 riding,
                 fixedFaceDir,
-                t < 0.5f);
+                !arc.Descending(elapsed));
 
             ApplyExclusiveUnmountedSpringArcRenderer(riding, activeRenderer);
             ApplyUnmountedSpringArcOffset(riding, activeRenderer, arcY);

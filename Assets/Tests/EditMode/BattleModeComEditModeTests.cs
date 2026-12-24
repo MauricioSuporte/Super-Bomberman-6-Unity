@@ -720,6 +720,89 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void ReefGeyserFlightsAlwaysArcAndOnlyChangeSidesOffScreen([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var room = new Vector4(-7.5f, -7.3f, 5.5f, 4.9f);
+        // The part of the arena camera below the HUD, plus half a player on every side.
+        bool Visible(Vector2 p) => p.x is > -9.5f and < 7.5f && p.y is > -7.5f and < 5.8f;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            if (BattleArenaLayout.ReefDevice(variant, x, y) != 'G') continue;
+            var start = new Vector2(x - 7, 4 - y);
+            foreach (var direction in new[] { Vector2.zero, Vector2.up, Vector2.right, Vector2.down, Vector2.left })
+            {
+                string label = $"Geyser {start} toward {direction}";
+                var end = start + direction * GeyserLauncherBootstrap.LaunchTiles;
+                var landing = PlayerLaunchArc.Wrap(end, true, room, 1f);
+                bool crosses = landing != end;
+                var arc = new PlayerLaunchArc { kind = PlayerLaunchArc.LaunchKind.Geyser, start = start, end = end, height = 3f,
+                    duration = crosses ? SpringLauncher.ArenaCrossingSeconds : .75f, tileSize = 1f, bounded = true, room = room };
+                Vector2 At(float time) => arc.Ground(time) + Vector2.up * arc.Height(time);
+                Assert.Less(Vector2.Distance(start, At(0f)), .001f, label);
+                Assert.Less(Vector2.Distance(landing, At(arc.duration)), .001f, label);
+                const float frame = 1f / 60f;
+                float peak = 0f;
+                int cuts = 0;
+                Vector2 previous = At(0f);
+                for (float time = frame; time <= arc.duration + frame; time += frame)
+                {
+                    Vector2 now = At(time);
+                    peak = Mathf.Max(peak, arc.Height(time));
+                    if (Vector2.Distance(previous, now) > .5f)
+                    {
+                        cuts++;
+                        Assert.IsFalse(Visible(previous) || Visible(now), $"{label} jumps from {previous} to {now}");
+                    }
+                    previous = now;
+                }
+                Assert.AreEqual(crosses ? 1 : 0, cuts, label);
+                Assert.GreaterOrEqual(peak, 1.49f, label);
+            }
+        }
+    }
+
+    [Test]
+    public void ReefComTreatsAChargingGeyserAsShelterFromBlasts()
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+        var root = new GameObject("Reef COM", typeof(Grid));
+        try
+        {
+            var walls = new GameObject("Walls", typeof(Tilemap));
+            walls.transform.SetParent(root.transform, false);
+            var reef = root.AddComponent<BattleMode20ReefController>();
+            foreach (var (field, value) in new (string, object)[] { ("variant", 2), ("origin", new Vector3Int(-7, 4, 0)),
+                         ("walls", walls.GetComponent<Tilemap>()), ("devices", new List<Vector2Int> { new(-5, 2) }) })
+                typeof(BattleMode20ReefController).GetField(field, hidden).SetValue(reef, value);
+            var holder = new GameObject("Game");
+            holder.transform.SetParent(root.transform, false);
+            holder.SetActive(false);
+            var game = holder.AddComponent<GameManager>();
+            var player = new GameObject("COM", typeof(Rigidbody2D), typeof(CircleCollider2D));
+            player.transform.SetParent(root.transform, false);
+            player.SetActive(false);
+            player.AddComponent<MovementController>();
+            var com = player.AddComponent<BattleModeComController>();
+            typeof(BattleModeComController).GetField("gameManager", hidden).SetValue(com, game);
+            var reach = typeof(BattleModeComController).GetMethod("IsBombBlastReachingTile", hidden);
+            bool Burns(Vector2Int tile) => (bool)reach.Invoke(com, new object[] { null, new Vector2Int(-7, 2), tile, 5 });
+
+            Assert.IsTrue(Burns(new Vector2Int(-5, 2)), "Without the reef this is ordinary floor.");
+            game.Reef = reef;
+            Assert.IsTrue(Burns(new Vector2Int(-6, 2)));
+            Assert.IsFalse(Burns(new Vector2Int(-5, 2)), "The blast stops in front of the geyser.");
+            Assert.IsFalse(Burns(new Vector2Int(-4, 2)), "Nothing passes behind it either.");
+            Assert.IsTrue(reef.HasDeviceWithin(new Vector2Int(-3, 0), 4));
+            Assert.IsFalse(reef.HasDeviceWithin(new Vector2Int(-3, 0), 3));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
     public void ReefSceneWiresEveryDeviceAndDrawsThemAboveTheSand()
     {
         const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;

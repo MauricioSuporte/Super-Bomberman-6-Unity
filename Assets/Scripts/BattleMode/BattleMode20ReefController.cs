@@ -16,6 +16,7 @@ public sealed class BattleMode20ReefController : MonoBehaviour
     [SerializeField] BoxCollider2D launchBounds;
 
     readonly List<GameObject> spawned = new();
+    readonly List<Vector2Int> devices = new();
     Vector3Int origin;
     Tilemap walls;
     int variant;
@@ -27,6 +28,7 @@ public sealed class BattleMode20ReefController : MonoBehaviour
         walls = wallMap;
         foreach (var item in spawned) if (item) Destroy(item);
         spawned.Clear();
+        devices.Clear();
 
         var map = BattleArenaLayout.ReefField[variant];
         for (int y = 0; y < 11; y++)
@@ -61,6 +63,7 @@ public sealed class BattleMode20ReefController : MonoBehaviour
                 Quaternion.identity, transform);
             device.SetActive(true);
             spawned.Add(device);
+            devices.Add(Vector2Int.RoundToInt(device.transform.position));
             if (flow < 0)
             {
                 device.GetComponent<SpringLauncher>().ConfigureArena(launchBounds);
@@ -86,6 +89,13 @@ public sealed class BattleMode20ReefController : MonoBehaviour
         var cell = walls.WorldToCell((Vector2)tile);
         char symbol = BattleArenaLayout.ReefDevice(variant, cell.x - origin.x, origin.y - cell.y);
         return symbol != '.' && walls.HasTile(cell) ? '.' : symbol;
+    }
+
+    internal bool HasDeviceWithin(Vector2Int tile, int steps)
+    {
+        foreach (var device in devices)
+            if (Mathf.Abs(device.x - tile.x) + Mathf.Abs(device.y - tile.y) <= steps) return true;
+        return false;
     }
 
     internal static Vector2Int GeyserLanding(Vector2Int geyser, Vector2Int direction, Vector4 room) =>

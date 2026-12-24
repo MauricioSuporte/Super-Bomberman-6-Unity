@@ -7,7 +7,7 @@ using UnityEngine;
 public abstract class BattleModeComShortcutAbility : MonoBehaviour, IBattleModeComStageAbility
 {
     const int Width = 13, Height = 11, MinX = -7, MinY = -6;
-    const int MaxWalkDepth = 5;
+    protected const int MaxWalkDepth = 5;
 
     protected static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
@@ -36,6 +36,9 @@ public abstract class BattleModeComShortcutAbility : MonoBehaviour, IBattleModeC
 
     protected abstract bool TryStart(Vector2Int tile, Vector2Int direction, out Vector2 move, out Vector2Int target);
 
+    // Skips the whole search when the arena has nothing within reach.
+    protected virtual bool HasShortcutNear(Vector2Int tile) => true;
+
     protected virtual void Awake()
     {
         TryGetComponent(out movement);
@@ -58,6 +61,11 @@ public abstract class BattleModeComShortcutAbility : MonoBehaviour, IBattleModeC
         if (!IsAvailable || !InBounds(myTile))
         {
             lastDecisionTrace = "emergency unavailable";
+            return false;
+        }
+        if (!HasShortcutNear(myTile))
+        {
+            lastDecisionTrace = "emergency no shortcut near";
             return false;
         }
         if (controller.TryFindAbilityEscape(settings, myTile, out _, out _, out _))
@@ -131,7 +139,7 @@ public abstract class BattleModeComShortcutAbility : MonoBehaviour, IBattleModeC
             {
                 if (!TryGetShortcut(controller, settings, tile, direction, start, walk,
                         out Vector2Int landing, out float arrival)) continue;
-                float danger = controller.GetAbilityDangerSeconds(landing);
+                float danger = controller.GetAbilityDangerAfter(landing, arrival);
                 if (float.IsInfinity(danger))
                 {
                     if (arrival >= bestSeconds) continue;
@@ -139,7 +147,7 @@ public abstract class BattleModeComShortcutAbility : MonoBehaviour, IBattleModeC
                 }
                 else
                 {
-                    if (depth > 0 || !float.IsInfinity(bestSeconds) || danger <= latestDanger ||
+                    if (!float.IsInfinity(bestSeconds) || danger <= latestDanger ||
                         danger <= arrival + settings.dangerReactionSeconds) continue;
                     latestDanger = danger;
                 }

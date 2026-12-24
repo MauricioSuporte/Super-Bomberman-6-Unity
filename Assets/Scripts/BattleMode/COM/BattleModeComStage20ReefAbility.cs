@@ -7,11 +7,12 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class BattleModeComStage20ReefAbility : BattleModeComShortcutAbility
 {
-    const float GeyserChargeSeconds = 0.5f, GeyserFlightSeconds = 0.75f, CurrentCellsPerSecond = 12f;
+    const float GeyserChargeSeconds = 0.5f, CurrentCellsPerSecond = 12f;
+    const int AgainstFlowCells = 3;
 
     BattleModeComController com;
     Vector2Int committedDevice;
-    float committedUntil, nextRideTime, nextAimTime;
+    float committedUntil, nextRideTime, nextAimTime, launchTime;
     Vector2Int aim;
 
     public override string DiagnosticName => "Stage20Reef";
@@ -27,6 +28,8 @@ public sealed class BattleModeComStage20ReefAbility : BattleModeComShortcutAbili
         nextRideTime = Time.time + Random.Range(10f, 20f);
     }
 
+    protected override bool HasShortcutNear(Vector2Int tile) => Reef.HasDeviceWithin(tile, MaxWalkDepth + 1);
+
     internal bool IsCommitted(Vector2Int tile) => tile == committedDevice && Time.time < committedUntil;
 
     protected override bool TryGetShortcut(BattleModeComController controller, BattleModeComDifficultySettings settings,
@@ -41,36 +44,38 @@ public sealed class BattleModeComStage20ReefAbility : BattleModeComShortcutAbili
         if (device == '.' || controller.IsAbilityTileBlockedByBomb(landing)) return false;
 
         float entry = walkSeconds + CellSeconds;
-        float danger = controller.GetAbilityDangerSeconds(landing);
         if (device == 'G')
-        {
-            if (danger <= entry + GeyserChargeSeconds + settings.dangerReactionSeconds) return false;
-            arrivalSeconds = entry + GeyserChargeSeconds + GeyserFlightSeconds;
-            return TryAim(controller, reef, landing, false, out _, out landing);
-        }
+            return controller.GetAbilityDangerSeconds(landing) > entry + GeyserChargeSeconds + settings.dangerReactionSeconds &&
+                TryAim(controller, reef, landing, entry + GeyserChargeSeconds, false, out _, out landing, out arrivalSeconds);
 
-        // Riding against the flow only pushes the player back.
-        if (BattleArenaLayout.ReefStep(device) != direction || danger <= entry + settings.dangerReactionSeconds) return false;
-        int length = 0;
+        // Entering against the flow throws the player back a few cells, which still outruns walking.
+        var flow = BattleArenaLayout.ReefStep(device);
+        if (flow != direction && flow != -direction) return false;
+        int longest = flow == direction ? int.MaxValue : AgainstFlowCells, length = 0;
+        arrivalSeconds = entry;
         while (true)
         {
-            Vector2Int next = landing + direction;
-            if (!InBounds(next) || !(controller.IsAbilityTileWalkable(next, start) || IsFreeCurrent(controller, reef, next))) break;
+            // Nobody can stop halfway, so every cell has to be clear while the ride crosses it.
+            if (controller.GetAbilityDangerAfter(landing, arrivalSeconds) <= arrivalSeconds + settings.dangerReactionSeconds) return false;
+            Vector2Int next = landing + flow;
+            if (length == longest || !InBounds(next) ||
+                !(controller.IsAbilityTileWalkable(next, start) || IsFreeCurrent(controller, reef, next))) break;
             landing = next;
             length++;
+            arrivalSeconds += 1f / CurrentCellsPerSecond;
         }
-        arrivalSeconds = entry + length / CurrentCellsPerSecond;
-        return length > 0;
+        return length > 0 && landing != start;
     }
 
     static bool IsFreeCurrent(BattleModeComController controller, BattleMode20ReefController reef, Vector2Int tile) =>
         reef.Device(tile) is not ('.' or 'G') && !controller.IsAbilityTileBlockedByBomb(tile);
 
     static bool TryAim(BattleModeComController controller, BattleMode20ReefController reef, Vector2Int geyser,
-        bool allowChain, out Vector2Int direction, out Vector2Int landing)
+        float launchSeconds, bool allowChain, out Vector2Int direction, out Vector2Int landing, out float arrivalSeconds)
     {
         direction = Vector2Int.zero;
         landing = geyser;
+        arrivalSeconds = 0f;
         float best = -1f;
         var room = reef.LaunchRoom;
         foreach (var option in Directions)
@@ -79,11 +84,14 @@ public sealed class BattleModeComStage20ReefAbility : BattleModeComShortcutAbili
             bool chain = allowChain && reef.Device(point) == 'G';
             if (!chain && !controller.IsAbilityTileWalkable(point, geyser)) continue;
             // Another geyser only keeps the COM in the air, so open floor wins over it.
-            float danger = chain ? 0f : controller.GetAbilityDangerSeconds(point);
-            if (danger <= best) continue;
-            best = danger;
+            bool crosses = point != geyser + option * GeyserLauncherBootstrap.LaunchTiles;
+            float arrival = launchSeconds + (crosses ? SpringLauncher.ArenaCrossingSeconds : GeyserLauncherBootstrap.FlightSeconds);
+            float slack = chain ? 0f : controller.GetAbilityDangerAfter(point, arrival) - arrival;
+            if (slack <= best) continue;
+            best = slack;
             direction = option;
             landing = point;
+            arrivalSeconds = arrival;
         }
         return direction != Vector2Int.zero;
     }
@@ -137,13 +145,14 @@ public sealed class BattleModeComStage20ReefAbility : BattleModeComShortcutAbili
         Vector2Int tile = Vector2Int.RoundToInt(transform.position);
         if (reef.Device(tile) != 'G')
         {
-            nextAimTime = 0f;
+            nextAimTime = launchTime = 0f;
             return;
         }
         if (Time.time >= nextAimTime)
         {
+            if (launchTime == 0f) launchTime = Time.time + GeyserChargeSeconds;
             nextAimTime = Time.time + 0.15f;
-            if (!TryAim(com, reef, tile, true, out aim, out _)) aim = Vector2Int.up;
+            if (!TryAim(com, reef, tile, Mathf.Max(0f, launchTime - Time.time), true, out aim, out _, out _)) aim = Vector2Int.up;
         }
         var input = PlayerInputManager.Instance;
         if (!input) return;

@@ -3052,7 +3052,10 @@ public sealed class BattleModeComController : MonoBehaviour
         Vector2Int escapeTarget;
         string route;
         if (TryFindPath(myTile, safeCenterTargetTile, settings.searchDepth + 4, false, settings, null, out PathResult safeCenterPath) &&
-            safeCenterPath.FirstMove != Vector2.zero)
+            safeCenterPath.FirstMove != Vector2.zero &&
+            // A new bomb can make the old target too far. The timed search then decides
+            // whether walking still works or a reef device is the only way out.
+            (gameManager?.Reef == null || EstimateTraversalSeconds(safeCenterPath.Distance) < currentDangerSeconds))
         {
             firstMove = safeCenterPath.FirstMove;
             escapeTarget = safeCenterTargetTile;
@@ -9258,6 +9261,38 @@ public sealed class BattleModeComController : MonoBehaviour
     public float GetAbilityDangerSeconds(Vector2Int tile)
         => GetDangerSeconds(tile, null);
 
+    // The next danger of a tile for someone who only gets there later. Blasts that
+    // are over by then no longer count.
+    internal float GetAbilityDangerAfter(Vector2Int tile, float arrivalSeconds)
+    {
+        float danger = GetDangerSeconds(tile, null);
+        float blastSeconds = (bombController != null ? bombController.explosionDuration : 0.5f) + 0.1f;
+        if (danger + blastSeconds > arrivalSeconds) return danger;
+
+        Vector2 world = TileToWorld(tile);
+        if (suddenDeathController != null &&
+            suddenDeathController.TryGetSecondsUntilSuddenDeathWorldPosition(world, out float closing) &&
+            closing <= arrivalSeconds + SuddenDeathUnsafeLeadSeconds)
+            return closing;
+
+        danger = ArenaDangerSeconds(tile);
+        for (int i = 0; i < dangerProviders.Count; i++)
+            if (dangerProviders[i].TryGetDangerSeconds(tile, out float stageSeconds))
+                danger = Mathf.Min(danger, Mathf.Max(0f, stageSeconds));
+        foreach (Bomb bomb in Bomb.ActiveBombs)
+        {
+            if (bomb == null || bomb.HasExploded || bomb.IsBeingHeldByPowerGlove) continue;
+            Vector2Int bombTile = WorldToTile(bomb.GetLogicalPosition());
+            if (bombTile.x != tile.x && bombTile.y != tile.y) continue;
+            // Someone else decides when a control bomb goes off.
+            float seconds = bomb.IsControlBomb ? arrivalSeconds : bomb.RemainingFuseSeconds;
+            if (seconds + blastSeconds <= arrivalSeconds || seconds >= danger) continue;
+            int radius = bomb.Owner != null ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb)) : 2;
+            if (IsBombBlastReachingTile(bomb, bombTile, tile, radius)) danger = seconds;
+        }
+        return danger;
+    }
+
     public bool IsAbilityTileWalkable(
         Vector2Int tile,
         Vector2Int startTile)
@@ -10955,6 +10990,29 @@ public sealed class BattleModeComController : MonoBehaviour
             decisionBombAtTile.TryAdd(tile, bomb);
         }
         decisionBombsReady = true;
+        if (gameManager?.Reef != null) ApplyBombChains();
+    }
+
+    // A bomb caught in an earlier blast goes off with it, not on its own fuse.
+    private void ApplyBombChains()
+    {
+        bool changed = decisionBombs.Count > 1;
+        for (int pass = 0; changed && pass < 3; pass++)
+        {
+            changed = false;
+            for (int i = 0; i < decisionBombs.Count; i++)
+            for (int j = 0; j < decisionBombs.Count; j++)
+            {
+                var first = decisionBombs[i];
+                var second = decisionBombs[j];
+                if (first.seconds >= second.seconds ||
+                    first.tile.x != second.tile.x && first.tile.y != second.tile.y ||
+                    !IsBombBlastReachingTile(first.bomb, first.tile, second.tile, first.radius)) continue;
+                second.seconds = first.seconds;
+                decisionBombs[j] = second;
+                changed = true;
+            }
+        }
     }
 
     private Bomb FindBombAtTile(Vector2Int tile)
@@ -11109,6 +11167,10 @@ public sealed class BattleModeComController : MonoBehaviour
     /// </summary>
     private bool IsBombBlastReachingTile(Bomb bomb, Vector2Int bombTile, Vector2Int tile, int radius)
     {
+        // Blasts stop in front of a geyser, so whoever charges on it is out of their reach.
+        if (tile != bombTile && gameManager?.Reef is { } reef && reef.Device(tile) == 'G')
+            return false;
+
         if (bomb != null && bomb.IsPierceBomb)
             return IsTileInBlastLine(bombTile, tile, radius,
                 blocksPierceExplosionCheck ??= BlocksExplosionForPierce);

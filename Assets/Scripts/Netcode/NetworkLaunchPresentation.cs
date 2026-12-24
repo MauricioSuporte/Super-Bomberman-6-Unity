@@ -149,7 +149,7 @@ namespace Assets.Scripts.Netcode
             { launchPresentationActive = true; launchOwnerTimeline = isLocalPlayer; }
             TraceLaunch("launch_recipe_receive", state);
         }
-        public static bool ValidLaunch(LaunchState state) => (uint)state.arc.kind <= (uint)PlayerLaunchArc.LaunchKind.Rope && state.sequence != 0 && double.IsFinite(state.time) &&
+        public static bool ValidLaunch(LaunchState state) => (uint)state.arc.kind <= (uint)PlayerLaunchArc.LaunchKind.Geyser && state.sequence != 0 && double.IsFinite(state.time) &&
             float.IsFinite(state.elapsed) && state.elapsed >= 0 && float.IsFinite(state.arc.duration) && state.arc.duration >= .01f &&
             state.arc.duration <= 60 && Finite(state.arc.start) && Finite(state.arc.end) && float.IsFinite(state.arc.height) &&
             Mathf.Abs(state.arc.height) <= 128 && float.IsFinite(state.arc.ascend) && float.IsFinite(state.arc.descend) &&
@@ -248,8 +248,22 @@ namespace Assets.Scripts.Netcode
             elapsed = PresentedLaunchElapsed(state, elapsed);
             lift = mode < 0 ? -state.arc.Height(elapsed) : state.arc.VisualHeight(elapsed); return true;
         }
-        float PresentedLaunchElapsed(LaunchState state, float elapsed) => launchPositionValid && presentedLaunchSequence == state.sequence
-            ? Mathf.Max(presentedLaunchElapsed, elapsed) : elapsed;
+        float PresentedLaunchElapsed(LaunchState state, float elapsed)
+        {
+            if (state.arc.kind == PlayerLaunchArc.LaunchKind.Geyser) elapsed = CatchUpLaunch(state, elapsed);
+            return launchPositionValid && presentedLaunchSequence == state.sequence ? Mathf.Max(presentedLaunchElapsed, elapsed) : elapsed;
+        }
+        uint catchUpSequence;
+        float catchUpFrom;
+        // The owner hears about the launch one round trip late. Show the takeoff
+        // anyway and recover the delay before landing instead of starting mid-air.
+        float CatchUpLaunch(LaunchState state, float elapsed)
+        {
+            if (catchUpSequence != state.sequence) { catchUpSequence = state.sequence; catchUpFrom = elapsed; }
+            float until = state.arc.duration * .7f;
+            return catchUpFrom <= 0 || catchUpFrom > until * .5f || elapsed >= until ? elapsed
+                : Mathf.Max(0, elapsed - catchUpFrom) / (until - catchUpFrom) * until;
+        }
         void ReconcileApprovedLaunch(MovementController.NetworkMovementState state)
         {
             if (!launchPresentationActive) return;
@@ -328,7 +342,7 @@ namespace Assets.Scripts.Netcode
             launchUsesBufferedTimeline = false; ropePlaybackSequence = 0;
             ropePlaybackSourceTime = ropePlaybackLastAt = ropePlaybackFreshAt = 0; ropePlaybackPhase = 0; ropePlaybackFrame = -1;
             ropePlaybackStarted = ropeEndpointPresented = ropePlaybackFinished = false;
-            launchHistory.Clear(); presentedLaunchSequence = cancelledLaunchSequence = receivedLaunchRevision = 0;
+            launchHistory.Clear(); catchUpSequence = 0; presentedLaunchSequence = cancelledLaunchSequence = receivedLaunchRevision = 0;
             if (launchShadow != null) ReleaseLaunchObject(launchShadow.gameObject);
             if (launchShadowSprite != null) { var texture = launchShadowSprite.texture; ReleaseLaunchObject(launchShadowSprite); ReleaseLaunchObject(texture); }
             launchShadow = null; launchShadowSprite = null;
