@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -662,17 +662,104 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void VolcanoMigrationRetainsWinAndAllExistingStages()
+    public void ReefStageAddsASaveSlotAndKeepsExistingWins()
     {
-        var save = new SaveData { battleModeManStageWins = new bool[20] };
-        save.battleModeManStageWins[17] = save.battleModeManStageWins[19] = true;
+        var save = new SaveData { battleModeManStageWins = new bool[19] };
+        save.battleModeManStageWins[17] = save.battleModeManStageWins[18] = true;
         typeof(SaveSystem).GetMethod("EnsureBattleModeManStageWins", BindingFlags.NonPublic | BindingFlags.Static)
             .Invoke(null, new object[] { save });
-        Assert.AreEqual(19, save.battleModeManStageWins.Length);
+        Assert.AreEqual(20, save.battleModeManStageWins.Length);
         Assert.IsTrue(save.battleModeManStageWins[17]);
         Assert.IsTrue(save.battleModeManStageWins[18]);
-        Assert.AreEqual(19, BattleArenaLayout.Stage("BattleMode_19"));
-        Assert.IsFalse(BattleArenaLayout.HasVariants(20));
+        Assert.IsFalse(save.battleModeManStageWins[19]);
+        Assert.AreEqual(20, BattleArenaLayout.Stage("BattleMode_20"));
+        Assert.IsFalse(BattleArenaLayout.HasVariants(21));
+    }
+
+    [Test]
+    public void ReefDevicesHaveClearLanesAndMatchingWheels([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var map = BattleArenaLayout.ReefField[variant];
+        bool Wall(Vector2Int p) => p.x is < 0 or > 12 || p.y is < 0 or > 10 || BattleArenaLayout.IsWall(variant, p.x, p.y, 20);
+        var wheels = new Dictionary<Vector2Int, int>();
+        int devices = 0;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            char device = BattleArenaLayout.ReefDevice(variant, x, y);
+            if (device == '.') continue;
+            devices++;
+            var cell = new Vector2Int(x, y);
+            if (device == 'G')
+            {
+                var room = new Vector4(-7.5f, -7.3f, 5.5f, 4.9f);
+                foreach (var direction in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+                {
+                    var landing = BattleMode20ReefController.GeyserLanding(new Vector2Int(x - 7, 4 - y), direction, room);
+                    Assert.IsFalse(Wall(new Vector2Int(landing.x + 7, 4 - landing.y)), $"Geyser {cell} toward {direction}");
+                }
+                continue;
+            }
+
+            // Rows grow downward, so the vertical flow is flipped here.
+            var flow = BattleArenaLayout.ReefStep(device);
+            var step = new Vector2Int(flow.x, -flow.y);
+            foreach (int side in new[] { 1, -1 })
+            {
+                var wheel = cell + new Vector2Int(step.y, -step.x) * side;
+                Assert.AreEqual('#', map[wheel.y][wheel.x]);
+                Assert.AreEqual(side, wheels.TryGetValue(wheel, out int spin) ? spin : side, $"Wheel {wheel} turns both ways");
+                wheels[wheel] = side;
+                var lane = cell + step * side;
+                Assert.IsTrue(!Wall(lane) && BattleArenaLayout.IsReserved(variant, lane.x, lane.y, 20), $"Lane {lane}");
+            }
+            for (var next = cell + step; !Wall(next); next += step)
+                Assert.AreNotEqual('G', map[next.y][next.x], $"Current {cell} fights a geyser");
+        }
+        Assert.Greater(devices, 0);
+    }
+
+    [Test]
+    public void ReefSceneWiresEveryDeviceAndDrawsThemAboveTheSand()
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/Scenes/BattleMode_20.unity");
+        try
+        {
+            BattleMode20ReefController reef = null;
+            GameManager game = null;
+            var orders = new Dictionary<string, int>();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (!reef) reef = root.GetComponentInChildren<BattleMode20ReefController>(true);
+                if (!game) game = root.GetComponentInChildren<GameManager>(true);
+                foreach (var layer in root.GetComponentsInChildren<TilemapRenderer>(true)) orders[layer.name] = layer.sortingOrder;
+            }
+            var currents = (GameObject[])typeof(BattleMode20ReefController).GetField("currents", hidden).GetValue(reef);
+            Assert.AreEqual(BattleArenaLayout.ReefFlows.Length, currents.Length);
+            for (int i = 0; i < currents.Length; i++)
+            {
+                Assert.IsFalse(currents[i].activeSelf);
+                var direction = typeof(WaterCycleCurrent).GetField("direction", hidden).GetValue(currents[i].GetComponent<WaterCycleCurrent>());
+                Assert.AreEqual(BattleArenaLayout.ReefStep(BattleArenaLayout.ReefFlows[i]), direction switch
+                {
+                    WaterCycleCurrent.CurrentDirection.Up => Vector2Int.up,
+                    WaterCycleCurrent.CurrentDirection.Down => Vector2Int.down,
+                    WaterCycleCurrent.CurrentDirection.Left => Vector2Int.left,
+                    _ => Vector2Int.right
+                });
+                int order = currents[i].GetComponent<SpriteRenderer>().sortingOrder;
+                Assert.Greater(order, orders["Ground"]);
+                Assert.Less(order, orders["Indestructibles"]);
+            }
+            Assert.IsTrue(typeof(BattleMode20ReefController).GetField("geyser", hidden).GetValue(reef) as GameObject);
+            foreach (var type in new[] { typeof(StageAssets.Stage33DestructibleBubbleBurst), typeof(StageAssets.Stage33AmbientBubbleEffect) })
+                Assert.IsTrue((bool)type.GetField("localOnly", hidden).GetValue(game.GetComponent(type)));
+        }
+        finally
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+        }
     }
 
     [Test]
@@ -1001,6 +1088,11 @@ public abstract class BattleModeComEditModeTests
     [TestCase(17, 2, 40)]
     [TestCase(17, 3, 38)]
     [TestCase(17, 4, 36)]
+    [TestCase(20, 0, 30)]
+    [TestCase(20, 1, 30)]
+    [TestCase(20, 2, 30)]
+    [TestCase(20, 3, 30)]
+    [TestCase(20, 4, 46)]
     [TestCase(19, 0, 37)]
     [TestCase(19, 1, 41)]
     [TestCase(19, 2, 46)]
@@ -1196,7 +1288,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

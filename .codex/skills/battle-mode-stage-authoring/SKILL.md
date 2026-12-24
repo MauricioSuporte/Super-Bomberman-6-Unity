@@ -165,11 +165,21 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 
 ## Fase 19 — Volcano
 
-- O antigo índice 20 foi migrado para 19, incluindo vitórias salvas. A próxima arena livre é a 20. Use o retrato em BM19.png com olhos abertos.
+- O antigo índice 20 foi migrado para 19, incluindo vitórias salvas. Use o retrato em BM19.png com olhos abertos.
 - Preserve o piso sob os tiles transparentes da montanha. Mantenha Ground na ordem -1, abaixo de Indestructibles, para o piso não encobrir os tiles da morte súbita. As sombras do GameManager, inclusive groundShadowIgnoredTiles, seguem a 3-2. O calor da 3-2 vem de StageHeatDistortionRendererFeature, que escolhe o material pelo nome da cena. O objeto VolcanoHeatHaze da campanha está inativo e não deve ser copiado. Mantenha a altura de arco de 20 tiles, voo de 3 s e ganho de áudio 3 da campanha.
 - Use os nove tiles animados e sólidos da 3-2. Na máscara `VolcanoField`, cada `O` representa o centro do vulcão, cercado por oito `#`. Posicione os olhos no centro e a origem dos disparos uma célula acima. Cada vulcão dispara cinco bolas de fogo. O segundo tem atraso inicial adicional de cinco segundos.
 - Reutilize `Stage32VolcanoEyesAnimator` com os alvos restritos ao piso jogável. Os eventos BattleFeedback 14 e 15 sincronizam a abertura dos olhos e cada alvo escolhido pela autoridade. Uma réplica permanece sem autoridade durante a desconexão, inclusive se NetSync voltar a Offline com projéteis em voo.
 - Valide os avisos de queda, impactos, destruição dos blocos e pausa durante o voo. Compare as sequências de alvos das duas réplicas com o servidor, incluindo as variantes com dois vulcões.
+
+## Fase 20 — Coral Reef
+
+- Usa os tiles e efeitos da 3-3. `BattleArenaLayout.ReefField` guarda as máscaras: `>` `^` `<` `v` são Water Cycles, `G` é Geyser e `C` é o centro de um coral sólido de 3×3. `BattleMode20ReefController` pinta conchas, sombras, rodas e coral e instancia os modelos inativos da cena. Cada peer monta os mesmos objetos. Só a autoridade empurra ou lança.
+- Uma correnteza fica entre dois pilares, que viram rodas: anti-horária à esquerda do fluxo e horária à direita. Reserve a célula antes e a depois dela. Não coloque um geyser na linha reta da correnteza, porque os dois disputariam o jogador. Um pilar pode servir a duas correntezas se girar no mesmo sentido nas duas.
+- O geyser lança quatro tiles e bloqueia explosões. O salto dá a volta pela caixa `Launch Bounds` da cena, passada em `SpringLauncher.ConfigureArena`, já que arenas não têm salas de campanha. Toda aterrissagem das cinco máscaras precisa cair em célula sem parede. Os testes conferem isso, as rodas e as linhas das correntezas.
+- Chão na ordem -2, dispositivos na -1 e Indestructibles na 0, para a morte súbita cobrir os dispositivos. `Device` devolve `.` quando um tile sólido caiu sobre a célula.
+- Bolhas de destruição e de ambiente usam `localOnly`: a arena cabe em uma tela e cada peer desenha as suas, sem tráfego. O azul das bordas (`BlueCameraEdgeOverlay`) e a ondulação (`StageHeatDistortionRendererFeature`) escolhem a cena pelo nome.
+- As COMs contornam os dispositivos. `BattleModeComStage20ReefAbility` entra neles de propósito para fugir ou passear e segura a direção do lançamento, porque sem direção o geyser quica no lugar para sempre.
+- O save ganhou a posição 20. A próxima arena livre é a 21.
 
 ## Abertura de rodada
 

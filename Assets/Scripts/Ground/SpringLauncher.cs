@@ -29,6 +29,11 @@ public sealed class SpringLauncher : MonoBehaviour
 
     private readonly Dictionary<MovementController, IEnumerator> active = new();
 
+    private Collider2D arenaBounds;
+
+    // Battle arenas have no campaign rooms, but their jumps wrap in the same way.
+    internal void ConfigureArena(Collider2D bounds) => arenaBounds = bounds;
+
     public void Configure(
         AnimatedSpriteRenderer visual,
         AudioClip sfx,
@@ -227,7 +232,7 @@ public sealed class SpringLauncher : MonoBehaviour
 
                 Vector2 start = rb.position;
                 Vector2 end = start;
-                Collider2D launchRoomBounds =
+                Collider2D launchRoomBounds = arenaBounds ? arenaBounds :
                     StageAssets.World3RoomProgressionController.FindRoomBoundsContaining(start);
 
                 bool isIdleBounce = (heldDir == Vector2.zero);

@@ -5,6 +5,8 @@ public sealed class GeyserLauncherBootstrap : MonoBehaviour
     [SerializeField] private Sprite geyserSprite;
     [SerializeField] private AudioClip geyserSfx;
 
+    internal const int LaunchTiles = 4;
+
     private static int initializedLaunchers;
     internal static bool MayHaveExplosionBarriers => !Application.isPlaying || initializedLaunchers > 0;
 
@@ -45,6 +47,6 @@ public sealed class GeyserLauncherBootstrap : MonoBehaviour
         if (launcher == null)
             launcher = gameObject.AddComponent<SpringLauncher>();
 
-        launcher.Configure(animation, geyserSfx, launchDistanceTiles: 4);
+        launcher.Configure(animation, geyserSfx, launchDistanceTiles: LaunchTiles);
     }
 }

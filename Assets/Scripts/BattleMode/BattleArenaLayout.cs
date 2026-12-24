@@ -8,6 +8,108 @@ public static class BattleArenaLayout
     public const int AllItems = 4;
     static readonly Vector3Int Origin = new(-7, 4, 0);
 
+    // > ^ < v water cycle flow between two pillars that become wheels, G geyser,
+    // C center of a 3x3 coral block. Devices sit on lanes that stay walkable around them.
+    internal const string ReefFlows = "^>v<";
+    internal static readonly string[][] ReefField =
+    {
+        new[]
+        {
+            "1++...5++.++2",
+            ".#+#.#.#+#+#.",
+            "..+>+.....+..",
+            ".#.#.#.#.#v#.",
+            "....+...+.+..",
+            ".#.#G#.#G#.#.",
+            "..+.+...+....",
+            ".#^#.#.#.#.#.",
+            "..+.....+<+..",
+            ".#+#+#.#.#+#.",
+            "3++.++6...++4",
+        },
+        new[]
+        {
+            "++1.......2++",
+            "+#.#.#.#.#.#+",
+            ".+G+.....+G+.",
+            ".#.#.#+#.#.#.",
+            "++..+<+>+....",
+            "5#.#v#^#v#.#6",
+            "....+>+<+..++",
+            ".#.#+#.#+#.#.",
+            ".+G+.....+G+.",
+            "+#.#.#.#.#.#+",
+            "++3.......4++",
+        },
+        new[]
+        {
+            "1++.......++2",
+            ".#+#.#.#.#+#.",
+            ".+G+.+G+.+G+.",
+            ".#.#.#.#.#.#.",
+            "........+<+..",
+            ".#.#.#.#.#.#.",
+            ".+G+.+G+.+G+.",
+            ".#.#.#.#.#.#.",
+            "3.+>+.......4",
+            "+#.#.#+#.#+#+",
+            "++..5++.6++++",
+        },
+        new[]
+        {
+            "..1....+G+..6",
+            ".#+#.#.#.#.#+",
+            "+>++..+....++",
+            ".#.#.#^#.#.#.",
+            "3++..++...+<+",
+            ".#+#.#5#.#+#.",
+            "+>+...+...++4",
+            ".#.#.#v#.#.#.",
+            "......+..++<+",
+            ".#.#.#.#.#+#.",
+            "...+G+....2..",
+        },
+        new[]
+        {
+            "1....++....+G",
+            "+#.#.#5#.#.#+",
+            "++###...+>+.4",
+            ".##C##.#.#.#+",
+            "..###.+....++",
+            ".#.#.#^#.#.#.",
+            "++....+.###..",
+            "+#.#.#.##C##.",
+            "3.+<+...###++",
+            "+#.#.#6#.#.#+",
+            "G+....++....2",
+        },
+    };
+
+    internal static Vector2Int ReefStep(char flow) => flow switch
+    {
+        '^' => Vector2Int.up,
+        '>' => Vector2Int.right,
+        'v' => Vector2Int.down,
+        '<' => Vector2Int.left,
+        _ => Vector2Int.zero
+    };
+
+    internal static bool IsCoral(int variant, int x, int y)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+            if (x + dx is >= 0 and < 13 && y + dy is >= 0 and < 11 && ReefField[variant][y + dy][x + dx] == 'C')
+                return true;
+        return false;
+    }
+
+    internal static char ReefDevice(int variant, int x, int y)
+    {
+        if (x is < 0 or > 12 || y is < 0 or > 10) return '.';
+        char symbol = ReefField[variant][y][x];
+        return symbol == 'G' || ReefFlows.IndexOf(symbol) >= 0 ? symbol : '.';
+    }
+
     // Bomb Zone alternatives. 1-6 are spawn slots before player shuffling.
     // # pillar, + guaranteed opening or escape route, . eligible for soft blocks.
     static readonly string[][] BombZone =
@@ -1569,10 +1671,11 @@ public static class BattleArenaLayout
         "BattleMode_17" => 17,
         "BattleMode_18" => 18,
         "BattleMode_19" => 19,
+        "BattleMode_20" => 20,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 19;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= 20;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
@@ -1586,10 +1689,11 @@ public static class BattleArenaLayout
 
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage is >= 3 and <= 19 || (stage == 2 && variant > 0))
+        if (stage is >= 3 and <= 20 || (stage == 2 && variant > 0))
         {
             var rows = stage switch
             {
+                20 => ReefField[variant],
                 19 => VolcanoField[variant],
                 18 => BoilerRoom[variant],
                 17 => TractorField[variant],
@@ -1630,6 +1734,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 20) return ReefField[variant][y][x] is '#' or 'C';
         if (stage == 19) return VolcanoField[variant][y][x] is '#' or 'O';
         if (stage == 18) return BoilerRoom[variant][y][x] is '#' or 'O';
         if (stage == 17) return TractorField[variant][y][x] == '#';
@@ -1663,6 +1768,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 20) return ReefField[variant][y][x] != '.';
         if (stage == 19) return VolcanoField[variant][y][x] != '.';
         if (stage == 18) return BoilerRoom[variant][y][x] != '.';
         if (stage == 17) return TractorField[variant][y][x] != '.';
@@ -1744,6 +1850,7 @@ public static class BattleArenaLayout
 
         int target = stage switch
         {
+            20 => 52,
             19 => 57,
             18 => 46,
             17 => 64,
@@ -1842,7 +1949,7 @@ public static class BattleArenaLayout
             var ground = y == 0 ? shadow : !IsWall(variant, x, y - 1, stage) ? game.groundTile :
                 stage is 8 or 16 or 17 ? game.indestructibleGroundShadowTile : shadow;
             // This floor has a distinct top border and no pillar shadows.
-            if (stage is 18 or 19 || (stage == 15 && y > 0)) ground = game.groundTile;
+            if (stage is 18 or 19 or 20 || (stage == 15 && y > 0)) ground = game.groundTile;
             if (stage == 13 && game.groundShadowTile && y > 0 && IsWall(variant, x, y - 1, stage))
                 ground = game.groundShadowTile;
             if (stage == 9 && !wall)
@@ -1855,7 +1962,7 @@ public static class BattleArenaLayout
             if (special == 'F' && game.groundShadowIgnoredTiles is { Length: > 0 } fireTiles)
                 ground = fireTiles[0];
             // The wooden posts have transparent corners over animated water.
-            floor.SetTile(cell, wall && stage is not (8 or 19) ? null : ground);
+            floor.SetTile(cell, wall && stage is not (8 or 19 or 20) ? null : ground);
             blocks.SetTile(cell, special == 'D' ? dynamite : null);
         }
 
@@ -1916,6 +2023,12 @@ public static class BattleArenaLayout
 
         if (stage is 18 or 19 && Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
             game.ArenaWarnings = new BattleArenaWarnings(Vector2Int.RoundToInt(floor.GetCellCenterWorld(Origin)));
+
+        if (stage == 20 && floor.GetComponentInParent<BattleMode20ReefController>() is { } reef)
+        {
+            reef.Configure(variant, Origin, walls, floor, game.groundTile);
+            game.Reef = reef;
+        }
 
         if (stage == 19 && floor.GetComponentInParent<BattleMode19VolcanoController>() is { } volcanoes)
             volcanoes.Configure(variant, Origin, walls, floor);

@@ -942,6 +942,7 @@ public static partial class GameTextDatabase
         ArenaVariants = new[] { "ORIGINAL", "CENTER", "MAZE", "INNER START", "ALL ITEMS" },
         PowerZoneVariants = new[] { "ORIGINAL", "FORTRESS", "PINBALL", "BARRAGE", "CROSSROADS" },
         VolcanoVariants = new[] { "ORIGINAL", "RIDGE", "TWIN PEAKS", "FAULT LINE", "RING OF FIRE" },
+        ReefVariants = new[] { "ORIGINAL", "WHIRLPOOLS", "GEYSER FIELD", "CROSSCURRENTS", "CORAL REEF" },
         BoilerVariants = new[] { "ORIGINAL", "TWIN FLUES", "ZIGZAG", "COUNTERFLOW", "CRUCIBLE" },
         TractorVariants = new[] { "ORIGINAL", "FURROWS", "ORCHARD", "HEDGES", "VALLEY" },
         MazeVariants = new[] { "ORIGINAL", "RINGS", "BARRIERS", "DIAMONDS", "CROSS" },
@@ -1007,6 +1008,7 @@ public static partial class GameTextDatabase
         ArenaVariants = new[] { "オリジナル", "中央", "迷路", "内側", "全てアイテム" },
         PowerZoneVariants = new[] { "オリジナル", "要塞", "ピンボール", "集中砲火", "交差ゲート" },
         VolcanoVariants = new[] { "オリジナル", "尾根", "双子山", "断層", "火の輪" },
+        ReefVariants = new[] { "オリジナル", "うずしお", "間欠泉", "潮の道", "サンゴ礁" },
         BoilerVariants = new[] { "オリジナル", "双子の炉", "ジグザグ", "逆流", "るつぼ" },
         TractorVariants = new[] { "オリジナル", "うね", "果樹園", "生け垣", "谷" },
         MazeVariants = new[] { "オリジナル", "リング", "バリケード", "ひし形", "十字" },
@@ -1072,6 +1074,7 @@ public static partial class GameTextDatabase
         ArenaVariants = new[] { "ORIGINAL", "CENTRO", "LABERINTO", "INTERIOR", "SOLO OBJETOS" },
         PowerZoneVariants = new[] { "ORIGINAL", "FORTALEZA", "PINBALL", "BOMBARDEO", "CRUCE" },
         VolcanoVariants = new[] { "ORIGINAL", "CRESTA", "DOS PICOS", "FALLA", "ANILLO DE FUEGO" },
+        ReefVariants = new[] { "ORIGINAL", "REMOLINOS", "GÉISERES", "CORRIENTES", "ARRECIFE" },
         BoilerVariants = new[] { "ORIGINAL", "GEMELAS", "ZIGZAG", "CONTRAFLUJO", "CRISOL" },
         TractorVariants = new[] { "ORIGINAL", "SURCOS", "HUERTO", "SETOS", "VALLE" },
         MazeVariants = new[] { "ORIGINAL", "ANILLOS", "BARRERAS", "ROMBOS", "CRUZ" },
@@ -1137,6 +1140,7 @@ public static partial class GameTextDatabase
         ArenaVariants = new[] { "ORIGINAL", "CENTRO", "LABIRINTO", "INTERIOR", "SÓ ITENS" },
         PowerZoneVariants = new[] { "ORIGINAL", "FORTALEZA", "FLIPERAMA", "BOMBARDEIO", "CRUZAMENTO" },
         VolcanoVariants = new[] { "ORIGINAL", "CRISTA", "DOIS PICOS", "FALHA", "ANEL DE FOGO" },
+        ReefVariants = new[] { "ORIGINAL", "REDEMOINHOS", "GÊISERES", "CORRENTEZAS", "RECIFE DE CORAL" },
         BoilerVariants = new[] { "ORIGINAL", "GÊMEAS", "ZIGUE-ZAGUE", "CONTRAFLUXO", "CADINHO" },
         TractorVariants = new[] { "ORIGINAL", "SULCOS", "POMAR", "CERCAS", "VALE" },
         MazeVariants = new[] { "ORIGINAL", "ANÉIS", "BARREIRAS", "LOSANGOS", "CRUZ" },
@@ -1580,6 +1584,7 @@ public sealed class BattleModeMenuText
     public string[] ArrowZoneVariants;
     public string[] PowerZoneVariants;
     public string[] VolcanoVariants;
+    public string[] ReefVariants;
     public string[] BoilerVariants;
     public string[] TractorVariants;
     public string[] MazeVariants;

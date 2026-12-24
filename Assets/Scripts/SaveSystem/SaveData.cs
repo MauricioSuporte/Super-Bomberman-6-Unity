@@ -19,7 +19,7 @@ public class PersonalAchievementData
     public bool battleModeStage13Unlocked = false;
     public bool battleModeStage14Unlocked = false;
     public bool battleModeStage15Unlocked = false;
-    public bool[] battleModeManStageWins = new bool[19];
+    public bool[] battleModeManStageWins = new bool[20];
 
     // Only fields declared by the achievement model are kept when applying the owner's campaign save.
     static readonly System.Reflection.FieldInfo[] fields = typeof(PersonalAchievementData).GetFields(

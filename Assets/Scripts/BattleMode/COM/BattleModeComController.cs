@@ -9263,6 +9263,9 @@ public sealed class BattleModeComController : MonoBehaviour
         Vector2Int startTile)
         => IsWalkableTile(tile, startTile);
 
+    internal bool IsAbilityTileBlockedByBomb(Vector2Int tile)
+        => IsBombAtTile(tile) && !ComCanPassThroughBombs();
+
     public float GetAbilityFirstMoveTraversalSeconds(Vector2 move)
         => EstimateFirstMoveTraversalSeconds(
             DirectionToTile(move));
@@ -10721,6 +10724,10 @@ public sealed class BattleModeComController : MonoBehaviour
         if (HasIndestructibleTile(tile))
             return false;
 
+        // Reef devices move whoever steps on them. Only their ability enters one.
+        if (tile != startTile && gameManager?.Reef is { } reef && reef.Device(tile) != '.')
+            return false;
+
         if (!allowStage7Portal &&
             tile != startTile &&
             GetStage7PortalAbility() is { } portalAbility &&
@@ -11008,7 +11015,7 @@ public sealed class BattleModeComController : MonoBehaviour
     private bool BlocksExplosionAtIndestructible(Vector2Int tile)
     {
         if (!HasIndestructibleTile(tile))
-            return false;
+            return gameManager?.Reef is { } reef && reef.Device(tile) == 'G';
 
         if (!TryGetTileFlag(tile, BlastPassKnown, out bool passThrough))
             passThrough = StoreTileFlag(tile, BlastPassKnown, IsExplosionPassThroughTile(tile));
@@ -11439,6 +11446,11 @@ public sealed class BattleModeComController : MonoBehaviour
         }
 
         if (hasSafeCenterTarget && currentTile == safeCenterTargetTile)
+            return requestedMove;
+
+        if (gameManager?.Reef != null &&
+            TryGetComponent(out BattleModeComStage20ReefAbility reefAbility) &&
+            reefAbility.IsCommitted(nextTile))
             return requestedMove;
 
         if (TryGetComponent(out BattleModeComTankThreatAwarenessAbility tankAwareness))

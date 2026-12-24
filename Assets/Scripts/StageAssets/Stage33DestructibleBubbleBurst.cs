@@ -32,7 +32,12 @@ namespace StageAssets
         [SerializeField] private string sortingLayerName = "Default";
         [SerializeField] private int sortingOrder = 6;
 
+        // A battle arena is a single screen, so each peer draws its own bubbles.
+        [SerializeField] private bool localOnly;
+
         private readonly List<Bubble> activeBubbles = new();
+
+        private bool CanSimulate => localOnly ? !Application.isBatchMode : Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally;
         private GameManager gameManager;
 
         private void Awake()
@@ -62,7 +67,7 @@ namespace StageAssets
 
         private void Update()
         {
-            if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+            if (!CanSimulate) return;
             if (activeBubbles.Count == 0)
                 return;
 
@@ -91,7 +96,7 @@ namespace StageAssets
 
         private void SpawnBurst(Vector3Int cell)
         {
-            if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+            if (!CanSimulate) return;
             if (!HasAvailableAnimation() || gameManager == null ||
                 gameManager.destructibleTilemap == null)
                 return;
@@ -122,7 +127,7 @@ namespace StageAssets
                 renderer.sprite = sprites[0];
                 renderer.sortingLayerName = sortingLayerName;
                 renderer.sortingOrder = sortingOrder;
-            Assets.Scripts.Netcode.BombermanNetworkManager.CoopTrackRenderer(renderer);
+            if (!localOnly) Assets.Scripts.Netcode.BombermanNetworkManager.CoopTrackRenderer(renderer);
 
                 activeBubbles.Add(new Bubble
                 {

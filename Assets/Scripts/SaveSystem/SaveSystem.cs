@@ -10,7 +10,7 @@ public static partial class SaveSystem
     private const string SaveFolderName = "SaveData";
     private const string SaveFileName = "save.dat";
     private const int MaxBossRushTopTimes = 3;
-    private const int BattleModeStageCount = 19;
+    private const int BattleModeStageCount = 20;
 
     private static bool loaded;
     private static SaveData data;
@@ -1325,9 +1325,6 @@ public static partial class SaveSystem
                 int copy = Mathf.Min(d.battleModeManStageWins.Length, normalized.Length);
                 for (int i = 0; i < copy; i++)
                     normalized[i] = d.battleModeManStageWins[i];
-                // Volcano used slot 20 while 19 was reserved.
-                if (d.battleModeManStageWins.Length == 20)
-                    normalized[18] |= d.battleModeManStageWins[19];
             }
 
             d.battleModeManStageWins = normalized;

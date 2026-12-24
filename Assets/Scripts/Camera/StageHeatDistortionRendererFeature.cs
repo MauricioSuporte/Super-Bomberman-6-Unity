@@ -8,7 +8,7 @@ using LegacyPixelPerfectCamera = UnityEngine.U2D.PixelPerfectCamera;
 
 /// <summary>
 /// Applies the heat-refraction pass, with per-scene material settings, to the
-/// World 3 and Volcano arena gameplay cameras.
+/// World 3, Volcano arena and reef arena gameplay cameras.
 /// </summary>
 public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeature
 {
@@ -56,7 +56,7 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         // Renderer2D checks pass.input when deciding whether to create cameraColor.
         // requiresIntermediateTexture alone leaves a fullscreen camera on the backbuffer.
         pass.ConfigureInput(ScriptableRenderPassInput.Color);
-        pass.Setup(distortionMaterial, sceneName == Stage33SceneName);
+        pass.Setup(distortionMaterial, distortionMaterial == stage33DistortionMaterial);
         renderer.EnqueuePass(pass);
     }
 
@@ -70,7 +70,7 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         return sceneName switch
         {
             "Stage_3-2" or "BattleMode_19" => heatDistortionMaterial,
-            Stage33SceneName => stage33DistortionMaterial,
+            Stage33SceneName or "BattleMode_20" => stage33DistortionMaterial,
             _ => null
         };
     }

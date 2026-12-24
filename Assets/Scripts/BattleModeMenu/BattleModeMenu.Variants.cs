@@ -142,6 +142,7 @@ public sealed partial class BattleModeMenu
             var names = stage switch
             {
                 10 or 11 => text.PowerZoneVariants,
+                20 => text.ReefVariants,
                 19 => text.VolcanoVariants,
                 18 => text.BoilerVariants,
                 17 => text.TractorVariants,
@@ -242,6 +243,9 @@ public sealed partial class BattleModeMenu
             bool spring = previewStage == 4 && !wall && BattleArenaLayout.IsSpring(variant, x, y);
             bool crater = previewStage == 19 && x is >= 0 and < 13 && y is >= 0 and < 11 &&
                 BattleArenaLayout.VolcanoField[variant][y][x] == 'O';
+            char reef = previewStage == 20 && !wall ? BattleArenaLayout.ReefDevice(variant, x, y) : '.';
+            var flow = BattleArenaLayout.ReefStep(reef);
+            bool coral = previewStage == 20 && wall && BattleArenaLayout.IsCoral(variant, x, y);
             char furnace = previewStage == 18 && x is >= 0 and < 13 && y is >= 0 and < 11
                 ? BattleArenaLayout.BoilerRoom[variant][y][x] : '.';
             int fuse = furnace is >= 'a' and <= 'z' ? BattleMode18BoilerController.Preview(variant,x,y) :
@@ -258,6 +262,23 @@ public sealed partial class BattleModeMenu
                 else if (occupied && !items && u >= 1 && u <= 5 && v >= 1 && v <= 5)
                     color = u == 1 || v == 1 ? rim : brick;
                 else if (!wall && u < 7 && v < 7) color = floor;
+                if (coral && u < 7 && v < 7)
+                    color = (u * 3 + v * 5 + x) % 7 < 3 ? new Color32(236, 72, 122, 255) : new Color32(74, 150, 40, 255);
+                if (reef == 'G' && u < 7 && v < 7)
+                {
+                    // A water jet that opens into drops.
+                    int side = Mathf.Abs(u - 3);
+                    if (side == 0 && v >= 1 || side == 1 && v >= 3 || side == 2 && v is 1 or 2 or 6)
+                        color = side == 0 ? shine : new Color32(59, 193, 225, 255);
+                }
+                else if (reef != '.' && u < 7 && v < 7)
+                {
+                    // Two chevrons pointing with the current.
+                    int along = flow.x != 0 ? (u - 3) * flow.x : (3 - v) * flow.y;
+                    int side = Mathf.Abs(flow.x != 0 ? v - 3 : u - 3);
+                    if (along + side is 0 or 1 or 3)
+                        color = along + side == 3 ? shine : new Color32(236, 232, 142, 255);
+                }
                 if (grate && u < 7 && v < 7)
                 {
                     if (u is >= 1 and <= 5 && v is >= 1 and <= 5)

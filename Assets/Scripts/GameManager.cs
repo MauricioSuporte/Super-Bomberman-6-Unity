@@ -215,6 +215,7 @@ public class GameManager : MonoBehaviour
 
     // Legacy API aliases keep existing gameplay code and external scene scripts compatible.
     internal BattleArenaWarnings ArenaWarnings { get; set; }
+    internal BattleMode20ReefController Reef { get; set; }
     public Tilemap groundTilemap { get => tilemapDoChao; set => tilemapDoChao = value; }
     public TileBase groundTile { get => tileChaoNormal; set => tileChaoNormal = value; }
     public TileBase groundShadowTile { get => tileSombraChaoAbaixoDoDestrutivel; set => tileSombraChaoAbaixoDoDestrutivel = value; }

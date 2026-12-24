@@ -25,6 +25,7 @@ public sealed class WaterCycleCurrent : MonoBehaviour
     [SerializeField] private AudioClip pushSfx;
     [SerializeField, Range(0f, 1f)] private float pushSfxVolume = 1f;
 
+    float nextSfxTime;
     readonly HashSet<MovementController> pushedPlayers = new();
     readonly Dictionary<MovementController, PushState> activePushes = new();
     sealed class PushState
@@ -41,8 +42,17 @@ public sealed class WaterCycleCurrent : MonoBehaviour
     }
 
     public static NetworkBarrier CaptureNetworkBarrier(MovementController player) =>
-        player != null && obstacleBarriers.TryGetValue(player, out var barrier)
+        player != null && obstacleBarriers.TryGetValue(player, out var barrier) && ObstacleRemains(barrier)
             ? new NetworkBarrier { active = true, safePosition = barrier.safePosition, direction = barrier.direction, tileSize = barrier.tileSize } : default;
+
+    // A block that breaks later opens the lane again.
+    static bool ObstacleRemains(ObstacleBarrier barrier)
+    {
+        var game = GameManager.Instance;
+        if (!game || !game.destructibleTilemap || !game.indestructibleTilemap) return true;
+        var cell = game.indestructibleTilemap.WorldToCell(barrier.safePosition + barrier.direction * barrier.tileSize);
+        return game.indestructibleTilemap.HasTile(cell) || game.destructibleTilemap.HasTile(cell);
+    }
 
     public static bool BlocksNetworkBarrier(ref NetworkBarrier barrier, Vector2 targetPosition)
     {
@@ -288,11 +298,10 @@ public sealed class WaterCycleCurrent : MonoBehaviour
         if (stepDistance <= 0.0001f)
             return false;
 
-        Bomb[] bombs = FindObjectsByType<Bomb>();
         float nearestStopDistance = float.PositiveInfinity;
         Vector2 lateralDirection = new(-currentDirection.y, currentDirection.x);
 
-        foreach (Bomb bomb in bombs)
+        foreach (Bomb bomb in Bomb.ActiveBombs)
         {
             if (bomb == null || bomb.IsSolid || bomb.gameObject == playerObject || bomb.transform.IsChildOf(playerObject.transform))
                 continue;
@@ -450,8 +459,10 @@ public sealed class WaterCycleCurrent : MonoBehaviour
 
     void PlayPushSfx(AudioSource source)
     {
-        if (source != null && pushSfx != null)
-            GameAudioSettings.PlaySfx(source, pushSfx, pushSfxVolume);
+        // Walking against a blocked current restarts the push every few frames.
+        if (source == null || pushSfx == null || Time.time < nextSfxTime) return;
+        nextSfxTime = Time.time + 0.4f;
+        GameAudioSettings.PlaySfx(source, pushSfx, pushSfxVolume);
     }
 
 }

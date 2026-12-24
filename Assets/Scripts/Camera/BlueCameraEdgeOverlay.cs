@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Draws a blue atmospheric fade at the top and bottom of the Stage 3-3 camera.
+/// Draws a blue atmospheric fade at the top and bottom of the Stage 3-3 and reef arena cameras.
 /// The overlay is fitted to the same final pixel-perfect viewport as the
 /// gameplay camera, leaving letterbox bars and HUD elements untouched.
 /// </summary>
@@ -11,6 +11,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
 {
     const string OverlayName = "BlueCameraEdgeOverlay";
     const string UnderwaterStageSceneName = "Stage_3-3";
+    const string UnderwaterArenaSceneName = "BattleMode_20";
     const float EdgeCoverage = 0.34f;
     const float EdgeOpacity = 0.48f;
     const float PulseHalfCycleSeconds = 3f;
@@ -108,13 +109,14 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
 
     void RefreshVisibility(Scene scene)
     {
+        bool arena = string.Equals(scene.name, UnderwaterArenaSceneName, System.StringComparison.OrdinalIgnoreCase);
         if (canvas != null)
-            canvas.enabled = string.Equals(
+            canvas.enabled = arena || string.Equals(
                 scene.name,
                 UnderwaterStageSceneName,
                 System.StringComparison.OrdinalIgnoreCase);
 
-        ApplyTopGradientLayout(isBattleModeScene: false);
+        ApplyTopGradientLayout(arena);
     }
 
     void ApplyTopGradientLayout(bool isBattleModeScene)
