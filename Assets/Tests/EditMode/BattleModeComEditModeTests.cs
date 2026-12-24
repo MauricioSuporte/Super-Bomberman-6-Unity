@@ -690,6 +690,123 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void ArenaHazardsAvoidLandedAndFallingSuddenDeathTiles()
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        var root = new GameObject("Closing arena", typeof(Grid));
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        try
+        {
+            var walls = new GameObject("Indestructibles", typeof(Tilemap)).GetComponent<Tilemap>();
+            walls.transform.SetParent(root.transform, false);
+            Vector3Int landed = Vector3Int.zero, falling = Vector3Int.right, free = Vector3Int.up;
+            walls.SetTile(landed, tile);
+            var closing = root.AddComponent<BattleSuddenDeathController>();
+            typeof(BattleSuddenDeathController).GetField("indestructibleTilemap", hidden).SetValue(closing, walls);
+            ((Dictionary<Vector3Int, float>)typeof(BattleSuddenDeathController)
+                .GetField("activeFallingCellApplyTimes", hidden).GetValue(closing))[falling] = Time.time + 0.4f;
+
+            var volcano = root.AddComponent<StageAssets.Stage32VolcanoEyesAnimator>();
+            var kind = typeof(StageAssets.Stage32VolcanoEyesAnimator);
+            kind.GetField("arenaIndex", hidden).SetValue(volcano, 0);
+            kind.GetField("suddenDeath", hidden).SetValue(volcano, closing);
+            var targets = (List<Vector2>)kind.GetField("availableTargets", hidden).GetValue(volcano);
+            foreach (var cell in new[] { landed, falling, free }) targets.Add(walls.GetCellCenterWorld(cell));
+            var take = kind.GetMethod("TryTakeTarget", hidden);
+            var picked = new object[1];
+            Assert.IsTrue((bool)take.Invoke(volcano, picked));
+            Assert.AreEqual((Vector2)walls.GetCellCenterWorld(free), (Vector2)picked[0]);
+            Assert.IsFalse((bool)take.Invoke(volcano, picked));
+
+            var trail = root.AddComponent<Assets.Scripts.Explosions.BoilerPowderTrailIgniterPrefab>();
+            trail.GetType().GetField("arena", hidden).SetValue(trail, true);
+            trail.GetType().GetField("suddenDeath", hidden).SetValue(trail, closing);
+            trail.GetType().GetField("groundTilemap", hidden).SetValue(trail, walls);
+            var entries = new List<Assets.Scripts.Explosions.BoilerPowderTrailIgniterPrefab.PowderTileEntry>();
+            foreach (var cell in new[] { landed, free, falling }) entries.Add(new() { x = cell.x, y = cell.y });
+            trail.GetType().GetField("orderedTiles", hidden).SetValue(trail, entries);
+            Assert.IsNull(trail.FindSmothered());
+            typeof(BattleSuddenDeathController).GetField("suddenDeathStarted", hidden).SetValue(closing, true);
+            CollectionAssert.AreEqual(new[] { landed, falling }, trail.FindSmothered());
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(tile);
+        }
+    }
+
+    [Test]
+    public void MazeComJumpsAcrossStoneOnlyWhileMounted()
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        var instance = typeof(GameManager).GetProperty("Instance");
+        var previous = GameManager.Instance;
+        var root = new GameObject("Maze", typeof(Grid));
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        try
+        {
+            Tilemap Map(string name)
+            {
+                var map = new GameObject(name, typeof(Tilemap)).GetComponent<Tilemap>();
+                map.transform.SetParent(root.transform, false);
+                map.tileAnchor = Vector3.zero;
+                return map;
+            }
+            var ground = Map("Ground");
+            var walls = Map("Indestructibles");
+            var blocks = Map("Destructibles");
+            for (int x = -7; x <= 5; x++) for (int y = -6; y <= 4; y++) ground.SetTile(new Vector3Int(x, y, 0), tile);
+            walls.SetTile(Vector3Int.right, tile);
+            walls.SetTile(new Vector3Int(2, 0, 0), tile);
+            blocks.SetTile(Vector3Int.up, tile);
+            for (int x = -7; x < 0; x++) walls.SetTile(new Vector3Int(x, 0, 0), tile);
+
+            var managers = new GameObject("Manager");
+            managers.transform.SetParent(root.transform, false);
+            managers.SetActive(false);
+            var game = managers.AddComponent<GameManager>();
+            game.groundTilemap = ground;
+            game.indestructibleTilemap = walls;
+            game.destructibleTilemap = blocks;
+            instance.SetValue(null, game);
+
+            var player = new GameObject("COM", typeof(Rigidbody2D), typeof(CircleCollider2D));
+            player.transform.SetParent(root.transform, false);
+            player.SetActive(false);
+            var movement = player.AddComponent<MovementController>();
+            movement.obstacleMask = 0;
+            var com = player.AddComponent<BattleModeComController>();
+            foreach (var (field, value) in new (string, object)[] { ("movement", movement), ("groundTilemap", ground),
+                         ("indestructibleTilemap", walls), ("destructibleTilemap", blocks) })
+                typeof(BattleModeComController).GetField(field, hidden).SetValue(com, value);
+            var ability = player.AddComponent<BattleModeComStage16MazeJumpAbility>();
+            typeof(BattleModeComShortcutAbility).GetField("movement", hidden).SetValue(ability, movement);
+            var find = ability.GetType().GetMethod("TryGetLanding", hidden);
+            (bool, Vector2Int) Land(Vector2Int direction)
+            {
+                var values = new object[] { com, Vector2Int.zero, direction, null, null };
+                return ((bool)find.Invoke(ability, values), (Vector2Int)values[3]);
+            }
+            var mounted = typeof(MovementController).GetField("isMounted", hidden);
+
+            Assert.AreEqual((true, new Vector2Int(3, 0)), Land(Vector2Int.right), "Both stones are crossed.");
+            Assert.AreEqual((true, new Vector2Int(0, 2)), Land(Vector2Int.up), "On foot a mushroom can be crossed.");
+            Assert.IsFalse(Land(Vector2Int.down).Item1, "Open floor needs no jump.");
+            Assert.IsFalse(Land(Vector2Int.left).Item1, "No landing before the border.");
+            mounted.SetValue(movement, true);
+            Assert.AreEqual((true, new Vector2Int(3, 0)), Land(Vector2Int.right), "A mounted COM still crosses stone.");
+            Assert.IsFalse(Land(Vector2Int.up).Item1, "Mounted Y in front of a mushroom belongs to the mount.");
+        }
+        finally
+        {
+            instance.SetValue(null, previous);
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(tile);
+        }
+    }
+
+    [Test]
     public void VolcanoArenaDrawsLandedTilesAboveItsFloor()
     {
         // The floor stays under every wall here. Equal orders let it hide the

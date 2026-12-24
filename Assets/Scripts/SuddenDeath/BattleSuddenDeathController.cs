@@ -117,6 +117,17 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
         return IsActiveSuddenDeathCell(indestructibleTilemap.WorldToCell(worldPosition));
     }
 
+    // Landed walls count, and so do tiles that will land within the given time.
+    internal bool IsClosedWithin(Vector2 worldPosition, float seconds)
+    {
+        if (indestructibleTilemap == null)
+            return false;
+
+        Vector3Int cell = indestructibleTilemap.WorldToCell(worldPosition);
+        return indestructibleTilemap.HasTile(cell) ||
+               (TryGetSecondsUntilSuddenDeathCell(cell, out float remaining) && remaining <= seconds);
+    }
+
     public bool TryGetSecondsUntilSuddenDeathWorldPosition(Vector2 worldPosition, out float seconds)
     {
         seconds = float.PositiveInfinity;

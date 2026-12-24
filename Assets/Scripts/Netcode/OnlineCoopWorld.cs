@@ -916,7 +916,7 @@ namespace Assets.Scripts.Netcode
             {
                 var boiler = UnityEngine.Object.FindAnyObjectByType<BattleMode18BoilerController>();
                 if (boiler && boiler.gameObject.scene == SceneManager.GetActiveScene())
-                    boiler.Present(message.kind);
+                    boiler.Present(message.kind, message.path);
                 return;
             }
             if (message.kind is BattleMode17TractorController.LeftRoute or BattleMode17TractorController.RightRoute)

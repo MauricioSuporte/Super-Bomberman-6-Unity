@@ -30,12 +30,21 @@ public sealed class MazeJumpAbility : MonoBehaviour
         bounce = GetComponent<PlayerPushedOutOfInvalidTile>();
     }
 
-    bool FacingStone(Vector2 direction)
+    bool FacingStone(Vector2 direction) =>
+        IsStone((Vector2)Vector2Int.RoundToInt(transform.position) + direction * movement.tileSize);
+
+    internal static bool IsStone(Vector2 point)
     {
         var game = GameManager.Instance;
-        if (!game || !game.indestructibleTilemap) return false;
-        Vector2 next = (Vector2)Vector2Int.RoundToInt(transform.position) + direction * movement.tileSize;
-        return InBounds(next) && game.indestructibleTilemap.HasTile(game.indestructibleTilemap.WorldToCell(next));
+        return game && game.indestructibleTilemap && InBounds(point) &&
+            game.indestructibleTilemap.HasTile(game.indestructibleTilemap.WorldToCell(point));
+    }
+
+    internal bool TryComJump(Vector2 direction)
+    {
+        if ((movement.IsMounted && !FacingStone(direction)) || !bounce || !bounce.TryMazeJump(direction, true)) return false;
+        nextComAttempt = Time.time + 2.5f;
+        return true;
     }
 
     void Update()
@@ -52,12 +61,7 @@ public sealed class MazeJumpAbility : MonoBehaviour
         {
             if (movement.InputLocked || Time.time < nextComAttempt) return;
             nextComAttempt = Time.time + 2.5f;
-            if (movement.IsMounted && !FacingStone(direction)) return;
-            for (int i = 0; i < (movement.IsMounted ? 1 : 4); i++)
-            {
-                if (bounce.TryMazeJump(direction, true)) return;
-                direction = new Vector2(direction.y, -direction.x);
-            }
+            if (TryGetComponent<BattleModeComStage16MazeJumpAbility>(out var planner)) planner.TryRoam(com, direction);
             return;
         }
 

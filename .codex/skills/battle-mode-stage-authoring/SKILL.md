@@ -131,6 +131,8 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 
 - O componente `BattleMode16MushroomRespawn` na cena da arena 16 sorteia uma espera de 7 a 13 s por cogumelo a cada destruição, tenta novamente a cada 0,25 s se houver ocupação e anima os quadros 4→1 por 0,5 s. Apenas a autoridade aprova o retorno. `BattleFeedback` 6/7/8 replica prévia, cancelamento e restauração. Preserve o chão, o item já revelado e a prioridade da morte súbita.
 
+- As COMs planejam o salto em `BattleModeComStage16MazeJumpAbility`, sobre `BattleModeComShortcutAbility`, que serve a qualquer arena com um atalho de fuga. A caminhada segura vem primeiro. Sem ela, uma BFS de até 5 células, com vetores estáticos e sem alocação, procura o salto que termina em célula sem ameaça. Montada, a COM só atravessa pedra. Saltos de passeio (2,5 s) exigem pouso sem perigo e com saída. Meça mortes por variante com e sem o planejador, a pé e montado, antes de mexer nos limites.
+
 ### Como validar uma arena com saltos e regeneração
 
 1. Separe o teste de fuga inicial do teste de conectividade após a destruição. No primeiro, trate todas as posições sorteáveis e os outros cinco spawns como bloqueados. No segundo, avance até o primeiro pouso válido em cada direção. Teste também a bomba de revanche depois de todos os respawns. Reserve pelo menos uma casa por linha e coluna fora do sorteio.
@@ -159,6 +161,7 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 
 - A abertura usa um SortingGroup na ordem 3, com o pivô deslocado em Y para cobrir a bomba e o fogo sem encobrir os sprites de jogadores ou montarias das ordens 4 e 5. O vapor fica na ordem 8.
 - Os COMs compartilham BattleArenaWarnings por arena. Anuncie o trilho no aviso vermelho e os meteoros quando a marca aparecer. Atualize o tempo de perigo das bombas atingidas antes de calcular o alcance. Evite varrer a cena ou reconstruir mapas por jogador.
+- Na morte súbita, BattleSuddenDeathController.IsClosedWithin informa se uma casa já fechou ou fechará em N segundos. A autoridade calcula uma vez por acendimento as casas do trilho apagadas e as envia em BattleFeedback.path, para os clientes desenharem as mesmas chamas. O vulcão da 19 continua ativo e descarta alvos que fecham antes do fim do impacto.
 
 ## Fase 19 — Volcano
 

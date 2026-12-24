@@ -88,10 +88,12 @@ namespace Assets.Scripts.Explosions
         private Vector3 expectedSteamWorldPos;
 
         private bool arena;
+        private BattleSuddenDeathController suddenDeath;
 
         internal void ConfigureArena(List<PowderTileEntry> trail, List<Vector3Int> vents)
         {
             arena = true;
+            suddenDeath = FindAnyObjectByType<BattleSuddenDeathController>();
             orderedTiles = trail;
             steamTileX = vents[0].x;
             steamTileY = vents[0].y;
@@ -100,12 +102,31 @@ namespace Assets.Scripts.Explosions
                 secondSteamWorldOffset = groundTilemap.GetCellCenterWorld(vents[1]) - groundTilemap.GetCellCenterWorld(vents[0]);
         }
 
-        internal void PresentArena(byte kind)
+        // Sudden Death tiles smother the powder below them, including tiles that
+        // would land while that flame is still burning. The authority decides once
+        // per ignition so every peer draws the same gaps.
+        internal Vector3Int[] FindSmothered()
+        {
+            if (!arena || !suddenDeath || !suddenDeath.SuddenDeathStarted) return null;
+            // Coroutine steps round up to whole frames.
+            const float frameSlack = 1.25f;
+            var cells = new List<Vector3Int>();
+            for (int i = 0; i < orderedTiles.Count; i++)
+            {
+                Vector3Int cell = orderedTiles[i].Cell;
+                if (suddenDeath.IsClosedWithin(groundTilemap.GetCellCenterWorld(cell),
+                        i * stepDelaySeconds * frameSlack + flameDurationSeconds))
+                    cells.Add(cell);
+            }
+            return cells.Count > 0 ? cells.ToArray() : null;
+        }
+
+        internal void PresentArena(byte kind, Vector3Int[] smothered)
         {
             if (!arena) return;
             if (kind == BattleMode18BoilerController.Warning) Warn();
             else if (kind == BattleMode18BoilerController.Fire)
-                routine = StartCoroutine(IgniteOnceRoutine(visualOnly: true));
+                routine = StartCoroutine(IgniteOnceRoutine(visualOnly: true, smothered: smothered));
         }
 
         private void Awake()
@@ -163,8 +184,9 @@ namespace Assets.Scripts.Explosions
             while (true)
             {
                 yield return PreIgniteRoutine();
-                if (arena) Assets.Scripts.Netcode.BombermanNetworkManager.SendBattleFeedback(BattleMode18BoilerController.Fire);
-                yield return IgniteOnceRoutine();
+                Vector3Int[] smothered = FindSmothered();
+                if (arena) Assets.Scripts.Netcode.BombermanNetworkManager.SendBattleFeedback(BattleMode18BoilerController.Fire, path: smothered);
+                yield return IgniteOnceRoutine(smothered: smothered);
                 yield return new WaitForSeconds(waitBetween);
             }
         }
@@ -387,7 +409,7 @@ namespace Assets.Scripts.Explosions
                 steamRootB.position = worldPos + secondSteamWorldOffset;
         }
 
-        private IEnumerator IgniteOnceRoutine(int startIndex = 0, bool visualOnly = false)
+        private IEnumerator IgniteOnceRoutine(int startIndex = 0, bool visualOnly = false, Vector3Int[] smothered = null)
         {
             int count = orderedTiles != null ? orderedTiles.Count : 0;
             if (count <= 0)
@@ -418,6 +440,14 @@ namespace Assets.Scripts.Explosions
 
                 Vector3 pos = groundTilemap.GetCellCenterWorld(cell);
                 pos.z = 0f;
+
+                if ((smothered != null && Array.IndexOf(smothered, cell) >= 0) ||
+                    (arena && suddenDeath && suddenDeath.IsClosedWithin(pos, 0f)))
+                {
+                    if (stepDelay > 0f) yield return new WaitForSeconds(stepDelay);
+                    else yield return null;
+                    continue;
+                }
 
                 // Coroutine steps may span several frames on slower devices.
                 if (arena && !visualOnly && GameManager.Instance)

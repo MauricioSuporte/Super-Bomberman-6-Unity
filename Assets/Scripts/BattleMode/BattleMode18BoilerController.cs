@@ -96,9 +96,9 @@ public sealed class BattleMode18BoilerController : MonoBehaviour
         }
     }
 
-    internal void Present(byte kind)
+    internal void Present(byte kind, Vector3Int[] smothered)
     {
         if (kind == Doors) GetComponent<BoilerTriggerGroundTileHandler>().PresentDoors();
-        else GetComponent<BoilerPowderTrailIgniterPrefab>().PresentArena(kind);
+        else GetComponent<BoilerPowderTrailIgniterPrefab>().PresentArena(kind, smothered);
     }
 }

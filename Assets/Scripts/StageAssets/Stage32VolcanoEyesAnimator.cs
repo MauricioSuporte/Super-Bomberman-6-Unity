@@ -178,7 +178,7 @@ namespace StageAssets
             if (float.IsPositiveInfinity(nextAnimationAt))
                 nextAnimationAt = now + GetRepeatDelay() + (firstBurst ? arenaIndex * 5f : 0f);
 
-            if (!animationActive && now >= nextAnimationAt && !(suddenDeath && suddenDeath.SuddenDeathStarted))
+            if (!animationActive && now >= nextAnimationAt)
             {
                 firstBurst = false;
                 BeginEyes(now);
@@ -390,16 +390,19 @@ namespace StageAssets
 
         private bool TryTakeTarget(out Vector2 target)
         {
-            if (availableTargets.Count == 0)
+            while (availableTargets.Count > 0)
             {
-                target = default;
-                return false;
+                int index = Random.Range(0, availableTargets.Count);
+                target = availableTargets[index];
+                availableTargets.RemoveAt(index);
+                // Sudden Death may close this cell before the fireball burns out.
+                if (!IsArena || !suddenDeath ||
+                    !suddenDeath.IsClosedWithin(target, EruptionFlightSeconds + EruptionImpactSeconds))
+                    return true;
             }
 
-            int index = Random.Range(0, availableTargets.Count);
-            target = availableTargets[index];
-            availableTargets.RemoveAt(index);
-            return true;
+            target = default;
+            return false;
         }
 
         private void ResolveGroundTilemap()
