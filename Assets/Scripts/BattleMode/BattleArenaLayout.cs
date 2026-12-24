@@ -94,6 +94,98 @@ public static class BattleArenaLayout
         _ => Vector2Int.zero
     };
 
+    // W center of a 3x3 pyramid. Its worm bites two cells away in each direction.
+    // > ^ < v quicksand, + also marks the bites and the way out of the sand.
+    internal static readonly string[][] PyramidField =
+    {
+        new[]
+        {
+            "1++..+..+..++",
+            ".#+#.#+#.#+#2",
+            "+...+.+.+...+",
+            ".#.#.###.#.#.",
+            "5++.+#W#+.++6",
+            "+#+#.###.#+#+",
+            "+.....+.....+",
+            ".#.#.#.#.#.#.",
+            "......+......",
+            "+#+#.#.#.#+#+",
+            "3++..+.+..++4",
+        },
+        new[]
+        {
+            "++1.......2++",
+            "+#+#+#+#+#+#+",
+            "..+.>>>>v.+..",
+            ".#.#^###v#.#.",
+            "5+++^#W#v+++6",
+            "+#+#^###v#+#+",
+            "..+.^<<<<.+..",
+            ".#.#+#+#+#.#.",
+            ".............",
+            "+#+#.#.#.#+#+",
+            "++3.......4++",
+        },
+        new[]
+        {
+            "1++...+.6++.+",
+            "+#+#.#v#.#+#+",
+            "..+...v<<<<+2",
+            ".###.#v#.#+#+",
+            "+#W#+.v...+++",
+            ".###.#v#.###.",
+            "..+...v.+#W#+",
+            "+#+#.#v#.###.",
+            "3+>>>>v...+..",
+            "+#+#.#v#+#+#+",
+            "++....+5++++4",
+        },
+        new[]
+        {
+            "1++..++..+++2",
+            "+#+#.###.#+#+",
+            "+...+#W#+...+",
+            ".#.#.###.#.#.",
+            ">>>>>>>>>>>>v",
+            "^#.#.#.#.#.#v",
+            "^<<<<<<<<<<<<",
+            ".#.#.###.#.#.",
+            "+...+#W#+...+",
+            "+#+#.###.#+#+",
+            "3+++5+++6+++4",
+        },
+        new[]
+        {
+            "1++...+...++2",
+            "+#+#.#v#.#+#+",
+            "..+.+.v.+.+..",
+            ".#.#.#v#.#.#.",
+            "5++...v...++6",
+            "+#+#.#v#.#+#+",
+            "+>>>>>+<<<<<+",
+            ".#.#.###.#.#.",
+            "3...+#W#+...4",
+            "+#+#.###.#+#+",
+            "++...+++...++",
+        },
+    };
+
+    internal static char PyramidFlow(int variant, int x, int y)
+    {
+        if (x is < 0 or > 12 || y is < 0 or > 10) return '.';
+        char symbol = PyramidField[variant][y][x];
+        return ReefFlows.IndexOf(symbol) >= 0 ? symbol : '.';
+    }
+
+    internal static bool IsPyramid(int variant, int x, int y)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+            if (x + dx is >= 0 and < 13 && y + dy is >= 0 and < 11 && PyramidField[variant][y + dy][x + dx] == 'W')
+                return true;
+        return false;
+    }
+
     internal static bool IsCoral(int variant, int x, int y)
     {
         for (int dy = -1; dy <= 1; dy++)
@@ -1672,10 +1764,11 @@ public static class BattleArenaLayout
         "BattleMode_18" => 18,
         "BattleMode_19" => 19,
         "BattleMode_20" => 20,
+        "BattleMode_21" => 21,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 20;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= 21;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
@@ -1689,10 +1782,11 @@ public static class BattleArenaLayout
 
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage is >= 3 and <= 20 || (stage == 2 && variant > 0))
+        if (stage is >= 3 and <= 21 || (stage == 2 && variant > 0))
         {
             var rows = stage switch
             {
+                21 => PyramidField[variant],
                 20 => ReefField[variant],
                 19 => VolcanoField[variant],
                 18 => BoilerRoom[variant],
@@ -1734,6 +1828,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 21) return PyramidField[variant][y][x] is '#' or 'W';
         if (stage == 20) return ReefField[variant][y][x] is '#' or 'C';
         if (stage == 19) return VolcanoField[variant][y][x] is '#' or 'O';
         if (stage == 18) return BoilerRoom[variant][y][x] is '#' or 'O';
@@ -1768,6 +1863,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
+        if (stage == 21) return PyramidField[variant][y][x] != '.';
         if (stage == 20) return ReefField[variant][y][x] != '.';
         if (stage == 19) return VolcanoField[variant][y][x] != '.';
         if (stage == 18) return BoilerRoom[variant][y][x] != '.';
@@ -1850,6 +1946,7 @@ public static class BattleArenaLayout
 
         int target = stage switch
         {
+            21 => 52,
             20 => 52,
             19 => 57,
             18 => 46,
@@ -1949,7 +2046,7 @@ public static class BattleArenaLayout
             var ground = y == 0 ? shadow : !IsWall(variant, x, y - 1, stage) ? game.groundTile :
                 stage is 8 or 16 or 17 ? game.indestructibleGroundShadowTile : shadow;
             // This floor has a distinct top border and no pillar shadows.
-            if (stage is 18 or 19 or 20 || (stage == 15 && y > 0)) ground = game.groundTile;
+            if (stage is >= 18 and <= 21 || (stage == 15 && y > 0)) ground = game.groundTile;
             if (stage == 13 && game.groundShadowTile && y > 0 && IsWall(variant, x, y - 1, stage))
                 ground = game.groundShadowTile;
             if (stage == 9 && !wall)
@@ -1962,7 +2059,7 @@ public static class BattleArenaLayout
             if (special == 'F' && game.groundShadowIgnoredTiles is { Length: > 0 } fireTiles)
                 ground = fireTiles[0];
             // The wooden posts have transparent corners over animated water.
-            floor.SetTile(cell, wall && stage is not (8 or 19 or 20) ? null : ground);
+            floor.SetTile(cell, wall && stage is not (8 or 19 or 20 or 21) ? null : ground);
             blocks.SetTile(cell, special == 'D' ? dynamite : null);
         }
 
@@ -2021,13 +2118,19 @@ public static class BattleArenaLayout
                 roof.ConfigureArena(variant, Origin);
         }
 
-        if (stage is 18 or 19 && Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+        if (stage is 18 or 19 or 21 && Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
             game.ArenaWarnings = new BattleArenaWarnings(Vector2Int.RoundToInt(floor.GetCellCenterWorld(Origin)));
 
         if (stage == 20 && floor.GetComponentInParent<BattleMode20ReefController>() is { } reef)
         {
             reef.Configure(variant, Origin, walls, floor, game.groundTile);
             game.Reef = reef;
+        }
+
+        if (stage == 21 && floor.GetComponentInParent<BattleMode21PyramidController>() is { } pyramids)
+        {
+            pyramids.Configure(variant, Origin, walls, blocks, floor);
+            game.Pyramid = pyramids;
         }
 
         if (stage == 19 && floor.GetComponentInParent<BattleMode19VolcanoController>() is { } volcanoes)

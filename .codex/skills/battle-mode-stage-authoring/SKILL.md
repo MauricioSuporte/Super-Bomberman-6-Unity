@@ -180,7 +180,16 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 - Chão na ordem -2, dispositivos na -1 e Indestructibles na 0, para a morte súbita cobrir os dispositivos. `Device` devolve `.` quando um tile sólido caiu sobre a célula.
 - Bolhas de destruição e de ambiente usam `localOnly`: a arena cabe em uma tela e cada peer desenha as suas, sem tráfego. O azul das bordas (`BlueCameraEdgeOverlay`) e a ondulação (`StageHeatDistortionRendererFeature`) escolhem a cena pelo nome.
 - As COMs contornam os dispositivos. `BattleModeComStage20ReefAbility` entra neles de propósito para fugir ou passear e segura a direção do lançamento, porque sem direção o geyser quica no lugar para sempre. O fogo para antes do geyser, então a célula dele conta como abrigo durante a carga. Um pouso vale quando nada queima na hora da chegada (`GetAbilityDangerAfter`), e uma correnteza só vale se cada célula do trajeto estiver livre na passagem. Entrar contra o fluxo também serve, porque arremessa a COM três células para trás. A busca só roda com perigo, sem saída a pé e com dispositivo a até seis células.
-- O save ganhou a posição 20. A próxima arena livre é a 21.
+- O save ganhou a posição 20.
+
+## Fase 21 — Pyramid
+
+- Usa os tiles e efeitos da 3-4. `BattleArenaLayout.PyramidField` guarda as máscaras: `W` é o centro de uma pirâmide sólida de 3×3, `>` `^` `<` `v` são areia movediça e `+` é piso reservado. A mordida cai a duas células do `W` em cada direção, então reserve essas células. `BattleMode21PyramidController` pinta tudo em cada peer e cria uma minhoca por pirâmide.
+- `Stage34BigWormHazard` atende a campanha e a arena. Na arena, `ConfigureArena` precisa rodar com o objeto inativo. O período é de 6 s, com 3 s de diferença entre duas minhocas. A autoridade escolhe a boca, avisa `ArenaWarnings` e envia o feedback 16 com `minhoca × 4 + boca`. O cliente só mostra a animação e toca o som. Mordida coberta por bloco ou parede é pulada.
+- A areia usa `BattleMode5ConveyorController.ConfigureArenaTiles`, com a direção nos próprios tiles, a 1,25 tile/s. O caminho é lido uma vez. Sem areia (ORIGINAL), o componente fica desligado.
+- A tempestade usa `Stage34SandstormEffect` com `localOnly`: cada peer desenha a sua, sem tráfego, e o servidor em batch não desenha nada.
+- As COMs fogem das mordidas por `ArenaWarnings`. `BattleModeComStage21SandAbility` cobre a areia: evita ser arrastada para uma mordida, foge a favor do fluxo, solta bombas que a areia leva até um inimigo e às vezes pega carona até ele.
+- O save ganhou a posição 21. A próxima arena livre é a 22.
 
 ## Abertura de rodada
 

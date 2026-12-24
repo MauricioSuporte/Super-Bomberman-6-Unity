@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -668,12 +668,13 @@ public abstract class BattleModeComEditModeTests
         save.battleModeManStageWins[17] = save.battleModeManStageWins[18] = true;
         typeof(SaveSystem).GetMethod("EnsureBattleModeManStageWins", BindingFlags.NonPublic | BindingFlags.Static)
             .Invoke(null, new object[] { save });
-        Assert.AreEqual(20, save.battleModeManStageWins.Length);
+        Assert.AreEqual(21, save.battleModeManStageWins.Length);
         Assert.IsTrue(save.battleModeManStageWins[17]);
         Assert.IsTrue(save.battleModeManStageWins[18]);
         Assert.IsFalse(save.battleModeManStageWins[19]);
         Assert.AreEqual(20, BattleArenaLayout.Stage("BattleMode_20"));
-        Assert.IsFalse(BattleArenaLayout.HasVariants(21));
+        Assert.AreEqual(21, BattleArenaLayout.Stage("BattleMode_21"));
+        Assert.IsFalse(BattleArenaLayout.HasVariants(22));
     }
 
     [Test]
@@ -842,6 +843,169 @@ public abstract class BattleModeComEditModeTests
         finally
         {
             UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    [Test]
+    public void PyramidSandFlowsToOpenFloorAndEveryBiteStaysReachable([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var map = BattleArenaLayout.PyramidField[variant];
+        bool Open(Vector2Int p) => p.x is >= 0 and <= 12 && p.y is >= 0 and <= 10 && !BattleArenaLayout.IsWall(variant, p.x, p.y, 21);
+        int worms = 0, sand = 0;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            var cell = new Vector2Int(x, y);
+            if (map[y][x] == 'W')
+            {
+                worms++;
+                int bites = 0;
+                foreach (var side in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+                {
+                    var bite = cell + side * 2;
+                    Assert.AreEqual('#', map[y + side.y][x + side.x]);
+                    if (!Open(bite)) continue;
+                    bites++;
+                    Assert.IsTrue(BattleArenaLayout.IsReserved(variant, bite.x, bite.y, 21) && !char.IsDigit(map[bite.y][bite.x]), $"Bite {bite}");
+                }
+                Assert.GreaterOrEqual(bites, 3);
+            }
+            char symbol = BattleArenaLayout.PyramidFlow(variant, x, y);
+            if (symbol == '.') continue;
+            sand++;
+            var flow = BattleArenaLayout.ReefStep(symbol);
+            var next = cell + new Vector2Int(flow.x, -flow.y);
+            Assert.IsTrue(Open(next) && BattleArenaLayout.IsReserved(variant, next.x, next.y, 21) && !char.IsDigit(map[next.y][next.x]), $"Sand {cell}");
+            Assert.AreNotEqual(-flow, BattleArenaLayout.ReefStep(BattleArenaLayout.PyramidFlow(variant, next.x, next.y)), $"Sand {cell} is blocked by the next cell");
+        }
+        Assert.Greater(worms, 0);
+        Assert.AreEqual(variant > 0, sand > 0, "Only the original has no quicksand.");
+    }
+
+    [Test]
+    public void PyramidSceneWiresTheSandWormsAndLocalStorm()
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/Scenes/BattleMode_21.unity");
+        try
+        {
+            BattleMode21PyramidController pyramid = null;
+            StageAssets.Stage34SandstormEffect storm = null;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (!pyramid) pyramid = root.GetComponentInChildren<BattleMode21PyramidController>(true);
+                if (!storm) storm = root.GetComponentInChildren<StageAssets.Stage34SandstormEffect>(true);
+            }
+            object Read(object owner, string name) => owner.GetType().GetField(name, hidden).GetValue(owner);
+            foreach (var (name, count) in new[] { ("pyramid", 9), ("pyramidShadows", 3), ("edges", 3), ("quicksand", 4) })
+            {
+                var tiles = (TileBase[])Read(pyramid, name);
+                Assert.AreEqual(count, tiles.Length, name);
+                CollectionAssert.AllItemsAreNotNull(tiles, name);
+            }
+            // The conveyor reads the flow from the tiles, so both sides must agree on them.
+            var sand = (TileBase[])Read(pyramid, "quicksand");
+            Assert.IsTrue(pyramid.Belts);
+            string[] sides = { "up", "right", "down", "left" };
+            for (int i = 0; i < sides.Length; i++) Assert.AreSame(Read(pyramid.Belts, sides[i] + "ConveyorTile"), sand[i]);
+            Assert.IsTrue((bool)Read(storm, "localOnly"));
+        }
+        finally
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    [Test]
+    public void PyramidBitesSkipBlockedCellsAndSandWarnsBeforeCarryingACom()
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        var instance = typeof(GameManager).GetProperty("Instance");
+        var previous = GameManager.Instance;
+        var root = new GameObject("Pyramid", typeof(Grid));
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        var sand = new Tile[4];
+        try
+        {
+            Tilemap Map(string name)
+            {
+                var map = new GameObject(name, typeof(Tilemap)).GetComponent<Tilemap>();
+                map.transform.SetParent(root.transform, false);
+                map.tileAnchor = Vector3.zero;
+                return map;
+            }
+            var ground = Map("Ground");
+            var walls = Map("Indestructibles");
+            var blocks = Map("Destructibles");
+
+            var worm = new GameObject("Worm");
+            worm.SetActive(false);
+            worm.transform.SetParent(root.transform, false);
+            var hazard = worm.AddComponent<StageAssets.Stage34BigWormHazard>();
+            hazard.ConfigureArena(0, new Vector2(-1f, 0f), walls, blocks);
+            var pick = hazard.GetType().GetMethod("TryPickAttackPoint", hidden);
+            bool Picks() => (bool)pick.Invoke(hazard, new object[] { null });
+            Assert.IsTrue(Picks());
+            foreach (var cell in new[] { new Vector3Int(-3, 0, 0), new Vector3Int(1, 0, 0), new Vector3Int(-1, 2, 0) }) walls.SetTile(cell, tile);
+            Assert.IsTrue(Picks(), "One mouth is still open.");
+            blocks.SetTile(new Vector3Int(-1, -2, 0), tile);
+            Assert.IsFalse(Picks(), "A block shields the last bite.");
+
+            var stage = new GameObject("Stage");
+            stage.SetActive(false);
+            stage.transform.SetParent(root.transform, false);
+            stage.AddComponent<GroundTileResolver>();
+            var belts = stage.AddComponent<BattleMode5ConveyorController>();
+            string[] sides = { "up", "right", "down", "left" };
+            for (int i = 0; i < sand.Length; i++)
+            {
+                sand[i] = ScriptableObject.CreateInstance<Tile>();
+                belts.GetType().GetField(sides[i] + "ConveyorTile", hidden).SetValue(belts, sand[i]);
+            }
+            // Row 2 of the carousel flows right from (-3, 2) and turns down at (1, 2).
+            for (int x = -3; x < 1; x++) ground.SetTile(new Vector3Int(x, 2, 0), sand[1]);
+            ground.SetTile(new Vector3Int(1, 2, 0), sand[2]);
+            belts.ConfigureArenaTiles(ground, blocks, walls);
+            Assert.IsTrue(belts.enabled);
+            Assert.IsTrue(belts.TryGetConveyorMotion(new Vector2(-2f, 2f), out var motion, out float speed));
+            Assert.AreEqual(Vector2.right, motion);
+            Assert.AreEqual(1.25f, speed);
+
+            var pyramid = stage.AddComponent<BattleMode21PyramidController>();
+            walls.ClearAllTiles();
+            foreach (var (field, value) in new (string, object)[] { ("variant", 1), ("origin", new Vector3Int(-7, 4, 0)), ("walls", walls), ("belts", belts) })
+                pyramid.GetType().GetField(field, hidden).SetValue(pyramid, value);
+            var managers = new GameObject("Manager");
+            managers.SetActive(false);
+            managers.transform.SetParent(root.transform, false);
+            var game = managers.AddComponent<GameManager>();
+            game.Pyramid = pyramid;
+            game.ArenaWarnings = new BattleArenaWarnings(new Vector2Int(-7, 4));
+            instance.SetValue(null, game);
+            var player = new GameObject("COM", typeof(Rigidbody2D), typeof(CircleCollider2D));
+            player.SetActive(false);
+            player.transform.SetParent(root.transform, false);
+            var movement = player.AddComponent<MovementController>();
+            var ability = player.AddComponent<BattleModeComStage21SandAbility>();
+            typeof(BattleModeComShortcutAbility).GetField("movement", hidden).SetValue(ability, movement);
+            stage.SetActive(true);
+
+            var upstream = new Vector2Int(-2, 2);
+            Assert.IsFalse(ability.TryGetDangerSeconds(upstream, out _));
+            game.ArenaWarnings.Announce(new Vector2Int(-1, 2), Time.time, 1f, 0.5f);
+            Assert.IsTrue(ability.TryGetDangerSeconds(upstream, out float danger), "The sand would carry the COM into the bite.");
+            Assert.AreEqual(1f, danger, 0.01f);
+            Assert.IsFalse(ability.TryGetDangerSeconds(new Vector2Int(0, 2), out _), "The flow leads away from it.");
+            Assert.AreEqual('>', pyramid.Flow(upstream));
+            walls.SetTile(new Vector3Int(-2, 2, 0), tile);
+            Assert.AreEqual('.', pyramid.Flow(upstream), "A fallen wall stops the sand.");
+        }
+        finally
+        {
+            instance.SetValue(null, previous);
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(tile);
+            foreach (var item in sand) if (item) Object.DestroyImmediate(item);
         }
     }
 
@@ -1171,6 +1335,11 @@ public abstract class BattleModeComEditModeTests
     [TestCase(17, 2, 40)]
     [TestCase(17, 3, 38)]
     [TestCase(17, 4, 36)]
+    [TestCase(21, 0, 35)]
+    [TestCase(21, 1, 35)]
+    [TestCase(21, 2, 40)]
+    [TestCase(21, 3, 40)]
+    [TestCase(21, 4, 35)]
     [TestCase(20, 0, 30)]
     [TestCase(20, 1, 30)]
     [TestCase(20, 2, 30)]
@@ -1371,7 +1540,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

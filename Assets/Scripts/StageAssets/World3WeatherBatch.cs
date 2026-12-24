@@ -11,10 +11,10 @@ namespace StageAssets
         private readonly Material material;
         private readonly Vector3[] vertices;
 
-        internal static World3WeatherBatch Create(Camera camera, int count, Color[] palette)
+        internal static World3WeatherBatch Create(Camera camera, int count, Color[] palette, bool localOnly = false)
         {
             if (!MobileControlsAutoBootstrap.IsPortMaster || Mirror.NetworkServer.active ||
-                !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || count > 16383)
+                !localOnly && !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || count > 16383)
                 return null;
             var shader = Resources.Load<Shader>("World3Weather");
             return shader && shader.isSupported ? new World3WeatherBatch(camera, count, palette, shader) : null;

@@ -18,6 +18,7 @@ public static class BattleModeComStageAbilityLoader
     private const string BattleMode15SceneName = "BattleMode_15";
     private const string BattleMode16SceneName = "BattleMode_16";
     private const string BattleMode20SceneName = "BattleMode_20";
+    private const string BattleMode21SceneName = "BattleMode_21";
 
     public static bool EnsureForActiveStage(GameObject playerObject)
     {
@@ -73,6 +74,9 @@ public static class BattleModeComStageAbilityLoader
                 EnsureAbility<BattleModeComStage16MazeJumpAbility>(playerObject),
             BattleMode20SceneName =>
                 EnsureAbility<BattleModeComStage20ReefAbility>(playerObject),
+            BattleMode21SceneName =>
+                EnsureAbility<BattleModeComStage5ConveyorAwarenessAbility>(playerObject) |
+                EnsureAbility<BattleModeComStage21SandAbility>(playerObject),
             _ => false
         };
     }

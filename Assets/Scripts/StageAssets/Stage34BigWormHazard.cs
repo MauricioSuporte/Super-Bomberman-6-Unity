@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Assets.Scripts.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
@@ -8,7 +9,8 @@ namespace StageAssets
 {
     /// <summary>
     /// Room 1's invulnerable Big Worm hazard. It telegraphs from one of the four
-    /// surrounding holes, then strikes the shared centre tile.
+    /// surrounding holes, then strikes the shared centre tile. The pyramid arena
+    /// reuses it with one hazard per pyramid and server-approved bites.
     /// </summary>
     public sealed class Stage34BigWormHazard : MonoBehaviour
     {
@@ -32,6 +34,8 @@ namespace StageAssets
         private const float AttackDuration = 0.5f;
         private const float AttackPeriod = 10f;
         private const float DamageRadius = 0.3f;
+        private const float ArenaAttackPeriod = 6f;
+        private const float ArenaAttackStagger = 3f;
 
         private static readonly AttackPoint[] AttackPoints =
         {
@@ -76,6 +80,12 @@ namespace StageAssets
         private AudioClip attackSfx;
         private Coroutine attackRoutine;
         private bool loggedMissingRoom;
+        private int arenaIndex = -1;
+        private Vector2 center = SpriteCenter;
+        private Tilemap arenaWalls;
+
+        private bool IsArena => arenaIndex >= 0;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
@@ -125,7 +135,27 @@ namespace StageAssets
             CreateSprites();
         }
 
-        private void OnEnable() => attackRoutine = StartCoroutine(AttackLoop());
+        internal void ConfigureArena(int index, Vector2 pyramidCenter, Tilemap walls, Tilemap blocks)
+        {
+            arenaIndex = index;
+            center = pyramidCenter;
+            arenaWalls = walls;
+            destructibleTilemap = blocks;
+        }
+
+        internal void PresentArena(int point)
+        {
+            if (!IsArena || NetSync.ShouldSimulateLocally || point < 0 || point >= AttackPoints.Length) return;
+            if (attackRoutine != null) StopCoroutine(attackRoutine);
+            audioSource.Stop();
+            attackRoutine = StartCoroutine(AttackRoutine(AttackPoints[point]));
+        }
+
+        private void OnEnable()
+        {
+            if (!IsArena) attackRoutine = StartCoroutine(AttackLoop());
+            else if (NetSync.ShouldSimulateLocally) attackRoutine = StartCoroutine(ArenaLoop());
+        }
 
         private void OnDisable()
         {
@@ -135,6 +165,27 @@ namespace StageAssets
             attackRoutine = null;
             Hide();
         }
+
+        private IEnumerator ArenaLoop()
+        {
+            // Several worms take turns. Time.time stands still during the intro and pauses.
+            yield return new WaitForSeconds(ArenaAttackPeriod + arenaIndex * ArenaAttackStagger);
+            while (NetSync.ShouldSimulateLocally)
+            {
+                float startedAt = Time.time;
+                if (TryPickAttackPoint(out AttackPoint point))
+                {
+                    BombermanNetworkManager.SendBattleFeedback(BattleMode21PyramidController.Bite,
+                        steps: arenaIndex * AttackPoints.Length + Array.IndexOf(AttackPoints, point));
+                    GameManager.Instance?.ArenaWarnings?.Announce(Vector2Int.RoundToInt(TargetOf(point)),
+                        startedAt, TelegraphDuration, AttackDuration);
+                    yield return AttackRoutine(point);
+                }
+                yield return new WaitForSeconds(Mathf.Max(0.5f, startedAt + ArenaAttackPeriod - Time.time));
+            }
+        }
+
+        private Vector2 TargetOf(AttackPoint point) => center + point.TargetTilePosition - SpriteCenter;
 
         private IEnumerator AttackLoop()
         {
@@ -178,7 +229,7 @@ namespace StageAssets
 
         private IEnumerator AttackRoutine(AttackPoint point)
         {
-            transform.position = SpriteCenter;
+            transform.position = center;
             spriteRenderer.flipX = point.Direction == Direction.Left;
 
             Sprite[] sprites = GetSprites(point.Direction);
@@ -217,11 +268,22 @@ namespace StageAssets
                 yield break;
             }
 
-            EnableDamageAreaCollider();
-            DamagePlayersOnTargetTile(point);
+            if (!IsArena || NetSync.ShouldSimulateLocally)
+            {
+                EnableDamageAreaCollider();
+                DamagePlayersOnTargetTile(point);
+            }
             // The supplied effect is longer than the strike animation. Use the
             // source's clip playback so it can end exactly with the 0.5 s hit.
-            GameAudioSettings.PlaySfxClip(audioSource, attackSfx);
+            if (!IsArena)
+                GameAudioSettings.PlaySfxClip(audioSource, attackSfx);
+            else if (attackSfx != null)
+            {
+                // Every peer plays its own strike here, so nothing is sent.
+                audioSource.clip = attackSfx;
+                audioSource.volume = GameAudioSettings.ApplySfxVolume(1f);
+                audioSource.Play();
+            }
 
             int firstAttackFrame = EyeFrameCount + EmergeFrameCount;
             int attackFrameCount = sprites.Length - firstAttackFrame;
@@ -260,7 +322,7 @@ namespace StageAssets
 
         private void DamagePlayersOnTargetTile(AttackPoint point)
         {
-            Vector2 target = point.TargetTilePosition;
+            Vector2 target = TargetOf(point);
             MovementController[] players = StageAssets.World3RoomProgressionController.GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
@@ -291,6 +353,8 @@ namespace StageAssets
 
         private bool IsRoomOccupied()
         {
+            if (IsArena) return true;
+
             MovementController[] players = StageAssets.World3RoomProgressionController.GetPlayers();
             for (int i = 0; i < players.Length; i++)
             {
@@ -351,7 +415,9 @@ namespace StageAssets
             if (destructibleTilemap == null)
                 return false;
 
-            Vector3Int cell = destructibleTilemap.WorldToCell(point.TargetTilePosition);
+            Vector3Int cell = destructibleTilemap.WorldToCell(TargetOf(point));
+            // Sudden Death can close a bite, and layouts may put one past the border.
+            if (IsArena && arenaWalls != null && arenaWalls.HasTile(cell)) return true;
             return destructibleTilemap.HasTile(cell);
         }
 
@@ -397,7 +463,7 @@ namespace StageAssets
             if (damageAreaCollider == null)
                 return;
 
-            Vector2 target = point.TargetTilePosition;
+            Vector2 target = TargetOf(point);
             damageAreaCollider.transform.position = new Vector3(target.x, target.y, 0f);
         }
 

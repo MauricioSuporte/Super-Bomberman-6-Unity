@@ -945,6 +945,18 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         RefreshConveyorAnimatedTileVisuals();
     }
 
+    // Arena quicksand keeps the direction in the tiles themselves and never changes.
+    internal void ConfigureArenaTiles(Tilemap floor, Tilemap blocks, Tilemap walls)
+    {
+        groundTilemap = floor;
+        destructibleTilemap = blocks;
+        indestructibleTilemap = walls;
+        hasArenaLayout = false;
+        BuildConveyorPath();
+        hasArenaLayout = true;
+        enabled = conveyorCells.Count > 0;
+    }
+
     void BuildConveyorPath()
     {
         // The Battle Mode grid is fixed until scene teardown. Campaign belts can change.

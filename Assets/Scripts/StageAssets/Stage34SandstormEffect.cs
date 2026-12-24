@@ -6,7 +6,8 @@ namespace StageAssets
     /// <summary>
     /// Screen-anchored one-pixel sand grains for Stage 3-4. The grains are
     /// children of the gameplay camera, so the camera's pixel-perfect viewport
-    /// also clips them to the safe frame.
+    /// also clips them to the safe frame. The pyramid arena is a single room and
+    /// every peer draws its own storm.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class Stage34SandstormEffect : MonoBehaviour
@@ -30,6 +31,8 @@ namespace StageAssets
             new(0.74f, 0.52f, 0.33f, 0.72f)
         };
 
+        [SerializeField] private bool localOnly;
+
         private readonly Grain[] grains = new Grain[GrainCount];
 
         private Camera targetCamera;
@@ -46,6 +49,12 @@ namespace StageAssets
 
         private void Start()
         {
+            if (localOnly && Application.isBatchMode)
+            {
+                enabled = false;
+                return;
+            }
+
             targetCamera = Camera.main;
             InitializeIfPossible();
         }
@@ -143,6 +152,8 @@ namespace StageAssets
 
         private bool IsAllowedRoomOccupied()
         {
+            if (localOnly) return true;
+
             if (roomOneBounds == null)
                 roomOneBounds = World3RoomProgressionController.FindRoomBounds(RoomOneName);
 
@@ -174,7 +185,7 @@ namespace StageAssets
 
             viewportWidthPixels = width;
             viewportHeightPixels = height;
-            batch = World3WeatherBatch.Create(targetCamera, grains.Length, SandColors);
+            batch = World3WeatherBatch.Create(targetCamera, grains.Length, SandColors, localOnly);
             if (batch == null) grainSprite = CreateGrainSprite();
 
             for (int i = 0; i < grains.Length; i++)

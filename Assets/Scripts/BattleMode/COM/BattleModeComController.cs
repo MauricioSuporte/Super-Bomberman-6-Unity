@@ -9298,6 +9298,28 @@ public sealed class BattleModeComController : MonoBehaviour
         Vector2Int startTile)
         => IsWalkableTile(tile, startTile);
 
+    // For bombs that travel away from the COM. Its own way out is checked separately,
+    // since the blast often crosses the cell where the bomb was dropped.
+    internal bool WouldAbilityBlastHitEnemy(Vector2Int bombTile, Vector2Int myTile)
+    {
+        int radius = GetPlannedBombRadiusAt(myTile);
+        bool hitsEnemy = false;
+        activePlayers.Clear();
+        PlayerIdentity.GetActivePlayers(activePlayers);
+        foreach (var player in activePlayers)
+        {
+            if (!player || player == identity || !player.TryGetComponent<MovementController>(out var target) ||
+                target.isDead || target.IsEndingStage ||
+                !IsTileInBlastLineRuntime(bombTile, WorldToTile(player.transform.position), radius)) continue;
+            if (IsAlly(player.playerId)) return false;
+            hitsEnemy = true;
+        }
+        return hitsEnemy;
+    }
+
+    internal bool TryGetAbilityNearestEnemy(Vector2Int myTile, out Vector2Int enemyTile)
+        => TryFindNearestEnemy(myTile, out _, out enemyTile, out _);
+
     internal bool IsAbilityTileBlockedByBomb(Vector2Int tile)
         => IsBombAtTile(tile) && !ComCanPassThroughBombs();
 

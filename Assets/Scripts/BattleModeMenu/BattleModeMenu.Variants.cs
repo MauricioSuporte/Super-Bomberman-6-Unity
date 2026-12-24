@@ -142,6 +142,7 @@ public sealed partial class BattleModeMenu
             var names = stage switch
             {
                 10 or 11 => text.PowerZoneVariants,
+                21 => text.PyramidVariants,
                 20 => text.ReefVariants,
                 19 => text.VolcanoVariants,
                 18 => text.BoilerVariants,
@@ -243,7 +244,10 @@ public sealed partial class BattleModeMenu
             bool spring = previewStage == 4 && !wall && BattleArenaLayout.IsSpring(variant, x, y);
             bool crater = previewStage == 19 && x is >= 0 and < 13 && y is >= 0 and < 11 &&
                 BattleArenaLayout.VolcanoField[variant][y][x] == 'O';
-            char reef = previewStage == 20 && !wall ? BattleArenaLayout.ReefDevice(variant, x, y) : '.';
+            char reef = previewStage == 20 && !wall ? BattleArenaLayout.ReefDevice(variant, x, y) :
+                previewStage == 21 ? BattleArenaLayout.PyramidFlow(variant, x, y) : '.';
+            bool tomb = previewStage == 21 && wall && BattleArenaLayout.IsPyramid(variant, x, y);
+            bool worm = tomb && BattleArenaLayout.PyramidField[variant][y][x] == 'W';
             var flow = BattleArenaLayout.ReefStep(reef);
             bool coral = previewStage == 20 && wall && BattleArenaLayout.IsCoral(variant, x, y);
             char furnace = previewStage == 18 && x is >= 0 and < 13 && y is >= 0 and < 11
@@ -262,6 +266,10 @@ public sealed partial class BattleModeMenu
                 else if (occupied && !items && u >= 1 && u <= 5 && v >= 1 && v <= 5)
                     color = u == 1 || v == 1 ? rim : brick;
                 else if (!wall && u < 7 && v < 7) color = floor;
+                if (tomb)
+                    color = worm && (u - 3) * (u - 3) + (v - 3) * (v - 3) <= 8
+                        ? v == 3 && u is 2 or 4 ? shine : new Color32(228, 108, 10, 255)
+                        : (u + v * 2) % 6 == 0 ? shade : new Color32(196, 172, 92, 255);
                 if (coral && u < 7 && v < 7)
                     color = (u * 3 + v * 5 + x) % 7 < 3 ? new Color32(236, 72, 122, 255) : new Color32(74, 150, 40, 255);
                 if (reef == 'G' && u < 7 && v < 7)
