@@ -1568,11 +1568,11 @@ public static class BattleArenaLayout
         "BattleMode_16" => 16,
         "BattleMode_17" => 17,
         "BattleMode_18" => 18,
-        "BattleMode_20" => 20,
+        "BattleMode_19" => 19,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 18 or 20;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= 19;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
@@ -1586,11 +1586,11 @@ public static class BattleArenaLayout
 
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage is >= 3 and <= 18 or 20 || (stage == 2 && variant > 0))
+        if (stage is >= 3 and <= 19 || (stage == 2 && variant > 0))
         {
             var rows = stage switch
             {
-                20 => VolcanoField[variant],
+                19 => VolcanoField[variant],
                 18 => BoilerRoom[variant],
                 17 => TractorField[variant],
                 16 => HoppingMaze[variant],
@@ -1630,7 +1630,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
-        if (stage == 20) return VolcanoField[variant][y][x] is '#' or 'O';
+        if (stage == 19) return VolcanoField[variant][y][x] is '#' or 'O';
         if (stage == 18) return BoilerRoom[variant][y][x] is '#' or 'O';
         if (stage == 17) return TractorField[variant][y][x] == '#';
         if (stage == 16) return HoppingMaze[variant][y][x] == '#';
@@ -1663,7 +1663,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
-        if (stage == 20) return VolcanoField[variant][y][x] != '.';
+        if (stage == 19) return VolcanoField[variant][y][x] != '.';
         if (stage == 18) return BoilerRoom[variant][y][x] != '.';
         if (stage == 17) return TractorField[variant][y][x] != '.';
         if (stage == 16) return HoppingMaze[variant][y][x] != '.';
@@ -1744,7 +1744,7 @@ public static class BattleArenaLayout
 
         int target = stage switch
         {
-            20 => 57,
+            19 => 57,
             18 => 46,
             17 => 64,
             16 => 42,
@@ -1842,7 +1842,7 @@ public static class BattleArenaLayout
             var ground = y == 0 ? shadow : !IsWall(variant, x, y - 1, stage) ? game.groundTile :
                 stage is 8 or 16 or 17 ? game.indestructibleGroundShadowTile : shadow;
             // This floor has a distinct top border and no pillar shadows.
-            if (stage is 18 or 20 || (stage == 15 && y > 0)) ground = game.groundTile;
+            if (stage is 18 or 19 || (stage == 15 && y > 0)) ground = game.groundTile;
             if (stage == 13 && game.groundShadowTile && y > 0 && IsWall(variant, x, y - 1, stage))
                 ground = game.groundShadowTile;
             if (stage == 9 && !wall)
@@ -1855,7 +1855,7 @@ public static class BattleArenaLayout
             if (special == 'F' && game.groundShadowIgnoredTiles is { Length: > 0 } fireTiles)
                 ground = fireTiles[0];
             // The wooden posts have transparent corners over animated water.
-            floor.SetTile(cell, wall && stage != 8 ? null : ground);
+            floor.SetTile(cell, wall && stage is not (8 or 19) ? null : ground);
             blocks.SetTile(cell, special == 'D' ? dynamite : null);
         }
 
@@ -1914,7 +1914,10 @@ public static class BattleArenaLayout
                 roof.ConfigureArena(variant, Origin);
         }
 
-        if (stage == 20 && floor.GetComponentInParent<BattleMode20VolcanoController>() is { } volcanoes)
+        if (stage is 18 or 19 && Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+            game.ArenaWarnings = new BattleArenaWarnings(Vector2Int.RoundToInt(floor.GetCellCenterWorld(Origin)));
+
+        if (stage == 19 && floor.GetComponentInParent<BattleMode19VolcanoController>() is { } volcanoes)
             volcanoes.Configure(variant, Origin, walls, floor);
 
         if (stage == 18 && floor.GetComponentInParent<BattleMode18BoilerController>() is { } boilers)

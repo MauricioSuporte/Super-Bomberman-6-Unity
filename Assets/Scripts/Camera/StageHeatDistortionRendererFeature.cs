@@ -7,8 +7,8 @@ using UnityEngine.SceneManagement;
 using LegacyPixelPerfectCamera = UnityEngine.U2D.PixelPerfectCamera;
 
 /// <summary>
-/// Applies the Stage 3-2 heat-refraction pass, with per-scene material settings,
-/// to the World 3 gameplay camera.
+/// Applies the heat-refraction pass, with per-scene material settings, to the
+/// World 3 and Volcano arena gameplay cameras.
 /// </summary>
 public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeature
 {
@@ -65,11 +65,11 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         pass?.Release();
     }
 
-    private Material GetSceneDistortionMaterial(string sceneName)
+    internal Material GetSceneDistortionMaterial(string sceneName)
     {
         return sceneName switch
         {
-            "Stage_3-2" => heatDistortionMaterial,
+            "Stage_3-2" or "BattleMode_19" => heatDistortionMaterial,
             Stage33SceneName => stage33DistortionMaterial,
             _ => null
         };

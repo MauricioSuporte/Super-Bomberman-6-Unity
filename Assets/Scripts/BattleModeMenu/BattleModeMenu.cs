@@ -207,11 +207,11 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     [SerializeField] private string ruleRedHex = "#FF3030";
 
     [Header("Stage Select")]
-    [SerializeField, Min(1)] private int battleStageCount = 20;
+    [SerializeField, Min(1)] private int battleStageCount = 19;
     [SerializeField] private string battleStageScenePrefix = "BattleMode_";
     [SerializeField] private string battleStageThumbnailResourceFormat = "BattleMode/BM{0} Miniature";
-    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[20];
-    [SerializeField] private string[] battleStageNames = new string[20];
+    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[19];
+    [SerializeField] private string[] battleStageNames = new string[19];
     [SerializeField] private Vector2 stageSelectRootOffset = Vector2.zero;
     [SerializeField] private Vector2 stageTitleOffset = new(0f, 272f);
     [SerializeField] private Vector2 stageTitleSize = new(520f, 42f);
@@ -3115,7 +3115,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     {
         int normalizedDirection = direction < 0 ? -1 : 1;
         stageCarouselFromIndex = Mathf.Clamp(selectedStageIndex, 0, GetBattleStageCount() - 1);
-        selectedStageIndex = OffsetStageIndex(selectedStageIndex, normalizedDirection, GetBattleStageCount());
+        selectedStageIndex = WrapIndex(selectedStageIndex + normalizedDirection, GetBattleStageCount());
         stageCarouselDirection = normalizedDirection;
         stageCarouselElapsed = 0f;
         stageCarouselAnimating = true;
@@ -3158,7 +3158,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                 continue;
 
             int offset = firstOffset + i;
-            int zeroBasedStageIndex = OffsetStageIndex(stageCarouselFromIndex, offset, count);
+            int zeroBasedStageIndex = WrapIndex(stageCarouselFromIndex + offset, count);
             float relativePosition = offset - (direction * easedProgress);
             ApplyStageCarouselImage(image, zeroBasedStageIndex + 1, relativePosition);
             if (!stageCarouselAnimating && offset == 0)
@@ -3231,22 +3231,14 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         text.alignment = TextAlignmentOptions.Center;
     }
 
-    // Keep scene and save IDs stable while stage 19 is reserved.
-    internal static int OffsetStageIndex(int index, int offset, int count)
-    {
-        if (count < 20) return WrapIndex(index + offset, count);
-        int slot = WrapIndex((index == 19 ? 18 : index) + offset, count - 1);
-        return slot == 18 ? 19 : slot;
-    }
-
     private int GetBattleStageCount()
     {
-        return Mathf.Clamp(battleStageCount, 1, 20);
+        return Mathf.Clamp(battleStageCount, 1, 19);
     }
 
     private string GetBattleStageSceneName(int stageIndex)
     {
-        int normalized = Mathf.Clamp(stageIndex, 1, 20);
+        int normalized = Mathf.Clamp(stageIndex, 1, 19);
         return $"{battleStageScenePrefix}{normalized}";
     }
 

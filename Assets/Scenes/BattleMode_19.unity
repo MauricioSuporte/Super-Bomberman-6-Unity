@@ -463,7 +463,24 @@ MonoBehaviour:
   tileSombraChaoSobDestrutivel: {fileID: 11400000, guid: c078c560ab3620543abebe07d2773652, type: 2}
   tileSombraChaoAbaixoDoIndestrutivel: {fileID: 11400000, guid: f500cd79fa1d0274d9dbd0cf5da964f0, type: 2}
   tileDestrutivelComSombraDoIndestrutivel: {fileID: 0}
-  groundShadowIgnoredTiles: []
+  groundShadowIgnoredTiles:
+  - {fileID: 11400000, guid: d57d99df3f2f7c44cab4aab1f8333dd4, type: 2}
+  - {fileID: 11400000, guid: 67ad0daa69bd4714dbe6b73a245ee9b9, type: 2}
+  - {fileID: 11400000, guid: 090ff446fe0e4f94a9897f136f8e45bc, type: 2}
+  - {fileID: 11400000, guid: d17f9796f1ace27458c8ac5c34269eaf, type: 2}
+  - {fileID: 11400000, guid: f6d6304cba31531488ef188bfc04faed, type: 2}
+  - {fileID: 11400000, guid: 8ba9f9db9e8454e42905ceafb66cb922, type: 2}
+  - {fileID: 11400000, guid: 34992ea05abcc5d478165ce3b733c525, type: 2}
+  - {fileID: 11400000, guid: fb4efb4b49633fb4cb059abfd90d8d99, type: 2}
+  - {fileID: 11400000, guid: 4721a6a4281b0a249bf7138c5b206697, type: 2}
+  - {fileID: 11400000, guid: 03b29075de8c02c40a464009e17c41cf, type: 2}
+  - {fileID: 11400000, guid: 9df9bc4eee7829b4dba29144d89244f6, type: 2}
+  - {fileID: 11400000, guid: 12738b817d163fb48b489afac28acc9a, type: 2}
+  - {fileID: 11400000, guid: b990803e834830e46814e01c1a6b9cc0, type: 2}
+  - {fileID: 11400000, guid: 866aef1cbaec93b4eafd317bf7707c45, type: 2}
+  - {fileID: 11400000, guid: 027ce12b48fc4a446a13f958daaed5b2, type: 2}
+  - {fileID: 11400000, guid: be89b06024c6c914780a9a5cc9977067, type: 2}
+  - {fileID: 11400000, guid: 59238351efcb94b4d8490ae15ef6bf67, type: 2}
   indestructibleGroundShadowCasterTiles: []
   autoResolveStageTilemaps: 1
   restartAfterDeathSeconds: 4
@@ -1977,7 +1994,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -1
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
@@ -3369,7 +3386,7 @@ MonoBehaviour:
   - {fileID: -3658440072942774016, guid: 195e9c38fd474688a062510068d574b4, type: 3}
   - {fileID: -8933488945371222250, guid: 195e9c38fd474688a062510068d574b4, type: 3}
   eruptionOrigin: {x: -1, y: 0}
-  eruptionArcHeightTiles: 8
+  eruptionArcHeightTiles: 20
   eruptionSprites:
   - {fileID: -2599371591755859363, guid: a1e0a754c6c7434e90096b27e5879626, type: 3}
   - {fileID: -6520802778832601007, guid: a1e0a754c6c7434e90096b27e5879626, type: 3}
@@ -3384,7 +3401,7 @@ MonoBehaviour:
   eruptionStartSfx: {fileID: 8300000, guid: 3e5256cdc8b548928d82478bc4404ab2, type: 3}
   eruptionInTheAirSfx: {fileID: 8300000, guid: 1f9ea8c3c3e14e528a6723ea83b6408b, type: 3}
   eruptionFallSfx: {fileID: 8300000, guid: 46296ba5150e4331a1845e9784c10c27, type: 3}
-  eruptionSfxGain: 0.8
+  eruptionSfxGain: 3
   sortingLayerName: Default
   sortingOrder: 7
   roomBounds: {fileID: 0}
@@ -3502,7 +3519,7 @@ MonoBehaviour:
   - {fileID: -3658440072942774016, guid: 195e9c38fd474688a062510068d574b4, type: 3}
   - {fileID: -8933488945371222250, guid: 195e9c38fd474688a062510068d574b4, type: 3}
   eruptionOrigin: {x: -1, y: 0}
-  eruptionArcHeightTiles: 8
+  eruptionArcHeightTiles: 20
   eruptionSprites:
   - {fileID: -2599371591755859363, guid: a1e0a754c6c7434e90096b27e5879626, type: 3}
   - {fileID: -6520802778832601007, guid: a1e0a754c6c7434e90096b27e5879626, type: 3}
@@ -3517,7 +3534,7 @@ MonoBehaviour:
   eruptionStartSfx: {fileID: 8300000, guid: 3e5256cdc8b548928d82478bc4404ab2, type: 3}
   eruptionInTheAirSfx: {fileID: 8300000, guid: 1f9ea8c3c3e14e528a6723ea83b6408b, type: 3}
   eruptionFallSfx: {fileID: 8300000, guid: 46296ba5150e4331a1845e9784c10c27, type: 3}
-  eruptionSfxGain: 0.8
+  eruptionSfxGain: 3
   sortingLayerName: Default
   sortingOrder: 7
   roomBounds: {fileID: 0}
@@ -3532,7 +3549,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 177967c6afee434d87b8c07339cb8923, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattleMode20VolcanoController
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode19VolcanoController
   mountain:
   - {fileID: 11400000, guid: 718bc6b2d40cd5d42809f97b769c2df2, type: 2}
   - {fileID: 11400000, guid: 3a8f94e4315be5d4fb752cc8e24eb756, type: 2}

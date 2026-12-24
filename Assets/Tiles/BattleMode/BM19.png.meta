@@ -112,7 +112,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: BM20_0
+      name: BM19_0
       rect:
         serializedVersion: 2
         x: 0
@@ -147,7 +147,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      BM20_0: 21300000
+      BM19_0: 21300000
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

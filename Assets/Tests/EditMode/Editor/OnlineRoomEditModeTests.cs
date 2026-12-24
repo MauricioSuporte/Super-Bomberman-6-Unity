@@ -4923,7 +4923,7 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.AreEqual(4, BattleArenaLayout.Current("BattleMode_2"));
         Assert.AreEqual(0, BattleArenaLayout.Current("BattleMode_1"));
         Assert.IsFalse(BattleArenaLayout.StartsWithItems(2, 4));
-        foreach (int stage in new[] { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 })
+        foreach (int stage in new[] { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 })
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         {
             // The host can choose a bonus stage even when the receiving profile has it locked.

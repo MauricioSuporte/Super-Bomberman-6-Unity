@@ -177,6 +177,16 @@ namespace Assets.Scripts.Explosions
                 yield return new WaitForSeconds(lead);
 
             if (arena) Assets.Scripts.Netcode.BombermanNetworkManager.SendBattleFeedback(BattleMode18BoilerController.Warning);
+            if (arena && GameManager.Instance && GameManager.Instance.ArenaWarnings is { } warnings)
+            {
+                float now = Time.time;
+                for (int index = 0; index < orderedTiles.Count; index++)
+                {
+                    var world = groundTilemap.GetCellCenterWorld(orderedTiles[index].Cell);
+                    warnings.Announce(Vector2Int.RoundToInt(world), now,
+                        igniteAfterSfxDelaySeconds + index * stepDelaySeconds, flameDurationSeconds);
+                }
+            }
             Warn();
 
             float igniteDelay = Mathf.Max(0f, igniteAfterSfxDelaySeconds);
@@ -409,6 +419,9 @@ namespace Assets.Scripts.Explosions
                 Vector3 pos = groundTilemap.GetCellCenterWorld(cell);
                 pos.z = 0f;
 
+                // Coroutine steps may span several frames on slower devices.
+                if (arena && !visualOnly && GameManager.Instance)
+                    GameManager.Instance.ArenaWarnings?.Announce(Vector2Int.RoundToInt(pos), Time.time, 0f, flameDur);
                 var inst = Instantiate(powderIgniterPrefab, pos, Quaternion.identity);
                 if (inst != null)
                 {

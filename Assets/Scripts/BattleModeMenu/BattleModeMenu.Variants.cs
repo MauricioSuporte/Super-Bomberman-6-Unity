@@ -142,7 +142,7 @@ public sealed partial class BattleModeMenu
             var names = stage switch
             {
                 10 or 11 => text.PowerZoneVariants,
-                20 => text.VolcanoVariants,
+                19 => text.VolcanoVariants,
                 18 => text.BoilerVariants,
                 17 => text.TractorVariants,
                 16 => text.MazeVariants,
@@ -240,7 +240,7 @@ public sealed partial class BattleModeMenu
             char arrow = mechanic == 6 && !wall ? BattleArenaLayout.ArrowCell(variant, x, y, previewStage) : '.';
             var step = BattleArenaLayout.ConveyorStep(mechanic == 6 ? BattleArenaLayout.ArrowHeading(arrow) : conveyor);
             bool spring = previewStage == 4 && !wall && BattleArenaLayout.IsSpring(variant, x, y);
-            bool crater = previewStage == 20 && x is >= 0 and < 13 && y is >= 0 and < 11 &&
+            bool crater = previewStage == 19 && x is >= 0 and < 13 && y is >= 0 and < 11 &&
                 BattleArenaLayout.VolcanoField[variant][y][x] == 'O';
             char furnace = previewStage == 18 && x is >= 0 and < 13 && y is >= 0 and < 11
                 ? BattleArenaLayout.BoilerRoom[variant][y][x] : '.';

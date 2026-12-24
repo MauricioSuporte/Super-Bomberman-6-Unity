@@ -2,7 +2,7 @@ using StageAssets;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-public sealed class BattleMode20VolcanoController : MonoBehaviour
+public sealed class BattleMode19VolcanoController : MonoBehaviour
 {
     internal const byte Wake = 14, Launch = 15;
     [SerializeField] TileBase[] mountain;

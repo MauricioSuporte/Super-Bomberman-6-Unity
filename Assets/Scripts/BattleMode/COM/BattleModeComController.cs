@@ -10923,6 +10923,12 @@ public sealed class BattleModeComController : MonoBehaviour
         return FindBombAtTile(tile) != null;
     }
 
+    private float ArenaDangerSeconds(Vector2Int tile)
+    {
+        var warnings = gameManager?.ArenaWarnings;
+        return warnings == null ? float.PositiveInfinity : warnings.Seconds(tile, Time.time);
+    }
+
     private void SnapshotDecisionBombs()
     {
         if (decisionBombsReady)
@@ -10936,6 +10942,8 @@ public sealed class BattleModeComController : MonoBehaviour
             Vector2Int tile = WorldToTile(bomb.GetLogicalPosition());
             int radius = bomb.Owner != null ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb)) : 2;
             float seconds = bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds;
+            // A marked bomb can detonate before its own fuse runs out.
+            seconds = Mathf.Min(seconds, ArenaDangerSeconds(tile));
             decisionBombs.Add((bomb, tile, radius, seconds));
             decisionBombAtTile.TryAdd(tile, bomb);
         }
@@ -11030,7 +11038,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private float GetWorldDangerSeconds(Vector2Int tile)
     {
-        float danger = float.PositiveInfinity;
+        float danger = ArenaDangerSeconds(tile);
         // Stage abilities can announce hazards before their runtime object exists.
         for (int i = 0; i < dangerProviders.Count; i++)
         {
@@ -11080,7 +11088,7 @@ public sealed class BattleModeComController : MonoBehaviour
                 continue;
 
             float seconds = bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds;
-            danger = Mathf.Min(danger, seconds);
+            danger = Mathf.Min(danger, Mathf.Min(seconds, ArenaDangerSeconds(bombTile)));
         }
 
         return danger;

@@ -75,19 +75,24 @@ public sealed class BattleMode18BoilerController : MonoBehaviour
     // and the rest of the arena in their original layers.
     internal void CoverDoor(Tilemap walls, Vector3Int cell, Tile tile)
     {
-        var cover = new GameObject("Boiler opening").AddComponent<SpriteRenderer>();
-        cover.transform.SetParent(walls.transform, false);
-        cover.transform.position = walls.GetCellCenterWorld(cell);
+        // Bombs and blasts use order 3, riders start at 4. The renderer sorts
+        // equal orders by Y, so offset only the group pivot towards the camera.
+        var group = new GameObject("Boiler opening").AddComponent<UnityEngine.Rendering.SortingGroup>();
+        group.transform.SetParent(walls.transform, false);
+        group.transform.position = walls.GetCellCenterWorld(cell) + Vector3.down;
+        group.sortingLayerID = walls.GetComponent<TilemapRenderer>().sortingLayerID;
+        group.sortingOrder = 3;
+        var cover = new GameObject("Door sprite").AddComponent<SpriteRenderer>();
+        cover.transform.SetParent(group.transform, false);
+        cover.transform.localPosition = Vector3.up;
         cover.sprite = tile.sprite;
-        cover.sortingLayerID = walls.GetComponent<TilemapRenderer>().sortingLayerID;
-        cover.sortingOrder = 7;
         StartCoroutine(RemoveWhenReplaced());
 
         System.Collections.IEnumerator RemoveWhenReplaced()
         {
             while (walls && walls.GetTile(cell) == tile)
                 yield return null;
-            if (cover) Destroy(cover.gameObject);
+            if (group) Destroy(group.gameObject);
         }
     }
 

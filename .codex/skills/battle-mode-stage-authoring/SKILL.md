@@ -157,9 +157,13 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 - Marque o trilho com letras minúsculas consecutivas a partir de `a`, em passos ortogonais. Apenas `.` recebe blocos sorteados. As pontas precisam terminar contra uma peça sólida na direção de saída do sprite. Prefira pilares ou a carcaça da caldeira para não depender do sorteio dos blocos. A direção da chama, o tile do chão e a prévia dependem dos vizinhos consecutivos, inclusive quando dois trechos passam lado a lado.
 - A primeira bomba em qualquer acionador abre as portas e alimenta o ciclo compartilhado. Preserve o GroundTileResolver no grid, a referência explícita de ScreenRedOverlay e os tempos da 2-2. Valide a sucção, o aviso com vapor e som, o fogo e a repetição. No Battle Mode só a autoridade captura e cria colisões. As mensagens BattleFeedback 11 a 13 apresentam portas, aviso e trilho nos clientes.
 
-## Fase 20 — Volcano
+- A abertura usa um SortingGroup na ordem 3, com o pivô deslocado em Y para cobrir a bomba e o fogo sem encobrir os sprites de jogadores ou montarias das ordens 4 e 5. O vapor fica na ordem 8.
+- Os COMs compartilham BattleArenaWarnings por arena. Anuncie o trilho no aviso vermelho e os meteoros quando a marca aparecer. Atualize o tempo de perigo das bombas atingidas antes de calcular o alcance. Evite varrer a cena ou reconstruir mapas por jogador.
 
-- O índice 19 está reservado. `BattleModeMenu.OffsetStageIndex` salta esse índice entre 18 e 20. Ao preencher 19, substitua os espaços reservados de nome e retrato, remova o salto e o bloqueio em SaveSystem e ajuste o teste de navegação. Preserve os IDs das arenas existentes.
+## Fase 19 — Volcano
+
+- O antigo índice 20 foi migrado para 19, incluindo vitórias salvas. A próxima arena livre é a 20. Use o retrato em BM19.png com olhos abertos.
+- Preserve o piso sob os tiles transparentes da montanha. Mantenha Ground na ordem -1, abaixo de Indestructibles, para o piso não encobrir os tiles da morte súbita. As sombras do GameManager, inclusive groundShadowIgnoredTiles, seguem a 3-2. O calor da 3-2 vem de StageHeatDistortionRendererFeature, que escolhe o material pelo nome da cena. O objeto VolcanoHeatHaze da campanha está inativo e não deve ser copiado. Mantenha a altura de arco de 20 tiles, voo de 3 s e ganho de áudio 3 da campanha.
 - Use os nove tiles animados e sólidos da 3-2. Na máscara `VolcanoField`, cada `O` representa o centro do vulcão, cercado por oito `#`. Posicione os olhos no centro e a origem dos disparos uma célula acima. Cada vulcão dispara cinco bolas de fogo. O segundo tem atraso inicial adicional de cinco segundos.
 - Reutilize `Stage32VolcanoEyesAnimator` com os alvos restritos ao piso jogável. Os eventos BattleFeedback 14 e 15 sincronizam a abertura dos olhos e cada alvo escolhido pela autoridade. Uma réplica permanece sem autoridade durante a desconexão, inclusive se NetSync voltar a Offline com projéteis em voo.
 - Valide os avisos de queda, impactos, destruição dos blocos e pausa durante o voo. Compare as sequências de alvos das duas réplicas com o servidor, incluindo as variantes com dois vulcões.

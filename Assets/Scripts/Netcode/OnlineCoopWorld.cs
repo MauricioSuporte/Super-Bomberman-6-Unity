@@ -905,9 +905,9 @@ namespace Assets.Scripts.Netcode
         void ApplyBattleFeedback(BattleFeedback message)
         {
             if (NetworkServer.active || !NetSync.IsOnline || message.scene != SceneManager.GetActiveScene().name) return;
-            if (message.kind is BattleMode20VolcanoController.Wake or BattleMode20VolcanoController.Launch)
+            if (message.kind is BattleMode19VolcanoController.Wake or BattleMode19VolcanoController.Launch)
             {
-                var volcano = UnityEngine.Object.FindAnyObjectByType<BattleMode20VolcanoController>();
+                var volcano = UnityEngine.Object.FindAnyObjectByType<BattleMode19VolcanoController>();
                 if (volcano && volcano.gameObject.scene == SceneManager.GetActiveScene())
                     volcano.Present(message.steps, message.kind, message.cell);
                 return;

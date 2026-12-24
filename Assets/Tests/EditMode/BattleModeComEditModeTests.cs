@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -662,6 +662,81 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void VolcanoMigrationRetainsWinAndAllExistingStages()
+    {
+        var save = new SaveData { battleModeManStageWins = new bool[20] };
+        save.battleModeManStageWins[17] = save.battleModeManStageWins[19] = true;
+        typeof(SaveSystem).GetMethod("EnsureBattleModeManStageWins", BindingFlags.NonPublic | BindingFlags.Static)
+            .Invoke(null, new object[] { save });
+        Assert.AreEqual(19, save.battleModeManStageWins.Length);
+        Assert.IsTrue(save.battleModeManStageWins[17]);
+        Assert.IsTrue(save.battleModeManStageWins[18]);
+        Assert.AreEqual(19, BattleArenaLayout.Stage("BattleMode_19"));
+        Assert.IsFalse(BattleArenaLayout.HasVariants(20));
+    }
+
+    [Test]
+    public void ArenaWarningsShareImpactTimeAndExpireAfterLastFlame()
+    {
+        var warnings = new BattleArenaWarnings(new Vector2Int(-7, 4));
+        var tile = new Vector2Int(5, -6);
+        warnings.Announce(tile, 1f, 1.5f, 0.5f);
+        warnings.Announce(tile, 1.25f, 1.5f, 0.5f);
+        Assert.AreEqual(0.5f, warnings.Seconds(tile, 2f));
+        Assert.AreEqual(0f, warnings.Seconds(tile, 3.1f));
+        Assert.IsTrue(float.IsPositiveInfinity(warnings.Seconds(tile, 3.25f)));
+        Assert.IsTrue(float.IsPositiveInfinity(warnings.Seconds(tile + Vector2Int.left, 2f)));
+        Assert.IsTrue(float.IsPositiveInfinity(warnings.Seconds(tile + Vector2Int.right, 2f)));
+    }
+
+    [Test]
+    public void VolcanoArenaDrawsLandedTilesAboveItsFloor()
+    {
+        // The floor stays under every wall here. Equal orders let it hide the
+        // Sudden Death tiles that land on it.
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/Scenes/BattleMode_19.unity");
+        try
+        {
+            GameManager game = null;
+            var orders = new Dictionary<string, int>();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (!game) game = root.GetComponentInChildren<GameManager>(true);
+                foreach (var layer in root.GetComponentsInChildren<TilemapRenderer>(true))
+                    orders[layer.name] = layer.sortingOrder;
+            }
+            Assert.IsNotNull(game);
+            Assert.Less(orders["Ground"], orders["Indestructibles"]);
+            Assert.AreEqual(17, game.groundShadowIgnoredTiles.Length);
+        }
+        finally
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    [TestCase("Stage_3-2", true)]
+    [TestCase("BattleMode_19", true)]
+    [TestCase("BattleMode_18", false)]
+    public void VolcanoArenaSharesCampaignHeatPass(string scene, bool heated)
+    {
+        var feature = ScriptableObject.CreateInstance<StageHeatDistortionRendererFeature>();
+        var material = new Material(Shader.Find("Hidden/Stage Heat Distortion"));
+        try
+        {
+            typeof(StageHeatDistortionRendererFeature)
+                .GetField("heatDistortionMaterial", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(feature, material);
+            Assert.AreEqual(heated ? material : null, feature.GetSceneDistortionMaterial(scene));
+        }
+        finally
+        {
+            Object.DestroyImmediate(material);
+            Object.DestroyImmediate(feature);
+        }
+    }
+
+    [Test]
     public void VolcanoReplicaCannotGainImpactAuthorityWhileDisconnecting()
     {
         var mode = Assets.Scripts.Netcode.NetSync.Mode;
@@ -685,15 +760,6 @@ public abstract class BattleModeComEditModeTests
         }
     }
 
-    [Test]
-    public void VolcanoCarouselSkipsReservedSceneInBothDirections()
-    {
-        Assert.AreEqual(19, BattleModeMenu.OffsetStageIndex(17, 1, 20));
-        Assert.AreEqual(17, BattleModeMenu.OffsetStageIndex(19, -1, 20));
-        Assert.AreEqual(0, BattleModeMenu.OffsetStageIndex(19, 1, 20));
-        Assert.AreEqual(19, BattleModeMenu.OffsetStageIndex(0, -1, 20));
-    }
-
     [TestCase(0, 1)]
     [TestCase(1, 1)]
     [TestCase(2, 2)]
@@ -712,7 +778,7 @@ public abstract class BattleModeComEditModeTests
             for (int dy = -1; dy <= 1; dy++)
             {
                 Assert.IsTrue(cells.Add(new Vector2Int(x + dx, y + dy)));
-                Assert.IsTrue(BattleArenaLayout.IsWall(variant, x + dx, y + dy, 20));
+                Assert.IsTrue(BattleArenaLayout.IsWall(variant, x + dx, y + dy, 19));
             }
         }
         Assert.AreEqual(expected, count);
@@ -818,11 +884,11 @@ public abstract class BattleModeComEditModeTests
     [TestCase(17, 2, 40)]
     [TestCase(17, 3, 38)]
     [TestCase(17, 4, 36)]
-    [TestCase(20, 0, 37)]
-    [TestCase(20, 1, 41)]
-    [TestCase(20, 2, 46)]
-    [TestCase(20, 3, 41)]
-    [TestCase(20, 4, 48)]
+    [TestCase(19, 0, 37)]
+    [TestCase(19, 1, 41)]
+    [TestCase(19, 2, 46)]
+    [TestCase(19, 3, 41)]
+    [TestCase(19, 4, 48)]
     [TestCase(18, 0, 36)]
     [TestCase(18, 1, 40)]
     [TestCase(18, 2, 36)]
@@ -1013,7 +1079,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

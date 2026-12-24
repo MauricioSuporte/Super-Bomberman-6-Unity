@@ -95,7 +95,7 @@ namespace StageAssets
         {
             if (!IsArena || NetSync.ShouldSimulateLocally) return;
             arenaReplica = true;
-            if (kind == BattleMode20VolcanoController.Wake)
+            if (kind == BattleMode19VolcanoController.Wake)
             {
                 BeginEyes(Time.time);
                 launchedEruptions = 0;
@@ -183,7 +183,7 @@ namespace StageAssets
                 firstBurst = false;
                 BeginEyes(now);
                 if (IsArena)
-                    BombermanNetworkManager.SendBattleFeedback(BattleMode20VolcanoController.Wake, steps: arenaIndex);
+                    BombermanNetworkManager.SendBattleFeedback(BattleMode19VolcanoController.Wake, steps: arenaIndex);
             }
 
             if (animationActive)
@@ -233,7 +233,7 @@ namespace StageAssets
                     break;
 
                 if (IsArena)
-                    BombermanNetworkManager.SendBattleFeedback(BattleMode20VolcanoController.Launch,
+                    BombermanNetworkManager.SendBattleFeedback(BattleMode19VolcanoController.Launch,
                         cell: groundTilemap.WorldToCell(target), steps: arenaIndex);
                 Launch(target, now);
             }
@@ -323,6 +323,9 @@ namespace StageAssets
                 eruption.EruptionRenderer.sprite = eruptionSprites[eruptionFrame];
 
                 bool targetVisible = age >= TargetRevealSeconds;
+                if (targetVisible && !eruption.TargetRenderer.enabled && IsArena && CanSimulate && GameManager.Instance)
+                    GameManager.Instance.ArenaWarnings?.Announce(Vector2Int.RoundToInt(eruption.Target),
+                        now, EruptionFlightSeconds - age, EruptionImpactSeconds);
                 eruption.TargetRenderer.enabled = targetVisible;
                 if (targetVisible)
                     eruption.TargetRenderer.sprite = eruptionTargetSprites[Mathf.FloorToInt(age / TargetFrameSeconds) % 2];
