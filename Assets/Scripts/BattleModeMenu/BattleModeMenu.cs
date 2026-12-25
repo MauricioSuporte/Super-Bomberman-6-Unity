@@ -210,8 +210,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     [SerializeField, Min(1)] private int battleStageCount = 21;
     [SerializeField] private string battleStageScenePrefix = "BattleMode_";
     [SerializeField] private string battleStageThumbnailResourceFormat = "BattleMode/BM{0} Miniature";
-    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[21];
-    [SerializeField] private string[] battleStageNames = new string[21];
+    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[23];
+    [SerializeField] private string[] battleStageNames = new string[23];
     [SerializeField] private Vector2 stageSelectRootOffset = Vector2.zero;
     [SerializeField] private Vector2 stageTitleOffset = new(0f, 272f);
     [SerializeField] private Vector2 stageTitleSize = new(520f, 42f);
@@ -3235,7 +3235,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     private int GetBattleStageCount()
     {
         // The player's own stages come after the official ones, once there is at least one.
-        return Mathf.Clamp(battleStageCount, 1, 21) + (CustomStageCount > 0 ? 1 : 0);
+        return Mathf.Clamp(battleStageCount, 1, BattleArenaLayout.CustomStage - 1) + (CustomStageCount > 0 ? 1 : 0);
     }
 
     private string GetBattleStageSceneName(int stageIndex)

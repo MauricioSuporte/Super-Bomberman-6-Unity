@@ -164,4 +164,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/StageEditor.unity
     guid: 588bc37d305896444b130db02d36ae22
+  - enabled: 1
+    path: Assets/Scenes/BattleMode_23.unity
+    guid: 31a36aa13a0c4da4683b1bdb511d9702
+  - enabled: 1
+    path: Assets/Scenes/BattleMode_24.unity
+    guid: 36e57eeed6c1b254e95d9e34ba5825f7
   m_configObjects: {}

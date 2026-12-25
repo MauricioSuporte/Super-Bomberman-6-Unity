@@ -34,9 +34,9 @@ public static class StagePainter
         for (int x = 0; x < CustomStage.Width; x++)
         {
             int cell = CustomStage.Index(x, y);
-            put(Layer.Ground, x, y, StageTiles.Ground(stage.GroundTile(cell)), stage.groundTurns[cell], false);
+            put(Layer.Ground, x, y, StageTiles.Ground(layout, x, y), stage.groundTurns[cell], false);
             if (stage.wallCells[cell] != CustomStage.Empty && !layout.HasFootprint(x, y))
-                put(Layer.Wall, x, y, StageTiles.Wall(stage.WallTile(cell)), stage.wallTurns[cell], false);
+                put(Layer.Wall, x, y, StageTiles.Wall(stage, x, y), stage.wallTurns[cell], false);
             if (stage.blockCells[cell] is not (CustomStage.Empty or CustomStage.Clear) && !layout.IsWall(x, y))
                 put(Layer.Block, x, y, StageTiles.Block(stage.BlockTile(cell)), '0', false);
         }
@@ -86,9 +86,9 @@ public static class StagePainter
         }
         switch (symbol)
         {
-            case StageGimmick.Fragile: Floor(art.fragile); break;
+            case StageGimmick.Fragile: Floor(layout is { Icy: true } ? art.ice[0] : art.fragile); break;
             case StageGimmick.Push: part(Layer.Wall, 0, 0, art.push, '0'); break;
-            case StageGimmick.Hole: part(Layer.Wall, 0, 0, art.hole, '0'); break;
+            case StageGimmick.Hole: part(Layer.Wall, 0, 0, layout is { Icy: true } ? art.ice[2] : art.hole, '0'); break;
             case StageGimmick.Explosive: part(Layer.Block, 0, 0, art.explosive, '0'); break;
             case StageGimmick.Rocket: part(Layer.Block, 0, 0, art.rocketBlock, '0'); break;
             case StageGimmick.Torch: part(Layer.Wall, 0, 0, Wrap(art.torch), '0'); break;

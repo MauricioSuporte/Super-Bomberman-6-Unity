@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -668,13 +668,69 @@ public abstract class BattleModeComEditModeTests
         save.battleModeManStageWins[17] = save.battleModeManStageWins[18] = true;
         typeof(SaveSystem).GetMethod("EnsureBattleModeManStageWins", BindingFlags.NonPublic | BindingFlags.Static)
             .Invoke(null, new object[] { save });
-        Assert.AreEqual(21, save.battleModeManStageWins.Length);
+        Assert.AreEqual(23, save.battleModeManStageWins.Length);
         Assert.IsTrue(save.battleModeManStageWins[17]);
         Assert.IsTrue(save.battleModeManStageWins[18]);
         Assert.IsFalse(save.battleModeManStageWins[19]);
         Assert.AreEqual(20, BattleArenaLayout.Stage("BattleMode_20"));
         Assert.AreEqual(21, BattleArenaLayout.Stage("BattleMode_21"));
-        Assert.IsFalse(BattleArenaLayout.HasVariants(23));
+        Assert.AreEqual(22, BattleArenaLayout.Stage("BattleMode_22"));
+        Assert.AreEqual(23, BattleArenaLayout.Stage("BattleMode_23"));
+        Assert.AreEqual(BattleArenaLayout.CustomStage, BattleArenaLayout.Stage("BattleMode_24"));
+        Assert.IsFalse(BattleArenaLayout.HasVariants(25));
+    }
+
+    // An old save that had one of the player's stages selected must not open the ice arena.
+    [Test]
+    public void OldSelectionOfAPlayerStageMovesToItsNewNumber([Values(21, 23)] int wins, [Values(true, false)] bool owned)
+    {
+        var save = new SaveData { battleModeManStageWins = new bool[wins], battleModeStageIndex = 22 };
+        if (owned) save.customStages.Add(CustomStage.Blank("Mine"));
+        typeof(SaveSystem).GetMethod("NormalizeData", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { save });
+        int expected = wins == 23 ? 22 : owned ? BattleArenaLayout.CustomStage : BattleArenaLayout.CustomStage - 1;
+        Assert.AreEqual(expected, save.battleModeStageIndex);
+        Assert.AreEqual(23, save.battleModeManStageWins.Length);
+    }
+
+    [Test]
+    public void DrawnArenasUseOnlyCompletePiecesOfTheirOwnLook([Values(22, 23)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var layout = BuiltInArenas.Layout(stage, variant);
+        Assert.IsEmpty(layout.Issues);
+        var rows = BattleArenaLayout.Map(stage, variant);
+        int pieces = 0;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            char symbol = rows[y][x];
+            if (symbol is '#' or '.' or '+' or >= '1' and <= '6') continue;
+            pieces++;
+            Assert.AreEqual(symbol, layout.Gimmick(x, y), $"{stage}-{variant} at ({x}, {y})");
+        }
+        Assert.Greater(pieces, 3);
+        Assert.IsTrue(layout.Uses(StageGimmick.Hazards));
+        Assert.AreEqual(stage.ToString(), layout.Stage.ground);
+        Assert.IsTrue(StageTiles.HasFrame(layout.Stage.frame) && StageTiles.Frame(layout.Stage.frame));
+        // The editor hands out a copy, never the arena itself.
+        var copy = StageTemplates.FromArena(stage, variant);
+        Assert.AreNotSame(layout.Stage, copy);
+        Assert.AreEqual(layout.Stage.gimmicks, copy.gimmicks);
+        Assert.AreNotEqual(layout.Stage.id, copy.id);
+    }
+
+    [Test]
+    public void SnowmenTakeTurnsAndStandOnTheFloorBelow()
+    {
+        var stage = CustomStage.Blank("");
+        stage.ground = stage.wall = "22";
+        var layout = new CustomLayout(stage);
+        var theme = StageTiles.Theme("22");
+        Assert.AreSame(theme.otherWall, StageTiles.Wall(stage, 1, 1));
+        Assert.AreSame(theme.wall, StageTiles.Wall(stage, 3, 1));
+        Assert.AreSame(theme.otherWallFoot, StageTiles.Ground(layout, 1, 2));
+        Assert.AreSame(theme.wallFoot, StageTiles.Ground(layout, 3, 2));
+        Assert.AreSame(theme.ground, StageTiles.Ground(layout, 2, 2));
+        Assert.AreSame(theme, StageTiles.Theme("3-5"), "Stages made before the arena keep their look.");
     }
 
     [Test]
@@ -1335,6 +1391,16 @@ public abstract class BattleModeComEditModeTests
     [TestCase(17, 2, 40)]
     [TestCase(17, 3, 38)]
     [TestCase(17, 4, 36)]
+    [TestCase(22, 0, 30)]
+    [TestCase(22, 1, 31)]
+    [TestCase(22, 2, 31)]
+    [TestCase(22, 3, 34)]
+    [TestCase(22, 4, 31)]
+    [TestCase(23, 0, 30)]
+    [TestCase(23, 1, 30)]
+    [TestCase(23, 2, 41)]
+    [TestCase(23, 3, 30)]
+    [TestCase(23, 4, 31)]
     [TestCase(21, 0, 35)]
     [TestCase(21, 1, 35)]
     [TestCase(21, 2, 40)]
@@ -1540,7 +1606,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);

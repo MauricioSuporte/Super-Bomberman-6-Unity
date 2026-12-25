@@ -11,7 +11,8 @@ public static class StageText
     {
         "NORMAL ZONE", "BOMB ZONE", "OIL SHOCK", "JUMP ZONE", "CONVEYOR BELT II", "CURVE BOMB", "CHOCOLATE WARP",
         "SECRET FLOWER ZONE", "DRIVE MY CART", "POWER ZONE", "GIN GIN DEATHMATCH", "MYSTERY CARTS", "LIGHT ZONE",
-        "CASTLE ZONE", "HOLE ZONE", "HOPPING MAZE", "TRACTOR FIELD", "BOILER ROOM", "VOLCANO", "CORAL REEF", "PYRAMID"
+        "CASTLE ZONE", "HOLE ZONE", "HOPPING MAZE", "TRACTOR FIELD", "BOILER ROOM", "VOLCANO", "CORAL REEF", "PYRAMID",
+        "FROZEN ZONE", "ELECTRIC ZONE"
     };
 
     // Arenas carry the same names as in the stage list, campaign looks carry their number.

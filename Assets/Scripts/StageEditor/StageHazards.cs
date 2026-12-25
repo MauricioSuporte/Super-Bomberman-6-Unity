@@ -20,6 +20,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     const float RocketRise = 1f, RocketImpact = 6f, PenguinPreparation = 1f, RocketNotice = 3f;
     const float BarrelBounce = 0.7f, BarrelDrop = 3f, BarrelHeight = 0.75f, BarrelStun = 2f;
 
+    public TileBase[] ice; // The fragile floor of an ice stage: whole, cracked and broken.
     public TileBase fragile, cracked, hole, push, pole, poleLit, explosive, rocketBlock, blocker;
     public TileBase[] barrelWhole, barrelBare, igloo;
     public Sprite[] lightning, rocketUp, rocketDown, rocketBoom, rocketTarget, penguinStand, penguinLaunch, penguinReload,
@@ -71,6 +72,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         blocks = manager.destructibleTilemap;
         floor = manager.groundTilemap;
         manager.Hazards = this;
+        if (map.Icy) (fragile, cracked, hole) = (ice[0], ice[1], ice[2]);
         occupants = new ContactFilter2D { useTriggers = true };
         occupants.SetLayerMask(LayerMask.GetMask("Player", "Louie", "Bomb", "Item", "Enemy"));
         flames = new ContactFilter2D { useTriggers = true };
@@ -417,7 +419,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
             // The block became floor.
             floors.Remove(slider.to);
             int x = slider.to.x - BattleArenaLayout.Origin.x, y = BattleArenaLayout.Origin.y - slider.to.y;
-            floor.SetTile(slider.to, StageTiles.Ground(map.Stage.GroundTile(CustomStage.Index(x, y))));
+            floor.SetTile(slider.to, StageTiles.Ground(map, x, y));
         }
     }
 

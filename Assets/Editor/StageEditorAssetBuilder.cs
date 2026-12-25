@@ -19,6 +19,8 @@ public static class StageEditorAssetBuilder
     const string Art = "Assets/Tiles/StageEditor", Output = "Assets/Resources/StageEditor", Breaks = "Assets/Prefabs/StageEditor";
     const string Sheet = Art + "/StageEditorTiles.png", Tiles = Art + "/StageEditorTiles.asset";
 
+    const string Ice = "World3/Stage_3-5/Tiles_3-5_Palette/", Lab = "World3/Stage_3-6/Tiles_3-6_Palette/";
+
     // Campaign floors, walls and blocks that work outside of their stage.
     static readonly (string id, string scene, string ground, string wall, string block)[] Campaign =
     {
@@ -28,8 +30,9 @@ public static class StageEditorAssetBuilder
         ("1-5", "Stage_1-5", "World1/SNES - Super Bomberman - Story Mode Stages - Stage 6-4_36",
             "../Sprites/Tiles/1-5/AnimatedIndestructible", "World1/Destructible_1-5"),
         ("2-7", "Stage_2-7", "World2/2-7_5", "World2/2-7_2", null),
-        ("3-5", "Stage_3-5", "World3/Stage_3-5/Tiles_3-5_Palette/Tile_01_06", "World3/Stage_3-5/Tiles_3-5_Palette/Tile_01_02",
-            "World3/Stage_3-5/Tiles_3-5_Palette/Destructible_0"),
+        // The last official arenas have no scene of their own to copy from.
+        ("22", "Stage_3-5", Ice + "Tile_01_06", Ice + "Tile_00_02", Ice + "Destructible_0"),
+        ("23", "Stage_3-6", Lab + "Tile_01_01", Lab + "Tile_04_06", Lab + "Destructible_0"),
         ("3-6", "Stage_3-6", "World3/Stage_3-6/Tiles_3-6_Palette/Tile_01_01", "World3/Stage_3-6/Tiles_3-6_Palette/Tile_Obstacle2_00_02",
             "World3/Stage_3-6/Tiles_3-6_Palette/Destructible_0"),
     };
@@ -154,7 +157,9 @@ public static class StageEditorAssetBuilder
             string Path(string tile) => tile == null ? null : tile.StartsWith("..") ? "Assets" + tile.Substring(2) + ".asset" : "Assets/Tiles/" + tile + ".asset";
             var game = Find<GameManager>(scene);
             Theme(item.id, game, Load(Path(item.ground)), Load(Path(item.wall)), Load(Path(item.block)), Grounds(maps, Load(Path(item.ground))));
-            if (item.id == "3-5") Save(Copy(Find<StageAssets.Stage35SnowfallEffect>(scene).gameObject), "Effect Snow", null);
+            if (item.id == "22") IceFrame();
+            if (item.id == "23") LabFrame();
+            if (item.id == "22") Save(Copy(Find<StageAssets.Stage35SnowfallEffect>(scene).gameObject), "Effect Snow", null);
         }
         HazardPieces();
         GimmickArt();
@@ -358,6 +363,15 @@ public static class StageEditorAssetBuilder
             cracks[i] = cracks[i * 16 + 15] = new Color32(96, 64, 32, 255);
         }
         pieces.fragile = Drawn("Fragile", cracks);
+        // The same three states on ice. The plate that still holds is the clean floor with a crack in the middle.
+        Color32[] smooth = Pixels(Sprites(Load($"Assets/Tiles/{Ice}Tile_01_06.asset")).First()), split = Pixels(Sprites(Load($"Assets/Tiles/{Ice}HoleIce_0.asset")).First());
+        for (int i = 0; i < 256; i++) if (new Vector2(i % 16 - 7.5f, i / 16 - 7.5f).magnitude < 4.5f) smooth[i] = split[i];
+        for (int i = 1; i < 15; i++)
+        {
+            smooth[15 * 16 + i] = smooth[i * 16] = new Color32(232, 248, 248, 255);
+            smooth[i] = smooth[i * 16 + 15] = new Color32(40, 120, 184, 255);
+        }
+        pieces.ice = new TileBase[] { Drawn("Ice plate", smooth), Piece($"Assets/Tiles/{Ice}HoleIce_0.asset"), Piece($"Assets/Tiles/{Ice}HoleIce_1.asset") };
         Predicate<Color32> ice = pixel => pixel.r > 150 && pixel.b >= pixel.r + 20;
         pieces.pole = Piece(lab + "Tile_04_04.asset", ice);
         pieces.poleLit = Piece(lab + "IndestructibleLigthing.asset", ice);
@@ -471,6 +485,13 @@ public static class StageEditorAssetBuilder
         // This pillar shares its outer pixels with the floor on purpose.
         theme.wall = wall ? Clone(wall, id == "5" ? null : grounds) : null;
         theme.block = block ? Clone(block, grounds) : null;
+        if (id == "22")
+        {
+            // Two snowmen take turns. Their feet are part of the floor below.
+            theme.otherWall = Clone(Load($"Assets/Tiles/{Ice}Tile_01_02.asset"), grounds);
+            theme.wallFoot = Clone(Load($"Assets/Tiles/{Ice}Tile_Added_00_10.asset"), null);
+            theme.otherWallFoot = Clone(Load($"Assets/Tiles/{Ice}Tile_Added_01_10.asset"), null);
+        }
         var broken = block ? game.GetDestructiblePrefab(block) : null;
         if (broken)
         {
@@ -510,6 +531,58 @@ public static class StageEditorAssetBuilder
         var frame = ScriptableObject.CreateInstance<StageFrame>();
         frame.parts = cells.Select(pair => new StageFrame.Part { layer = pair.Key.Item1, tile = pair.Key.Item2, cells = pair.Value.ToArray() }).ToArray();
         Write(frame, $"{Output}/Frames/Frame {stage}.asset");
+    }
+
+    // Snow around a sheet of ice, from the first room of stage 3-5.
+    static void IceFrame()
+    {
+        var cells = new List<(string tile, int x, int y, byte turn)>();
+        foreach (var (y, row) in new[] { (5, "07"), (-7, "04") })
+        {
+            cells.Add(("00_" + row, -8, y, 0));
+            for (int x = -7; x < 6; x++) cells.Add(((x % 2 != 0 ? "01_" : "02_") + row, x, y, 0));
+            cells.Add(("03_" + row, 6, y, 0));
+        }
+        for (int y = -6; y < 5; y++)
+        {
+            string side = y % 2 == 0 ? "03_05" : "03_06";
+            cells.Add((side, 6, y, 0));
+            cells.Add((side, -8, y, 4));
+        }
+        for (int y = -7; y < 7; y++) foreach (int x in new[] { -9, 7 }) cells.Add(("00_08", x, y, 0));
+        for (int x = -8; x < 7; x++) cells.Add(("00_08", x, 6, 0));
+        Frame("22", Ice + "Tile_", cells);
+    }
+
+    // The machines on both sides of stage 3-6, closed at the top with others from the same sheet.
+    static void LabFrame()
+    {
+        var cells = new List<(string tile, int x, int y, byte turn)>();
+        for (int y = -6; y < 6; y++)
+        {
+            cells.Add(($"14_{5 - y:00}", 6, y, 0));
+            cells.Add(($"15_{5 - y:00}", 7, y, 0));
+            cells.Add(($"14_{5 - y:00}", -8, y, 4));
+            cells.Add(($"15_{5 - y:00}", -9, y, 4));
+        }
+        int[] top = { 1, 2, 3, 13, 9, 10, 1, 11, 12, 13, 2, 3, 1 }, bottom = { 14, 15, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 14 };
+        for (int i = 0; i < top.Length; i++) cells.Add(($"{top[i]:00}_00", i - 7, 5, 0));
+        for (int i = 0; i < bottom.Length; i++) cells.Add(($"{bottom[i]:00}_12", i - 9, -7, 0));
+        Frame("23", Lab + "Tile_", cells);
+    }
+
+    static void Frame(string id, string folder, List<(string tile, int x, int y, byte turn)> cells)
+    {
+        if (collecting) return;
+        var frame = ScriptableObject.CreateInstance<StageFrame>();
+        frame.parts = cells.GroupBy(cell => (cell.tile, cell.turn)).Select(group => new StageFrame.Part
+        {
+            layer = 1,
+            turn = group.Key.turn,
+            tile = Load($"Assets/Tiles/{folder}{group.Key.tile}.asset"),
+            cells = group.Select(cell => new Vector3Int(cell.x, cell.y, 0)).ToArray()
+        }).ToArray();
+        Write(frame, $"{Output}/Frames/Frame {id}.asset");
     }
 
     // Every floor picture that may show behind a tile of this scene.
@@ -884,6 +957,7 @@ public static class StageEditorAssetBuilder
         art.fragile = pieces.fragile;
         art.push = pieces.push;
         art.hole = pieces.hole;
+        art.ice = pieces.ice;
         art.pole = pieces.pole;
         art.explosive = pieces.explosive;
         art.rocketBlock = pieces.rocketBlock;
@@ -949,9 +1023,9 @@ public static class StageEditorAssetBuilder
 
     // ----- Scenes -----
 
-    static void BuildScenes()
+    // An empty copy of the first arena. CustomArena fills it when the match starts.
+    static void ArenaScene(int stage, string arena)
     {
-        const string arena = "Assets/Scenes/BattleMode_22.unity", editor = "Assets/Scenes/StageEditor.unity";
         AssetDatabase.DeleteAsset(arena);
         AssetDatabase.CopyAsset("Assets/Scenes/BattleMode_1.unity", arena);
         var scene = EditorSceneManager.OpenScene(arena, OpenSceneMode.Single);
@@ -959,19 +1033,51 @@ public static class StageEditorAssetBuilder
         foreach (var map in maps.Values) map.ClearAllTiles();
         // Geysers sit between the floor and the tiles that fall in Sudden Death.
         maps["Ground"].GetComponent<TilemapRenderer>().sortingOrder = -2;
-        var canvas = Named(scene, "Canvas");
-        foreach (var (stage, overlay) in new[] { (13, "BlackoutOverlay"), (18, "ScreenRedOverlay") })
+        void Borrow(string from, Action<Scene> take)
         {
-            var other = EditorSceneManager.OpenScene($"Assets/Scenes/BattleMode_{stage}.unity", OpenSceneMode.Additive);
-            var source = (RectTransform)Named(other, overlay);
-            var copy = Object.Instantiate(source.gameObject);
-            SceneManager.MoveGameObjectToScene(copy, scene);
-            copy.name = overlay;
-            copy.transform.SetParent(canvas, false);
-            copy.SetActive(false);
+            var other = EditorSceneManager.OpenScene($"Assets/Scenes/{from}.unity", OpenSceneMode.Additive);
+            take(other);
             EditorSceneManager.CloseScene(other, true);
         }
+        var canvas = Named(scene, "Canvas");
+        foreach (var (owner, overlay) in new[] { (13, "BlackoutOverlay"), (18, "ScreenRedOverlay") })
+            Borrow("BattleMode_" + owner, other =>
+            {
+                var copy = Object.Instantiate(Named(other, overlay).gameObject);
+                SceneManager.MoveGameObjectToScene(copy, scene);
+                copy.name = overlay;
+                copy.transform.SetParent(canvas, false);
+                copy.SetActive(false);
+            });
+        // The trees and animals that watch the first room of stage 3-5.
+        if (stage == BuiltInArenas.Ice)
+            Borrow("Stage_3-5", other =>
+            {
+                var audience = new GameObject("Audience");
+                SceneManager.MoveGameObjectToScene(audience, scene);
+                foreach (var part in other.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true)).ToArray())
+                {
+                    if (PrefabUtility.GetNearestPrefabInstanceRoot(part.gameObject) != part.gameObject) continue;
+                    if (!PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(part.gameObject).StartsWith("Assets/Prefabs/StageAssets/3-5/")) continue;
+                    Vector2 place = part.position;
+                    bool border = place.x is < -7.4f or > 5.9f || place.y < -6.9f; // The rabbit would hide a corner of the board.
+                    if (!border || Mathf.Abs(place.x) > 10f || Mathf.Abs(place.y) > 8f) continue;
+                    var copy = Object.Instantiate(part.gameObject, audience.transform);
+                    copy.name = part.name;
+                    copy.transform.SetPositionAndRotation(part.position, part.rotation);
+                    copy.transform.localScale = part.lossyScale;
+                    copy.SetActive(true);
+                    Debug.Log($"[StageCreator] {copy.name} at {place}");
+                }
+            });
         EditorSceneManager.SaveScene(scene);
+    }
+
+    static void BuildScenes()
+    {
+        const string editor = "Assets/Scenes/StageEditor.unity";
+        var arenas = Enumerable.Range(BuiltInArenas.Ice, BattleArenaLayout.CustomStage - BuiltInArenas.Ice + 1).ToDictionary(stage => stage, stage => $"Assets/Scenes/BattleMode_{stage}.unity");
+        foreach (var (stage, arena) in arenas) ArenaScene(stage, arena);
 
         if (!File.Exists(editor))
         {
@@ -991,7 +1097,7 @@ public static class StageEditorAssetBuilder
             EditorSceneManager.SaveScene(room, editor);
         }
         var scenes = EditorBuildSettings.scenes.ToList();
-        foreach (string path in new[] { arena, editor })
+        foreach (string path in arenas.Values.Append(editor))
             if (scenes.All(item => item.path != path)) scenes.Add(new EditorBuildSettingsScene(path, true));
         EditorBuildSettings.scenes = scenes.ToArray();
         AssetDatabase.SaveAssets();

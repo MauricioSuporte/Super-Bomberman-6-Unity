@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageFrame
   parts:
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: fb16a228d39acef4888dd0ccb9d19b1f, type: 2}
     cells:
     - {x: -9, y: -7, z: 0}
@@ -21,6 +22,7 @@ MonoBehaviour:
     - {x: -9, y: 5, z: 0}
     - {x: 7, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 0ddc768adf45579479334858afeb2192, type: 2}
     cells:
     - {x: -8, y: -7, z: 0}
@@ -28,6 +30,7 @@ MonoBehaviour:
     - {x: -8, y: 5, z: 0}
     - {x: 6, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: ab70b18d65495994e84bc50c34286e74, type: 2}
     cells:
     - {x: -7, y: -7, z: 0}
@@ -35,6 +38,7 @@ MonoBehaviour:
     - {x: -7, y: 5, z: 0}
     - {x: 5, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: f8350f7f546512442bf9a5c74af0f391, type: 2}
     cells:
     - {x: -6, y: -7, z: 0}
@@ -60,6 +64,7 @@ MonoBehaviour:
     - {x: 3, y: 5, z: 0}
     - {x: 4, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 10032705ab1d9a240a550ead055b4954, type: 2}
     cells:
     - {x: -9, y: -6, z: 0}
@@ -85,6 +90,7 @@ MonoBehaviour:
     - {x: -9, y: 4, z: 0}
     - {x: 7, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 71555ddf825d6ff4283d433736cdedf8, type: 2}
     cells:
     - {x: -8, y: -6, z: 0}

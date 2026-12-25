@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageFrame
   parts:
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 79f8bb6d2a5c36647a007236547ae05f, type: 2}
     cells:
     - {x: -9, y: -7, z: 0}
@@ -30,10 +31,12 @@ MonoBehaviour:
     - {x: -9, y: 4, z: 0}
     - {x: -9, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 21af21895625bfa489124bfaa8eca149, type: 2}
     cells:
     - {x: -8, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 5b2d8215234592f43a4e175b71c5b656, type: 2}
     cells:
     - {x: -7, y: -7, z: 0}
@@ -50,10 +53,12 @@ MonoBehaviour:
     - {x: 4, y: -7, z: 0}
     - {x: 5, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 0a9ba280635b54047964b9b96bc8aa06, type: 2}
     cells:
     - {x: 6, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 12c830f989d4e6045857c2eaeaef140c, type: 2}
     cells:
     - {x: 7, y: -7, z: 0}
@@ -70,6 +75,7 @@ MonoBehaviour:
     - {x: 7, y: 4, z: 0}
     - {x: 7, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: ca9af01d86cd5264db73c4036c29a817, type: 2}
     cells:
     - {x: -8, y: -6, z: 0}
@@ -84,6 +90,7 @@ MonoBehaviour:
     - {x: -8, y: 3, z: 0}
     - {x: -8, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 509ef92e226c82c48b9283d381d699a8, type: 2}
     cells:
     - {x: 6, y: -6, z: 0}
@@ -98,10 +105,12 @@ MonoBehaviour:
     - {x: 6, y: 3, z: 0}
     - {x: 6, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 71bdd340cfc20214fb9ac5f21ebc53f1, type: 2}
     cells:
     - {x: -8, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 44756d70643875747a205cabe7cbac24, type: 2}
     cells:
     - {x: -7, y: 5, z: 0}
@@ -118,6 +127,7 @@ MonoBehaviour:
     - {x: 4, y: 5, z: 0}
     - {x: 5, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: dca17778128992e42a61c30424fa03a0, type: 2}
     cells:
     - {x: 6, y: 5, z: 0}

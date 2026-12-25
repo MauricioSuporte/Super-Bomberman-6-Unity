@@ -998,7 +998,7 @@ MonoBehaviour:
   ruleBlueHex: '#2F90FF'
   ruleGreenHex: '#00FF3C'
   ruleRedHex: '#FF3030'
-  battleStageCount: 21
+  battleStageCount: 23
   battleStageScenePrefix: BattleMode_
   battleStageThumbnailResourceFormat: BattleMode/BM{0} Miniature
   battleStageThumbnails:
@@ -1023,6 +1023,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 50b870bb77c94bc3b374e7842ce92e4d, type: 3}
   - {fileID: 21300000, guid: 25f848e99af248b1a4a01e7f67851481, type: 3}
   - {fileID: 21300000, guid: f75054bd87d2497aadd2d045321a2653, type: 3}
+  - {fileID: 21300000, guid: 3a647ae106535260ba8c3aa07d8bdef6, type: 3}
+  - {fileID: 21300000, guid: ba45c6ee05a156e1ae2c316a758d417e, type: 3}
   battleStageNames:
   - NORMAL ZONE
   - BOMB ZONE
@@ -1045,6 +1047,8 @@ MonoBehaviour:
   - VOLCANO
   - CORAL REEF
   - PYRAMID
+  - FROZEN ZONE
+  - ELECTRIC ZONE
   stageSelectRootOffset: {x: 0, y: 0}
   stageTitleOffset: {x: 0, y: 272}
   stageTitleSize: {x: 520, y: 42}

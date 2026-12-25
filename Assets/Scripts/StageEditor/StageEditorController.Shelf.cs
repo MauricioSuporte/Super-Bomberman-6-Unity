@@ -250,7 +250,7 @@ public sealed partial class StageEditorController
         Add(StageText.Get("TemplateOpen"), StageTemplates.Open, StageUi.Good);
         int surprise = Environment.TickCount;
         Add(StageText.Get("TemplateSurprise"), () => StageTemplates.Surprise(surprise), StageUi.Good);
-        for (int stage = 1; stage <= 21; stage++)
+        for (int stage = 1; stage < BattleArenaLayout.CustomStage; stage++)
         {
             int one = stage;
             Card(page, index++, StageText.Look(one.ToString()), () => StageTemplates.FromArena(one, 0), StageIcon.Plus, () => OpenArena(one));

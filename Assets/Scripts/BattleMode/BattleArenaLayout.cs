@@ -8,10 +8,13 @@ public static class BattleArenaLayout
     public const int AllItems = 4;
     internal static readonly Vector3Int Origin = new(-7, 4, 0);
 
-    // Arena 22 plays the stages made in the editor. Their masks come from the
+    // This arena plays the stages made in the editor. Their masks come from the
     // stage file instead of the tables below.
-    public const int CustomStage = 22;
+    public const int CustomStage = 24;
     internal const int Custom = 100;
+
+    // Arenas described by a CustomStage: the last official ones and those made by the player.
+    internal static bool Drawn(int stage) => stage is >= BuiltInArenas.Ice and <= CustomStage;
 
     // One mask per variant, written as rows of 13 symbols.
     internal sealed class Zone : System.Collections.IEnumerable
@@ -29,7 +32,7 @@ public static class BattleArenaLayout
     internal static bool Has(string scene, int mechanic)
     {
         int stage = Stage(scene);
-        return stage == CustomStage ? CustomArena.Layout.Uses(mechanic)
+        return Drawn(stage) ? CustomArena.Layout.Uses(mechanic)
             : ArenaMechanic(stage, stage is 10 or 11 ? Current(scene) : 0) == mechanic;
     }
 
@@ -1802,7 +1805,9 @@ public static class BattleArenaLayout
         "BattleMode_19" => 19,
         "BattleMode_20" => 20,
         "BattleMode_21" => 21,
-        "BattleMode_22" => CustomStage,
+        "BattleMode_22" => BuiltInArenas.Ice,
+        "BattleMode_23" => BuiltInArenas.Electric,
+        "BattleMode_24" => CustomStage,
         _ => 0
     };
 
@@ -1813,7 +1818,7 @@ public static class BattleArenaLayout
     {
         int stage = Stage(scene);
         if (stage == 0) return 0;
-        if (stage == CustomStage) return Custom;
+        if (Drawn(stage)) return Custom;
         var data = SaveSystem.BattleConfigurationData;
         return data.battleModeStageIndex == stage && data.battleVariant >= 0 && data.battleVariant < Count
             ? data.battleVariant : 0;
@@ -1822,6 +1827,7 @@ public static class BattleArenaLayout
     // The rows of one arena, or null for those that are described by a rule.
     internal static string[] Map(int stage, int variant) => stage switch
     {
+        BuiltInArenas.Ice or BuiltInArenas.Electric => BuiltInArenas.Map(stage, variant),
         21 => PyramidField[variant],
         20 => ReefField[variant],
         19 => VolcanoField[variant],
@@ -1844,9 +1850,13 @@ public static class BattleArenaLayout
         _ => null
     };
 
+    // The arena on screen, or an official one that is asked about by its own variant.
+    static CustomLayout LayoutOf(int stage, int variant) => variant == Custom || stage == CustomStage ? CustomArena.Layout
+        : BuiltInArenas.Has(stage) ? BuiltInArenas.Layout(stage, variant) : null;
+
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
-        if (stage == CustomStage) return CustomArena.Layout.Spawn(slot);
+        if (LayoutOf(stage, variant) is { } drawn) return drawn.Spawn(slot);
         if (stage is >= 3 and <= 21 || (stage == 2 && variant > 0))
         {
             var rows = Map(stage, variant);
@@ -1872,7 +1882,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
-        if (variant == Custom) return CustomArena.Layout.IsWall(x, y);
+        if (LayoutOf(stage, variant) is { } drawn) return drawn.IsWall(x, y);
         if (stage == 21) return PyramidField[variant][y][x] is '#' or 'W';
         if (stage == 20) return ReefField[variant][y][x] is '#' or 'C';
         if (stage == 19) return VolcanoField[variant][y][x] is '#' or 'O';
@@ -1908,7 +1918,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
-        if (variant == Custom) return CustomArena.Layout.IsReserved(x, y);
+        if (LayoutOf(stage, variant) is { } drawn) return drawn.IsReserved(x, y);
         if (stage == 21) return PyramidField[variant][y][x] != '.';
         if (stage == 20) return ReefField[variant][y][x] != '.';
         if (stage == 19) return VolcanoField[variant][y][x] != '.';
@@ -1976,7 +1986,7 @@ public static class BattleArenaLayout
         int seed = Assets.Scripts.Netcode.NetSync.IsOnline
             ? SaveSystem.BattleConfigurationData.battleLayoutSeed
             : System.Guid.NewGuid().GetHashCode();
-        return stage == CustomStage ? CustomArena.Populate(game, seed)
+        return Drawn(stage) ? CustomArena.Populate(game, seed)
             : Populate(game, Current(game.gameObject.scene.name), seed, stage);
     }
 
@@ -2008,7 +2018,7 @@ public static class BattleArenaLayout
     // otherwise every permutation produces exactly the same board.
     internal static List<Vector3Int> PlacementCells(int variant, int seed, int stage = 1)
     {
-        if (stage == CustomStage) return CustomArena.Layout.PlacementCells(seed);
+        if (LayoutOf(stage, variant) is { } drawn) return drawn.PlacementCells(seed);
         var cells = new List<Vector3Int>();
         if (stage is 10 or 11) return cells;
         for (int y = 0; y < 11; y++)

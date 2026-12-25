@@ -4342,6 +4342,7 @@ public sealed partial class OnlineRoomEditModeTests
     [TestCase("0.5.0", 32, false)]
     [TestCase("0.5.0", 31, false)]
     [TestCase("0.5.0", 30, false)]
+    [TestCase("0.5.0", 89, false)]
     [TestCase("0.5.0", 29, false)]
     [TestCase("0.5.0", 28, false)]
     [TestCase("0.5.0", 27, false)]
@@ -4923,7 +4924,7 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.AreEqual(4, BattleArenaLayout.Current("BattleMode_2"));
         Assert.AreEqual(0, BattleArenaLayout.Current("BattleMode_1"));
         Assert.IsFalse(BattleArenaLayout.StartsWithItems(2, 4));
-        foreach (int stage in new[] { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 })
+        foreach (int stage in new[] { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 })
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         {
             // The host can choose a bonus stage even when the receiving profile has it locked.
@@ -4955,7 +4956,9 @@ public sealed partial class OnlineRoomEditModeTests
             SaveSystem.SetBattleModeStageIndex(1);
             SaveSystem.ApplyOnlineBattleSettings(arenaSnapshot);
             Assert.AreEqual(stage, SaveSystem.BattleConfigurationData.battleModeStageIndex);
-            Assert.AreEqual(variant, BattleArenaLayout.Current($"BattleMode_{stage}"));
+            // The last arenas are drawings, chosen by the same number.
+            if (BuiltInArenas.Has(stage)) Assert.AreSame(BuiltInArenas.Layout(stage, variant), CustomArena.Layout);
+            else Assert.AreEqual(variant, BattleArenaLayout.Current($"BattleMode_{stage}"));
             Assert.AreEqual(arenaSeed, SaveSystem.BattleConfigurationData.battleLayoutSeed);
             Assert.IsFalse(BattleArenaLayout.StartsWithItems(stage, variant));
         }

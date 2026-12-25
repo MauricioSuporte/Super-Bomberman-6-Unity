@@ -10,7 +10,7 @@ public static partial class SaveSystem
     private const string SaveFolderName = "SaveData";
     private const string SaveFileName = "save.dat";
     private const int MaxBossRushTopTimes = 3;
-    private const int BattleModeStageCount = 21;
+    private const int BattleModeStageCount = BattleArenaLayout.CustomStage - 1;
 
     private static bool loaded;
     private static SaveData data;
@@ -1103,6 +1103,8 @@ public static partial class SaveSystem
         d.battleModeShufflePlayers = Mathf.Clamp(d.battleModeShufflePlayers, 0, 2);
         d.battleModeThrowRange = NormalizeBattleModeThrowRange(d.battleModeThrowRange);
         NormalizeCustomStages(d);
+        // The stages of the player were number 22 before two more arenas arrived.
+        if (d.battleModeManStageWins is { Length: 21 } && d.battleModeStageIndex == 22) d.battleModeStageIndex = BattleArenaLayout.CustomStage;
         bool custom = d.battleModeStageIndex == BattleArenaLayout.CustomStage && d.customStages.Count > 0;
         if (!custom) d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, BattleModeStageCount);
         d.battleModeMusicSelectionMask = NormalizeBattleModeMusicSelectionMask(d.battleModeMusicSelectionMask);

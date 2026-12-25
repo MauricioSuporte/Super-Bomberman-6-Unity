@@ -1735,6 +1735,11 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
         return null;
     }
 
+    internal void UseTile(TileBase tile)
+    {
+        if (tile) currentStageIndestructibleTile = tile;
+    }
+
     TileBase TryGetAnyExistingIndestructibleTile()
     {
         if (indestructibleTilemap == null)

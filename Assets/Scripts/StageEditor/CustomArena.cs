@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 using Object = UnityEngine.Object;
 
-// Turns the selected custom stage into a playable arena. Only the pieces that the
+// Turns the selected drawing into a playable arena, official or made by the player. Only the pieces that the
 // stage uses are loaded, and every peer builds the same objects in the same order.
 public static class CustomArena
 {
@@ -27,7 +27,9 @@ public static class CustomArena
     {
         get
         {
-            string selected = SaveSystem.BattleConfigurationData.battleCustomStage;
+            var data = SaveSystem.BattleConfigurationData;
+            if (BuiltInArenas.Has(data.battleModeStageIndex)) return BuiltInArenas.Layout(data.battleModeStageIndex, data.battleVariant);
+            string selected = data.battleCustomStage;
             if (layout != null && ReferenceEquals(selected, source)) return layout;
             source = selected;
             return layout = new CustomLayout(CustomStage.FromJson(selected) ?? CustomStage.Blank("Stage"));
@@ -35,7 +37,7 @@ public static class CustomArena
     }
 
     public static CustomStage Stage => Layout.Stage;
-    public static bool Active(string scene) => BattleArenaLayout.Stage(scene) == BattleArenaLayout.CustomStage;
+    public static bool Active(string scene) => BattleArenaLayout.Drawn(BattleArenaLayout.Stage(scene));
     public static bool Shows(string scene, CustomStage.Effect effect) => Active(scene) && Stage.Has(effect);
 
     internal static TileBase[] RailTiles { get; private set; }
@@ -86,12 +88,12 @@ public static class CustomArena
         {
             int index = CustomStage.Index(x, y);
             var cell = Cell(x, y);
-            var ground = StageTiles.Ground(stage.GroundTile(index));
+            var ground = StageTiles.Ground(map, x, y);
             Paint(floor, cell, ground, stage.groundTurns[index]);
             // Gimmick art has a transparent background. Show this cell's ground behind it.
             if (map.Gimmick(x, y) != CustomStage.Empty || map.HasFootprint(x, y) || map.IsBoilerDoor(x, y)) Paint(under, cell, ground, stage.groundTurns[index]);
             if (stage.wallCells[index] != CustomStage.Empty && !map.HasFootprint(x, y))
-                Paint(walls, cell, StageTiles.Wall(stage.WallTile(index)), stage.wallTurns[index]);
+                Paint(walls, cell, StageTiles.Wall(stage, x, y), stage.wallTurns[index]);
         }
 
         foreach (int id in new[] { 3, 4, 5, 6, 7, 8, 9, 11, StageGimmick.Night, 13, 14, 15, 18, 19, 20, 21, StageGimmick.Hazards })
@@ -116,6 +118,8 @@ public static class CustomArena
         foreach (var point in map.PlacementCells(seed)) Block(Cell(point.x, point.y), stage.block);
         game.SetDestructiblePrefabs(StageTiles.BreakEffect(stage.block), overrides);
         PlaceEffects(game, map);
+        // The blocks that fall in the end look like the walls of the stage.
+        if (Object.FindAnyObjectByType<BattleSuddenDeathController>() is { } ending) ending.UseTile(StageTiles.Wall(stage.wall));
         return null;
     }
 
@@ -127,7 +131,7 @@ public static class CustomArena
         return StageGimmick.IsBlock(Layout.Gimmick(x, y)) ? null : StageTiles.Block(Stage.BlockTile(CustomStage.Index(x, y)));
     }
 
-    static void Paint(Tilemap map, Vector3Int cell, TileBase tile, char turn)
+    internal static void Paint(Tilemap map, Vector3Int cell, TileBase tile, char turn)
     {
         map.SetTile(cell, tile);
         if (turn == '0') return;
@@ -145,7 +149,7 @@ public static class CustomArena
         if (!theme) return;
         foreach (var part in theme.parts)
             foreach (var cell in part.cells)
-                (part.layer == 0 ? floor : walls).SetTile(cell, part.tile);
+                Paint(part.layer == 0 ? floor : walls, cell, part.tile, (char)('0' + part.turn));
     }
 
     static Tilemap Underlay(Tilemap floor)

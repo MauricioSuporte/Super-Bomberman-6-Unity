@@ -191,7 +191,7 @@ public sealed class StageBoard
             if (art)
                 foreach (var part in art.parts)
                     foreach (var point in part.cells)
-                        (part.layer == 0 ? frameFloor : frameWalls).SetTile(point - BattleArenaLayout.Origin, part.tile);
+                        CustomArena.Paint(part.layer == 0 ? frameFloor : frameWalls, point - BattleArenaLayout.Origin, part.tile, (char)('0' + part.turn));
         }
 
         for (int y = 0; y < H; y++)

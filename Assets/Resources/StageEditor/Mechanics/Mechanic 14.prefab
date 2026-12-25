@@ -52,10 +52,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MagnetIndestructibleTileHandler
   indestructibleTilemap: {fileID: 0}
   destructibleTilemap: {fileID: 0}
-  magnetLeft: {fileID: 4051564060270044473, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  magnetUp: {fileID: -5490556973869304638, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  magnetRight: {fileID: 4983976514577174328, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  magnetDown: {fileID: -5467898090442300998, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  magnetLeft: {fileID: 1730162044212279281, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  magnetUp: {fileID: 7178213871484667012, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  magnetRight: {fileID: -4672662039361534499, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  magnetDown: {fileID: -8194524023710499906, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   scanEverySeconds: 0.1
   maxPullDistance: 12
   tileSize: 1
@@ -81,10 +81,10 @@ MonoBehaviour:
   groups:
   - id: Magnet
     tiles:
-    - {fileID: -5490556973869304638, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    - {fileID: 4983976514577174328, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    - {fileID: -5467898090442300998, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    - {fileID: 4051564060270044473, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: 7178213871484667012, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -4672662039361534499, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -8194524023710499906, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: 1730162044212279281, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 3192936343681918720}
 --- !u!114 &1750059113433379091
 MonoBehaviour:
@@ -115,11 +115,11 @@ MonoBehaviour:
   groups:
   - id: Dynamite
     tiles:
-    - {fileID: 6398913089347688204, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -7497733686391583648, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 1750059113433379091}
   - id: Destructible
     tiles:
-    - {fileID: 9027505426779251569, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -6067165395939698603, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 0}
 --- !u!114 &4944587793661312207
 MonoBehaviour:
@@ -149,7 +149,7 @@ MonoBehaviour:
   groups:
   - id: PowerGround
     tiles:
-    - {fileID: -2312513310493159664, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -5538398024181205120, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 4944587793661312207}
 --- !u!114 &8261052626249019719
 MonoBehaviour:
@@ -164,6 +164,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
   tiles:
-  - {fileID: 6398913089347688204, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -2312513310493159664, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7497733686391583648, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -5538398024181205120, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   sprites: []

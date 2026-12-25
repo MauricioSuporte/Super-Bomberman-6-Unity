@@ -4,7 +4,7 @@ using UnityEngine.Tilemaps;
 // How every gimmick looks in the editor. The arrays keep the order of the arena palettes.
 public sealed class StageGimmickArt : ScriptableObject
 {
-    public TileBase[] belts, sands, powder, arrows, portals, bushOpen, bushClosed, rails, lights, magnets;
+    public TileBase[] belts, sands, powder, ice, arrows, portals, bushOpen, bushClosed, rails, lights, magnets;
     public TileBase[] boiler, fuse, volcano, coral, wheels, pyramid, barrel, igloo;
     public TileBase beltReverse, beltSpeed, spring, dynamite, powerGround, grate, socket, tunnel, fragile, push, hole, pole, explosive, rocketBlock;
     public Sprite geyser, cart, shock, torch, penguin, roof;

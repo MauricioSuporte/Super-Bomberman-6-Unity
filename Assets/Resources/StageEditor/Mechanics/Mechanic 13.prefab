@@ -75,8 +75,8 @@ MonoBehaviour:
   groups:
   - id: Ligths
     tiles:
-    - {fileID: -8949654257118500676, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    - {fileID: 2761026500319164546, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -2806375239045606734, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -3586081774909062620, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 2536100073543215647}
 --- !u!114 &2536100073543215647
 MonoBehaviour:
@@ -90,8 +90,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db9a00f7feb0db946a58bd5958618baf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SwapGroundTileBlackoutHandler
-  tileA: {fileID: -8949654257118500676, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  tileB: {fileID: 2761026500319164546, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  tileA: {fileID: -2806375239045606734, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  tileB: {fileID: -3586081774909062620, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   onlyIfMatchesAorB: 1
   groundTilemapOverride: {fileID: 0}
   syncBlackoutOnStart: 1
@@ -108,6 +108,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
   tiles:
-  - {fileID: -8949654257118500676, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 2761026500319164546, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2806375239045606734, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -3586081774909062620, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   sprites: []

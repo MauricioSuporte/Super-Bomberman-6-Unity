@@ -41,6 +41,7 @@ public sealed class CustomLayout
 
     static bool In(int x, int y) => CustomStage.InBounds(x, y);
     static int At(int x, int y) => CustomStage.Index(x, y);
+    public bool Icy => Stage.ground is "22" or "3-5";
     public bool Uses(int mechanic) => mechanics.Contains(mechanic);
     public bool Has(char symbol) => Array.IndexOf(map, symbol) >= 0;
 

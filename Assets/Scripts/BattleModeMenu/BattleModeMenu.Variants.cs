@@ -208,7 +208,7 @@ public sealed partial class BattleModeMenu
         if (previewStage != stage)
         {
             // Made stages are pictures of the arena alone. The others include the border.
-            variantMap.rectTransform.sizeDelta = custom ? new Vector2(416, 352) : new Vector2(480, 416);
+            variantMap.rectTransform.sizeDelta = BattleArenaLayout.Drawn(stage) ? new Vector2(416, 352) : new Vector2(480, 416);
             variantMap.color = Color.white;
             foreach (var marker in variantStarts) marker.enabled = true;
             for (int i = 0; i < variantPreviews.Length; i++)
@@ -240,7 +240,7 @@ public sealed partial class BattleModeMenu
                 var point = BattleArenaLayout.Spawn(index, i, stage);
                 Vector2 center = new Vector2(point.x - 6, 5 - point.y) * 32;
                 bool cornerArrow = stage == 6 && index == 0 && i < 4;
-                variantStarts[i].rectTransform.sizeDelta = Vector2.one * (cornerArrow ? 28 : stage is 6 or 7 ? 42 : 56);
+                variantStarts[i].rectTransform.sizeDelta = Vector2.one * (cornerArrow ? 28 : stage is 6 or 7 || BattleArenaLayout.Drawn(stage) ? 42 : 56);
                 if (cornerArrow)
                     center += new Vector2(Mathf.Sign(center.x), Mathf.Sign(center.y)) * 24;
                 variantStarts[i].rectTransform.anchoredPosition = center;
@@ -264,6 +264,7 @@ public sealed partial class BattleModeMenu
     {
         if (variantPreviews[variant]) return variantPreviews[variant];
         // A stable sample for the menu, independent of the authoritative round seed.
+        if (BuiltInArenas.Has(previewStage)) return variantPreviews[variant] = StagePainter.Preview(BuiltInArenas.Layout(previewStage, variant).Stage);
         int mechanic = BattleArenaLayout.ArenaMechanic(previewStage, variant);
         var placements = BattleArenaLayout.PlacementCells(variant, 42, previewStage);
         const int width = 120, height = 104;
@@ -568,6 +569,8 @@ public sealed partial class BattleModeMenu
         return stage switch
         {
             10 or 11 => text.PowerZoneVariants,
+            23 => text.ElectricVariants,
+            22 => text.IceVariants,
             21 => text.PyramidVariants,
             20 => text.ReefVariants,
             19 => text.VolcanoVariants,

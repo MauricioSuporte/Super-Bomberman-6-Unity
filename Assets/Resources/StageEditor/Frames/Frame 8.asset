@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageFrame
   parts:
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: ecf2aadf723cbe941b9a218c84e1ca57, type: 2}
     cells:
     - {x: -9, y: -7, z: 0}
@@ -29,10 +30,12 @@ MonoBehaviour:
     - {x: -9, y: 3, z: 0}
     - {x: -9, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 69f0219722515ec4e8098f572456eac7, type: 2}
     cells:
     - {x: -8, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: f1ac2d09165f08f4496762d15732e8c3, type: 2}
     cells:
     - {x: -7, y: -7, z: 0}
@@ -49,10 +52,12 @@ MonoBehaviour:
     - {x: 4, y: -7, z: 0}
     - {x: 5, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: d6bf37781b7dd6049b0175f36b0ae739, type: 2}
     cells:
     - {x: 6, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: d0127ee1399f6004eac31677c3b81c7a, type: 2}
     cells:
     - {x: 7, y: -7, z: 0}
@@ -68,6 +73,7 @@ MonoBehaviour:
     - {x: 7, y: 3, z: 0}
     - {x: 7, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 2c06f63ffde4d624f983f0b0718fcab1, type: 2}
     cells:
     - {x: -8, y: -6, z: 0}
@@ -82,6 +88,7 @@ MonoBehaviour:
     - {x: -8, y: 3, z: 0}
     - {x: -8, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 650a3400c35bd6f46963f97361199f59, type: 2}
     cells:
     - {x: 6, y: -6, z: 0}
@@ -96,14 +103,17 @@ MonoBehaviour:
     - {x: 6, y: 3, z: 0}
     - {x: 6, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 501965c3153faaa489dd40977c169104, type: 2}
     cells:
     - {x: -9, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 95b08da49b7653047841ba26f6b8d36d, type: 2}
     cells:
     - {x: -8, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 4faca329b5879b64eb663b86080c0250, type: 2}
     cells:
     - {x: -7, y: 5, z: 0}
@@ -114,6 +124,7 @@ MonoBehaviour:
     - {x: 2, y: 5, z: 0}
     - {x: 4, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 24fee3f2f3fad00489dd833e17cde030, type: 2}
     cells:
     - {x: -5, y: 5, z: 0}
@@ -123,10 +134,12 @@ MonoBehaviour:
     - {x: 3, y: 5, z: 0}
     - {x: 5, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: dd48389fae510084e94b0df5d9e2cc52, type: 2}
     cells:
     - {x: 6, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 1c70ad1fd377afd4f8c6d808ef2eaab1, type: 2}
     cells:
     - {x: 7, y: 5, z: 0}

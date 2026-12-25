@@ -18,6 +18,13 @@ public static class StageTemplates
     public static CustomStage FromArena(int arena, int variant)
     {
         var stage = CustomStage.Blank("");
+        if (BuiltInArenas.Has(arena))
+        {
+            // Already a drawing. Only the identity changes.
+            var copy = BuiltInArenas.Layout(arena, variant).Stage.Copy();
+            copy.id = stage.id;
+            return copy;
+        }
         string id = arena.ToString();
         stage.ground = stage.frame = id;
         stage.wall = StageTiles.HasWall(id) ? id : "1";

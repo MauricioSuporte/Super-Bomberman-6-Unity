@@ -50,7 +50,7 @@ MonoBehaviour:
   groups:
   - id: BoilerTrigger
     tiles:
-    - {fileID: 2336848567994969085, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -4953874141726630072, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 6127179425325617872}
 --- !u!114 &6127179425325617872
 MonoBehaviour:
@@ -72,10 +72,10 @@ MonoBehaviour:
   bombMoveClip: {fileID: 8300000, guid: 8638e4275dffdce44a7d45406064cca9, type: 3}
   bombMoveVolume: 1
   doorTilemapOverride: {fileID: 0}
-  closedDoorTile: {fileID: 8418447897802771245, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  openDoorAnimationTile: {fileID: 4346660029247169740, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  closedDoorTile: {fileID: 579869965654627472, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  openDoorAnimationTile: {fileID: -6250519322777086165, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   openDoorAnimationSeconds: 0.5
-  openedDoorTile: {fileID: 2648126728698497391, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  openedDoorTile: {fileID: 6598591215196572736, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   powderIgniter: {fileID: 7079021637786726073}
 --- !u!114 &7079021637786726073
 MonoBehaviour:
@@ -129,20 +129,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode18BoilerController
   body:
-  - {fileID: -3135116746597980224, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 1228899822315881449, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 3267026750760867703, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 5523538273150478833, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5372868748515975834, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 8851492466454986323, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -3959620354572628225, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 8418447897802771245, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 5703198926754040084, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8769072813383390695, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 4500348671158807748, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2391698125406675010, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -583649852586848471, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 5340303907777602622, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -3070931455848506678, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 7893724268395172312, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 579869965654627472, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -1589489562975118877, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   rails:
-  - {fileID: -59812568802810870, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 8061257095651786057, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -7209970397407723901, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 4681275481163304418, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -6800225174542243429, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 3080900254403942586, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  socket: {fileID: 2336848567994969085, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -6370606987479274515, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 4279145696344895396, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 9173039267134056023, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -1203294628711522255, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -4848981610597601379, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 5065407103582468128, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  socket: {fileID: -4953874141726630072, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}

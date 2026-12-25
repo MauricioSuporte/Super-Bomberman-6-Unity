@@ -11,6 +11,7 @@ public sealed class StageFrame : ScriptableObject
     public struct Part
     {
         public byte layer; // 0 ground, 1 walls.
+        public byte turn;  // See CustomArena.Turn.
         public TileBase tile;
         public Vector3Int[] cells;
     }

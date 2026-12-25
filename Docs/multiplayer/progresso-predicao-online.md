@@ -6265,3 +6265,7 @@ Limites: não houve sessão com servidor dedicado e dois clientes, nem conferên
 ### Criador de fases (24/12/2026)
 
 As fases criadas entram no Battle Mode na posição 22, offline e online (protocolo 89). Predição e rollback não mudam: as mecânicas são as das arenas 2–21, com a mesma autoridade. Em 25/12 entraram as peças da campanha e regras de `StageHazards`, decididas pelo servidor e enviadas como `BattleFeedback` 17. Execuções, papéis e limites estão em [evidencias/criador-de-fases-2026-12-24.md](evidencias/criador-de-fases-2026-12-24.md).
+
+### Fases 22 e 23, gelo e elétrica (25/12/2026)
+
+Frozen Zone e Electric Zone entram no Battle Mode, offline e online (protocolo 90), e as fases dos jogadores passam da posição 22 para a 24. São desenhos embutidos que usam `StageHazards`, sem mudar predição ou rollback. Execuções, papéis e limites estão em [evidencias/fases-22-23-2026-12-25.md](evidencias/fases-22-23-2026-12-25.md).

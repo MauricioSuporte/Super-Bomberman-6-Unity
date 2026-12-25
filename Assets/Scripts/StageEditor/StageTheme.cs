@@ -6,5 +6,7 @@ using UnityEngine.Tilemaps;
 public sealed class StageTheme : ScriptableObject
 {
     public TileBase ground, wall, block;
+    public TileBase otherWall; // Takes turns with the first one.
+    public TileBase wallFoot, otherWallFoot; // This floor just below each wall.
     public Destructible breakEffect;
 }

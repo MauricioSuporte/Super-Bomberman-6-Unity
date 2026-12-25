@@ -14,14 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageFrame
   parts:
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 77cf0627176a489da9e678010f96784b, type: 2}
     cells:
     - {x: -9, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: b42971a2ab3d460aa3e46a09916f3778, type: 2}
     cells:
     - {x: -8, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 559c3937b8474cd9a8b83178e4a42e02, type: 2}
     cells:
     - {x: -7, y: -7, z: 0}
@@ -38,110 +41,129 @@ MonoBehaviour:
     - {x: 4, y: -7, z: 0}
     - {x: 5, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 1f58e77d7abd4389b80a1bc99915e6eb, type: 2}
     cells:
     - {x: 6, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 6ef3bd90f82c4c768ccd0697139e90eb, type: 2}
     cells:
     - {x: 7, y: -7, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 826ed605945a4eaeae6cea21cc413ceb, type: 2}
     cells:
     - {x: -9, y: -6, z: 0}
     - {x: -9, y: -2, z: 0}
     - {x: -9, y: 2, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: ebabc848eac248f4a3869437975ebb94, type: 2}
     cells:
     - {x: -8, y: -6, z: 0}
     - {x: -8, y: -2, z: 0}
     - {x: -8, y: 2, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 45ef8e3283264168b4ff7239a4e14d75, type: 2}
     cells:
     - {x: 6, y: -6, z: 0}
     - {x: 6, y: -2, z: 0}
     - {x: 6, y: 2, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: f80486f65dda4c08a507988e99e84876, type: 2}
     cells:
     - {x: 7, y: -6, z: 0}
     - {x: 7, y: -2, z: 0}
     - {x: 7, y: 2, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 836c4c4f3b3d4f07abf5e0506de24f93, type: 2}
     cells:
     - {x: -9, y: -5, z: 0}
     - {x: -9, y: -1, z: 0}
     - {x: -9, y: 3, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 84dc0607378e485ca378159f15efa5a6, type: 2}
     cells:
     - {x: -8, y: -5, z: 0}
     - {x: -8, y: -1, z: 0}
     - {x: -8, y: 3, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 97159797b62c45c080d6d9106462ac23, type: 2}
     cells:
     - {x: 6, y: -5, z: 0}
     - {x: 6, y: -1, z: 0}
     - {x: 6, y: 3, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 48e249cdef5241e981117a9ec9d67ae7, type: 2}
     cells:
     - {x: 7, y: -5, z: 0}
     - {x: 7, y: -1, z: 0}
     - {x: 7, y: 3, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 1e4fe928d27d4cf4bf9deccf155ff8b2, type: 2}
     cells:
     - {x: -9, y: -4, z: 0}
     - {x: -9, y: 0, z: 0}
     - {x: -9, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 4aaecf885df946e4bd58a2f8c5ddecaf, type: 2}
     cells:
     - {x: -8, y: -4, z: 0}
     - {x: -8, y: 0, z: 0}
     - {x: -8, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 358717d735714502bcefbd9dfa744351, type: 2}
     cells:
     - {x: 6, y: -4, z: 0}
     - {x: 6, y: 0, z: 0}
     - {x: 6, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 14601be5cdfc4fb09ab2f26835354788, type: 2}
     cells:
     - {x: 7, y: -4, z: 0}
     - {x: 7, y: 0, z: 0}
     - {x: 7, y: 4, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: ace0539d46274c0e9cc40bcddca9ae4a, type: 2}
     cells:
     - {x: -9, y: -3, z: 0}
     - {x: -9, y: 1, z: 0}
     - {x: -9, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 2fe7fde915e9462c8b11b731e92f943c, type: 2}
     cells:
     - {x: -8, y: -3, z: 0}
     - {x: -8, y: 1, z: 0}
     - {x: -8, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: 1a1ccd095ea74e7d8b04dd98605a7deb, type: 2}
     cells:
     - {x: 6, y: -3, z: 0}
     - {x: 6, y: 1, z: 0}
     - {x: 6, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: e1e87d8849b844379e5195f3c89be795, type: 2}
     cells:
     - {x: 7, y: -3, z: 0}
     - {x: 7, y: 1, z: 0}
     - {x: 7, y: 5, z: 0}
   - layer: 1
+    turn: 0
     tile: {fileID: 11400000, guid: f2d7b0e8e8364cd4b3d9c87d8a451994, type: 2}
     cells:
     - {x: -7, y: 5, z: 0}
