@@ -78,7 +78,7 @@ public sealed partial class StageBlackout
     }
 
     bool UsesNetworkBlackout => BombermanNetworkManager.IsCoopStage ||
-        BattleArenaLayout.Stage(gameObject.scene.name) == 13;
+        BattleArenaLayout.Has(gameObject.scene.name, 13);
 
     public void PublishNetworkBlackout()
     {
@@ -151,7 +151,7 @@ public sealed partial class StageBlackout
             tileWorldSize = view.tileSize; extraTilesAroundExplosion = view.extraTiles; explosionSpotlightSoftness = view.softness;
             worldOverlay?.ApplyNetworkRoomLights(view.roomLights, view.vision, view.roomActive);
             if ((appliedNetworkBlackoutRevision == 0 || _active != view.active) &&
-                BattleArenaLayout.Stage(view.scene) == 13 && TryGetComponent<SwapGroundTileBlackoutHandler>(out var switches))
+                BattleArenaLayout.Has(view.scene, 13) && TryGetComponent<SwapGroundTileBlackoutHandler>(out var switches))
                 switches.PresentLightSwitches(view.active);
             appliedNetworkBlackoutRevision = view.revision;
         }

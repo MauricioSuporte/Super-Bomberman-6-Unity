@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4570326105506656112
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8942657029456419723}
+  - component: {fileID: 8297678321554352067}
+  - component: {fileID: 6457697694838324077}
+  m_Layer: 0
+  m_Name: Mechanic 5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &8942657029456419723
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4570326105506656112}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8297678321554352067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4570326105506656112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6d76f13ac00e74dbd4c75930cfa7e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GroundTileResolver
+  groups: []
+--- !u!114 &6457697694838324077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4570326105506656112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f8f3e0cbe9a4f4aa7e0360ecff51b32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode5ConveyorController
+  groundTilemap: {fileID: 0}
+  destructibleTilemap: {fileID: 0}
+  indestructibleTilemap: {fileID: 0}
+  groundTileResolver: {fileID: 8297678321554352067}
+  horizontalSegments:
+  - startCell: {x: -4, y: 2, z: 0}
+    endCell: {x: 2, y: 2, z: 0}
+  - startCell: {x: -4, y: -4, z: 0}
+    endCell: {x: 2, y: -4, z: 0}
+  verticalSegments:
+  - startCell: {x: -5, y: 1, z: 0}
+    endCell: {x: -5, y: -3, z: 0}
+  - startCell: {x: 3, y: 1, z: 0}
+    endCell: {x: 3, y: -3, z: 0}
+  cornerCells:
+  - {x: -5, y: 2, z: 0}
+  - {x: 3, y: 2, z: 0}
+  - {x: 3, y: -4, z: 0}
+  - {x: -5, y: -4, z: 0}
+  directedSegments: []
+  conveyorGroundTiles:
+  - {fileID: 7278880379847697254, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6604731556051477902, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 1508858737631674947, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6660263660053080960, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 5018696697568460875, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6377911797581314584, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8482385324541935883, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -1755423728212677715, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  upConveyorTile: {fileID: 0}
+  downConveyorTile: {fileID: 0}
+  leftConveyorTile: {fileID: 0}
+  rightConveyorTile: {fileID: 0}
+  reverseDirectionTiles:
+  - {fileID: -1418914499889856742, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -4565559987515384485, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  speedToggleTiles:
+  - {fileID: 1256168908092063797, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -6129889312702493760, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  slowSpeedTilesPerSecond: 1.25
+  fastSpeedTilesPerSecond: 3
+  startFast: 0
+  fastAnimatedTileSpeedMultiplier: 2
+  playerWithSlowConveyorSpeedMultiplier: 1.3333334
+  playerAgainstSlowConveyorSpeedMultiplier: 0.6666667
+  playerWithFastConveyorSpeedMultiplier: 1.6666666
+  playerAgainstFastConveyorSpeedMultiplier: 0.33333334
+  playerSpeedMultiplierRefreshSeconds: 0.12
+  startClockwise: 1

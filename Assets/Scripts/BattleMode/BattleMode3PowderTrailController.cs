@@ -34,7 +34,8 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
     {
         Horizontal,
         Vertical,
-        Corner
+        Corner,
+        Joint
     }
 
     [Header("Tilemaps")]
@@ -91,6 +92,9 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
     private Tile[] verticalExplosionTiles;
     private Tile[] verticalExplosionTilesFlippedX;
     private Tile[] cornerExplosionTiles;
+    // Junctions only exist in custom stages.
+    [SerializeField] private Sprite[] jointExplosionSprites;
+    private Tile[] jointExplosionTiles;
     private Coroutine igniteRoutine;
     private bool ignitionRunning;
     private float ignitionEndsAt;
@@ -391,12 +395,12 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
                 var cell = new Vector3Int(x - 7, 4 - y, 0);
                 trailCells.Add(cell);
                 spriteSetByCell[cell] = tile < 2 ? TrailSpriteSet.Horizontal :
-                    tile < 4 ? TrailSpriteSet.Vertical : TrailSpriteSet.Corner;
+                    tile < 4 ? TrailSpriteSet.Vertical : tile < 8 ? TrailSpriteSet.Corner : TrailSpriteSet.Joint;
                 explosionTransformByCell[cell] = tile switch
                 {
                     1 => GetFlipYMatrix(),
                     3 => GetFlipXMatrix(),
-                    >= 4 => GetRotateRightMatrix(tile - 4),
+                    >= 4 and < 8 => GetRotateRightMatrix(tile - 4),
                     _ => Matrix4x4.identity
                 };
             }
@@ -482,6 +486,9 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
         {
             cornerExplosionTiles = BuildTileArray(cornerExplosionSprites, "BattleMode3PowderTrailCornerExplosion");
         }
+
+        if (jointExplosionSprites is { Length: > 0 } && jointExplosionTiles == null)
+            jointExplosionTiles = BuildTileArray(jointExplosionSprites, "BattleMode3PowderTrailJointExplosion");
     }
 
     private static Tile[] BuildTileArray(Sprite[] sprites, string namePrefix)
@@ -552,6 +559,7 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
                 ? GetTileAt(verticalExplosionTilesFlippedX, frame)
                 : GetTileAt(verticalExplosionTiles, frame),
             TrailSpriteSet.Corner => GetTileAt(cornerExplosionTiles, frame),
+            TrailSpriteSet.Joint => GetTileAt(jointExplosionTiles, frame),
             _ => flipped
                 ? GetTileAt(horizontalExplosionTilesFlippedY, frame)
                 : GetTileAt(horizontalExplosionTiles, frame),
@@ -579,6 +587,7 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
         RegisterTiles(verticalExplosionTiles);
         RegisterTiles(verticalExplosionTilesFlippedX);
         RegisterTiles(cornerExplosionTiles);
+        RegisterTiles(jointExplosionTiles);
     }
 
     private void RegisterTiles(IEnumerable<TileBase> tiles)
@@ -661,6 +670,9 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
             if (cornerExplosionTiles[i] == tile)
                 return true;
         }
+
+        for (int i = 0; jointExplosionTiles != null && i < jointExplosionTiles.Length; i++)
+            if (jointExplosionTiles[i] == tile) return true;
 
         return false;
     }

@@ -12,6 +12,9 @@ public sealed partial class StageBlackout : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private Image blackoutImage;
+
+    // Custom stages load this component from a prefab and hand over their own canvas.
+    internal void UseImage(Image image) => blackoutImage = image;
     [Tooltip("Optional world-space output, allowing sprites to sort above the darkness.")]
     [SerializeField] private WorldBlackoutRenderer worldOverlay;
 

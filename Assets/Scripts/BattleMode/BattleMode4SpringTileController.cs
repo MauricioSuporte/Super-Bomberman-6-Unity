@@ -7,7 +7,6 @@ using UnityEngine.Tilemaps;
 [RequireComponent(typeof(GroundTileResolver))]
 public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTileHandler
 {
-    const string BattleMode4SceneName = "BattleMode_4";
 
     [Header("Tilemaps")]
     [SerializeField] private Tilemap groundTilemap;
@@ -1039,5 +1038,5 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
     }
 
     static bool IsBattleMode4Active()
-        => string.Equals(SceneManager.GetActiveScene().name, BattleMode4SceneName, System.StringComparison.Ordinal);
+        => BattleArenaLayout.Has(SceneManager.GetActiveScene().name, 4);
 }

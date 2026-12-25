@@ -72,3 +72,6 @@ MirrorExamplesPipelineConverted.txt
 # HML update URL generated locally during release builds
 /Assets/Resources/OnlineUpdateChannel.txt
 /Assets/Resources/OnlineUpdateChannel.txt.meta
+
+# Pictures of the player for the stage creator, made when the game runs from the editor
+/CustomTiles/

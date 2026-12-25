@@ -177,7 +177,8 @@ public class MobileControlsRoot : MonoBehaviour
     {
         if (visibility == null) return;
         bool show = Editing || ((!showOnlyOnMobile || Application.isMobilePlatform) &&
-            SaveSystem.GetMobileTouchButtonsVisible() && !settingsOpen);
+            SaveSystem.GetMobileTouchButtonsVisible() && !settingsOpen &&
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != StageTestPlay.EditorScene);
         // Auto-hide still needs hit testing so the first touch can wake the controls.
         if (touchCanvas.enabled != show) touchCanvas.enabled = show;
         if (touchRaycaster != null && touchRaycaster.enabled != show) touchRaycaster.enabled = show;

@@ -10,6 +10,7 @@ public sealed class BattleMode16MushroomRespawn : MonoBehaviour
     [SerializeField] Vector2 respawnSeconds = new(7f, 13f);
     readonly System.Random respawnRandom = new();
     [SerializeField] TileBase mushroom;
+    bool custom;
 
     internal const byte Preview = 6, Cancel = 7, Restore = 8;
     const float RetrySeconds = 0.25f;
@@ -26,6 +27,7 @@ public sealed class BattleMode16MushroomRespawn : MonoBehaviour
     void OnEnable()
     {
         game = GetComponent<GameManager>();
+        custom = CustomArena.Active(gameObject.scene.name);
         filter = new ContactFilter2D { useTriggers = true };
         filter.SetLayerMask(LayerMask.GetMask("Player", "Louie", "Bomb", "Explosion", "Item", "Enemy", "Projectile"));
         if (game.destructiblePrefab)
@@ -46,9 +48,12 @@ public sealed class BattleMode16MushroomRespawn : MonoBehaviour
         previews.Clear();
     }
 
+    // Custom stages grow back whatever block stood there.
+    TileBase BlockAt(Vector3Int cell) => custom ? CustomArena.BlockAt(cell) : mushroom;
+
     void OnDestroyed(Vector3Int cell)
     {
-        if (!NetSync.ShouldSimulateLocally || !mushroom || !pending.Add(cell)) return;
+        if (!NetSync.ShouldSimulateLocally || !BlockAt(cell) || !pending.Add(cell)) return;
         StartCoroutine(Regrow(cell));
     }
 
@@ -116,7 +121,7 @@ public sealed class BattleMode16MushroomRespawn : MonoBehaviour
         if (phase == Restore)
         {
             // Restore only collision and artwork. Never reroll a destroyed block's reward.
-            if (CanRestore(cell)) game.destructibleTilemap.SetTile(cell, mushroom);
+            if (CanRestore(cell)) game.destructibleTilemap.SetTile(cell, BlockAt(cell));
         }
         else if (phase == Preview && !Application.isBatchMode && frames is { Length: > 0 })
         {
@@ -126,14 +131,18 @@ public sealed class BattleMode16MushroomRespawn : MonoBehaviour
             visual.sortingLayerID = template.sortingLayerID;
             visual.sortingOrder = template.sortingOrder;
             previews[cell] = visual;
-            StartCoroutine(Animate(visual));
+            var sprites = frames;
+            if (custom && game.GetDestructiblePrefab(BlockAt(cell)) is { } prefab &&
+                prefab.TryGetComponent<AnimatedSpriteRenderer>(out var broken) && broken.animationSprite is { Length: > 0 })
+                sprites = broken.animationSprite;
+            StartCoroutine(Animate(visual, sprites));
         }
     }
 
     internal static int ReverseFrame(float elapsed, int count) =>
         Mathf.Clamp(count - 1 - Mathf.FloorToInt(elapsed * count / AnimationSeconds), 0, count - 1);
 
-    IEnumerator Animate(SpriteRenderer visual)
+    IEnumerator Animate(SpriteRenderer visual, Sprite[] frames)
     {
         float start = Time.time;
         while (visual && Time.time - start < AnimationSeconds)

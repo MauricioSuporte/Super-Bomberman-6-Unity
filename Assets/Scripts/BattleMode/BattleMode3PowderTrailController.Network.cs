@@ -49,7 +49,7 @@ public sealed partial class BattleMode3PowderTrailController
     void PublishNetworkPowder(bool force = false)
     {
         if (!NetSync.IsServer || !NetworkServer.active || NetworkServer.isLoadingScene ||
-            gameObject.scene.name != "BattleMode_3" || (!force && Time.unscaledTime < nextNetworkPowderHeartbeat)) return;
+            !BattleArenaLayout.Has(gameObject.scene.name, 3) || (!force && Time.unscaledTime < nextNetworkPowderHeartbeat)) return;
         nextNetworkPowderHeartbeat = Time.unscaledTime + 0.5f;
         NetworkServer.SendToReady(new PowderTrailFrame { scene = gameObject.scene.name, path = NetworkPowderPath,
             revision = ++networkPowderRevision, time = NetworkTime.localTime, frame = networkPowderFrame });

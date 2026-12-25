@@ -67,6 +67,7 @@ namespace Assets.Scripts.Explosions
         [SerializeField, Range(0f, 1f)] private float screenRedMaxAlpha = 0.4f;
 
         public Image ScreenRedOverlay => screenRedOverlay;
+        internal void UseScene(Tilemap floor, Image overlay) { groundTilemap = floor; screenRedOverlay = overlay; }
 
         private AnimatedSpriteRenderer steamRendererA;
         private AnimatedSpriteRenderer steamRendererB;
@@ -90,8 +91,12 @@ namespace Assets.Scripts.Explosions
         private bool arena;
         private BattleSuddenDeathController suddenDeath;
 
-        internal void ConfigureArena(List<PowderTileEntry> trail, List<Vector3Int> vents)
+        private int[] steps; // Null: one tile after the other. Tiles with the same step burn together.
+        private int StepOf(int index) => steps != null ? steps[index] : index;
+
+        internal void ConfigureArena(List<PowderTileEntry> trail, List<Vector3Int> vents, int[] order = null)
         {
+            steps = order;
             arena = true;
             suddenDeath = FindAnyObjectByType<BattleSuddenDeathController>();
             orderedTiles = trail;
@@ -115,7 +120,7 @@ namespace Assets.Scripts.Explosions
             {
                 Vector3Int cell = orderedTiles[i].Cell;
                 if (suddenDeath.IsClosedWithin(groundTilemap.GetCellCenterWorld(cell),
-                        i * stepDelaySeconds * frameSlack + flameDurationSeconds))
+                        StepOf(i) * stepDelaySeconds * frameSlack + flameDurationSeconds))
                     cells.Add(cell);
             }
             return cells.Count > 0 ? cells.ToArray() : null;
@@ -206,7 +211,7 @@ namespace Assets.Scripts.Explosions
                 {
                     var world = groundTilemap.GetCellCenterWorld(orderedTiles[index].Cell);
                     warnings.Announce(Vector2Int.RoundToInt(world), now,
-                        igniteAfterSfxDelaySeconds + index * stepDelaySeconds, flameDurationSeconds);
+                        igniteAfterSfxDelaySeconds + StepOf(index) * stepDelaySeconds, flameDurationSeconds);
                 }
             }
             Warn();
@@ -426,12 +431,14 @@ namespace Assets.Scripts.Explosions
 
                 var e = orderedTiles[i];
                 Vector3Int cell = e.Cell;
+                bool together = i + 1 < count && StepOf(i + 1) == StepOf(i);
 
                 if (validateTileExistsOnGround)
                 {
                     var t = groundTilemap.GetTile(cell);
                     if (t == null)
                     {
+                        if (together) continue;
                         if (stepDelay > 0f) yield return new WaitForSeconds(stepDelay);
                         else yield return null;
                         continue;
@@ -444,6 +451,7 @@ namespace Assets.Scripts.Explosions
                 if ((smothered != null && Array.IndexOf(smothered, cell) >= 0) ||
                     (arena && suddenDeath && suddenDeath.IsClosedWithin(pos, 0f)))
                 {
+                    if (together) continue;
                     if (stepDelay > 0f) yield return new WaitForSeconds(stepDelay);
                     else yield return null;
                     continue;
@@ -462,6 +470,7 @@ namespace Assets.Scripts.Explosions
                     inst.Play(ToFlameKind(e.kind), flameDur);
                 }
 
+                if (together) continue;
                 if (stepDelay > 0f)
                     yield return new WaitForSeconds(stepDelay);
                 else

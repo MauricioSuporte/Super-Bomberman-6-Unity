@@ -6,12 +6,37 @@ public static class BattleArenaLayout
 {
     public const int Count = 5;
     public const int AllItems = 4;
-    static readonly Vector3Int Origin = new(-7, 4, 0);
+    internal static readonly Vector3Int Origin = new(-7, 4, 0);
+
+    // Arena 22 plays the stages made in the editor. Their masks come from the
+    // stage file instead of the tables below.
+    public const int CustomStage = 22;
+    internal const int Custom = 100;
+
+    // One mask per variant, written as rows of 13 symbols.
+    internal sealed class Zone : System.Collections.IEnumerable
+    {
+        readonly List<string[]> variants = new();
+        readonly int stage;
+        internal Zone(int stage) => this.stage = stage;
+        public void Add(string[] rows) => variants.Add(rows);
+        internal string[] this[int variant] => variant == Custom ? CustomArena.Layout.Rows(stage) : variants[variant];
+        internal int Length => variants.Count;
+        public System.Collections.IEnumerator GetEnumerator() => variants.GetEnumerator();
+    }
+
+    // Does this arena run the behaviour first seen in the given battle stage?
+    internal static bool Has(string scene, int mechanic)
+    {
+        int stage = Stage(scene);
+        return stage == CustomStage ? CustomArena.Layout.Uses(mechanic)
+            : ArenaMechanic(stage, stage is 10 or 11 ? Current(scene) : 0) == mechanic;
+    }
 
     // > ^ < v water cycle flow between two pillars that become wheels, G geyser,
     // C center of a 3x3 coral block. Devices sit on lanes that stay walkable around them.
     internal const string ReefFlows = "^>v<";
-    internal static readonly string[][] ReefField =
+    internal static readonly Zone ReefField = new(20)
     {
         new[]
         {
@@ -96,7 +121,7 @@ public static class BattleArenaLayout
 
     // W center of a 3x3 pyramid. Its worm bites two cells away in each direction.
     // > ^ < v quicksand, + also marks the bites and the way out of the sand.
-    internal static readonly string[][] PyramidField =
+    internal static readonly Zone PyramidField = new(21)
     {
         new[]
         {
@@ -204,7 +229,7 @@ public static class BattleArenaLayout
 
     // Bomb Zone alternatives. 1-6 are spawn slots before player shuffling.
     // # pillar, + guaranteed opening or escape route, . eligible for soft blocks.
-    static readonly string[][] BombZone =
+    static readonly Zone BombZone = new(2)
     {
         // Turbine
         new[]
@@ -269,8 +294,9 @@ public static class BattleArenaLayout
     };
 
     // A/B = top/bottom, C/D = left/right, E-H = corners clockwise from top left.
-    // Order matches powderGroundTiles in BattleMode_3.
-    static readonly string[][] PowderZone =
+    // Order matches powderGroundTiles in BattleMode_3. Custom stages add I-L for
+    // junctions closed on the top, right, bottom or left, and M for a crossing.
+    static readonly Zone PowderZone = new(3)
     {
         // Original
         new[]
@@ -352,11 +378,11 @@ public static class BattleArenaLayout
     internal static int PowderTile(int variant, int x, int y)
     {
         char tile = PowderZone[variant][y][x];
-        return tile is >= 'A' and <= 'H' ? tile - 'A' : -1;
+        return tile is >= 'A' and <= 'M' ? tile - 'A' : -1;
     }
 
     // S is a spring. Adjacent + cells leave room to land even on a full board.
-    static readonly string[][] SpringZone =
+    static readonly Zone SpringZone = new(4)
     {
         // Original
         new[]
@@ -438,7 +464,7 @@ public static class BattleArenaLayout
     internal static bool IsSpring(int variant, int x, int y) => SpringZone[variant][y][x] == 'S';
 
     // Arrows point to the next belt cell at round start. R reverses, F toggles speed.
-    static readonly string[][] ConveyorZone =
+    static readonly Zone ConveyorZone = new(5)
     {
         // Original
         new[]
@@ -529,7 +555,7 @@ public static class BattleArenaLayout
     };
 
     // > v < ^ redirect a kick. R D L U turn clockwise when struck by a blast.
-    static readonly string[][] ArrowZone =
+    static readonly Zone ArrowZone = new(6)
     {
         // Original
         new[]
@@ -629,7 +655,7 @@ public static class BattleArenaLayout
     };
 
     // Each color forms a pair or a clockwise rectangle. + includes clear exits and bomb landings.
-    static readonly string[][] PortalZone =
+    static readonly Zone PortalZone = new(7)
     {
         // Original
         new[]
@@ -715,7 +741,7 @@ public static class BattleArenaLayout
     }
 
     // Fixed 3x3 canopies share a walkable center. O has an opening, T is solid.
-    static readonly string[][] Wetlands =
+    static readonly Zone Wetlands = new(8)
     {
         // Original
         new[]
@@ -798,7 +824,7 @@ public static class BattleArenaLayout
     internal static bool HasBushOpening(int variant, int x, int y) => Wetlands[variant][y][x] == 'O';
 
     // S departs east. L/R/U are junctions: follow the letter or divert south to another X.
-    static readonly string[][] MinecartZone =
+    static readonly Zone MinecartZone = new(9)
     {
         // Original
         new[]
@@ -886,11 +912,18 @@ public static class BattleArenaLayout
     };
 
     internal static bool IsRailJunction(int variant, int x, int y) =>
-        MinecartZone[variant][y][x] is 'L' or 'R' or 'U';
+        variant == Custom ? CustomArena.Layout.IsRailJunction(x, y) : MinecartZone[variant][y][x] is 'L' or 'R' or 'U';
 
     internal static void CopyMinecartPath(int variant, List<Vector3Int> path, bool diverted = false, bool returning = false)
     {
         path.Clear();
+        if (variant == Custom)
+        {
+            foreach (var p in CustomArena.Layout.RailRoute(diverted))
+                path.Add(Origin + new Vector3Int(p.x, -p.y, 0));
+            if (returning && path[0] != path[^1]) path.Reverse();
+            return;
+        }
         var rows = MinecartZone[variant];
         for (int y = 0; y < rows.Length; y++)
         {
@@ -917,6 +950,7 @@ public static class BattleArenaLayout
     // end stops from arena 12 (east, south, west, north).
     internal static int RailTile(int variant, int x, int y, bool diverted = false)
     {
+        if (variant == Custom) return CustomArena.Layout.RailTile(x, y, diverted);
         var rows = MinecartZone[variant];
         char tile = RailHeading(rows[y][x], diverted);
         if (tile == 'S') return 0;
@@ -949,9 +983,12 @@ public static class BattleArenaLayout
         return false;
     }
 
+    static char RailExit(int variant, int x, int y, bool diverted) => variant == Custom
+        ? CustomArena.Layout.RailHeading(x, y, diverted) : RailHeading(MinecartZone[variant][y][x], diverted);
+
     internal static void PaintMinecartRoute(GameManager game, int variant, bool diverted, bool requested, bool returning = false)
     {
-        var palette = game.groundShadowIgnoredTiles;
+        var palette = variant == Custom ? CustomArena.RailTiles : game.groundShadowIgnoredTiles;
         if (palette == null || palette.Length < 13) return;
         var floor = game.groundTilemap;
         var active = new List<Vector3Int>();
@@ -975,7 +1012,7 @@ public static class BattleArenaLayout
 
             // Reflect a turn across its diagonal to reverse its painted arrow.
             var matrix = Matrix4x4.identity;
-            if ((RailHeading(MinecartZone[variant][y][x], diverted) != ">^v<"[rail - 3]) != (returning && active.Contains(cell)))
+            if ((RailExit(variant, x, y, diverted) != ">^v<"[rail - 3]) != (returning && active.Contains(cell)))
             {
                 matrix.m00 = matrix.m11 = 0;
                 matrix.m01 = matrix.m10 = rail is 3 or 6 ? 1 : -1;
@@ -986,7 +1023,7 @@ public static class BattleArenaLayout
 
     // A..K follow the stage 12 palette. Stops A/H/I/J face east/north/south/west.
     // d and g switch the horizontal arm, e switches the vertical arm. ! is the button.
-    static readonly string[][] PortalRails =
+    static readonly Zone PortalRails = new(12)
     {
         // Original
         new[]
@@ -1101,7 +1138,7 @@ public static class BattleArenaLayout
     }
 
     // Stages 10 and 11 retain their own painted floors, full equipment and no bricks.
-    static readonly string[][] PowerZone =
+    static readonly Zone PowerZone = new(10)
     {
         // Original
         new[]
@@ -1181,7 +1218,7 @@ public static class BattleArenaLayout
     };
 
     // ! is an explosion switch. All switches share the room's light state.
-    static readonly string[][] BlackoutZone =
+    static readonly Zone BlackoutZone = new(13)
     {
         // Original
         new[]
@@ -1271,7 +1308,7 @@ public static class BattleArenaLayout
     }
 
     // D = dynamite, F = Power Ground, arrows = initial magnet facing.
-    static readonly string[][] MagnetZone =
+    static readonly Zone MagnetZone = new(14)
     {
         // Original
         new[]
@@ -1357,7 +1394,7 @@ public static class BattleArenaLayout
 
     // O stops movement but transmits fire. # stops both. Leave open firing
     // positions on opposite sides of selected grates even on dense rolls.
-    static readonly string[][] GrateZone =
+    static readonly Zone GrateZone = new(15)
     {
         // Original
         new[]
@@ -1439,7 +1476,7 @@ public static class BattleArenaLayout
     internal static bool IsGrate(int variant, int x, int y) => GrateZone[variant][y][x] == 'O';
 
     // Stone partitions deliberately split walking regions. + keeps the first escape clear.
-    static readonly string[][] HoppingMaze =
+    static readonly Zone HoppingMaze = new(16)
     {
         new[]
         {
@@ -1513,7 +1550,7 @@ public static class BattleArenaLayout
         },
     };
 
-    static readonly string[][] TractorField =
+    static readonly Zone TractorField = new(17)
     {
         new[]
         {
@@ -1588,7 +1625,7 @@ public static class BattleArenaLayout
     };
 
     // O = door, ! = fuse socket, a-z = flame travel order.
-    internal static readonly string[][] BoilerRoom =
+    internal static readonly Zone BoilerRoom = new(18)
     {
         new[]
         {
@@ -1662,7 +1699,7 @@ public static class BattleArenaLayout
         },
     };
 
-    internal static readonly string[][] VolcanoField =
+    internal static readonly Zone VolcanoField = new(19)
     {
         new[]
         {
@@ -1765,47 +1802,54 @@ public static class BattleArenaLayout
         "BattleMode_19" => 19,
         "BattleMode_20" => 20,
         "BattleMode_21" => 21,
+        "BattleMode_22" => CustomStage,
         _ => 0
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= 21;
+    public static bool HasVariants(int stage) => stage is >= 1 and <= CustomStage;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
     {
         int stage = Stage(scene);
         if (stage == 0) return 0;
+        if (stage == CustomStage) return Custom;
         var data = SaveSystem.BattleConfigurationData;
         return data.battleModeStageIndex == stage && data.battleVariant >= 0 && data.battleVariant < Count
             ? data.battleVariant : 0;
     }
 
+    // The rows of one arena, or null for those that are described by a rule.
+    internal static string[] Map(int stage, int variant) => stage switch
+    {
+        21 => PyramidField[variant],
+        20 => ReefField[variant],
+        19 => VolcanoField[variant],
+        18 => BoilerRoom[variant],
+        17 => TractorField[variant],
+        16 => HoppingMaze[variant],
+        15 => GrateZone[variant],
+        14 => MagnetZone[variant],
+        13 => BlackoutZone[variant],
+        12 => PortalRails[variant],
+        10 or 11 => PowerZone[variant],
+        9 => MinecartZone[variant],
+        8 => Wetlands[variant],
+        7 => PortalZone[variant],
+        6 => ArrowZone[variant],
+        5 => ConveyorZone[variant],
+        4 => SpringZone[variant],
+        3 => PowderZone[variant],
+        2 when variant > 0 => BombZone[variant - 1],
+        _ => null
+    };
+
     public static Vector3Int Spawn(int variant, int slot, int stage = 1)
     {
+        if (stage == CustomStage) return CustomArena.Layout.Spawn(slot);
         if (stage is >= 3 and <= 21 || (stage == 2 && variant > 0))
         {
-            var rows = stage switch
-            {
-                21 => PyramidField[variant],
-                20 => ReefField[variant],
-                19 => VolcanoField[variant],
-                18 => BoilerRoom[variant],
-                17 => TractorField[variant],
-                16 => HoppingMaze[variant],
-                15 => GrateZone[variant],
-                14 => MagnetZone[variant],
-                13 => BlackoutZone[variant],
-                12 => PortalRails[variant],
-                10 or 11 => PowerZone[variant],
-                9 => MinecartZone[variant],
-                8 => Wetlands[variant],
-                7 => PortalZone[variant],
-                6 => ArrowZone[variant],
-                5 => ConveyorZone[variant],
-                4 => SpringZone[variant],
-                3 => PowderZone[variant],
-                _ => BombZone[variant - 1]
-            };
+            var rows = Map(stage, variant);
             for (int y = 0; y < rows.Length; y++)
             {
                 int x = rows[y].IndexOf((char)('1' + slot));
@@ -1828,6 +1872,7 @@ public static class BattleArenaLayout
 
     public static bool IsWall(int variant, int x, int y, int stage = 1)
     {
+        if (variant == Custom) return CustomArena.Layout.IsWall(x, y);
         if (stage == 21) return PyramidField[variant][y][x] is '#' or 'W';
         if (stage == 20) return ReefField[variant][y][x] is '#' or 'C';
         if (stage == 19) return VolcanoField[variant][y][x] is '#' or 'O';
@@ -1863,6 +1908,7 @@ public static class BattleArenaLayout
 
     public static bool IsReserved(int variant, int x, int y, int stage = 1)
     {
+        if (variant == Custom) return CustomArena.Layout.IsReserved(x, y);
         if (stage == 21) return PyramidField[variant][y][x] != '.';
         if (stage == 20) return ReefField[variant][y][x] != '.';
         if (stage == 19) return VolcanoField[variant][y][x] != '.';
@@ -1930,13 +1976,39 @@ public static class BattleArenaLayout
         int seed = Assets.Scripts.Netcode.NetSync.IsOnline
             ? SaveSystem.BattleConfigurationData.battleLayoutSeed
             : System.Guid.NewGuid().GetHashCode();
-        return Populate(game, Current(game.gameObject.scene.name), seed, stage);
+        return stage == CustomStage ? CustomArena.Populate(game, seed)
+            : Populate(game, Current(game.gameObject.scene.name), seed, stage);
     }
+
+    // Soft blocks on a full board.
+    internal static int BlockCount(int stage, int variant) => stage switch
+    {
+        21 => 52,
+        20 => 52,
+        19 => 57,
+        18 => 46,
+        17 => 64,
+        16 => 42,
+        15 => variant == 0 ? 70 : 60,
+        14 => 68,
+        13 => 70,
+        12 => 55,
+        9 => 68,
+        8 => 56,
+        7 => 77,
+        6 => 71,
+        5 => 67,
+        4 => 48,
+        3 => 63,
+        2 => 76,
+        _ => variant switch { 0 or AllItems => 75, 1 => 70, _ => 80 }
+    };
 
     // Only shuffle eligible cells. Keep some empty even on the densest layouts,
     // otherwise every permutation produces exactly the same board.
     internal static List<Vector3Int> PlacementCells(int variant, int seed, int stage = 1)
     {
+        if (stage == CustomStage) return CustomArena.Layout.PlacementCells(seed);
         var cells = new List<Vector3Int>();
         if (stage is 10 or 11) return cells;
         for (int y = 0; y < 11; y++)
@@ -1944,28 +2016,7 @@ public static class BattleArenaLayout
             if (!IsWall(variant, x, y, stage) && !IsReserved(variant, x, y, stage))
                 cells.Add(new Vector3Int(x, y, 0));
 
-        int target = stage switch
-        {
-            21 => 52,
-            20 => 52,
-            19 => 57,
-            18 => 46,
-            17 => 64,
-            16 => 42,
-            15 => variant == 0 ? 70 : 60,
-            14 => 68,
-            13 => 70,
-            12 => 55,
-            9 => 68,
-            8 => 56,
-            7 => 77,
-            6 => 71,
-            5 => 67,
-            4 => 48,
-            3 => 63,
-            2 => 76,
-            _ => variant switch { 0 or AllItems => 75, 1 => 70, _ => 80 }
-        };
+        int target = BlockCount(stage, variant);
         int amount = Mathf.Clamp(target, 0, Mathf.Max(0, cells.Count - 6));
         var random = new System.Random(seed);
         for (int i = 0; i < amount; i++)

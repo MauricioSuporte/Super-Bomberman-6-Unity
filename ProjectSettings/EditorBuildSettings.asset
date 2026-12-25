@@ -158,4 +158,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/OnlineLobby.unity
     guid: 8fc6a1501c42b4f34883566323e87f48
+  - enabled: 1
+    path: Assets/Scenes/BattleMode_22.unity
+    guid: 03bdf970c60216a4fb5a4b1f556f7297
+  - enabled: 1
+    path: Assets/Scenes/StageEditor.unity
+    guid: 588bc37d305896444b130db02d36ae22
   m_configObjects: {}

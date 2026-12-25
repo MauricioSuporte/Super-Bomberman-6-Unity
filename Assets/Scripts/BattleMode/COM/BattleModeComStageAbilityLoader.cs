@@ -26,6 +26,7 @@ public static class BattleModeComStageAbilityLoader
             return false;
 
         string scene = SceneManager.GetActiveScene().name;
+        if (CustomArena.Active(scene)) return EnsureForCustomStage(playerObject);
         bool extra = scene == BattleMode14SceneName && BattleArenaLayout.Current(scene) >= 2 &&
             EnsureAbility<BattleModeComStage8PowerGroundAwarenessAbility>(playerObject);
         if (scene is BattleMode10SceneName or BattleMode11SceneName)
@@ -79,6 +80,29 @@ public static class BattleModeComStageAbilityLoader
                 EnsureAbility<BattleModeComStage21SandAbility>(playerObject),
             _ => false
         };
+    }
+
+    // A custom stage may mix every gimmick. Give the COMs exactly the skills it needs.
+    private static bool EnsureForCustomStage(GameObject player)
+    {
+        var map = CustomArena.Layout;
+        bool added = false;
+        if (map.Uses(2)) added |= EnsureAbility<BattleModeComStage2FallingBombAbility>(player);
+        if (map.Uses(3)) added |= EnsureAbility<BattleModeComStage3PowderTrailAbility>(player);
+        if (map.Uses(4)) added |= EnsureAbility<BattleModeComStage4SpringEscapeAbility>(player);
+        if (map.Uses(5)) added |= EnsureAbility<BattleModeComStage5ConveyorAwarenessAbility>(player);
+        if (map.Uses(6)) added |= EnsureAbility<BattleModeComStage6RedirectionKickAbility>(player);
+        if (map.Uses(7)) added |= EnsureAbility<BattleModeComStage7PortalEscapeAbility>(player);
+        if (map.Uses(9)) added |= EnsureAbility<BattleModeComStage9MinecartAbility>(player);
+        if (map.Uses(11)) added |= EnsureAbility<BattleModeComStage11ImpulseRopeAbility>(player);
+        if (map.Uses(14)) added |= EnsureAbility<BattleModeComStage14DynamiteMagnetAbility>(player);
+        if (map.Has(StageGimmick.PowerGround)) added |= EnsureAbility<BattleModeComStage8PowerGroundAwarenessAbility>(player);
+        if (map.Uses(15)) added |= EnsureAbility<BattleModeComStage15PassThroughBlastAbility>(player);
+        if (MazeJumpAbility.InArena) added |= EnsureAbility<BattleModeComStage16MazeJumpAbility>(player);
+        if (map.Uses(20)) added |= EnsureAbility<BattleModeComStage20ReefAbility>(player);
+        if (map.Uses(StageGimmick.Hazards)) added |= EnsureAbility<BattleModeComStageHazardsAbility>(player);
+        if (map.Uses(21)) added |= EnsureAbility<BattleModeComStage21SandAbility>(player);
+        return added;
     }
 
     private static bool EnsureAbility<T>(GameObject playerObject)

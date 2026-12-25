@@ -1,0 +1,169 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &595863952791039037
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6987491495894617575}
+  - component: {fileID: 3192936343681918720}
+  - component: {fileID: 3402350166855094471}
+  - component: {fileID: 1750059113433379091}
+  - component: {fileID: 4836316721112402275}
+  - component: {fileID: 4944587793661312207}
+  - component: {fileID: 3036594832050591263}
+  - component: {fileID: 8261052626249019719}
+  m_Layer: 6
+  m_Name: Mechanic 14
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &6987491495894617575
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.5, y: -0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3192936343681918720
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8d4b9bbf7cb9cd47a87a9a0e14f97cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MagnetIndestructibleTileHandler
+  indestructibleTilemap: {fileID: 0}
+  destructibleTilemap: {fileID: 0}
+  magnetLeft: {fileID: 4051564060270044473, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  magnetUp: {fileID: -5490556973869304638, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  magnetRight: {fileID: 4983976514577174328, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  magnetDown: {fileID: -5467898090442300998, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  scanEverySeconds: 0.1
+  maxPullDistance: 12
+  tileSize: 1
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 1224
+  magnetPullSpeedMultiplier: 1
+  pullableMask:
+    serializedVersion: 2
+    m_Bits: 0
+--- !u!114 &3402350166855094471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a44567fd912e5428b674e083999057, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IndestructibleTileResolver
+  groups:
+  - id: Magnet
+    tiles:
+    - {fileID: -5490556973869304638, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: 4983976514577174328, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -5467898090442300998, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: 4051564060270044473, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    handler: {fileID: 3192936343681918720}
+--- !u!114 &1750059113433379091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f570c0f3ef1d28e4cabb1c36dea0ebc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DynamiteTileHandler
+  explosionRadius: 2
+  startStepDelaySeconds: 0.1
+--- !u!114 &4836316721112402275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a20d7c632bb9f841917e2548dd9e7dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DestructibleTileResolver
+  groups:
+  - id: Dynamite
+    tiles:
+    - {fileID: 6398913089347688204, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    handler: {fileID: 1750059113433379091}
+  - id: Destructible
+    tiles:
+    - {fileID: 9027505426779251569, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    handler: {fileID: 0}
+--- !u!114 &4944587793661312207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62241670fbcb74c4aaa9e884b9cac159, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PowerGroundTileHandler
+  boostedRadius: 10
+--- !u!114 &3036594832050591263
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6d76f13ac00e74dbd4c75930cfa7e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GroundTileResolver
+  groups:
+  - id: PowerGround
+    tiles:
+    - {fileID: -2312513310493159664, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    handler: {fileID: 4944587793661312207}
+--- !u!114 &8261052626249019719
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595863952791039037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5bf6b4231784e940b11f7ec1f2d0dc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
+  tiles:
+  - {fileID: 6398913089347688204, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2312513310493159664, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  sprites: []

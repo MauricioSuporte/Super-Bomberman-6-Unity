@@ -28,10 +28,22 @@ public static partial class SaveSystem
 
     public static byte PersonalCharacterUnlockMask => UnlockProgress.CharacterUnlockMask(coopOfflineData ?? Data);
 
-    public static string CaptureRoomOwnerSave() => JsonUtility.ToJson(GameplayCopy(coopOfflineData ?? Data));
+    public static string CaptureRoomOwnerSave()
+    {
+        var copy = GameplayCopy(coopOfflineData ?? Data);
+        // Pictures from the owner's folder stay there. The others play with the standard tiles.
+        foreach (var stage in copy.customStages) stage.DropUserTiles();
+        copy.stageEditorDraft = "";
+        copy.battleCustomStage = CustomStage.FromJson(copy.battleCustomStage)?.DropUserTiles().ToJson() ?? "";
+        return JsonUtility.ToJson(copy);
+    }
     public static string CaptureRoomProgress()
     {
         var copy = GameplayCopy(Data);
+        // The server already has the owner's stages. Progress updates go to everybody and stay small.
+        copy.customStages = new System.Collections.Generic.List<CustomStage>();
+        copy.stageEditorDraft = "";
+        copy.battleCustomStage = "";
         if (HasOnlineBattleSettings)
         {
             var selections = BattleConfigurationData;
@@ -69,6 +81,9 @@ public static partial class SaveSystem
             var saved = GameplayCopy(incoming);
             saved.controls = coopOfflineData.controls; saved.touchControls = coopOfflineData.touchControls;
             saved.videoSettings = coopOfflineData.videoSettings; saved.language = coopOfflineData.language;
+            saved.customStages = coopOfflineData.customStages; saved.battleCustomStage = coopOfflineData.battleCustomStage;
+            saved.stageEditorMusic = coopOfflineData.stageEditorMusic; saved.stageEditorTourSeen = coopOfflineData.stageEditorTourSeen;
+            saved.stageEditorDraft = coopOfflineData.stageEditorDraft;
             coopOfflineData.CopyAchievementsTo(saved);
             saved.player1SelectedCharacter = coopOfflineData.player1SelectedCharacter;
             saved.player1SelectedSkin = coopOfflineData.player1SelectedSkin;

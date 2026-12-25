@@ -64,7 +64,20 @@ public sealed class IndestructibleTileResolver : MonoBehaviour
         }
     }
 
-    public bool TryGetHandler(TileBase tile, out IIndestructibleTileHandler handler)
+    // Custom stages give every gimmick its own resolver. Ask the others too.
+    bool TryGetSharedHandler(TileBase tile, out IIndestructibleTileHandler handler)
+    {
+        var others = FrameObjectCache<IndestructibleTileResolver>.Active();
+        for (int i = 0; i < others.Length; i++)
+            if (others[i] != this && others[i].TryGetOwnHandler(tile, out handler)) return true;
+        handler = null;
+        return false;
+    }
+
+    public bool TryGetHandler(TileBase tile, out IIndestructibleTileHandler handler) =>
+        TryGetOwnHandler(tile, out handler) || (tile != null && TryGetSharedHandler(tile, out handler));
+
+    bool TryGetOwnHandler(TileBase tile, out IIndestructibleTileHandler handler)
     {
         if (tile == null)
         {

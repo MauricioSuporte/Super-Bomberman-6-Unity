@@ -6,8 +6,6 @@ using Assets.Scripts.Netcode;
 [DisallowMultipleComponent]
 public sealed partial class BattleMode8RoofController : MonoBehaviour
 {
-    const string BattleMode8SceneName = "BattleMode_8";
-
     [System.Serializable]
     public struct RoofTileSwap
     {
@@ -58,7 +56,7 @@ public sealed partial class BattleMode8RoofController : MonoBehaviour
     }
 
     static bool IsBattleMode8Active()
-        => string.Equals(SceneManager.GetActiveScene().name, BattleMode8SceneName, System.StringComparison.Ordinal);
+        => BattleArenaLayout.Has(SceneManager.GetActiveScene().name, 8);
 
     static Tilemap FindTilemapByName(string tilemapName)
     {

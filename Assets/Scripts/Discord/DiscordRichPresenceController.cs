@@ -319,6 +319,11 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
                 activity.State = "Setting up a match";
                 break;
 
+            case StageTestPlay.EditorScene:
+                activity.Details = "Creating a stage";
+                activity.State = "Battle Mode";
+                break;
+
             case "ControlsMenu":
                 activity.Details = "Configuring controls";
                 activity.State = "Editing input settings";
@@ -376,6 +381,7 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
 
     static string FormatBattleModeName(string sceneName)
     {
+        if (sceneName == "BattleMode_" + BattleArenaLayout.CustomStage) return "Custom Stage";
         return "Battle Stage " + sceneName.Substring("BattleMode_".Length);
     }
 

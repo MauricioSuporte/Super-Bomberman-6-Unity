@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6944906961715990665
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7341985018375722236}
+  - component: {fileID: 7795152400055146650}
+  - component: {fileID: 6127179425325617872}
+  - component: {fileID: 7079021637786726073}
+  - component: {fileID: 5251427956746015033}
+  m_Layer: 6
+  m_Name: Mechanic 18
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &7341985018375722236
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6944906961715990665}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.5, y: -0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7795152400055146650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6944906961715990665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6d76f13ac00e74dbd4c75930cfa7e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GroundTileResolver
+  groups:
+  - id: BoilerTrigger
+    tiles:
+    - {fileID: 2336848567994969085, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    handler: {fileID: 6127179425325617872}
+--- !u!114 &6127179425325617872
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6944906961715990665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4e04cbdba1ed9446a374d90936208cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoilerTriggerGroundTileHandler
+  pullDelaySeconds: 0.5
+  pullTilesUp: 1
+  pullMoveSeconds: 0.08
+  explodeAfterCapturedSeconds: 1
+  bombMoveSfxSource: {fileID: 0}
+  bombMoveClip: {fileID: 8300000, guid: 8638e4275dffdce44a7d45406064cca9, type: 3}
+  bombMoveVolume: 1
+  doorTilemapOverride: {fileID: 0}
+  closedDoorTile: {fileID: 8418447897802771245, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  openDoorAnimationTile: {fileID: 4346660029247169740, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  openDoorAnimationSeconds: 0.5
+  openedDoorTile: {fileID: 2648126728698497391, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  powderIgniter: {fileID: 7079021637786726073}
+--- !u!114 &7079021637786726073
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6944906961715990665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b955ff461e57184985a01103c75aa7e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Explosions.BoilerPowderTrailIgniterPrefab
+  groundTilemap: {fileID: 0}
+  powderIgniterPrefab: {fileID: 1526130245397369364, guid: 5457f22fbb2afb841aa51d1f08aa743b, type: 3}
+  orderedTiles: []
+  flameDurationSeconds: 0.5
+  stepDelaySeconds: 0.01
+  restartEverySeconds: 5
+  validateTileExistsOnGround: 0
+  sfxSource: {fileID: 0}
+  preIgniteClip: {fileID: 8300000, guid: 5727632cb8a188e469e2c28df20f05a2, type: 3}
+  preIgniteLeadSeconds: 1.3
+  preIgniteVolume: 1
+  igniteAfterSfxDelaySeconds: 1.3
+  enableSteam: 1
+  steamTileX: -4
+  steamTileY: 4
+  steamDurationSeconds: 2.5
+  steamUseGroundTilemapZ: 0
+  steamUsePrefabLocalOffset: 1
+  steamEnforcePositionWhileEnabled: 1
+  enableSecondSteam: 1
+  secondSteamWorldOffset: {x: 5, y: 0, z: 0}
+  enableScreenRedFlash: 1
+  screenRedOverlay: {fileID: 0}
+  screenRedFadeInSeconds: 1
+  screenRedHoldSeconds: 2
+  screenRedFadeOutSeconds: 1
+  screenRedMaxAlpha: 0.35
+--- !u!114 &5251427956746015033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6944906961715990665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 813e58cabf5f4fdea79a35141747226a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode18BoilerController
+  body:
+  - {fileID: -3135116746597980224, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 1228899822315881449, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 3267026750760867703, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 5523538273150478833, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -5372868748515975834, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8851492466454986323, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -3959620354572628225, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8418447897802771245, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 5703198926754040084, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  rails:
+  - {fileID: -59812568802810870, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8061257095651786057, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7209970397407723901, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 4681275481163304418, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -6800225174542243429, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 3080900254403942586, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  socket: {fileID: 2336848567994969085, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}

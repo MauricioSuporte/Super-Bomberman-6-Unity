@@ -674,7 +674,7 @@ public abstract class BattleModeComEditModeTests
         Assert.IsFalse(save.battleModeManStageWins[19]);
         Assert.AreEqual(20, BattleArenaLayout.Stage("BattleMode_20"));
         Assert.AreEqual(21, BattleArenaLayout.Stage("BattleMode_21"));
-        Assert.IsFalse(BattleArenaLayout.HasVariants(22));
+        Assert.IsFalse(BattleArenaLayout.HasVariants(23));
     }
 
     [Test]

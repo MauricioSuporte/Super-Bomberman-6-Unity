@@ -29,6 +29,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
         public Vector2Int startCell;
         public Vector2Int cornerCell;
         public Vector2Int portalCell;
+        [System.NonSerialized] public List<Vector3Int> cells; // The whole way when it is not a single bend.
     }
 
     [Header("Rail")]
@@ -486,10 +487,17 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
     void SetRailEndpoints()
     {
+        if (railPath.Count < 2) return; // The scene is closing.
         stationCell = (Vector2Int)railPath[0];
         var end = railPath[railPath.Count - 1];
         var direction = end - railPath[railPath.Count - 2];
         exitCellOffset = (Vector2Int)(end + direction - railPath[0]);
+        if (minecartVariant == BattleArenaLayout.Custom)
+        {
+            // Anything may stand past the last rail of a custom stage.
+            var exit = CustomArena.Layout.RailExit(divertedRail, returnTrip);
+            exitCellOffset = (Vector2Int)(BattleArenaLayout.Origin + new Vector3Int(exit.x, -exit.y, 0) - railPath[0]);
+        }
     }
 
     bool TryHandlePlayerAtStation(MovementController mover, Vector3Int station)
@@ -1214,7 +1222,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
         List<Vector3Int> sourcePath = BuildBattleMode12PathToPortal(sourceRouteIndex);
         SetActiveDangerRailPath(sourcePath);
-        yield return MoveCartAlongPath(mover, state, sourcePath, portalRouteLegSeconds);
+        yield return MoveCartAlongPath(mover, state, sourcePath, TunnelLegSeconds(sourcePath));
 
         if (state != null && state.cartDestroyedBySuddenDeath)
             yield break;
@@ -1231,7 +1239,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
         List<Vector3Int> destinationPath = BuildBattleMode12PathFromPortalToStart(destinationRouteIndex);
         SetActiveDangerRailPath(destinationPath);
-        yield return MoveCartAlongPath(mover, state, destinationPath, portalRouteLegSeconds);
+        yield return MoveCartAlongPath(mover, state, destinationPath, TunnelLegSeconds(destinationPath));
     }
 
     void SetActiveDangerRailPath(List<Vector3Int> path)
@@ -2219,7 +2227,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
                 GetCellCenter(activeDangerRailPath[i])) / tileWorldSize;
         }
 
-        float configuredSeconds = IsBattleMode12Active()
+        float configuredSeconds = IsBattleMode12Active() && minecartVariant != BattleArenaLayout.Custom
             ? portalRouteLegSeconds
             : stage9TravelSeconds;
         return Mathf.Max(0.05f, pathTiles / Mathf.Max(0.01f, configuredSeconds));
@@ -2528,9 +2536,10 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             ConfigureForActiveScene();
             return;
         }
-        if (gameObject.scene.name == BattleMode9SceneName)
+        if (BattleArenaLayout.Has(gameObject.scene.name, 9))
         {
-            minecartVariant = BattleArenaLayout.Current(BattleMode9SceneName);
+            minecartVariant = BattleArenaLayout.Current(gameObject.scene.name);
+            if (minecartVariant == BattleArenaLayout.Custom && CustomArena.Layout.HasTunnels) { BuildTunnels(); return; }
             hasRailButton = BattleArenaLayout.TryGetRailButton(minecartVariant, out railButton);
             BattleArenaLayout.CopyMinecartPath(minecartVariant, railPath, divertedRail, returnTrip);
             SetRailEndpoints();
@@ -2568,6 +2577,33 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             AddRailCell(ToCell(stationCell));
     }
 
+    void BuildTunnels()
+    {
+        hasRailButton = false;
+        BattleArenaLayout.CopyMinecartPath(minecartVariant, railPath);
+        var tracks = CustomArena.Layout.Tunnels;
+        battleMode12Routes = new PortalRailRoute[tracks.Count];
+        for (int i = 0; i < tracks.Count; i++)
+        {
+            var cells = new List<Vector3Int>();
+            foreach (var p in tracks[i]) cells.Add(BattleArenaLayout.Origin + new Vector3Int(p.x, -p.y, 0));
+            battleMode12Routes[i] = new PortalRailRoute { startCell = (Vector2Int)cells[0], cornerCell = (Vector2Int)cells[1], portalCell = (Vector2Int)cells[^1], cells = cells };
+        }
+        // The stars and the sound belong to the arena with the original tunnels.
+        var original = CustomArena.TunnelCart;
+        if (original)
+        {
+            teleportStarSprites = original.teleportStarSprites;
+            portalEnterSfx = original.portalEnterSfx;
+            portalEnterSfxVolume = original.portalEnterSfxVolume;
+        }
+        ConfigureForActiveScene();
+    }
+
+    // Free tracks have any length, so the cart keeps its usual speed on them.
+    float TunnelLegSeconds(List<Vector3Int> path) => minecartVariant == BattleArenaLayout.Custom
+        ? Mathf.Max(portalRouteLegSeconds, path.Count / Mathf.Max(0.05f, tilesPerSecond)) : portalRouteLegSeconds;
+
     List<Vector3Int> BuildBattleMode12PathToPortal(int routeIndex)
     {
         var path = new List<Vector3Int>();
@@ -2575,6 +2611,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             return path;
 
         PortalRailRoute route = battleMode12Routes[GetValidBattleMode12RouteIndex(routeIndex)];
+        if (route.cells != null) { path.AddRange(route.cells); return path; }
         AppendCellsBetween(path, ToCell(route.startCell), ToCell(route.cornerCell));
         AppendCellsBetween(path, ToCell(route.cornerCell), ToCell(route.portalCell));
         return path;
@@ -2587,6 +2624,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             return path;
 
         PortalRailRoute route = battleMode12Routes[GetValidBattleMode12RouteIndex(routeIndex)];
+        if (route.cells != null) { path.AddRange(route.cells); path.Reverse(); return path; }
         AppendCellsBetween(path, ToCell(route.portalCell), ToCell(route.cornerCell));
         AppendCellsBetween(path, ToCell(route.cornerCell), ToCell(route.startCell));
         return path;
@@ -2706,6 +2744,15 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
     Vector3Int ResolveBattleMode12ExitCell(Vector3Int cartCell, ref Vector2 exitFacing)
     {
+        if (minecartVariant == BattleArenaLayout.Custom)
+        {
+            var origin = BattleArenaLayout.Origin;
+            var ahead = ToCellOffset(exitFacing);
+            var exit = CustomArena.Layout.ExitBeside(new Vector2Int(cartCell.x - origin.x, origin.y - cartCell.y), new Vector2Int(ahead.x, -ahead.y));
+            var beside = origin + new Vector3Int(exit.x, -exit.y, 0);
+            exitFacing = (Vector2)(Vector3)(beside - cartCell);
+            return beside;
+        }
         Vector3Int forwardOffset = ToCellOffset(exitFacing);
         Vector3Int forwardCell = cartCell + forwardOffset;
         if (!HasDestructibleAt(forwardCell))
@@ -3017,7 +3064,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
 
     Vector2 GetIdleDirection()
     {
-        if (returnTrip && railPath.Count > 1)
+        if ((returnTrip || minecartVariant == BattleArenaLayout.Custom && !IsBattleMode12Active()) && railPath.Count > 1)
             return (Vector2)(Vector3)(railPath[1] - railPath[0]);
 
         if (IsStage32Room3ShuttleActive())
@@ -3093,7 +3140,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             return Vector2.right;
 
         PortalRailRoute route = battleMode12Routes[GetValidBattleMode12RouteIndex(routeIndex)];
-        Vector3Int delta = ToCell(route.cornerCell) - ToCell(route.portalCell);
+        Vector3Int delta = (route.cells != null ? route.cells[^2] : ToCell(route.cornerCell)) - ToCell(route.portalCell);
         return Cardinalize(new Vector2(delta.x, delta.y));
     }
 
@@ -3670,7 +3717,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
     }
 
     static bool IsBattleMode12Active()
-        => string.Equals(SceneManager.GetActiveScene().name, BattleMode12SceneName, System.StringComparison.Ordinal);
+        => string.Equals(SceneManager.GetActiveScene().name, BattleMode12SceneName, System.StringComparison.Ordinal) || CustomArena.HasTunnels;
 
     bool IsStage32Room1ShuttleActive()
         => useStage32Room1Shuttle &&
@@ -3695,7 +3742,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
            string.Equals(sceneName, BattleMode12SceneName, System.StringComparison.Ordinal);
 
     static bool IsSupportedScene(string sceneName)
-        => string.Equals(sceneName, BattleMode9SceneName, System.StringComparison.Ordinal) ||
+        => BattleArenaLayout.Has(sceneName, 9) ||
            string.Equals(sceneName, BattleMode12SceneName, System.StringComparison.Ordinal) ||
            string.Equals(sceneName, Stage32SceneName, System.StringComparison.Ordinal);
 }

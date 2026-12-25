@@ -421,7 +421,7 @@ public static partial class GameTextDatabase
         ResetPermanent = "ESTA AÇÃO É IRREVERSÍVEL",
         ResetFailed = "FALHA AO APAGAR O SAVE",
         Cancel = "CANCELAR",
-        PushStart = "PRECIONE  START",
+        PushStart = "PRESSIONE  START",
         BossRushLocked = "LIBERADO AO COMPLETAR O JOGO NORMAL",
         SaveDataErased = "SAVE APAGADO"
     };

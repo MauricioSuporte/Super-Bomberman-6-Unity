@@ -52,6 +52,9 @@ namespace StageAssets
         {
             if (gameManager == null)
                 gameManager = GetComponent<GameManager>();
+            // Custom stages place this effect beside the GameManager.
+            if (gameManager == null)
+                gameManager = GameManager.Instance;
 
             if (gameManager != null)
                 gameManager.DestructibleDestroyed += SpawnBurst;

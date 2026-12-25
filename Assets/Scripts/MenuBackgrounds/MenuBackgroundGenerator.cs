@@ -127,6 +127,14 @@ namespace Assets.Scripts.MenuBackgrounds
                 126, 150, 123, 143, 166, 140, 168, 190, 165, 110, 134, 107, 208, 223, 206),
         };
 
+        public static readonly MenuBackgroundStyle StageCreator = new()
+        {
+            Id = "StageCreator", ShadeAlpha = 204,
+            Primary = new Color32(44, 88, 168, 255), Secondary = new Color32(54, 106, 196, 255),
+            Palette = Colors(48, 84, 150, 74, 128, 206, 24, 52, 112, 108, 160, 232, 20, 44, 96, 30, 60, 122,
+                120, 172, 236, 140, 190, 244, 176, 214, 250, 100, 148, 214, 214, 236, 254),
+        };
+
         MenuBackgroundStyle WithFrame(string frame, int plateTop)
         {
             FrameResource = frame;

@@ -594,6 +594,8 @@ public static partial class SaveSystem
     public static int GetBattleModeStageIndex()
     {
         EnsureLoaded();
+        if (BattleData.battleModeStageIndex == BattleArenaLayout.CustomStage && !string.IsNullOrEmpty(BattleData.battleCustomStage))
+            return BattleArenaLayout.CustomStage;
         int stageIndex = Mathf.Clamp(BattleData.battleModeStageIndex, 1, BattleModeStageCount);
         if (!IsBattleModeStageUnlocked(stageIndex))
             stageIndex = 1;
@@ -604,6 +606,7 @@ public static partial class SaveSystem
     public static void SetBattleModeStageIndex(int stageIndex, int variant = 0)
     {
         EnsureLoaded();
+        if (stageIndex == BattleArenaLayout.CustomStage && SelectCustomStage(variant)) return;
 
         int normalized = Mathf.Clamp(stageIndex, 1, BattleModeStageCount);
         if (!IsBattleModeStageUnlocked(normalized))
@@ -622,6 +625,7 @@ public static partial class SaveSystem
     {
         EnsureLoaded();
 
+        if (stageIndex == BattleArenaLayout.CustomStage) return true;
         int normalized = Mathf.Clamp(stageIndex, 1, BattleModeStageCount);
         return normalized switch
         {
@@ -663,6 +667,8 @@ public static partial class SaveSystem
     {
         EnsureLoaded();
         EnsureBattleModeManStageWins(data);
+        // A stage made at home earns no rewards.
+        if (stageIndex == BattleArenaLayout.CustomStage) return false;
 
         int normalized = Mathf.Clamp(stageIndex, 1, BattleModeStageCount);
         int index = normalized - 1;
@@ -1096,7 +1102,9 @@ public static partial class SaveSystem
         d.battleModeSuddenDeath = (int)NormalizeBattleModeSuddenDeathSetting(d.battleModeSuddenDeath);
         d.battleModeShufflePlayers = Mathf.Clamp(d.battleModeShufflePlayers, 0, 2);
         d.battleModeThrowRange = NormalizeBattleModeThrowRange(d.battleModeThrowRange);
-        d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, BattleModeStageCount);
+        NormalizeCustomStages(d);
+        bool custom = d.battleModeStageIndex == BattleArenaLayout.CustomStage && d.customStages.Count > 0;
+        if (!custom) d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, BattleModeStageCount);
         d.battleModeMusicSelectionMask = NormalizeBattleModeMusicSelectionMask(d.battleModeMusicSelectionMask);
         EnsureBattleModePlayerControlModes(d);
         EnsureBattleModePlayerTeams(d);

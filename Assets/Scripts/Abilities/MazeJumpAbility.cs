@@ -7,7 +7,14 @@ using UnityEngine.SceneManagement;
 [DisallowMultipleComponent]
 public sealed class MazeJumpAbility : MonoBehaviour
 {
-    internal static bool InArena => SceneManager.GetActiveScene().name == "BattleMode_16";
+    internal static bool InArena
+    {
+        get
+        {
+            string scene = SceneManager.GetActiveScene().name;
+            return scene == "BattleMode_16" || CustomArena.Active(scene) && CustomArena.Stage.Has(CustomStage.Rule.WallJump);
+        }
+    }
     internal static bool InBounds(Vector2 p) => p.x >= -7 && p.x <= 5 && p.y >= -6 && p.y <= 4;
 
     MovementController movement;

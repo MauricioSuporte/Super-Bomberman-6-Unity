@@ -1134,7 +1134,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
 
     void TryApplyStage6Redirection(Bomb frontBomb, ref Vector2 kickDir, float tileSize)
     {
-        if (BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) != 6)
+        if (!BattleArenaLayout.Has(SceneManager.GetActiveScene().name, 6))
             return;
 
         if (frontBomb == null || frontBomb.HasExploded)

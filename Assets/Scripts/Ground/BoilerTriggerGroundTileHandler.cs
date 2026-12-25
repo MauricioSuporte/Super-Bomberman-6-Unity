@@ -29,6 +29,8 @@ public sealed class BoilerTriggerGroundTileHandler : MonoBehaviour, IGroundTileH
 
     [SerializeField] private BoilerPowderTrailIgniterPrefab powderIgniter;
 
+    internal void UseDoors(Tilemap walls) => doorTilemapOverride = walls;
+
     private bool triggeredOnce;
     private bool finalizedOnce;
 

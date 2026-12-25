@@ -46,6 +46,7 @@ public static partial class SaveSystem
             battleModeStageIndex = value.battleModeStageIndex,
             battleVariant = value.battleVariant,
             battleLayoutSeed = value.battleLayoutSeed,
+            battleCustomStage = value.battleModeStageIndex == BattleArenaLayout.CustomStage ? value.battleCustomStage : "",
             battleModeMusicSelectionMask = value.battleModeMusicSelectionMask,
             battleModePlayerControlModes = value.battleModePlayerControlModes,
             battleModePlayerTeams = value.battleModePlayerTeams,
@@ -88,6 +89,7 @@ public static partial class SaveSystem
         public int battleModeStageIndex;
         public int battleVariant;
         public int battleLayoutSeed;
+        public string battleCustomStage;
         public int battleModeMusicSelectionMask;
         public int[] battleModePlayerControlModes;
         public int[] battleModePlayerTeams;

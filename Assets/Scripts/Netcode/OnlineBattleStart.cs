@@ -80,6 +80,9 @@ namespace Assets.Scripts.Netcode
                 deadPlayers = dead
             });
 
+            if (GameManager.Instance && GameManager.Instance.Hazards && GameManager.Instance.Hazards.Snapshot() is { } changes)
+                peer.Send(new BattleFeedback { scene = SceneManager.GetActiveScene().name, kind = StageHazards.Feedback,
+                    steps = (int)StageHazards.Act.Restore, path = changes });
             if (battleTimer.HasValue) peer.Send(battleTimer.Value);
             if (battleReleaseTime > 0)
                 peer.Send(new BattleStartSchedule { scene = battleStartScene, releaseTime = battleReleaseTime });

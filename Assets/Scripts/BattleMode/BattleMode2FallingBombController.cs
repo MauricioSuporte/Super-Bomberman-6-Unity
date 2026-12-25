@@ -90,7 +90,7 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
             return;
 
         Scene activeScene = SceneManager.GetActiveScene();
-        if (BattleArenaLayout.ActiveMechanic(activeScene.name) != 2)
+        if (!BattleArenaLayout.Has(activeScene.name, 2))
             return;
 
         if (FindAnyObjectByType<BattleMode2FallingBombController>() != null)
@@ -448,5 +448,5 @@ public sealed partial class BattleMode2FallingBombController : MonoBehaviour
     }
 
     static bool IsBattleMode2Active()
-        => BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) == 2;
+        => BattleArenaLayout.Has(SceneManager.GetActiveScene().name, 2);
 }

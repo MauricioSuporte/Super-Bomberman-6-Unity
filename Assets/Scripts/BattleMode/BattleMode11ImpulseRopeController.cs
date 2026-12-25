@@ -8,8 +8,6 @@ using UnityEngine.Tilemaps;
 [DisallowMultipleComponent]
 public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, IIndestructibleKickedBombHandler
 {
-    const string BattleMode11SceneName = "BattleMode_11";
-
     [System.Serializable]
     public sealed class RopeTileAnimation
     {
@@ -1119,6 +1117,10 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
         return direction.y > 0f ? Vector2.up : Vector2.down;
     }
 
+    // Every variant of arena 11 keeps its ropes, whatever else it adds.
     static bool IsBattleMode11Active()
-        => string.Equals(SceneManager.GetActiveScene().name, BattleMode11SceneName, System.StringComparison.Ordinal);
+    {
+        string scene = SceneManager.GetActiveScene().name;
+        return scene == "BattleMode_11" || CustomArena.Active(scene) && CustomArena.Layout.Uses(11);
+    }
 }

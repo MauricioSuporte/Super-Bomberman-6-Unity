@@ -51,6 +51,13 @@ public sealed class SaveData : PersonalAchievementData
     public int battleModeStageIndex = 1;
     public int battleVariant;
     public int battleLayoutSeed;
+    // The stage file in play. Travels with the match settings, so every peer builds the same arena.
+    public string battleCustomStage = "";
+    public List<CustomStage> customStages = new();
+    public string stageEditorMusic = "";
+    public bool stageEditorTourSeen;
+    // Work that was still open when the game closed.
+    public string stageEditorDraft = "";
     public int battleModeMusicSelectionMask = 0;
     public int[] battleModePlayerControlModes =
     {

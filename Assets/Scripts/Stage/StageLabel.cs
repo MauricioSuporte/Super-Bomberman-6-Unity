@@ -308,9 +308,11 @@ public class StageLabel : MonoBehaviour
 
         string resume = FormatPauseOption(text.Resume, selectedIndex == 0);
 
-        string restartRound = FormatPauseOption(text.RestartRound, selectedIndex == 1);
+        // A test offers the way back to the editor first.
+        bool testing = CustomArena.Testing;
+        string restartRound = FormatPauseOption(testing ? NoWrap(StageText.BackToEditor) : text.RestartRound, selectedIndex == 1);
 
-        string stageSelectText = NoWrap(text.ReturnToStageSelect);
+        string stageSelectText = testing ? text.RestartRound : NoWrap(text.ReturnToStageSelect);
         string retStageSelect = FormatPauseOption(stageSelectText, selectedIndex == 2);
 
         string titleText = NoWrap(text.ReturnToTitle);

@@ -7,7 +7,6 @@ using UnityEngine.Tilemaps;
 [RequireComponent(typeof(GroundTileResolver))]
 public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGroundTileHandler
 {
-    const string BattleMode5SceneName = "BattleMode_5";
 
     private enum ConveyorDirection
     {
@@ -800,6 +799,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
         bool changed = false;
         foreach (Vector3Int cell in conveyorCells)
         {
+            if (sandCells.Contains(cell)) continue;
             TileBase currentTile = groundTilemap.GetTile(cell);
             if (!TryGetOriginalConveyorAnimatedTile(currentTile, out AnimatedTile originalTile))
                 continue;
@@ -924,7 +924,18 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             if (step == Vector3Int.zero) continue;
             conveyorCells.Add(cell);
             clockwiseNextCell.Add(cell, cell + step);
-            counterClockwiseNextCell.Add(cell + step, cell);
+            // Custom belts may meet. The one that goes straight on decides the bend.
+            var next = cell + step;
+            if (!counterClockwiseNextCell.ContainsKey(next) ||
+                BattleArenaLayout.ConveyorStep(BattleArenaLayout.ConveyorCell(variant, Mathf.Clamp(next.x + 7, 0, 12), Mathf.Clamp(4 - next.y, 0, 10))) == step)
+                counterClockwiseNextCell[next] = cell;
+        }
+        // Open belts and head-on pairs only exist in custom stages. They run straight.
+        foreach (var cell in conveyorCells)
+        {
+            var step = clockwiseNextCell[cell] - cell;
+            if (!counterClockwiseNextCell.TryGetValue(cell, out var from) || cell - from == -step)
+                counterClockwiseNextCell[cell] = cell - step;
         }
 
         // Palette order is right/down/left/up, then corners clockwise from top left.
@@ -940,9 +951,32 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             if (incoming != outgoing) index += 4;
             floor.SetTile(cell, conveyorGroundTiles[index]);
         }
+        if (variant == BattleArenaLayout.Custom) AddQuicksand(floor);
         hasArenaLayout = true;
         RefreshControlTileVisuals();
         RefreshConveyorAnimatedTileVisuals();
+    }
+
+    readonly HashSet<Vector3Int> sandCells = new();
+    TileBase[] sandTiles;
+
+    // Quicksand shares this motor in custom stages. It never turns around.
+    internal void UseQuicksand(TileBase[] tiles) => sandTiles = tiles;
+
+    void AddQuicksand(Tilemap floor)
+    {
+        sandCells.Clear();
+        if (sandTiles == null) return;
+        for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 13; x++)
+        {
+            var step = BattleArenaLayout.ConveyorStep(BattleArenaLayout.PyramidFlow(BattleArenaLayout.Custom, x, y));
+            if (step == Vector3Int.zero) continue;
+            var cell = new Vector3Int(x - 7, 4 - y, 0);
+            conveyorCells.Add(cell);
+            sandCells.Add(cell);
+            clockwiseNextCell[cell] = counterClockwiseNextCell[cell] = cell + step;
+        }
     }
 
     // Arena quicksand keeps the direction in the tiles themselves and never changes.
@@ -1144,7 +1178,7 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
             return true;
 
         TileBase tile = groundTilemap.GetTile(cell);
-        if (ContainsTile(conveyorGroundTiles, tile))
+        if (ContainsTile(conveyorGroundTiles, tile) || ContainsTile(sandTiles, tile))
             return true;
 
         if (tile is AnimatedTile animatedTile &&
@@ -1355,5 +1389,5 @@ public sealed partial class BattleMode5ConveyorController : MonoBehaviour, IGrou
     bool IsConveyorSceneActive()
         => UsesTileDirectionOverrides ||
            HasDirectedSegments ||
-           string.Equals(SceneManager.GetActiveScene().name, BattleMode5SceneName, System.StringComparison.Ordinal);
+           BattleArenaLayout.Has(SceneManager.GetActiveScene().name, 5);
 }

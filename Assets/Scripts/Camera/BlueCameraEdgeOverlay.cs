@@ -109,7 +109,8 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
 
     void RefreshVisibility(Scene scene)
     {
-        bool arena = string.Equals(scene.name, UnderwaterArenaSceneName, System.StringComparison.OrdinalIgnoreCase);
+        bool arena = string.Equals(scene.name, UnderwaterArenaSceneName, System.StringComparison.OrdinalIgnoreCase) ||
+            CustomArena.Shows(scene.name, CustomStage.Effect.Underwater);
         if (canvas != null)
             canvas.enabled = arena || string.Equals(
                 scene.name,

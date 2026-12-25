@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2974673848804586621
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8896586198526791675}
+  - component: {fileID: 298909390451452836}
+  m_Layer: 6
+  m_Name: Mechanic 21
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &8896586198526791675
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2974673848804586621}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.5, y: -0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &298909390451452836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2974673848804586621}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48b58b7d7aca422b800df3b85bd6a1e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode21PyramidController
+  pillar: {fileID: 7013207550033793717, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  pillarShadow: {fileID: -4527188703510499310, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  pyramid:
+  - {fileID: -5692679089278877451, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -5656739429317277311, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7478725986200020272, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -100177030100381074, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -4238732533619501602, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -5396687038752170059, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2616911558414672167, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -1888241840786004548, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -8832179143797028724, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  pyramidShadows:
+  - {fileID: 4085454449467962667, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7227192796375055671, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -8186003380516699272, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  edges:
+  - {fileID: 5656120988788351395, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2340021796282377464, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7891722306028110421, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  quicksand:
+  - {fileID: -7631048570977022780, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -4953887837789295193, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8657238316942979478, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 315725280706760092, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  belts: {fileID: 0}

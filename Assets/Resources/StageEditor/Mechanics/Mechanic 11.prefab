@@ -1,0 +1,134 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1350327292361729556
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4490755297631521466}
+  - component: {fileID: 603084730395446660}
+  m_Layer: 0
+  m_Name: Mechanic 11
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &4490755297631521466
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350327292361729556}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &603084730395446660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350327292361729556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42dcb604ad0243dd89d9cedee2e04571, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode11ImpulseRopeController
+  ropeBounceSfx: {fileID: 8300000, guid: 34e755b12d4769f40897fcf5f13757f7, type: 3}
+  ropeBounceSfxVolume: 1
+  playerImpulseSfx: {fileID: 8300000, guid: c4ba9c82bc0b714479b88cf10f53b834, type: 3}
+  playerImpulseSfxVolume: 1
+  ropeDeformationSeconds: 0.25
+  ropeTileAnimations:
+  - tile: {fileID: 11400000, guid: 809a7617339c44848ac4c4652a2b112a, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: cc05b14dd4cb8914ab66403218a74176, type: 2}
+    - {fileID: 11400000, guid: 9290456ed23e0544e9b62c91e850b568, type: 2}
+    - {fileID: 11400000, guid: 809a7617339c44848ac4c4652a2b112a, type: 2}
+    - {fileID: 11400000, guid: 9290456ed23e0544e9b62c91e850b568, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: 9290456ed23e0544e9b62c91e850b568, type: 2}
+    - {fileID: 11400000, guid: 69befabddfea1e543b218c33f2cc8b89, type: 2}
+  - tile: {fileID: 11400000, guid: 056ccb2ef00314b4fa1ac4711b844ab9, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: 6580b028f5ec3db43a39df894b660754, type: 2}
+    - {fileID: 11400000, guid: 3ee616eab268ba6468a138ecebe9768b, type: 2}
+    - {fileID: 11400000, guid: 056ccb2ef00314b4fa1ac4711b844ab9, type: 2}
+    - {fileID: 11400000, guid: 3ee616eab268ba6468a138ecebe9768b, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: 3ee616eab268ba6468a138ecebe9768b, type: 2}
+    - {fileID: 11400000, guid: 35c5584fe53725c47a5766c80a461f4c, type: 2}
+  - tile: {fileID: 11400000, guid: 7f085c21289be024ebdc24b3326d8a42, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: 98ca3b50b7523d240aa0e46bc54064d8, type: 2}
+    - {fileID: 11400000, guid: bca5fc7e7324b9a459a05bc468fd69a2, type: 2}
+    - {fileID: 11400000, guid: 7f085c21289be024ebdc24b3326d8a42, type: 2}
+    - {fileID: 11400000, guid: bca5fc7e7324b9a459a05bc468fd69a2, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: bca5fc7e7324b9a459a05bc468fd69a2, type: 2}
+    - {fileID: 11400000, guid: 7edf771eab144e545884ac0bb96b6c80, type: 2}
+  - tile: {fileID: 11400000, guid: aa5f0d3015061f649ac433c0d5f56cb0, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: 5cfadd87b623a4546a32c5d246f68aae, type: 2}
+    - {fileID: 11400000, guid: 0feb382e9d40648419800a6f3052bc32, type: 2}
+    - {fileID: 11400000, guid: aa5f0d3015061f649ac433c0d5f56cb0, type: 2}
+    - {fileID: 11400000, guid: 0feb382e9d40648419800a6f3052bc32, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: 0feb382e9d40648419800a6f3052bc32, type: 2}
+    - {fileID: 11400000, guid: 1c516ed8e0127d14e9ab32a2f88f8aa2, type: 2}
+  - tile: {fileID: 11400000, guid: 77fc92754a1660248b6db503e0bc9fd2, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: 1d944a09e5556d5458c67ca1431d423a, type: 2}
+    - {fileID: 11400000, guid: 31940fe288ec5024485f59b670755057, type: 2}
+    - {fileID: 11400000, guid: 77fc92754a1660248b6db503e0bc9fd2, type: 2}
+    - {fileID: 11400000, guid: 31940fe288ec5024485f59b670755057, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: 31940fe288ec5024485f59b670755057, type: 2}
+    - {fileID: 11400000, guid: 422fbfb5cc14b6f4885a80fde69d5037, type: 2}
+  - tile: {fileID: 11400000, guid: c2df3cbca43af484390003cafb53f43b, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: 97967268cf06a3c49ae02a93a9e5e1b5, type: 2}
+    - {fileID: 11400000, guid: 60bf760149cde3d4fa594d069058466f, type: 2}
+    - {fileID: 11400000, guid: c2df3cbca43af484390003cafb53f43b, type: 2}
+    - {fileID: 11400000, guid: 60bf760149cde3d4fa594d069058466f, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: 60bf760149cde3d4fa594d069058466f, type: 2}
+    - {fileID: 11400000, guid: 8c2efbcda8def714389861ca7c1e0124, type: 2}
+  - tile: {fileID: 11400000, guid: 5813c3a41664e4047b7c1163cff4e196, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: cc59ee386877f1543895f3181c70a509, type: 2}
+    - {fileID: 11400000, guid: 21723d33b5eb9ef42912d6e10259ac3f, type: 2}
+    - {fileID: 11400000, guid: 5813c3a41664e4047b7c1163cff4e196, type: 2}
+    - {fileID: 11400000, guid: 21723d33b5eb9ef42912d6e10259ac3f, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: 21723d33b5eb9ef42912d6e10259ac3f, type: 2}
+    - {fileID: 11400000, guid: e059ffe5a050bc541b1cf803e4dcaf57, type: 2}
+  - tile: {fileID: 11400000, guid: 7d41b4898633d334398148b39e702355, type: 2}
+    impulseAnimationTiles:
+    - {fileID: 11400000, guid: ffae7dad13e771844bcac2334bf0f300, type: 2}
+    - {fileID: 11400000, guid: 1e636777d1465da40a3cd3ddee9721e5, type: 2}
+    - {fileID: 11400000, guid: 7d41b4898633d334398148b39e702355, type: 2}
+    - {fileID: 11400000, guid: 1e636777d1465da40a3cd3ddee9721e5, type: 2}
+    preparingAnimationTiles:
+    - {fileID: 11400000, guid: 1e636777d1465da40a3cd3ddee9721e5, type: 2}
+    - {fileID: 11400000, guid: 846b38375b744584c8f650f5d4c45e40, type: 2}
+  indestructibleTilemap: {fileID: 0}
+  playerHoldToPreparingSeconds: 0.25
+  playerPreparingSeconds: 0.5
+  playerImpulseTiles: 8
+  playerImpulseSeconds: 0.75
+  preparingMaxOffsetTiles: 0.5
+  bombCollisionBoxSize: 0.6
+  bombCollisionMask:
+    serializedVersion: 2
+    m_Bits: 128

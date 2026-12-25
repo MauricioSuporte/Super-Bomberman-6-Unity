@@ -6261,3 +6261,7 @@ Mudanças de apresentação, UI e conteúdo, sem tocar protocolo nem estado de r
 Validação: 1274/1274 EditMode (OnlineRoom, BattleModeCom, OnlineChat, OnlineLobbyInput), 245/245 Python Ci e 19/19 RoomDirectory. No R36H, o build FPS (8e1b1ce mais estas mudanças) passou pelo stress da 2-5 e pela 3-3 em fluxo real.
 
 Limites: não houve sessão com servidor dedicado e dois clientes, nem conferência manual do teclado, do MagnetBomber ou do menu de skins no aparelho. A invisibilidade relatada era na 2-3 (ordem de desenho empatada com os tilemaps); foi corrigida e conferida pelo jogador no slot SB6 Teste, junto com os demais ajustes. O relato de SFX não foi confirmado: todos os caminhos de som de bomba, chute, soco, quique e Louie aplicam `SfxVolume`.
+
+### Criador de fases (24/12/2026)
+
+As fases criadas entram no Battle Mode na posição 22, offline e online (protocolo 89). Predição e rollback não mudam: as mecânicas são as das arenas 2–21, com a mesma autoridade. Em 25/12 entraram as peças da campanha e regras de `StageHazards`, decididas pelo servidor e enviadas como `BattleFeedback` 17. Execuções, papéis e limites estão em [evidencias/criador-de-fases-2026-12-24.md](evidencias/criador-de-fases-2026-12-24.md).

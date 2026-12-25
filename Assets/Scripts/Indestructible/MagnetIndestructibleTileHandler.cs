@@ -143,6 +143,12 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
             indestructibleTilemap.GetTile(new Vector3Int(tile.x, tile.y, 0)));
     }
 
+    internal void UseMaps(Tilemap walls, Tilemap blocks)
+    {
+        indestructibleTilemap = walls;
+        destructibleTilemap = blocks;
+    }
+
     void Awake()
     {
         if (indestructibleTilemap == null)
@@ -383,7 +389,7 @@ public sealed partial class MagnetIndestructibleTileHandler : MonoBehaviour, IIn
     internal void BuildMagnetListAndResetDirection()
     {
         bool usePaintedDirection = NetSync.Mode == NetSync.NetMode.Client ||
-            BattleArenaLayout.Stage(gameObject.scene.name) == 14;
+            BattleArenaLayout.Has(gameObject.scene.name, 14);
         _magnetCells.Clear();
         _dirIndexByCell.Clear();
         _magnetStateVersion++;

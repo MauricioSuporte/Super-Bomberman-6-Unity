@@ -193,6 +193,12 @@ public class TitleScreenBootstrap : MonoBehaviour
                 yield break;
             }
 
+            if (titleScreen.StageCreatorRequested)
+            {
+                SceneManager.LoadScene(StageTestPlay.EditorScene);
+                yield break;
+            }
+
             if (titleScreen.BattleModeRequested)
             {
                 if (!string.IsNullOrEmpty(battleModeMenuSceneName))

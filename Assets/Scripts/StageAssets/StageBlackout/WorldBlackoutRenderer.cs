@@ -58,6 +58,12 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
     private bool approvedRoomActive;
     private readonly System.Collections.Generic.List<Vector4> networkRoomLightBuffer = new(16);
 
+    // The same light savings of the handheld build, for every stage with this darkness.
+    private bool HandheldRoom => MobileControlsAutoBootstrap.IsPortMaster &&
+        (gameObject.scene.name == "Stage_3-4" || CustomArena.Active(gameObject.scene.name));
+
+    internal void UseLights(Transform[] lights) => roomLights = lights;
+
     public Material SourceMaterial => sourceMaterial;
     public string SortingLayerName => sortingLayerName;
     public int SortingOrder => sortingOrder;
@@ -157,7 +163,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!MobileControlsAutoBootstrap.IsPortMaster || gameObject.scene.name != "Stage_3-4") return;
+        if (!HandheldRoom) return;
         RenderPipelineManager.beginCameraRendering += HideCoveredSources;
         RenderPipelineManager.endCameraRendering += RestoreCoveredSources;
     }
@@ -271,7 +277,7 @@ public sealed class WorldBlackoutRenderer : MonoBehaviour
         runtimeMaterial.SetVectorArray(PlayerCirclesId, playerCircles);
         runtimeMaterial.SetFloat(PixelsPerUnitId, pixelsPerUnit);
         int lights = UpdateRoomLights(pixelsPerUnit);
-        if (MobileControlsAutoBootstrap.IsPortMaster && gameObject.scene.name == "Stage_3-4")
+        if (HandheldRoom)
         {
             occlusionSpots = runtimeMaterial.GetInteger("_SpotlightCount");
             bool analytic = false;

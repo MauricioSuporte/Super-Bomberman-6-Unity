@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4257441383166773042
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 921928838958908934}
+  - component: {fileID: 7679551461569673386}
+  m_Layer: 0
+  m_Name: Mechanic 7
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &921928838958908934
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4257441383166773042}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7679551461569673386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4257441383166773042}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd6d5fd832f4bb49bb70c0b4f3c80d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode7PortalController
+  bluePortal: {fileID: 2612616043820927768, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  redPortal: {fileID: -8129467321434917999, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  greenPortal: {fileID: 3783258704465982468, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  portalCells:
+  - {x: -5, y: 2}
+  - {x: 3, y: 2}
+  - {x: 3, y: -4}
+  - {x: -5, y: -4}
+  teleportSeconds: 0.5
+  retriggerGraceSeconds: 0.05
+  snapToDestinationCenter: 1
+  usePortalSinkVisual: 0
+  invertPortalEntryVisual: 0
+  useFixedPortalMaskVisual: 0
+  portalEntrySeconds: 0.5
+  portalTravelEntryOverlapSeconds: 0
+  portalTravelSeconds: 0.5
+  portalExitSeconds: 0.5
+  portalExitStartProgress: 0
+  portalExitInvulnerabilitySeconds: 0
+  portalMaskHorizontalPadding: 0.25
+  portalMaskVerticalOffsetTiles: 0
+  spawnTeleportStars: 1
+  teleportStarSprites:
+  - {fileID: 695743192020375121, guid: e13029cf022e4c2694b3c8c9d9059d00, type: 3}
+  - {fileID: 1637399009915619187, guid: e13029cf022e4c2694b3c8c9d9059d00, type: 3}
+  teleportStarCount: 32
+  teleportStarLifetime: 0.32
+  teleportStarDriftRange: {x: 0.16, y: 0.42}
+  teleportStarPathJitter: 0.22
+  teleportStarAnimationFrameTime: 0.1
+  teleportStarSortingOrder: 90
+  enterSfx: {fileID: 8300000, guid: 3a69a95a01f31564ea9dced21d22ba67, type: 3}
+  enterSfxVolume: 1
+  portalEnterSfx: {fileID: 0}
+  portalExitSfx: {fileID: 0}
+  portalSfxVolume: 1

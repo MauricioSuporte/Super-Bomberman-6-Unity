@@ -47,6 +47,7 @@ public sealed class BattleMode18BoilerController : MonoBehaviour
         var vents = new List<Vector3Int>(2);
         var route = new List<Entry>();
         var map = BattleArenaLayout.BoilerRoom[variant];
+        var custom = variant == BattleArenaLayout.Custom ? CustomArena.Layout : null;
         for (int y = 0; y < 11; y++)
         for (int x = 0; x < 13; x++)
         {
@@ -59,6 +60,7 @@ public sealed class BattleMode18BoilerController : MonoBehaviour
                     walls.SetTile(cell + new Vector3Int(j % 3 - 1, 2 - j / 3, 0), body[j]);
             }
             else if (marker == '!') floor.SetTile(cell, socket);
+            else if (custom != null) continue;
             else if (marker is >= 'a' and <= 'z')
             {
                 var kind = Segment(variant, x, y);
@@ -68,7 +70,25 @@ public sealed class BattleMode18BoilerController : MonoBehaviour
                 route[index] = new Entry { x = cell.x, y = cell.y, kind = kind };
             }
         }
-        GetComponent<BoilerPowderTrailIgniterPrefab>().ConfigureArena(route, vents);
+        int[] steps = null;
+        if (custom != null)
+        {
+            // A created stage may have one fuse for each boiler. All of them start together.
+            var order = new List<int>();
+            for (int step = 0; step < 26; step++)
+                foreach (var fuse in custom.Fuses)
+                {
+                    if (step >= fuse.Count) continue;
+                    var at = fuse[step];
+                    var cell = origin + new Vector3Int(at.x, -at.y, 0);
+                    var kind = StagePainter.Fuse(custom, at.x, at.y);
+                    floor.SetTile(cell, rails[(int)kind]);
+                    route.Add(new Entry { x = cell.x, y = cell.y, kind = kind });
+                    order.Add(step);
+                }
+            steps = order.ToArray();
+        }
+        GetComponent<BoilerPowderTrailIgniterPrefab>().ConfigureArena(route, vents, steps);
     }
 
     // Draw just the open mouth above bombs and blasts. Leave the wall collider

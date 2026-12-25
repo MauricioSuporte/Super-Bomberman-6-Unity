@@ -365,5 +365,5 @@ public sealed class BattleMode6RedirectionController : MonoBehaviour, IGroundTil
     }
 
     static bool IsBattleMode6Active()
-        => BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) == 6;
+        => BattleArenaLayout.Has(SceneManager.GetActiveScene().name, 6);
 }

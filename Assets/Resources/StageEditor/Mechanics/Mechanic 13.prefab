@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5742409117351847066
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8039968343652480061}
+  - component: {fileID: 3326031452962521815}
+  - component: {fileID: 8313329544724006950}
+  - component: {fileID: 2536100073543215647}
+  - component: {fileID: 8804945735564971494}
+  m_Layer: 6
+  m_Name: Mechanic 13
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &8039968343652480061
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5742409117351847066}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.5, y: -0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3326031452962521815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5742409117351847066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49428698e13823048aa4eaa022118a54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StageBlackout
+  blackoutImage: {fileID: 0}
+  worldOverlay: {fileID: 0}
+  onlyForWorldStage: 0
+  targetWorld: 2
+  targetStage: 5
+  startActive: 1
+  blackoutAlpha: 0.8
+  fadeInSeconds: 0
+  tileWorldSize: 1
+  explosionSpotlightSoftness: 0.02
+  extraTilesAroundExplosion: 0.4
+  maxExplosionSpotlights: 36
+  enableExplosionSpotlights: 1
+--- !u!114 &8313329544724006950
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5742409117351847066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6d76f13ac00e74dbd4c75930cfa7e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GroundTileResolver
+  groups:
+  - id: Ligths
+    tiles:
+    - {fileID: -8949654257118500676, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: 2761026500319164546, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    handler: {fileID: 2536100073543215647}
+--- !u!114 &2536100073543215647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5742409117351847066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db9a00f7feb0db946a58bd5958618baf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SwapGroundTileBlackoutHandler
+  tileA: {fileID: -8949654257118500676, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  tileB: {fileID: 2761026500319164546, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  onlyIfMatchesAorB: 1
+  groundTilemapOverride: {fileID: 0}
+  syncBlackoutOnStart: 1
+--- !u!114 &8804945735564971494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5742409117351847066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5bf6b4231784e940b11f7ec1f2d0dc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
+  tiles:
+  - {fileID: -8949654257118500676, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2761026500319164546, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  sprites: []

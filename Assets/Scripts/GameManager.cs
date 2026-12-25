@@ -215,6 +215,7 @@ public class GameManager : MonoBehaviour
 
     // Legacy API aliases keep existing gameplay code and external scene scripts compatible.
     internal BattleArenaWarnings ArenaWarnings { get; set; }
+    internal StageHazards Hazards { get; set; }
     internal BattleMode20ReefController Reef { get; set; }
     internal BattleMode21PyramidController Pyramid { get; set; }
     public Tilemap groundTilemap { get => tilemapDoChao; set => tilemapDoChao = value; }
@@ -232,6 +233,8 @@ public class GameManager : MonoBehaviour
     {
         if (destructiblePrefab != null && !results.Contains(destructiblePrefab))
             results.Add(destructiblePrefab);
+        foreach (var custom in customBreakPrefabs.Values)
+            if (custom && !results.Contains(custom)) results.Add(custom);
         if (destructiblePrefabOverrides == null)
             return;
         foreach (DestructiblePrefabOverride entry in destructiblePrefabOverrides)
@@ -239,8 +242,19 @@ public class GameManager : MonoBehaviour
                 results.Add(entry.prefab);
     }
 
+    // Custom stages may mix blocks from several arenas.
+    readonly Dictionary<TileBase, Destructible> customBreakPrefabs = new();
+
+    internal void SetDestructiblePrefabs(Destructible fallback, Dictionary<TileBase, Destructible> byTile)
+    {
+        destructiblePrefab = fallback;
+        customBreakPrefabs.Clear();
+        foreach (var entry in byTile) customBreakPrefabs.Add(entry.Key, entry.Value);
+    }
+
     public Destructible GetDestructiblePrefab(TileBase tile)
     {
+        if (tile != null && customBreakPrefabs.TryGetValue(tile, out var custom) && custom) return custom;
         if (tile != null && destructiblePrefabOverrides != null)
         {
             for (int i = 0; i < destructiblePrefabOverrides.Length; i++)
@@ -951,7 +965,9 @@ public class GameManager : MonoBehaviour
 
     void ApplySavedBattleModeHiddenItemAmounts()
     {
-        int[] amounts = SaveSystem.GetBattleModeItemAmounts(GetDefaultBattleModeHiddenItemAmounts());
+        int[] amounts = CustomArena.Active(gameObject.scene.name) && CustomArena.Stage is { customItems: true } stage
+            ? stage.items
+            : SaveSystem.GetBattleModeItemAmounts(GetDefaultBattleModeHiddenItemAmounts());
         ApplyBattleModeHiddenItemAmounts(amounts);
     }
 
@@ -1792,6 +1808,9 @@ public class GameManager : MonoBehaviour
             survivingPlayer = movement;
         }
 
+        // Someone who tests a stage alone walks around until they fall.
+        if (aliveNotDead == 1 && StageTestPlay.Alone) return;
+
         if (IsBattleModeScene() && aliveNotDead == 1)
         {
             winningBattleSurvivorsBuffer.Clear();
@@ -2366,6 +2385,8 @@ public class GameManager : MonoBehaviour
 
         yield return waitBattleDrawPreFadeDelay;
 
+        if (StageTestPlay.Finish()) yield break;
+
         yield return BattleDrawOverlay.PlayRoutine();
 
         if (StageIntroTransition.Instance != null)
@@ -2460,6 +2481,8 @@ public class GameManager : MonoBehaviour
             StageIntroTransition.Instance.StartFadeOut(BattleVictoryFadeDuration);
 
         yield return new WaitForSecondsRealtime(BattleVictoryFadeDuration);
+
+        if (StageTestPlay.Finish()) yield break;
 
         yield return waitRoundWinScoreboardDelay;
 

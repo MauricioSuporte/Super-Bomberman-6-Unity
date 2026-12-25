@@ -21,7 +21,7 @@ public partial class GamePauseController : MonoBehaviour
     }
 
     [Header("Pause Availability")]
-    private readonly string[] blockedSceneNames = { "TitleScreen", "WorldMap", "Stage_World3Hall", "SkinSelect", "ControlsMenu", "BossRush", "SaveFileMenu", "BattleModeMenu", "Achievements" };
+    private readonly string[] blockedSceneNames = { "TitleScreen", "WorldMap", "Stage_World3Hall", "SkinSelect", "ControlsMenu", "BossRush", "SaveFileMenu", "BattleModeMenu", "Achievements", "StageEditor" };
 
     [Header("SFX (Pause toggle)")]
     public AudioClip pauseSfx;
@@ -152,6 +152,13 @@ public partial class GamePauseController : MonoBehaviour
             if (IsPaused)
                 ForceUnpause(resumeMusic: true);
 
+            return;
+        }
+
+        // Testing a stage: the key that started the round also ends it.
+        if (CustomArena.Testing && Keyboard.current != null && Keyboard.current.f5Key.wasPressedThisFrame)
+        {
+            ReturnToEditor();
             return;
         }
 
@@ -313,6 +320,13 @@ public partial class GamePauseController : MonoBehaviour
         confirmTarget = PauseExitTarget.None;
     }
 
+    // Also works during the countdown. A round that is over goes back by itself.
+    internal void ReturnToEditor()
+    {
+        if (!CustomArena.Testing || GameManager.Instance && GameManager.Instance.IsBattleRoundResolutionTriggered) return;
+        BeginExitToScene(StageTestPlay.EditorScene, false, false, false, endBattleMatch: true);
+    }
+
     void TickPauseMenu()
     {
         if (NetSync.IsOnline && !NetSync.IsServer)
@@ -321,7 +335,8 @@ public partial class GamePauseController : MonoBehaviour
         if (exitingToScene)
             return;
 
-        bool confirmPressed = IsStartPressed();
+        bool testing = CustomArena.Testing;
+        bool confirmPressed = IsStartPressed() || testing && TryGetAnyPlayerDown(PlayerAction.ActionA, out _);
         bool isBattleModeStage = IsBattleModeStageActive;
         int menuOptionCount = isBattleModeStage ? 4 : 3;
 
@@ -351,12 +366,20 @@ public partial class GamePauseController : MonoBehaviour
                     return;
                 }
 
+                if (menuIndex == 1 && testing)
+                {
+                    // Nothing is lost here, so there is nothing to confirm.
+                    ReturnToEditor();
+                    return;
+                }
+
                 confirmReturn = true;
                 confirmIndex = 0;
 
                 if (isBattleModeStage)
                 {
-                    if (menuIndex == 1)
+                    // A test shows the way back to the editor before the restart.
+                    if (menuIndex == (testing ? 2 : 1))
                         confirmTarget = PauseExitTarget.RestartBattleRound;
                     else if (menuIndex == 2)
                         confirmTarget = PauseExitTarget.BattleStageSelect;
@@ -402,7 +425,7 @@ public partial class GamePauseController : MonoBehaviour
                 confirmReturn = false;
 
                 if (confirmTarget == PauseExitTarget.RestartBattleRound)
-                    menuIndex = 1;
+                    menuIndex = testing ? 2 : 1;
                 else if (confirmTarget == PauseExitTarget.BattleStageSelect)
                     menuIndex = 2;
                 else if (confirmTarget == PauseExitTarget.BossRush ||
@@ -556,6 +579,8 @@ public partial class GamePauseController : MonoBehaviour
 
         if (!string.IsNullOrEmpty(sceneName) && sceneName == titleSceneName)
             TitleScreenBootstrap.SkipNextIntroSequence();
+
+        if (sceneName == StageTestPlay.EditorScene || sceneName == titleSceneName) StageTestPlay.End();
 
         if (sceneName == bossRushSceneName)
         {

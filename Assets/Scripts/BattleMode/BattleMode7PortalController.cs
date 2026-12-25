@@ -265,7 +265,19 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
             // In reading order the lower left precedes the lower right. Swap them
             // to keep the original clockwise traversal within each color.
             int count = cells.Count - start;
-            if (count == 4)
+            if (variant == BattleArenaLayout.Custom && count > 2)
+            {
+                // Players place these anywhere. Travel clockwise around their center.
+                Vector2 middle = Vector2.zero;
+                for (int i = 0; i < count; i++) middle += cells[start + i];
+                middle /= count;
+                cells.Sort(start, count, Comparer<Vector2Int>.Create((a, b) =>
+                {
+                    int turn = Mathf.Atan2(b.y - middle.y, b.x - middle.x).CompareTo(Mathf.Atan2(a.y - middle.y, a.x - middle.x));
+                    return turn != 0 ? turn : a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y);
+                }));
+            }
+            else if (count == 4)
                 (cells[start + 2], cells[start + 3]) = (cells[start + 3], cells[start + 2]);
             for (int i = 0; i < count; i++)
                 exits.Add(start + (i + 1) % count);
@@ -1565,7 +1577,7 @@ public sealed partial class BattleMode7PortalController : MonoBehaviour
         => IsSupportedScene(SceneManager.GetActiveScene().name);
 
     static bool IsSupportedScene(string sceneName)
-        => BattleArenaLayout.ActiveMechanic(sceneName) == 7 ||
+        => BattleArenaLayout.Has(sceneName, 7) ||
            string.Equals(sceneName, Stage34SceneName, System.StringComparison.Ordinal);
 
     static Tilemap FindTilemapByName(string tilemapName)

@@ -268,7 +268,7 @@ public sealed partial class BattleMode9MinecartController
         while (networkCartHistory.Count > 1 && networkCartHistory[1].time <= timeline) networkCartHistory.RemoveAt(0);
         var sample = networkCartHistory[0];
         if (sample.time > timeline) return;
-        if (gameObject.scene.name == BattleMode9SceneName || hasRailButton)
+        if (BattleArenaLayout.Has(gameObject.scene.name, 9) || hasRailButton)
             ApplyRailRoute(hasRailButton && (sample.segment & BranchRailFlag) != 0,
                 hasRailButton && (sample.segment & NextBranchFlag) != 0, (sample.segment & ReturnTripFlag) != 0);
         // An idle heartbeat can still be at the front of the buffer after the

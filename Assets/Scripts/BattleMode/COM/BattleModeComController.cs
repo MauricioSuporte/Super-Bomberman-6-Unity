@@ -2745,6 +2745,10 @@ public sealed class BattleModeComController : MonoBehaviour
             itemLine.IsEnabled && FindBombAtTile(myTile) != null)
             selected.TapBomb = false;
 
+        // The quake would set the bomb off long before its fuse.
+        if (selected.TapBomb && gameManager && gameManager.Hazards && !float.IsInfinity(gameManager.Hazards.QuakeSecondsLeft))
+            selected.TapBomb = false;
+
         if (selected.TapBomb && Time.time - lastBombTapTime >= BombTapCooldownSeconds)
         {
             LogBombOverItemDecision(
@@ -11008,6 +11012,7 @@ public sealed class BattleModeComController : MonoBehaviour
             float seconds = bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds;
             // A marked bomb can detonate before its own fuse runs out.
             seconds = Mathf.Min(seconds, ArenaDangerSeconds(tile));
+            if (gameManager && gameManager.Hazards) seconds = Mathf.Min(seconds, gameManager.Hazards.QuakeSecondsLeft);
             decisionBombs.Add((bomb, tile, radius, seconds));
             decisionBombAtTile.TryAdd(tile, bomb);
         }

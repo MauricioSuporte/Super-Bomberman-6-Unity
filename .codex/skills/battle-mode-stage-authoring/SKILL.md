@@ -189,7 +189,22 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 - A areia usa `BattleMode5ConveyorController.ConfigureArenaTiles`, com a direção nos próprios tiles, a 1,25 tile/s. O caminho é lido uma vez. Sem areia (ORIGINAL), o componente fica desligado.
 - A tempestade usa `Stage34SandstormEffect` com `localOnly`: cada peer desenha a sua, sem tráfego, e o servidor em batch não desenha nada.
 - As COMs fogem das mordidas por `ArenaWarnings`. `BattleModeComStage21SandAbility` cobre a areia: evita ser arrastada para uma mordida, foge a favor do fluxo, solta bombas que a areia leva até um inimigo e às vezes pega carona até ele.
-- O save ganhou a posição 21. A próxima arena livre é a 22.
+- O save ganhou a posição 21. A posição 22 pertence às fases criadas pelos jogadores. A próxima arena livre é a 23.
+
+## Fases criadas pelo jogador (posição 22)
+
+- O editor fica em `Assets/Scripts/StageEditor` e na cena `StageEditor`. A partida roda em `BattleMode_22` com `BattleArenaLayout.CustomStage` (22) e a variante sentinela `BattleArenaLayout.Custom` (100). Os controladores das arenas recebem essa variante e leem as mesmas máscaras de texto, que `CustomLayout.Rows` traduz do desenho livre.
+- `CustomStage` é o dado salvo (JSON, até 20 por save, em `customStages`). `StageDraft` aplica as edições e o desfazer. `CustomLayout` interpreta o desenho: paredes, casas reservadas, rotas de trilho e pavio, sorteio e avisos. `CustomArena` monta a cena. `StagePainter` desenha a mesma coisa no quadro, nas miniaturas e no menu.
+- Peça incompleta (portal sozinho, trilho sem estação, pavio sem caldeira) vira um aviso e sai do mapa interpretado. O controlador da mecânica nunca recebe um desenho impossível. Ao aceitar uma peça nova, mantenha essa regra e acrescente o caso ao teste.
+- Cada casa tem seu próprio número no sorteio (semente + casa). Assim uma edição não embaralha os blocos das outras casas, e todos os peers chegam ao mesmo resultado sem tráfego extra.
+- Peças, tiles, molduras e canções são gerados por `StageEditorAssetBuilder.Build` e `BuildExtras`. Rode de novo ao mudar uma arena que serve de origem. Os prefabs `Mechanic N` são salvos inativos e com nome fixo, porque os peers usam o caminho para casar objetos de rede.
+- Para uma mecânica nova: símbolo em `StageGimmick`, tradução em `CustomLayout.Translate`, prefab no builder, `PlaceMechanics`, desenho em `StagePainter`, textos nas quatro línguas em `StageText` e habilidade em `BattleModeComStageAbilityLoader.EnsureForCustomStage`.
+- Peças que não pertencem a uma arena oficial, efeitos com função e regras ficam em `StageHazards` (mecânica 23). O servidor chama `Raise`, que aplica o ato localmente e o envia; o cliente entra por `Present`. Dano, bombas e itens só no servidor. Avise o perigo por `BattleArenaWarnings` e mantenha `Snapshot`/`Restore` em dia ao mudar tiles.
+- O nome de um `Effect` ou `Rule` é também o do ícone (`StageIcon`) e dos textos (`Nome`, `NomeInfo`). O valor entra sozinho na máscara de `CustomStage.Normalize`.
+- Arte emprestada costuma trazer o piso da arena de origem. Passe as cores dele ao builder (`Floors` ou `soil`) e confira com `BorrowedDrawingsBringNoFloorWithThem`.
+- Meça as IAs com uma peça repetida muitas vezes na fase. Foi assim que apareceu o laço sem fim dos blocos explosivos.
+- Os tiles do jogador vêm de `CustomTiles` ao lado do executável e não são enviados pela rede. O salão online recebe a fase com os tiles do tema padrão (`CustomStage.DropUserTiles`).
+- O teste rápido (`StageTestPlay`) usa uma cópia das configurações do Battle Mode e devolve o rascunho com o histórico intacto.
 
 ## Abertura de rodada
 

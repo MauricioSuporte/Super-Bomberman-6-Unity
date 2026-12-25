@@ -78,7 +78,20 @@ public sealed class GroundTileResolver : MonoBehaviour
             _runtimeMap.Remove(tile);
     }
 
-    public bool TryGetHandler(TileBase tile, out IGroundTileHandler handler)
+    // Custom stages give every gimmick its own resolver. Ask the others too.
+    bool TryGetSharedHandler(TileBase tile, out IGroundTileHandler handler)
+    {
+        var others = FrameObjectCache<GroundTileResolver>.Active();
+        for (int i = 0; i < others.Length; i++)
+            if (others[i] != this && others[i].TryGetOwnHandler(tile, out handler)) return true;
+        handler = null;
+        return false;
+    }
+
+    public bool TryGetHandler(TileBase tile, out IGroundTileHandler handler) =>
+        TryGetOwnHandler(tile, out handler) || (tile != null && TryGetSharedHandler(tile, out handler));
+
+    bool TryGetOwnHandler(TileBase tile, out IGroundTileHandler handler)
     {
         if (tile == null)
         {

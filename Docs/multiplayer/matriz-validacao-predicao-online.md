@@ -834,3 +834,13 @@ P0 CONCLUÍDO tecnicamente; checklist33/33 IDs e consolidação concluída. Font
 | Consolidação/restauração | Skill validada,19relatórios históricos auditados,80entradas do runner restauradas | Atendido; caches gerados não revertidos |
 
 Artefatos Logs/P0-final-summary.json e P0-comparacao/correlation/motion-audit-candidate06*, conforme relatório. p95 normal18,49–34,61ms e degradado17,92–34,36ms (RTT129,75–134,50ms), com mais de60 amostras livres por grupo. Uma execução final por condição; sem generalizar para todas as combinações ou interpretar delta interno de replay como snap renderizado. Retenções R08 e demais limites históricos permanecem documentados. Sem publicação nesta execução.
+
+### Criador de fases (24/12/2026)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Mapa igual em servidor, dono e observador | 17 arenas convertidas em fases criadas, com quatro COMs, uma execução de cerca de 70 s cada | Atendido em loopback |
+| Escolha da fase no lobby | Dono e observador reais, lista e prévia nos dois | Atendido |
+| Peças da campanha, efeitos e regras novos | Servidor e dois clientes, quatro COMs, mapa igual no início e no fim | Atendido em loopback |
+| Entrada tardia | A sala recusa entrada com partida em andamento | Não se aplica |
+| R36H, WAN e host jogando | Sem execução | Pendente |

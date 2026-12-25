@@ -37,7 +37,7 @@ public sealed partial class BattleMode2FallingBombController
     public void ReceiveNetworkTarget(FallingBombTarget message)
     {
         if (NetSync.Mode != NetSync.NetMode.Client || NetworkServer.active || !NetworkClient.active ||
-            message.scene != gameObject.scene.name || BattleArenaLayout.ActiveMechanic(message.scene) != 2 || !isActiveAndEnabled ||
+            message.scene != gameObject.scene.name || !BattleArenaLayout.Has(message.scene, 2) || !isActiveAndEnabled ||
             double.IsNaN(message.time) || double.IsInfinity(message.time) ||
             !FiniteTarget(message.position.x) || !FiniteTarget(message.position.y) ||
             !FiniteTarget(message.remaining) || message.remaining < 0 || !FiniteTarget(message.fuse) || message.fuse <= 0 ||

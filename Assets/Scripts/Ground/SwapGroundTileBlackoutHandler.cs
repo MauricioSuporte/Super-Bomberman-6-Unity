@@ -26,6 +26,13 @@ public sealed class SwapGroundTileBlackoutHandler : MonoBehaviour, IGroundTileEx
         if (tm == null || tileA == null || tileB == null)
             return;
 
+        // Custom stages choose their light by themselves, even without a switch.
+        if (CustomArena.Active(gameObject.scene.name))
+        {
+            StageBlackout.Instance?.SetBlackoutActive(CustomArena.Stage.Dark);
+            return;
+        }
+
         tm.CompressBounds();
         var b = tm.cellBounds;
 
@@ -111,7 +118,7 @@ public sealed class SwapGroundTileBlackoutHandler : MonoBehaviour, IGroundTileEx
             return;
         }
 
-        if (BattleArenaLayout.Stage(gameObject.scene.name) == 13)
+        if (BattleArenaLayout.Has(gameObject.scene.name, 13))
         {
             ApplyLightSwitches(tm, next == tileA);
         }

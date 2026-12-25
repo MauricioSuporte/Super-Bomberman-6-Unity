@@ -2556,7 +2556,8 @@ public partial class BombController : MonoBehaviour
 
         _gm.ReleasePendingHiddenItemCell(cell);
 
-        if (!_gm.TryReserveItemSpawnCell(cell))
+        // A Sudden Death block may have landed here while the old one was breaking.
+        if (HasIndestructibleAt(spawnWorldPosition) || !_gm.TryReserveItemSpawnCell(cell))
             yield break;
 
         // Online: cria o item na RAIZ (sem o parent do Tilemap). Assim o Awake
@@ -3054,6 +3055,26 @@ public partial class BombController : MonoBehaviour
     /// Applies the normal explosion interactions to only the origin tile, while
     /// leaving its visual presentation to the caller.
     /// </summary>
+    // The same single tile, for hazards of a battle. Clients also hear about the block it breaks.
+    internal void StrikeTileForEffect(Vector2 origin, float damageDuration)
+    {
+        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+        var previousFx = _netFxCollector;
+        var previousCells = _netDestroyedCells;
+        _netFxCollector = Assets.Scripts.Netcode.NetSync.IsServer ? new(2) : null;
+        _netDestroyedCells = Assets.Scripts.Netcode.NetSync.IsServer ? new(1) : null;
+        try
+        {
+            SpawnSingleTileExplosionDamageForEffect(origin, damageDuration);
+            EmitAbilityExplosionFx(origin, false);
+        }
+        finally
+        {
+            _netFxCollector = previousFx;
+            _netDestroyedCells = previousCells;
+        }
+    }
+
     public void SpawnSingleTileExplosionDamageForEffect(Vector2 origin, float damageDuration)
     {
         ResolveExplosionPrefab();

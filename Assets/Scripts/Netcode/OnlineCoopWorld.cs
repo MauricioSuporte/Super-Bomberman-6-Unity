@@ -202,7 +202,7 @@ namespace Assets.Scripts.Netcode
             });
             RegisterRemoteWorldHandler<BattleMode6RedirectionController.ArrowState>(message =>
             {
-                if (BattleArenaLayout.ActiveMechanic(SceneManager.GetActiveScene().name) != 6) return;
+                if (!BattleArenaLayout.Has(SceneManager.GetActiveScene().name, 6)) return;
                 var arrows = FindAnyObjectByType<BattleMode6RedirectionController>();
                 if (arrows != null) arrows.ReceiveState(message);
             });
@@ -247,7 +247,8 @@ namespace Assets.Scripts.Netcode
         {
             ClearCoopWorld();
             // Light Zone shares blackout snapshots without loading a co-op scene catalog.
-            if (!IsCoopStage && BattleArenaLayout.Stage(scene.name) != 13) return;
+            if (!IsCoopStage && !BattleArenaLayout.Has(scene.name, 13) &&
+                !(CustomArena.Active(scene.name) && CustomArena.Layout.Uses(StageGimmick.Night))) return;
             var blackouts = new List<StageBlackout>();
             foreach (var blackout in FindObjectsByType<StageBlackout>(FindObjectsInactive.Include))
                 if (blackout.gameObject.scene == scene) blackouts.Add(blackout);
@@ -905,6 +906,12 @@ namespace Assets.Scripts.Netcode
         void ApplyBattleFeedback(BattleFeedback message)
         {
             if (NetworkServer.active || !NetSync.IsOnline || message.scene != SceneManager.GetActiveScene().name) return;
+            if (message.kind == StageHazards.Feedback)
+            {
+                if (GameManager.Instance && GameManager.Instance.Hazards)
+                    GameManager.Instance.Hazards.Present((StageHazards.Act)message.steps, message.cell, message.direction, message.value, message.path);
+                return;
+            }
             if (message.kind == BattleMode21PyramidController.Bite)
             {
                 if (GameManager.Instance && GameManager.Instance.Pyramid)

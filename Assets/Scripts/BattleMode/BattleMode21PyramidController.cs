@@ -17,6 +17,13 @@ public sealed class BattleMode21PyramidController : MonoBehaviour
     [SerializeField] TileBase[] quicksand; // Same order as BattleArenaLayout.ReefFlows.
     [SerializeField] BattleMode5ConveyorController belts;
 
+    // Custom stages move the sand with the same motor as their belts.
+    internal void UseBelts(BattleMode5ConveyorController shared)
+    {
+        belts = shared;
+        if (belts) belts.UseQuicksand(quicksand);
+    }
+
     readonly List<Stage34BigWormHazard> worms = new();
     Vector3Int origin;
     Tilemap walls;
@@ -32,7 +39,9 @@ public sealed class BattleMode21PyramidController : MonoBehaviour
         foreach (var worm in worms) if (worm) Destroy(worm.gameObject);
         worms.Clear();
 
-        for (int y = 0; y < 11; y++)
+        // Custom stages paint their own floor and pillars.
+        bool custom = variant == BattleArenaLayout.Custom;
+        for (int y = 0; y < 11 && !custom; y++)
         for (int x = 0; x < 13; x++)
         {
             var cell = origin + new Vector3Int(x, -y, 0);
@@ -56,7 +65,7 @@ public sealed class BattleMode21PyramidController : MonoBehaviour
 
             for (int i = 0; i < pyramid.Length; i++)
                 walls.SetTile(cell + new Vector3Int(i % 3 - 1, 1 - i / 3, 0), pyramid[i]);
-            for (int i = 0; i < pyramidShadows.Length; i++)
+            for (int i = 0; i < pyramidShadows.Length && !custom; i++)
                 if (y < 9 && BattleArenaLayout.PyramidFlow(variant, x + i - 1, y + 2) == '.')
                     floor.SetTile(cell + new Vector3Int(i - 1, -2, 0), pyramidShadows[i]);
 
@@ -69,7 +78,7 @@ public sealed class BattleMode21PyramidController : MonoBehaviour
             worm.SetActive(true);
         }
 
-        belts.ConfigureArenaTiles(floor, blocks, walls);
+        if (!custom) belts.ConfigureArenaTiles(floor, blocks, walls);
     }
 
     // '.' means floor that does not move. Sand under a fallen wall no longer flows.

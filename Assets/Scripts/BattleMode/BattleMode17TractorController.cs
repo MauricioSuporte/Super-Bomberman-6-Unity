@@ -45,11 +45,28 @@ public sealed class BattleMode17TractorController : MonoBehaviour
         public readonly List<SpriteRenderer> cargo = new();
     }
 
+    internal void UseArt(Sprite[] sprites)
+    {
+        first = sprites[0];
+        second = sprites[1];
+        idleBomb = sprites[2];
+    }
+
     readonly Route[] routes = { new(), new() };
     readonly System.Random random = new();
     BattleSuddenDeathController suddenDeath;
     bool started;
     bool retiring;
+
+    IReadOnlyList<int> lanes;
+
+    // Custom stages only send tractors through columns without walls.
+    int NextLane(int previous, int other)
+    {
+        var free = new List<int>();
+        foreach (int lane in lanes) if (lane != other && (lane != previous || lanes.Count < 3)) free.Add(lane);
+        return free.Count == 0 ? -1 : free[random.Next(free.Count)];
+    }
 
     internal static bool IsEntry(int variant, int column) =>
         FirstColumns[variant] == column || SecondColumns[variant] == column;
@@ -78,6 +95,13 @@ public sealed class BattleMode17TractorController : MonoBehaviour
             if (suddenDeath && suddenDeath.SuddenDeathStarted) return;
             started = true;
             int variant = BattleArenaLayout.Current(gameObject.scene.name);
+            lanes = variant == BattleArenaLayout.Custom ? CustomArena.Layout.TractorLanes : null;
+            if (lanes != null)
+            {
+                Begin(0, NextLane(-1, -1), 0f);
+                Begin(1, NextLane(-1, routes[0].column), 0.65f);
+                return;
+            }
             Begin(0, FirstColumns[variant], 0f);
             Begin(1, SecondColumns[variant], 0.65f);
         }
@@ -92,7 +116,7 @@ public sealed class BattleMode17TractorController : MonoBehaviour
             {
                 if (route.bottom <= ExitY)
                 {
-                    int column = retiring ? -1 : NextColumn(route.column, routes[1 - i].column, random);
+                    int column = retiring ? -1 : lanes != null ? NextLane(route.column, routes[1 - i].column) : NextColumn(route.column, routes[1 - i].column, random);
                     Begin(i, column, (float)random.NextDouble() * 0.85f);
                 }
                 else if (Collect(route) || Time.time >= route.nextSync)

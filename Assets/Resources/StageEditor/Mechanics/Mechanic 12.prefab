@@ -1,0 +1,259 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2472763619538930563
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7079811545135394558}
+  - component: {fileID: 3049246780396790672}
+  - component: {fileID: 7850858223422471243}
+  - component: {fileID: 5165952482706545772}
+  m_Layer: 0
+  m_Name: Mechanic 12
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &7079811545135394558
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2472763619538930563}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1, y: -4, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3049246780396790672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2472763619538930563}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0244ea4da9984ac7b7277a08259e2eaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMode9MinecartController
+  trackBlock: {fileID: 0}
+  stationCell: {x: -5, y: 1}
+  exitCellOffset: {x: 0, y: 0}
+  railSegments:
+  - startCell: {x: -1, y: -4}
+    endCell: {x: 3, y: -4}
+  - startCell: {x: 3, y: -3}
+    endCell: {x: 3, y: 2}
+  - startCell: {x: 2, y: 2}
+    endCell: {x: -5, y: 2}
+  - startCell: {x: -5, y: 1}
+    endCell: {x: -5, y: -4}
+  - startCell: {x: -4, y: -4}
+    endCell: {x: -1, y: -4}
+  useStage32Room1Shuttle: 0
+  stage32StationA: {x: 4, y: -2}
+  stage32StationB: {x: 2, y: -6}
+  stage32JumpSeconds: 0.5
+  stage32JumpHeightTiles: 1
+  stage32HorizontalSprite: {fileID: 0}
+  stage32VerticalSprite: {fileID: 0}
+  useStage32Room2Shuttle: 0
+  stage32Room2ForwardWaypoints: []
+  useStage32Room3Shuttle: 0
+  stage32Room3ForwardWaypoints: []
+  stage32Room3JumpStart: {x: 0, y: 0}
+  stage32Room3JumpEnd: {x: 0, y: 0}
+  stage32Room3ReverseJumpStart: {x: 0, y: 0}
+  stage32Room3ReverseJumpEnd: {x: 0, y: 0}
+  stage32JumpSfx: {fileID: 0}
+  battleMode12Routes:
+  - startCell: {x: -5, y: 1}
+    cornerCell: {x: -5, y: -2}
+    portalCell: {x: -3, y: -2}
+  - startCell: {x: -3, y: -4}
+    cornerCell: {x: 1, y: -4}
+    portalCell: {x: 1, y: -2}
+  - startCell: {x: 3, y: -3}
+    cornerCell: {x: 3, y: 0}
+    portalCell: {x: 1, y: 0}
+  - startCell: {x: 1, y: 2}
+    cornerCell: {x: -3, y: 2}
+    portalCell: {x: -3, y: 0}
+  teleportSeconds: 0.5
+  portalSinkSeconds: 0.1
+  spawnTeleportStars: 1
+  teleportStarSprites:
+  - {fileID: 1332563434, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
+  - {fileID: 1310279710, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
+  teleportStarCount: 32
+  teleportStarLifetime: 0.5
+  teleportStarScaleRange: {x: 0.24, y: 0.42}
+  teleportStarDriftRange: {x: 0.16, y: 0.42}
+  teleportStarSpinRange: {x: -220, y: 220}
+  teleportStarPathJitter: 0.22
+  teleportStarAnimationFrameTime: 0.1
+  teleportStarSortingOrder: 90
+  tilesPerSecond: 10
+  stage9TravelSeconds: 1.5
+  portalRouteLegSeconds: 0.5
+  enterAnimationSeconds: 0.2
+  enterHopHeightTiles: 2
+  exitAnimationSeconds: 0.45
+  exitHopHeightTiles: 3
+  retriggerGraceSeconds: 0.08
+  pixelsPerUnit: 16
+  useIntegerPixelSteps: 1
+  minecartPrefab: {fileID: 6455273011777866316, guid: 80779e99407b93b48a314fe36483306c, type: 3}
+  down: {fileID: 0}
+  up: {fileID: 0}
+  left: {fileID: 0}
+  right: {fileID: 0}
+  hideCartWhenIdleAtStation: 0
+  cartSortingOrder: 3
+  headOnlyUpName: HeadOnlyUp
+  headOnlyDownName: HeadOnlyDown
+  headOnlyLeftName: HeadOnlyLeft
+  headOnlyRightName: HeadOnlyRight
+  headOnlyUpOffset: {x: 0, y: 0.8}
+  headOnlyDownOffset: {x: 0, y: 0.7}
+  headOnlyLeftOffset: {x: 0, y: 1}
+  headOnlyRightOffset: {x: 0, y: 1}
+  mountHeadOnlyUpOffset: {x: 0, y: 0.8}
+  mountHeadOnlyDownOffset: {x: 0, y: 0.3}
+  mountHeadOnlyLeftOffset: {x: -0.4, y: 0.6}
+  mountHeadOnlyRightOffset: {x: 0.4, y: 0.6}
+  hitboxSize: {x: 0.8, y: 0.8}
+  collisionMask:
+    serializedVersion: 2
+    m_Bits: 0
+  damage: 1
+  spawnDestructibleBreakPrefab: 1
+  spawnHiddenObjectFromDestroyedBlock: 1
+  enterSfx: {fileID: 8300000, guid: 3a73e8e7c5b8f2948bb12b0de90a4538, type: 3}
+  portalEnterSfx: {fileID: 8300000, guid: 3a69a95a01f31564ea9dced21d22ba67, type: 3}
+  exitSfx: {fileID: 8300000, guid: a96445640ca1ab0458cb9a2e1f0d231c, type: 3}
+  rideLoopSfx: {fileID: 8300000, guid: 32399c2281947be40885f5194b7ed696, type: 3}
+  sfxVolume: 0.7
+  portalEnterSfxVolume: 1
+--- !u!82 &7850858223422471243
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2472763619538930563}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &5165952482706545772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2472763619538930563}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5bf6b4231784e940b11f7ec1f2d0dc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
+  tiles:
+  - {fileID: -17444821354249201, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  sprites: []

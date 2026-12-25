@@ -1,0 +1,138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a557f6365f6495341b747feaa48fccae, type: 3}
+  m_Name: Frame 6
+  m_EditorClassIdentifier: Assembly-CSharp::StageFrame
+  parts:
+  - layer: 1
+    tile: {fileID: 11400000, guid: d31f3ba5e9f066d4794d3e7f4a89badf, type: 2}
+    cells:
+    - {x: -9, y: -7, z: 0}
+    - {x: 7, y: -7, z: 0}
+    - {x: 7, y: -6, z: 0}
+    - {x: -9, y: -5, z: 0}
+    - {x: 7, y: -5, z: 0}
+    - {x: 7, y: -4, z: 0}
+    - {x: -9, y: -3, z: 0}
+    - {x: 7, y: -3, z: 0}
+    - {x: -9, y: -2, z: 0}
+    - {x: 7, y: -1, z: 0}
+    - {x: 7, y: 0, z: 0}
+    - {x: 7, y: 1, z: 0}
+    - {x: -9, y: 2, z: 0}
+    - {x: 7, y: 2, z: 0}
+    - {x: 7, y: 3, z: 0}
+    - {x: -9, y: 4, z: 0}
+    - {x: 7, y: 4, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 6097a8ade59b50f43bc32e3a01db2bd8, type: 2}
+    cells:
+    - {x: -8, y: -7, z: 0}
+    - {x: 6, y: -7, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 56fb1501683582d418b2251a09805f4e, type: 2}
+    cells:
+    - {x: -7, y: -7, z: 0}
+    - {x: -4, y: -7, z: 0}
+    - {x: -1, y: -7, z: 0}
+    - {x: 3, y: -7, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 95d21e8a460f6a047ba929cc8263a7a5, type: 2}
+    cells:
+    - {x: -6, y: -7, z: 0}
+    - {x: -3, y: -7, z: 0}
+    - {x: 0, y: -7, z: 0}
+    - {x: 2, y: -7, z: 0}
+    - {x: 4, y: -7, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: a8b37ad830b504c42ae307e460e47125, type: 2}
+    cells:
+    - {x: -5, y: -7, z: 0}
+    - {x: -2, y: -7, z: 0}
+    - {x: 1, y: -7, z: 0}
+    - {x: 5, y: -7, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 440eae64dc3a8d24bbb6a7f5d4f9af47, type: 2}
+    cells:
+    - {x: -9, y: -6, z: 0}
+    - {x: -9, y: -4, z: 0}
+    - {x: 7, y: -2, z: 0}
+    - {x: -9, y: -1, z: 0}
+    - {x: -9, y: 0, z: 0}
+    - {x: -9, y: 1, z: 0}
+    - {x: -9, y: 3, z: 0}
+    - {x: -9, y: 5, z: 0}
+    - {x: 7, y: 5, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: f40cc4616393b474792f719b34d7cf40, type: 2}
+    cells:
+    - {x: -8, y: -6, z: 0}
+    - {x: 6, y: -6, z: 0}
+    - {x: -8, y: -2, z: 0}
+    - {x: 6, y: -2, z: 0}
+    - {x: -8, y: 2, z: 0}
+    - {x: 6, y: 2, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 3a63e90b06765f74b96ea2a77561aeb2, type: 2}
+    cells:
+    - {x: -8, y: -5, z: 0}
+    - {x: 6, y: -5, z: 0}
+    - {x: -8, y: -1, z: 0}
+    - {x: 6, y: -1, z: 0}
+    - {x: -8, y: 3, z: 0}
+    - {x: 6, y: 3, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 9ebb154fee922e343be2357b408746ce, type: 2}
+    cells:
+    - {x: -8, y: -4, z: 0}
+    - {x: 6, y: -4, z: 0}
+    - {x: -8, y: 0, z: 0}
+    - {x: 6, y: 0, z: 0}
+    - {x: -8, y: 4, z: 0}
+    - {x: 6, y: 4, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: f76b7b95e3df4c442ac9c69afd07ca61, type: 2}
+    cells:
+    - {x: -8, y: -3, z: 0}
+    - {x: 6, y: -3, z: 0}
+    - {x: -8, y: 1, z: 0}
+    - {x: 6, y: 1, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 5146dbe0e2c15074ba155c73277cf25f, type: 2}
+    cells:
+    - {x: -8, y: 5, z: 0}
+    - {x: 6, y: 5, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: f8e9590d4e8c0bd459877a1263f5b18b, type: 2}
+    cells:
+    - {x: -7, y: 5, z: 0}
+    - {x: -3, y: 5, z: 0}
+    - {x: 1, y: 5, z: 0}
+    - {x: 5, y: 5, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 028fa0514080b4f4fb59f715b9c4b952, type: 2}
+    cells:
+    - {x: -6, y: 5, z: 0}
+    - {x: -2, y: 5, z: 0}
+    - {x: 2, y: 5, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: e72dbf6cb0a255349a7ffcc7c92ee343, type: 2}
+    cells:
+    - {x: -5, y: 5, z: 0}
+    - {x: -1, y: 5, z: 0}
+    - {x: 3, y: 5, z: 0}
+  - layer: 1
+    tile: {fileID: 11400000, guid: 7b33f7955935f5c42b06b5ab3335a191, type: 2}
+    cells:
+    - {x: -4, y: 5, z: 0}
+    - {x: 0, y: 5, z: 0}
+    - {x: 4, y: 5, z: 0}

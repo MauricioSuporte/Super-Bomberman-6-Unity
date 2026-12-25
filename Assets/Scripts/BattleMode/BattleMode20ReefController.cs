@@ -31,7 +31,8 @@ public sealed class BattleMode20ReefController : MonoBehaviour
         devices.Clear();
 
         var map = BattleArenaLayout.ReefField[variant];
-        for (int y = 0; y < 11; y++)
+        // Custom stages paint their own floor and pillars.
+        for (int y = 0; y < 11 && sand; y++)
         for (int x = 0; x < 13; x++)
         {
             var cell = origin + new Vector3Int(x, -y, 0);
@@ -54,7 +55,7 @@ public sealed class BattleMode20ReefController : MonoBehaviour
                 {
                     var part = cell + new Vector3Int(i % 3 - 1, 1 - i / 3, 0);
                     walls.SetTile(part, coral[i]);
-                    if (i >= 6 && y < 9) floor.SetTile(part + Vector3Int.down, sand);
+                    if (i >= 6 && y < 9 && sand) floor.SetTile(part + Vector3Int.down, sand);
                 }
 
             int flow = BattleArenaLayout.ReefFlows.IndexOf(symbol);
@@ -78,7 +79,7 @@ public sealed class BattleMode20ReefController : MonoBehaviour
             walls.SetTile(cell + left, wheelCounterClockwise);
             walls.SetTile(cell - left, wheelClockwise);
             foreach (var wheel in new[] { cell + left, cell - left })
-                if (floor.HasTile(wheel + Vector3Int.down)) floor.SetTile(wheel + Vector3Int.down, sand);
+                if (sand && floor.HasTile(wheel + Vector3Int.down)) floor.SetTile(wheel + Vector3Int.down, sand);
         }
     }
 

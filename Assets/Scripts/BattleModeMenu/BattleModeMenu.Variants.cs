@@ -48,6 +48,84 @@ public sealed partial class BattleModeMenu
     }
     private int displayedVariant = -1;
 
+    // ----- Stages made by the player -----
+
+    // Observers of an online room see the owner's stages.
+    private string[] observedStageNames;
+    private string observedStage;
+    private int observedStageCount;
+    private bool ObservingMenu => observedStageNames != null;
+    private int CustomStageCount => ObservingMenu ? observedStageCount : SaveSystem.BattleCustomStages.Count;
+
+    private int VariantCount(int stage) => stage == BattleArenaLayout.CustomStage ? Mathf.Max(1, CustomStageCount) : BattleArenaLayout.Count;
+
+    private string CustomStageName(int index) => ObservingMenu
+        ? index < observedStageNames.Length ? observedStageNames[index] : ""
+        : index < SaveSystem.BattleCustomStages.Count ? SaveSystem.BattleCustomStages[index].name : "";
+
+    private CustomStage shownCustomStage;
+    private Sprite settingsPreview;
+    private string settingsPreviewOf;
+
+    private CustomStage CustomStageAt(int index)
+    {
+        if (ObservingMenu) return string.IsNullOrEmpty(observedStage) ? null : CustomStage.FromJson(observedStage);
+        return index < SaveSystem.BattleCustomStages.Count ? SaveSystem.BattleCustomStages[index] : null;
+    }
+
+    private string GetBattleStageTitle(int stage) => stage == BattleArenaLayout.CustomStage
+        ? StageText.Get("MyStages") : string.Format(GameTextDatabase.Common.Stage, stage);
+
+    // The last screen before the match shows the chosen stage itself.
+    private Sprite GetSettingsThumbnail(int stage)
+    {
+        if (stage != BattleArenaLayout.CustomStage) return GetBattleStageThumbnail(stage);
+        string json = SaveSystem.BattleConfigurationData.battleCustomStage;
+        if (json != settingsPreviewOf || !settingsPreview)
+        {
+            var custom = CustomStage.FromJson(json);
+            if (custom == null) return GetBattleStageThumbnail(stage);
+            ReleaseVariantSprite(settingsPreview);
+            settingsPreview = StagePainter.Preview(custom);
+            settingsPreviewOf = json;
+        }
+        return settingsPreview;
+    }
+
+    private void ShowCustomVariants(int index)
+    {
+        // Five names fit. The list follows the hand.
+        int first = Mathf.Clamp(index - 2, 0, Mathf.Max(0, CustomStageCount - variantLabels.Length));
+        for (int i = 0; i < variantLabels.Length; i++)
+        {
+            string more = i == 0 && first > 0 || i == variantLabels.Length - 1 && first + variantLabels.Length < CustomStageCount ? " <color=#8f86a6>...</color>" : "";
+            variantLabels[i].text = first + i < CustomStageCount ? $"<noparse>{CustomStageName(first + i)}</noparse>{more}" : "";
+        }
+        variantStageNumber.text = StageText.Get("MyStages") + $" {index + 1}/{CustomStageCount}";
+        variantStageName.text = $"<noparse>{CustomStageName(index)}</noparse>";
+        shownCustomStage = CustomStageAt(index);
+        ReleaseVariantSprite(variantPreviews[0]);
+        variantMap.sprite = variantPreviews[0] = shownCustomStage != null ? StagePainter.Preview(shownCustomStage) : null;
+        variantMap.color = shownCustomStage != null ? Color.white : Color.clear;
+        for (int i = 0; i < variantStarts.Length; i++)
+        {
+            variantStarts[i].enabled = shownCustomStage != null;
+            if (shownCustomStage == null) continue;
+            int cell = shownCustomStage.spawns[i];
+            variantStarts[i].rectTransform.sizeDelta = Vector2.one * 42;
+            variantStarts[i].rectTransform.anchoredPosition = new Vector2(cell % CustomStage.Width - 6, 5 - cell / CustomStage.Width) * 32;
+        }
+        PointAtVariant(index - first);
+    }
+
+    private void PointAtVariant(int row)
+    {
+        for (int i = 0; i < variantLabels.Length; i++)
+            variantLabels[i].color = i == row ? new Color32(255, 228, 107, 255) : Color.white;
+        variantHand.anchoredPosition = variantLabels[row].rectTransform.anchoredPosition + Vector2.left * 44;
+        variantHandRenderer?.SetExternalBaseLocalPosition(variantHand.localPosition);
+    }
+
     private static RectTransform VariantGroup(Transform parent, string name)
     {
         var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -126,8 +204,13 @@ public sealed partial class BattleModeMenu
         variantContent.alpha = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.55f, 1f, progress));
 
         int stage = selectedStageIndex + 1;
+        bool custom = stage == BattleArenaLayout.CustomStage;
         if (previewStage != stage)
         {
+            // Made stages are pictures of the arena alone. The others include the border.
+            variantMap.rectTransform.sizeDelta = custom ? new Vector2(416, 352) : new Vector2(480, 416);
+            variantMap.color = Color.white;
+            foreach (var marker in variantStarts) marker.enabled = true;
             for (int i = 0; i < variantPreviews.Length; i++)
             {
                 ReleaseVariantSprite(variantPreviews[i]);
@@ -136,37 +219,19 @@ public sealed partial class BattleModeMenu
             previewStage = stage;
             displayedVariant = -1;
             variantThumbnail.sprite = GetBattleStageThumbnail(stage);
-            variantStageNumber.text = string.Format(GameTextDatabase.Common.Stage, stage);
+            variantStageNumber.text = GetBattleStageTitle(stage);
             variantStageName.text = GetBattleStageDisplayName(stage);
-            var text = GameTextDatabase.BattleModeMenu;
-            var names = stage switch
-            {
-                10 or 11 => text.PowerZoneVariants,
-                21 => text.PyramidVariants,
-                20 => text.ReefVariants,
-                19 => text.VolcanoVariants,
-                18 => text.BoilerVariants,
-                17 => text.TractorVariants,
-                16 => text.MazeVariants,
-                15 => text.GrateVariants,
-                14 => text.MagnetVariants,
-                13 => text.BlackoutVariants,
-                12 => text.PortalRailVariants,
-                9 => text.MinecartVariants,
-                8 => text.WetlandsVariants,
-                7 => text.PortalZoneVariants,
-                6 => text.ArrowZoneVariants,
-                5 => text.ConveyorZoneVariants,
-                4 => text.SpringZoneVariants,
-                3 => text.PowderZoneVariants,
-                2 => text.BombZoneVariants,
-                _ => text.ArenaVariants
-            };
-            for (int i = 0; i < names.Length; i++) variantLabels[i].text = names[i];
+            var names = VariantNames(stage);
+            if (!custom) for (int i = 0; i < names.Length; i++) variantLabels[i].text = names[i];
         }
 
         int index = variantChoice - 1;
-        if (displayedVariant != index)
+        if (custom && (displayedVariant != index || shownCustomStage == null && !string.IsNullOrEmpty(observedStage)))
+        {
+            displayedVariant = index;
+            ShowCustomVariants(index);
+        }
+        else if (displayedVariant != index)
         {
             displayedVariant = index;
             variantMap.sprite = GetVariantPreview(index);
@@ -180,10 +245,7 @@ public sealed partial class BattleModeMenu
                     center += new Vector2(Mathf.Sign(center.x), Mathf.Sign(center.y)) * 24;
                 variantStarts[i].rectTransform.anchoredPosition = center;
             }
-            for (int i = 0; i < variantLabels.Length; i++)
-                variantLabels[i].color = i == index ? new Color32(255, 228, 107, 255) : Color.white;
-            variantHand.anchoredPosition = variantLabels[index].rectTransform.anchoredPosition + Vector2.left * 44;
-            variantHandRenderer?.SetExternalBaseLocalPosition(variantHand.localPosition);
+            PointAtVariant(index);
         }
         float alpha = 0.68f + 0.32f * Mathf.Cos(Time.unscaledTime * Mathf.PI);
         foreach (var marker in variantStarts) marker.color = new Color(1, 1, 1, alpha);
@@ -489,6 +551,7 @@ public sealed partial class BattleModeMenu
     {
         foreach (var preview in variantPreviews) ReleaseVariantSprite(preview);
         ReleaseVariantSprite(variantMarker);
+        ReleaseVariantSprite(settingsPreview);
     }
 
     private static void ReleaseVariantSprite(Sprite sprite)
@@ -496,5 +559,34 @@ public sealed partial class BattleModeMenu
         if (!sprite) return;
         Destroy(sprite.texture);
         Destroy(sprite);
+    }
+
+    // The names of the official variants, also used by the stage creator.
+    internal static string[] VariantNames(int stage)
+    {
+        var text = GameTextDatabase.BattleModeMenu;
+        return stage switch
+        {
+            10 or 11 => text.PowerZoneVariants,
+            21 => text.PyramidVariants,
+            20 => text.ReefVariants,
+            19 => text.VolcanoVariants,
+            18 => text.BoilerVariants,
+            17 => text.TractorVariants,
+            16 => text.MazeVariants,
+            15 => text.GrateVariants,
+            14 => text.MagnetVariants,
+            13 => text.BlackoutVariants,
+            12 => text.PortalRailVariants,
+            9 => text.MinecartVariants,
+            8 => text.WetlandsVariants,
+            7 => text.PortalZoneVariants,
+            6 => text.ArrowZoneVariants,
+            5 => text.ConveyorZoneVariants,
+            4 => text.SpringZoneVariants,
+            3 => text.PowderZoneVariants,
+            2 => text.BombZoneVariants,
+            _ => text.ArenaVariants
+        };
     }
 }

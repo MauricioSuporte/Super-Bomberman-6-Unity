@@ -71,6 +71,8 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         {
             "Stage_3-2" or "BattleMode_19" => heatDistortionMaterial,
             Stage33SceneName or "BattleMode_20" => stage33DistortionMaterial,
+            _ when CustomArena.Shows(sceneName, CustomStage.Effect.Underwater) => stage33DistortionMaterial,
+            _ when CustomArena.Shows(sceneName, CustomStage.Effect.Heat) => heatDistortionMaterial,
             _ => null
         };
     }

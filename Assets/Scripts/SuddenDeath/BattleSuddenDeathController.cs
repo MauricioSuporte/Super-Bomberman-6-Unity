@@ -968,7 +968,7 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
 
     void NotifyBattleMode6RedirectionIndestructiblePlaced(Vector3Int cell)
     {
-        if (BattleArenaLayout.ActiveMechanic(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) != 6)
+        if (!BattleArenaLayout.Has(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, 6))
             return;
 
         var controllers = FindObjectsByType<BattleMode6RedirectionController>(FindObjectsInactive.Exclude);
@@ -979,8 +979,7 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
     void NotifyBattleMode9MinecartIndestructiblePlaced(Vector3Int cell)
     {
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (!string.Equals(sceneName, "BattleMode_9", System.StringComparison.Ordinal) &&
-            !string.Equals(sceneName, "BattleMode_12", System.StringComparison.Ordinal))
+        if (!BattleArenaLayout.Has(sceneName, 9) && !BattleArenaLayout.Has(sceneName, 12))
             return;
 
         var controllers = FindObjectsByType<BattleMode9MinecartController>(FindObjectsInactive.Exclude);

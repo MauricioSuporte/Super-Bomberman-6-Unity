@@ -89,7 +89,20 @@ public sealed class DestructibleTileResolver : MonoBehaviour
         }
     }
 
-    public bool TryGetHandler(TileBase tile, out IDestructibleTileHandler handler)
+    // Custom stages give every gimmick its own resolver. Ask the others too.
+    bool TryGetSharedHandler(TileBase tile, out IDestructibleTileHandler handler)
+    {
+        var others = FrameObjectCache<DestructibleTileResolver>.Active();
+        for (int i = 0; i < others.Length; i++)
+            if (others[i] != this && others[i].TryGetOwnHandler(tile, out handler)) return true;
+        handler = null;
+        return false;
+    }
+
+    public bool TryGetHandler(TileBase tile, out IDestructibleTileHandler handler) =>
+        TryGetOwnHandler(tile, out handler) || (tile != null && TryGetSharedHandler(tile, out handler));
+
+    bool TryGetOwnHandler(TileBase tile, out IDestructibleTileHandler handler)
     {
         if (tile == null)
         {
@@ -112,7 +125,8 @@ public sealed class DestructibleTileResolver : MonoBehaviour
         if (tile == null)
             return false;
 
-        return _registeredTiles.Contains(tile) || IsRegisteredTileName(tile.name);
+        // Custom stages choose their own blocks, so everything on that map can break.
+        return _registeredTiles.Contains(tile) || IsRegisteredTileName(tile.name) || CustomArena.Active(gameObject.scene.name);
     }
 
     bool TryGetHandlerByTileName(string tileName, out IDestructibleTileHandler handler)
