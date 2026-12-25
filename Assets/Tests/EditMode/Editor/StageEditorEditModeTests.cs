@@ -10,7 +10,7 @@ public sealed class StageEditorEditModeTests
 {
     static IEnumerable<int[]> Arenas()
     {
-        for (int stage = 1; stage < BattleArenaLayout.CustomStage; stage++)
+        for (int stage = 1; stage <= BattleArenaLayout.Last; stage++)
             for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
                 yield return new[] { stage, variant };
     }

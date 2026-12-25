@@ -839,7 +839,7 @@ namespace Assets.Scripts.Netcode
         {
             // Mirror marks peers not ready before OnServerChangeScene. Deliver
             // the round seed first so clients have it when GameManager awakes.
-            if (NetworkServer.active && BattleArenaLayout.Stage(newSceneName) != 0)
+            if (NetworkServer.active && BattleArenaLayout.Stage(newSceneName) != BattleArenaLayout.None)
             {
                 global::SaveSystem.BeginOnlineArenaRound();
                 BroadcastRoom();

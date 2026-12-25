@@ -255,5 +255,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
   tiles:
-  - {fileID: 9218938906083553565, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -6909606033682286641, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   sprites: []

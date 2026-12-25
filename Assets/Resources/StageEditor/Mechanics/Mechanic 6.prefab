@@ -61,11 +61,11 @@ MonoBehaviour:
   groundTilemap: {fileID: 0}
   indestructibleTilemap: {fileID: 0}
   groundTileResolver: {fileID: 8770068662105137528}
-  upTile: {fileID: 6404202793041453662, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  downTile: {fileID: 5091832818546652598, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  leftTile: {fileID: 7806856142123143592, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  rightTile: {fileID: 3318379960063073589, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  upShadowTile: {fileID: -7049235445921543676, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  downShadowTile: {fileID: -3607459153429897769, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  leftShadowTile: {fileID: -2883721507816418238, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  rightShadowTile: {fileID: -6819523161119857440, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  upTile: {fileID: -3265912103163853246, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  downTile: {fileID: -395955993991142254, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  leftTile: {fileID: -6156566700376992073, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  rightTile: {fileID: 3365615846849653285, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  upShadowTile: {fileID: -4955437831820667935, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  downShadowTile: {fileID: -7205669012733214913, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  leftShadowTile: {fileID: -3406422588350193235, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  rightShadowTile: {fileID: -690795162871800265, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}

@@ -4342,6 +4342,7 @@ public sealed partial class OnlineRoomEditModeTests
     [TestCase("0.5.0", 32, false)]
     [TestCase("0.5.0", 31, false)]
     [TestCase("0.5.0", 30, false)]
+    [TestCase("0.5.0", 90, false)]
     [TestCase("0.5.0", 89, false)]
     [TestCase("0.5.0", 29, false)]
     [TestCase("0.5.0", 28, false)]

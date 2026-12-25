@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +8,7 @@ public sealed partial class BattleModeMenu
     private RectTransform variantPanel;
     private Image variantThumbnail;
     private TextMeshProUGUI variantStageNumber, variantStageName;
-    private int previewStage;
+    private int previewStage = BattleArenaLayout.None;
     private Image variantMap;
     private RectTransform variantHand;
     private AnimatedSpriteRenderer variantHandRenderer;
@@ -73,8 +74,7 @@ public sealed partial class BattleModeMenu
         return index < SaveSystem.BattleCustomStages.Count ? SaveSystem.BattleCustomStages[index] : null;
     }
 
-    private string GetBattleStageTitle(int stage) => stage == BattleArenaLayout.CustomStage
-        ? StageText.Get("MyStages") : string.Format(GameTextDatabase.Common.Stage, stage);
+    private string GetBattleStageTitle(int stage) => string.Format(GameTextDatabase.Common.Stage, stage);
 
     // The last screen before the match shows the chosen stage itself.
     private Sprite GetSettingsThumbnail(int stage)
@@ -101,7 +101,7 @@ public sealed partial class BattleModeMenu
             string more = i == 0 && first > 0 || i == variantLabels.Length - 1 && first + variantLabels.Length < CustomStageCount ? " <color=#8f86a6>...</color>" : "";
             variantLabels[i].text = first + i < CustomStageCount ? $"<noparse>{CustomStageName(first + i)}</noparse>{more}" : "";
         }
-        variantStageNumber.text = StageText.Get("MyStages") + $" {index + 1}/{CustomStageCount}";
+        variantStageNumber.text = $"{GetBattleStageTitle(BattleArenaLayout.CustomStage)} - {index + 1}/{CustomStageCount}";
         variantStageName.text = $"<noparse>{CustomStageName(index)}</noparse>";
         shownCustomStage = CustomStageAt(index);
         ReleaseVariantSprite(variantPreviews[0]);
@@ -203,12 +203,12 @@ public sealed partial class BattleModeMenu
             new Vector2(-384, 224), new Vector2(112, 112));
         variantContent.alpha = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.55f, 1f, progress));
 
-        int stage = selectedStageIndex + 1;
+        int stage = SelectedStage;
         bool custom = stage == BattleArenaLayout.CustomStage;
         if (previewStage != stage)
         {
             // Made stages are pictures of the arena alone. The others include the border.
-            variantMap.rectTransform.sizeDelta = BattleArenaLayout.Drawn(stage) ? new Vector2(416, 352) : new Vector2(480, 416);
+            variantMap.rectTransform.sizeDelta = custom ? new Vector2(416, 352) : new Vector2(480, 416);
             variantMap.color = Color.white;
             foreach (var marker in variantStarts) marker.enabled = true;
             for (int i = 0; i < variantPreviews.Length; i++)
@@ -240,7 +240,7 @@ public sealed partial class BattleModeMenu
                 var point = BattleArenaLayout.Spawn(index, i, stage);
                 Vector2 center = new Vector2(point.x - 6, 5 - point.y) * 32;
                 bool cornerArrow = stage == 6 && index == 0 && i < 4;
-                variantStarts[i].rectTransform.sizeDelta = Vector2.one * (cornerArrow ? 28 : stage is 6 or 7 || BattleArenaLayout.Drawn(stage) ? 42 : 56);
+                variantStarts[i].rectTransform.sizeDelta = Vector2.one * (cornerArrow ? 28 : stage is 6 or 7 ? 42 : 56);
                 if (cornerArrow)
                     center += new Vector2(Mathf.Sign(center.x), Mathf.Sign(center.y)) * 24;
                 variantStarts[i].rectTransform.anchoredPosition = center;
@@ -264,7 +264,7 @@ public sealed partial class BattleModeMenu
     {
         if (variantPreviews[variant]) return variantPreviews[variant];
         // A stable sample for the menu, independent of the authoritative round seed.
-        if (BuiltInArenas.Has(previewStage)) return variantPreviews[variant] = StagePainter.Preview(BuiltInArenas.Layout(previewStage, variant).Stage);
+        var drawing = BuiltInArenas.Has(previewStage) ? BuiltInArenas.Map(previewStage, variant) : null;
         int mechanic = BattleArenaLayout.ArenaMechanic(previewStage, variant);
         var placements = BattleArenaLayout.PlacementCells(variant, 42, previewStage);
         const int width = 120, height = 104;
@@ -281,7 +281,9 @@ public sealed partial class BattleModeMenu
         for (int x = -1; x <= 13; x++)
         {
             bool wall = x < 0 || x >= 13 || y < 0 || y >= 11 || BattleArenaLayout.IsWall(variant, x, y, previewStage);
-            char conveyor = previewStage == 5 && !wall ? BattleArenaLayout.ConveyorCell(variant, x, y) : '.';
+            char piece = drawing != null && x is >= 0 and < 13 && y is >= 0 and < 11 ? drawing[y][x] : '.';
+            char conveyor = previewStage == 5 && !wall ? BattleArenaLayout.ConveyorCell(variant, x, y)
+                : StageGimmick.Belts.IndexOf(piece) >= 0 ? piece : '.';
             char track = previewStage == 12 && !wall ? BattleArenaLayout.PortalTrack(variant, x, y) : '.';
             bool junction = char.IsLower(track) || previewStage == 9 && !wall && BattleArenaLayout.IsRailJunction(variant, x, y);
             bool grate = previewStage == 15 && x is >= 0 and < 13 && y is >= 0 and < 11 &&
@@ -479,6 +481,7 @@ public sealed partial class BattleModeMenu
                     else if ((v == 3 && u == 4) || (v == 5 && u == 2) || (v == 6 && u is >= 1 and <= 5))
                         color = new Color32(59, 193, 225, 255);
                 }
+                if (drawing != null) color = DrawPiece(drawing, piece, x, y, u, v, color);
                 if (crater && u is >= 1 and <= 6 && v is >= 1 and <= 6)
                     color = v > 3 && u is 3 or 4 ? new Color32(255, 227, 53, 255) : new Color32(237, 54, 12, 255);
                 if (furnace is 'O' or '!')
@@ -524,6 +527,46 @@ public sealed partial class BattleModeMenu
             }
         }
         return variantPreviews[variant] = VariantSprite(width, height, pixels);
+    }
+
+    // Pieces of the ice and electric arenas in the 8-pixel cells of the shared miniature.
+    private static readonly Dictionary<char, string[]> pieceArt = new()
+    {
+        [StageGimmick.Fragile] = new[] { "iiiiiii", "iIiiwii", "iiwiwii", "iiiwiii", "iiwiwii", "iwiiiIi", "iiiiiii" },
+        [StageGimmick.Penguin] = new[] { "...r...", "..rrr..", "..kkk..", ".kwkwk.", "kkoookk", ".kwwwk.", ".oo.oo." },
+        [StageGimmick.Explosive] = new[] { "RRRRRRR", "RyRRRyR", "RRyRyRR", "RRRyRRR", "RRyRyRR", "RyRRRyR", "RRRRRRR" },
+        [StageGimmick.Rocket] = new[] { "...r...", "..rrr..", "..www..", "..wbw..", "..www..", ".rwwwr.", ".r.o.r." },
+        [StageGimmick.ShockAcross] = new[] { ".......", "....y..", ".y.yy..", "yyyy.yy", "..y.yy.", "..y....", "......." },
+        [StageGimmick.ShockUpright] = new[] { "...y...", "..yy...", "..yyy..", "...yy..", "..yy...", "..yyy..", "...y..." },
+    };
+
+    private static Color32 DrawPiece(string[] rows, char piece, int x, int y, int u, int v, Color32 color)
+    {
+        if (u < 7 && v < 7 && pieceArt.TryGetValue(piece, out var art))
+            return art[v][u] switch
+            {
+                'i' => new Color32(38, 118, 190, 255),
+                'I' => new Color32(108, 192, 240, 255),
+                'w' => new Color32(236, 244, 250, 255),
+                'k' => new Color32(92, 88, 140, 255),
+                'o' => new Color32(255, 164, 44, 255),
+                'r' => new Color32(244, 52, 60, 255),
+                'R' => new Color32(150, 30, 34, 255),
+                'y' => new Color32(255, 232, 92, 255),
+                'b' => new Color32(61, 140, 255, 255),
+                _ => piece == StageGimmick.Penguin ? new Color32(42, 26, 49, 255) : color
+            };
+        // A dome over the middle of its nine cells. The ways in stay open.
+        for (int row = Mathf.Max(0, y - 1); row <= Mathf.Min(10, y + 1); row++)
+        for (int column = Mathf.Max(0, x - 1); column <= Mathf.Min(12, x + 1); column++)
+        {
+            if (rows[row][column] != StageGimmick.Igloo) continue;
+            int across = (x - column) * 8 + u - 3, down = (y - row) * 8 + v - 3, distance = across * across + down * down;
+            if (distance > 52) continue;
+            bool joint = distance > 40 || (down + 9) % 4 == 0 || (across + ((down + 9) / 4 % 2 == 0 ? 9 : 12)) % 6 == 0;
+            return joint ? new Color32(132, 156, 190, 255) : new Color32(232, 240, 248, 255);
+        }
+        return color;
     }
 
     private static Sprite CreateSpawnMarker()

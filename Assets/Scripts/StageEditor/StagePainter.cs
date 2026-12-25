@@ -17,12 +17,14 @@ public static class StagePainter
     static readonly Dictionary<Sprite, TileBase> wrapped = new();
 
     // Pieces that the arena shows with sprites instead of tiles.
-    static TileBase Wrap(Sprite sprite)
+    // The tall ones stand half a cell higher, with their feet on the lower edge of the cell.
+    static TileBase Wrap(Sprite sprite, float lift = 0f)
     {
         if (!sprite) return null;
         if (wrapped.TryGetValue(sprite, out var known) && known) return known;
         var tile = ScriptableObject.CreateInstance<Tile>();
         tile.sprite = sprite;
+        if (lift > 0f) tile.transform = Matrix4x4.Translate(Vector3.up * lift);
         tile.hideFlags = HideFlags.DontUnloadUnusedAsset;
         return wrapped[sprite] = tile;
     }
@@ -92,7 +94,7 @@ public static class StagePainter
             case StageGimmick.Explosive: part(Layer.Block, 0, 0, art.explosive, '0'); break;
             case StageGimmick.Rocket: part(Layer.Block, 0, 0, art.rocketBlock, '0'); break;
             case StageGimmick.Torch: part(Layer.Wall, 0, 0, Wrap(art.torch), '0'); break;
-            case StageGimmick.Penguin: part(Layer.Wall, 0, 0, Wrap(art.penguin), '0'); break;
+            case StageGimmick.Penguin: part(Layer.Wall, 0, 0, Wrap(art.penguin, StageHazards.TallLift), '0'); break;
             case StageGimmick.ShockAcross or StageGimmick.ShockUpright:
                 bool across = symbol == StageGimmick.ShockAcross;
                 Floor(Wrap(art.shock), across ? '0' : '1');
@@ -102,7 +104,7 @@ public static class StagePainter
             case StageGimmick.Barrel: Square(Layer.Wall, art.barrel); break;
             case StageGimmick.Igloo:
                 Square(Layer.Wall, art.igloo);
-                part(Layer.Roof, 0, 0, Wrap(art.roof), '0');
+                part(Layer.Roof, 0, 0, Wrap(art.roof, StageHazards.TallLift), '0');
                 break;
             case StageGimmick.BeltReverse: Floor(art.beltReverse); break;
             case StageGimmick.BeltSpeed: Floor(art.beltSpeed); break;

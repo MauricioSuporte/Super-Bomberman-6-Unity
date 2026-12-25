@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 396f7964619a36c4a8876764f583fb18, type: 3}
   m_Name: Theme 20
   m_EditorClassIdentifier: Assembly-CSharp::StageTheme
-  ground: {fileID: 1857274121519488434, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  wall: {fileID: -2336197474445328627, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  block: {fileID: 164088506311173190, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  ground: {fileID: -8996844388929909171, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  wall: {fileID: 8261363644565742432, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  block: {fileID: -4313886266319929551, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   otherWall: {fileID: 0}
   wallFoot: {fileID: 0}
   otherWallFoot: {fileID: 0}

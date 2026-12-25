@@ -1,5 +1,7 @@
 # Criador de fases e posição 22 do Battle Mode (24/12/2026)
 
+> Desde 25/12/2026 as fases do jogador ocupam a posição 0 (cena `BattleMode_0`, protocolo 91). Veja [fases-22-23-2026-12-25.md](fases-22-23-2026-12-25.md).
+
 ## O que muda na rede
 
 - Protocolo 89 em `OnlineVersionAuthenticator` e `supervisor.PROTOCOL`.

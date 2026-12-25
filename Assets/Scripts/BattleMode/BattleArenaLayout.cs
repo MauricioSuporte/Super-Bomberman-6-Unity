@@ -10,11 +10,13 @@ public static class BattleArenaLayout
 
     // This arena plays the stages made in the editor. Their masks come from the
     // stage file instead of the tables below.
-    public const int CustomStage = 24;
+    public const int CustomStage = 0;
+    public const int None = -1;                    // A scene that is no battle arena.
+    public const int Last = BuiltInArenas.Electric; // The highest official number.
     internal const int Custom = 100;
 
     // Arenas described by a CustomStage: the last official ones and those made by the player.
-    internal static bool Drawn(int stage) => stage is >= BuiltInArenas.Ice and <= CustomStage;
+    internal static bool Drawn(int stage) => stage == CustomStage || BuiltInArenas.Has(stage);
 
     // One mask per variant, written as rows of 13 symbols.
     internal sealed class Zone : System.Collections.IEnumerable
@@ -1807,17 +1809,17 @@ public static class BattleArenaLayout
         "BattleMode_21" => 21,
         "BattleMode_22" => BuiltInArenas.Ice,
         "BattleMode_23" => BuiltInArenas.Electric,
-        "BattleMode_24" => CustomStage,
-        _ => 0
+        "BattleMode_0" => CustomStage,
+        _ => None
     };
 
-    public static bool HasVariants(int stage) => stage is >= 1 and <= CustomStage;
+    public static bool HasVariants(int stage) => stage is >= CustomStage and <= Last;
     public static bool StartsWithItems(int stage, int variant) => stage == 1 && variant == AllItems;
 
     public static int Current(string scene)
     {
         int stage = Stage(scene);
-        if (stage == 0) return 0;
+        if (stage == None) return 0;
         if (Drawn(stage)) return Custom;
         var data = SaveSystem.BattleConfigurationData;
         return data.battleModeStageIndex == stage && data.battleVariant >= 0 && data.battleVariant < Count
@@ -1982,7 +1984,7 @@ public static class BattleArenaLayout
     public static List<Vector3Int> Apply(GameManager game)
     {
         int stage = Stage(game.gameObject.scene.name);
-        if (stage == 0) return null;
+        if (stage == None) return null;
         int seed = Assets.Scripts.Netcode.NetSync.IsOnline
             ? SaveSystem.BattleConfigurationData.battleLayoutSeed
             : System.Guid.NewGuid().GetHashCode();

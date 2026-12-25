@@ -12,13 +12,13 @@ public static class BuiltInArenas
         {
             "1++.......++2",
             "+#.#.#.#.#.#+",
-            ".............",
+            "....c.c.c....",
             ".#.#+#.#.q.#.",
             "..++I++...5..",
             ".#.#+#.#+#.#.",
             "..6...++I++..",
             ".#.q.#.#+#.#.",
-            ".............",
+            "....c.c.c....",
             "+#.#.#.#.#.#+",
             "3++.......++4",
         },
@@ -80,49 +80,50 @@ public static class BuiltInArenas
         },
     };
 
+    // The original has only the current. Belts, rockets and explosives come with the variants.
     static readonly string[][] electric =
     {
         new[]
         {
             "1...........2",
             ".#.#.#.#.#.#.",
-            "......X......",
-            ".#.#e#.#e#.#.",
+            "...y.....y...",
+            ".#.#.#e#.#.#.",
             ".............",
-            ".#5#.#K#.#6#.",
+            ".#5#e#.#e#6#.",
             ".............",
-            ".#.#e#.#e#.#.",
-            "......X......",
+            ".#.#.#e#.#.#.",
+            "...y.....y...",
             ".#.#.#.#.#.#.",
             "3...........4",
         },
         new[]
         {
             "..1.......2..",
-            ".#.#.#X#.#.#.",
-            ".............",
-            ".#.#e#.#e#.#.",
-            "...y.....y...",
-            "5#.#.#K#.#.#6",
-            "...y.....y...",
-            ".#.#e#.#e#.#.",
-            ".............",
-            ".#.#.#X#.#.#.",
+            ".#.#.#.#.#.#.",
+            "....>>>>v....",
+            ".#.#^#e#v#.#.",
+            "....^...v....",
+            "5#e#^#X#v#e#6",
+            "....^...v....",
+            ".#.#^#e#v#.#.",
+            "....^<<<<....",
+            ".#.#.#.#.#.#.",
             "..3.......4..",
         },
         new[]
         {
-            ".1.........2.",
-            ".#.#.###.#.#.",
-            "......y......",
-            ".#.#.###.#.#.",
-            "..5..###..6..",
-            ".#.#e###e#.#.",
-            ".....###.....",
-            ".#.#.###.#.#.",
-            "......y......",
-            ".#.#.###.#.#.",
-            ".3.........4.",
+            ".1....K....2.",
+            ".#.#.#.#.#.#.",
+            "..>>>>>>>>v..",
+            ".#^#.###.#v#.",
+            "..^...y...v..",
+            "5#^#e###e#v#6",
+            "..^...y...v..",
+            ".#^#.###.#v#.",
+            "..^<<<<<<<<..",
+            ".#.#.#.#.#.#.",
+            ".3....K....4.",
         },
         new[]
         {
@@ -144,9 +145,9 @@ public static class BuiltInArenas
             ".#.#.#.#.#.#.",
             ".....y.y.....",
             ".#e#.#.#.#e#.",
-            "......X......",
+            ".>>>..X..<<<.",
             "5#.#K###K#.#6",
-            "......X......",
+            ".<<<..X..>>>.",
             ".#e#.#.#.#e#.",
             ".....y.y.....",
             ".#.#.#.#.#.#.",
@@ -177,7 +178,7 @@ public static class BuiltInArenas
         drawing.ground = drawing.wall = drawing.block = drawing.frame = stage.ToString();
         drawing.density = (stage == Ice ? iceDensity : electricDensity)[variant];
         if (stage == Ice)
-            drawing.effects = (int)(variant == 4 ? CustomStage.Effect.Snow | CustomStage.Effect.Wind : CustomStage.Effect.Snow);
+            drawing.effects = (int)CustomStage.Effect.Snow;
         char[] walls = new char[CustomStage.Cells], blocks = new char[CustomStage.Cells], pieces = new char[CustomStage.Cells];
         var rows = Map(stage, variant);
         for (int i = 0; i < CustomStage.Cells; i++)

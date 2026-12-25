@@ -47,7 +47,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   passThroughTiles:
-  - {fileID: -2336295579704279917, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2849743656878294803, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
 --- !u!114 &4609999559908682156
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -63,7 +63,7 @@ MonoBehaviour:
   groups:
   - id: BattleMode15ExplosionPassThrough
     tiles:
-    - {fileID: -2336295579704279917, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: -2849743656878294803, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 1278586199035114013}
 --- !u!114 &2726611378338129063
 MonoBehaviour:
@@ -78,5 +78,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
   tiles:
-  - {fileID: -2336295579704279917, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2849743656878294803, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   sprites: []

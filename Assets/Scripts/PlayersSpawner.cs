@@ -299,7 +299,7 @@ public sealed class PlayersSpawner : MonoBehaviour
             return spawnPoints[index].position;
 
         int stage = BattleArenaLayout.Stage(gameObject.scene.name);
-        if (stage != 0)
+        if (stage != BattleArenaLayout.None)
             return BattleArenaLayout.WorldSpawn(BattleArenaLayout.Current(gameObject.scene.name), index, stage);
 
         if (preset != null && index < preset.Length)

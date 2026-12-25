@@ -15,6 +15,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     internal enum Act : byte { Crack, Sink, Mend, Slide, Shock, Rocket, Post, Barrel, Roof, Bolt, Gust, Quake, Fire, Farewell, Restore }
 
     internal const int ExplosiveRadius = 5;
+    // Penguins and igloo roofs stand half a cell higher, as in stage 3-5.
+    internal const float TallLift = 0.5f;
     const float ExplosiveDelay = 0.1f, SlideSeconds = 0.5f, HoleSeconds = 15f;
     const float ShockWarning = 1f, ShockSeconds = 2f;
     const float RocketRise = 1f, RocketImpact = 6f, PenguinPreparation = 1f, RocketNotice = 3f;
@@ -104,7 +106,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                     break;
                 case StageGimmick.Penguin:
                     walls.SetTile(cell, blocker);
-                    penguins.Add(new Penguin { cell = cell, readyAt = Random.Range(5f, 10f), body = Draw("Penguin", Center(cell), penguinStand[0], 5) });
+                    penguins.Add(new Penguin { cell = cell, readyAt = Random.Range(5f, 10f), body = Draw("Penguin", Center(cell) + Vector3.up * TallLift, penguinStand[0], 5) });
                     break;
                 case StageGimmick.Barrel:
                     for (int i = 0; i < 9; i++) walls.SetTile(cell + Around(i), barrelWhole[i]);
@@ -112,7 +114,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                     break;
                 case StageGimmick.Igloo:
                     for (int i = 0; i < 9; i++) (i is 0 or 2 or 6 or 8 ? walls : floor).SetTile(cell + Around(i), igloo[i]);
-                    igloos.Add(new Igloo { cell = cell, roof = Draw("Roof", Center(cell), roof, 11) });
+                    igloos.Add(new Igloo { cell = cell, roof = Draw("Roof", Center(cell) + Vector3.up * TallLift, roof, 11) });
                     break;
             }
         }
@@ -518,8 +520,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         foreach (var penguin in penguins) if (dart && penguin.cell == from) penguin.start = Time.time;
         shots.Add(new Shot
         {
-            from = Center(from), to = Center(to), dart = dart, start = Time.time + (dart ? PenguinPreparation : 0f), phase = -1,
-            body = Draw("Rocket", Center(from), (dart ? dartUp : rocketUp)[0], 12), mark = Draw("Target", Center(to), (dart ? dartTarget : rocketTarget)[0], MarkOrder(to))
+            from = Center(from) + Vector3.up * (dart ? TallLift : 0.25f), to = Center(to), dart = dart, start = Time.time + (dart ? PenguinPreparation : 0f), phase = -1,
+            body = Draw("Rocket", Center(from) + Vector3.up * (dart ? TallLift : 0.25f), (dart ? dartUp : rocketUp)[0], 12), mark = Draw("Target", Center(to), (dart ? dartTarget : rocketTarget)[0], MarkOrder(to))
         });
         shots[^1].mark.enabled = false;
     }
@@ -561,7 +563,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (phase == 0)
         {
             shot.body.sprite = Frame(shot.dart ? dartUp : rocketUp, age);
-            shot.body.transform.position = shot.from + Vector3.up * (0.25f + 12f * age * age);
+            shot.body.transform.position = shot.from + Vector3.up * (12f * age * age);
         }
         else if (phase == 2)
         {
@@ -671,7 +673,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (age < roofJumpSeconds) height = Arc(RoofJump, age / roofJumpSeconds);
         else if (age < RoofSeconds) height = Arc(RoofBounce, (age - roofJumpSeconds) / roofBounceSeconds);
         if (age - Time.deltaTime < roofJumpSeconds && age >= roofJumpSeconds) Play(roofSfx);
-        item.roof.transform.position = Center(item.cell) + Vector3.up * height;
+        item.roof.transform.position = Center(item.cell) + Vector3.up * (TallLift + height);
     }
 
     static float Arc(float height, float progress) => 4f * height * progress * (1f - progress);

@@ -44,9 +44,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9dd6d5fd832f4bb49bb70c0b4f3c80d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode7PortalController
-  bluePortal: {fileID: -7453918713629266333, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  redPortal: {fileID: 2049670807927906457, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  greenPortal: {fileID: -7232309344807174320, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  bluePortal: {fileID: -899082037891050991, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  redPortal: {fileID: 83057816707425908, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  greenPortal: {fileID: -9124957125593435400, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   portalCells:
   - {x: -5, y: 2}
   - {x: 3, y: 2}

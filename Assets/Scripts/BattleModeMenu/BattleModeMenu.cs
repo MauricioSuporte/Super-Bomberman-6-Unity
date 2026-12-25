@@ -513,7 +513,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     private Image[] stageThumbnailImages;
     private TextMeshProUGUI stageNameText;
     private TextMeshProUGUI stageLockedHintText;
-    private int selectedStageIndex;
+    private int selectedStageIndex; // Place in the carousel. SelectedStage is the number.
     // Zero selects arenas. Choices 1..5 map to the zero-based layout IDs.
     private int variantChoice;
     private readonly Sprite[] variantPreviews = new Sprite[BattleArenaLayout.Count];
@@ -2801,12 +2801,12 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
         EnsureStageSelectBuilt();
         HideStageLockedHint();
-        selectedStageIndex = Mathf.Clamp(SaveSystem.GetBattleModeStageIndex() - 1, 0, GetBattleStageCount() - 1);
+        selectedStageIndex = Mathf.Clamp(SaveSystem.GetBattleModeStageIndex() - FirstStage, 0, GetBattleStageCount() - 1);
         // Keep the confirmed choice when backing out of specific settings.
         // The first Back inside the variant list clears it and restores the carousel.
-        if (!BattleArenaLayout.HasVariants(selectedStageIndex + 1))
+        if (!BattleArenaLayout.HasVariants(SelectedStage))
             variantChoice = 0;
-        variantChoice = Mathf.Min(variantChoice, VariantCount(selectedStageIndex + 1));
+        variantChoice = Mathf.Min(variantChoice, VariantCount(SelectedStage));
         stageCarouselFromIndex = selectedStageIndex;
         stageCarouselDirection = 0;
         stageCarouselElapsed = 0f;
@@ -2843,7 +2843,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                 input.GetDown(GameSession.MinPlayerId, PlayerAction.ActionL)))
             {
                 if (variantChoice > 0)
-                    variantChoice = WrapIndex(variantChoice - 2, VariantCount(selectedStageIndex + 1)) + 1;
+                    variantChoice = WrapIndex(variantChoice - 2, VariantCount(SelectedStage)) + 1;
                 else
                     BeginStageCarouselMove(-1);
                 HideStageLockedHint();
@@ -2855,7 +2855,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                      input.GetDown(GameSession.MinPlayerId, PlayerAction.ActionR)))
             {
                 if (variantChoice > 0)
-                    variantChoice = WrapIndex(variantChoice, VariantCount(selectedStageIndex + 1)) + 1;
+                    variantChoice = WrapIndex(variantChoice, VariantCount(SelectedStage)) + 1;
                 else
                     BeginStageCarouselMove(1);
                 HideStageLockedHint();
@@ -2881,7 +2881,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             else if (input.GetDown(GameSession.MinPlayerId, PlayerAction.ActionA) ||
                      input.GetDown(GameSession.MinPlayerId, PlayerAction.Start))
             {
-                int stageIndex = selectedStageIndex + 1;
+                int stageIndex = SelectedStage;
                 if (!SaveSystem.IsBattleModeStageUnlocked(stageIndex))
                 {
                     PlaySfx(deniedSfx, deniedSfxVolume);
@@ -3031,7 +3031,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             stageCarouselViewport.sizeDelta = GetStageCarouselMaskUiSize();
         }
 
-        int stageIndex = Mathf.Clamp(selectedStageIndex + 1, 1, GetBattleStageCount());
+        int stageIndex = SelectedStage;
 
         if (stageTitleText != null)
         {
@@ -3161,7 +3161,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             int offset = firstOffset + i;
             int zeroBasedStageIndex = WrapIndex(stageCarouselFromIndex + offset, count);
             float relativePosition = offset - (direction * easedProgress);
-            ApplyStageCarouselImage(image, zeroBasedStageIndex + 1, relativePosition);
+            ApplyStageCarouselImage(image, zeroBasedStageIndex + FirstStage, relativePosition);
             if (!stageCarouselAnimating && offset == 0)
                 PlaceThumbnail(image.rectTransform, ThumbnailSlot.Carousel, stageThumbnailOffset, GetStageThumbnailUiSize());
         }
@@ -3234,20 +3234,23 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
     private int GetBattleStageCount()
     {
-        // The player's own stages come after the official ones, once there is at least one.
-        return Mathf.Clamp(battleStageCount, 1, BattleArenaLayout.CustomStage - 1) + (CustomStageCount > 0 ? 1 : 0);
+        return Mathf.Clamp(battleStageCount, 1, BattleArenaLayout.Last) + 1 - FirstStage;
     }
+
+    // The player's own stages are number 0, before the official ones, once there is at least one.
+    private int FirstStage => CustomStageCount > 0 ? BattleArenaLayout.CustomStage : 1;
+    private int SelectedStage => selectedStageIndex + FirstStage;
 
     private string GetBattleStageSceneName(int stageIndex)
     {
-        int normalized = Mathf.Clamp(stageIndex, 1, BattleArenaLayout.CustomStage);
+        int normalized = Mathf.Clamp(stageIndex, BattleArenaLayout.CustomStage, BattleArenaLayout.Last);
         return $"{battleStageScenePrefix}{normalized}";
     }
 
     private Sprite GetBattleStageThumbnail(int stageIndex)
     {
         int index = stageIndex - 1;
-        Sprite resourceSprite = GetBattleStageThumbnailFromResources(index, stageIndex);
+        Sprite resourceSprite = GetBattleStageThumbnailFromResources(stageIndex);
         if (resourceSprite != null)
             return resourceSprite;
 
@@ -3279,20 +3282,17 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             Mathf.Max(1f, baseSize.y) * authoredScale);
     }
 
-    private Sprite GetBattleStageThumbnailFromResources(int index, int stageIndex)
+    private Sprite GetBattleStageThumbnailFromResources(int stageIndex)
     {
-        if (string.IsNullOrWhiteSpace(battleStageThumbnailResourceFormat) || index < 0)
+        if (string.IsNullOrWhiteSpace(battleStageThumbnailResourceFormat))
             return null;
 
-        int count = GetBattleStageCount();
-        if (battleStageThumbnailResourceCache == null || battleStageThumbnailResourceCache.Length != count)
-            battleStageThumbnailResourceCache = new Sprite[count];
-
-        if (index >= battleStageThumbnailResourceCache.Length)
+        battleStageThumbnailResourceCache ??= new Sprite[BattleArenaLayout.Last + 1];
+        if (stageIndex < 0 || stageIndex >= battleStageThumbnailResourceCache.Length)
             return null;
 
-        if (battleStageThumbnailResourceCache[index] != null)
-            return battleStageThumbnailResourceCache[index];
+        if (battleStageThumbnailResourceCache[stageIndex] != null)
+            return battleStageThumbnailResourceCache[stageIndex];
 
         string resourcePath = string.Format(battleStageThumbnailResourceFormat, stageIndex);
         Sprite sprite = Resources.Load<Sprite>(resourcePath);
@@ -3303,13 +3303,13 @@ public sealed partial class BattleModeMenu : MonoBehaviour
                 sprite = sprites[0];
         }
 
-        battleStageThumbnailResourceCache[index] = sprite;
+        battleStageThumbnailResourceCache[stageIndex] = sprite;
         return sprite;
     }
 
     private string GetBattleStageDisplayName(int stageIndex)
     {
-        if (stageIndex == BattleArenaLayout.CustomStage) return $"{CustomStageCount}/{SaveSystem.MaxCustomStages}";
+        if (stageIndex == BattleArenaLayout.CustomStage) return $"{StageText.Get("MyStages")} {CustomStageCount}/{SaveSystem.MaxCustomStages}";
         int index = stageIndex - 1;
         if (battleStageNames != null &&
             index >= 0 &&

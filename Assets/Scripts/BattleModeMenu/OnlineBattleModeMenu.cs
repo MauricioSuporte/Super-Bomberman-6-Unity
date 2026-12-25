@@ -81,7 +81,7 @@ public sealed partial class BattleModeMenu
             startVisible = battleStartVisible, startBlinkTimer = battleStartBlinkTimer });
     }
 
-    bool ShowingCustomStages => state == MenuState.StageSelect && variantChoice > 0 && selectedStageIndex + 1 == BattleArenaLayout.CustomStage;
+    bool ShowingCustomStages => state == MenuState.StageSelect && variantChoice > 0 && SelectedStage == BattleArenaLayout.CustomStage;
 
     string[] CaptureCustomNames()
     {
@@ -221,9 +221,9 @@ public sealed partial class BattleModeMenu
         selectedStageIndex = view.stage;
         observedStageCount = Mathf.Clamp(view.customCount, 0, SaveSystem.MaxCustomStages);
         observedStageNames = view.customNames ?? Array.Empty<string>();
-        if (observedStage != view.customStage) { observedStage = view.customStage; if (view.stage + 1 == BattleArenaLayout.CustomStage) displayedVariant = -1; }
-        variantChoice = BattleArenaLayout.HasVariants(view.stage + 1)
-            ? Mathf.Clamp(view.variantChoice, 0, VariantCount(view.stage + 1)) : 0;
+        if (observedStage != view.customStage) { observedStage = view.customStage; if (SelectedStage == BattleArenaLayout.CustomStage) displayedVariant = -1; }
+        variantChoice = BattleArenaLayout.HasVariants(SelectedStage)
+            ? Mathf.Clamp(view.variantChoice, 0, VariantCount(SelectedStage)) : 0;
         stageCarouselFromIndex = view.carouselFrom;
         stageCarouselDirection = view.carouselDirection;
         stageCarouselElapsed = view.carouselElapsed;

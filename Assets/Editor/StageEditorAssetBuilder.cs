@@ -304,14 +304,14 @@ public static class StageEditorAssetBuilder
         return tile;
     }
 
-    static Tile Drawn(string name, Color32[] pixels)
+    static Tile Drawn(string name, Color32[] pixels, Tile.ColliderType collider = Tile.ColliderType.Grid)
     {
         var sprite = pixels == null ? null : Register(name, pixels, 16);
         if (collecting) return null;
         var tile = ScriptableObject.CreateInstance<Tile>();
         tile.name = name;
         tile.sprite = sprite;
-        tile.colliderType = Tile.ColliderType.Grid;
+        tile.colliderType = collider;
         AssetDatabase.AddObjectToAsset(tile, container);
         return tile;
     }
@@ -362,7 +362,7 @@ public static class StageEditorAssetBuilder
             cracks[15 * 16 + i] = cracks[i * 16] = new Color32(248, 232, 176, 255);
             cracks[i] = cracks[i * 16 + 15] = new Color32(96, 64, 32, 255);
         }
-        pieces.fragile = Drawn("Fragile", cracks);
+        pieces.fragile = Drawn("Fragile", cracks, Tile.ColliderType.None); // Floor, so nothing may stop on it.
         // The same three states on ice. The plate that still holds is the clean floor with a crack in the middle.
         Color32[] smooth = Pixels(Sprites(Load($"Assets/Tiles/{Ice}Tile_01_06.asset")).First()), split = Pixels(Sprites(Load($"Assets/Tiles/{Ice}HoleIce_0.asset")).First());
         for (int i = 0; i < 256; i++) if (new Vector2(i % 16 - 7.5f, i / 16 - 7.5f).magnitude < 4.5f) smooth[i] = split[i];
@@ -371,7 +371,7 @@ public static class StageEditorAssetBuilder
             smooth[15 * 16 + i] = smooth[i * 16] = new Color32(232, 248, 248, 255);
             smooth[i] = smooth[i * 16 + 15] = new Color32(40, 120, 184, 255);
         }
-        pieces.ice = new TileBase[] { Drawn("Ice plate", smooth), Piece($"Assets/Tiles/{Ice}HoleIce_0.asset"), Piece($"Assets/Tiles/{Ice}HoleIce_1.asset") };
+        pieces.ice = new TileBase[] { Drawn("Ice plate", smooth, Tile.ColliderType.None), Piece($"Assets/Tiles/{Ice}HoleIce_0.asset"), Piece($"Assets/Tiles/{Ice}HoleIce_1.asset") };
         Predicate<Color32> ice = pixel => pixel.r > 150 && pixel.b >= pixel.r + 20;
         pieces.pole = Piece(lab + "Tile_04_04.asset", ice);
         pieces.poleLit = Piece(lab + "IndestructibleLigthing.asset", ice);
@@ -1076,7 +1076,7 @@ public static class StageEditorAssetBuilder
     static void BuildScenes()
     {
         const string editor = "Assets/Scenes/StageEditor.unity";
-        var arenas = Enumerable.Range(BuiltInArenas.Ice, BattleArenaLayout.CustomStage - BuiltInArenas.Ice + 1).ToDictionary(stage => stage, stage => $"Assets/Scenes/BattleMode_{stage}.unity");
+        var arenas = new[] { BattleArenaLayout.CustomStage, BuiltInArenas.Ice, BuiltInArenas.Electric }.ToDictionary(stage => stage, stage => $"Assets/Scenes/BattleMode_{stage}.unity");
         foreach (var (stage, arena) in arenas) ArenaScene(stage, arena);
 
         if (!File.Exists(editor))

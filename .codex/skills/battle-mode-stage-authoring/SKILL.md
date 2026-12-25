@@ -197,12 +197,15 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 - Na 22, os dois bonecos de neve se alternam nos pilares (`StageTheme.otherWall`) e a base deles faz parte do piso logo abaixo (`wallFoot`). O gelo usa arte própria para piso frágil, rachado e buraco (`StageHazards.ice`). Os bichos e as árvores da borda são copiados da sala 1 da 3-5 pelo builder.
 - Na 23, os postes do choque ocupam pilares, com o vão entre eles. A borda junta as máquinas laterais da 3-6 e outras da mesma folha no topo.
 - `StageFrame.Part.turn` espelha uma peça da borda. O tema antigo `3-5` responde com o visual da 22, para não mudar fases já salvas.
-- Para outra arena deste tipo: máscaras em `BuiltInArenas`, tema e borda no builder, nome em `StageText.arenas` e na cena do menu, variantes em `GameTextDatabase`, retrato `BMn` e o próximo número antes de `CustomStage`.
-- O save tem 23 posições de vitória. As fases do jogador passaram da posição 22 para a 24; `NormalizeProfile` corrige a seleção antiga. Se `CustomStage` mudar de novo, repita essa migração e renomeie `BMn Miniature`.
+- Para outra arena deste tipo: máscaras em `BuiltInArenas`, tema e borda no builder, nome em `StageText.arenas` e na cena do menu, variantes em `GameTextDatabase`, retrato `BMn` e o próximo número em `BattleArenaLayout.Last`. Use só as mecânicas da fase da campanha: na 22, piso frágil, iglu e pinguim; na 23, choque na ORIGINAL e, nas variantes, também esteiras, foguetes e blocos explosivos.
+- A prévia das variantes usa a miniatura de 8 px de `GetVariantPreview`, como todas as fases oficiais. Os símbolos ficam em `pieceArt`. Só as fases do jogador mostram o cenário detalhado.
+- Telhado do iglu e pinguim ficam meio tile acima do centro da casa (`StageHazards.TallLift`), como na 3-5.
+- Peça de piso desenhada no builder precisa de `ColliderType.None`. O tilemap do chão tem colisor, e uma peça com `Grid` vira parede invisível.
+- O save tem 23 posições de vitória. As fases do jogador ocupam a posição 0, antes da fase 1, e por isso não mudam mais de número quando entra uma arena; `NormalizeProfile` corrige seleções antigas (22 e 24). Uma cena que não é arena devolve `BattleArenaLayout.None` (-1), nunca 0.
 
-## Fases criadas pelo jogador (posição 24)
+## Fases criadas pelo jogador (posição 0)
 
-- O editor fica em `Assets/Scripts/StageEditor` e na cena `StageEditor`. A partida roda em `BattleMode_24` com `BattleArenaLayout.CustomStage` (24) e a variante sentinela `BattleArenaLayout.Custom` (100). Os controladores das arenas recebem essa variante e leem as mesmas máscaras de texto, que `CustomLayout.Rows` traduz do desenho livre.
+- O editor fica em `Assets/Scripts/StageEditor` e na cena `StageEditor`. A partida roda em `BattleMode_0` com `BattleArenaLayout.CustomStage` (0) e a variante sentinela `BattleArenaLayout.Custom` (100). Os controladores das arenas recebem essa variante e leem as mesmas máscaras de texto, que `CustomLayout.Rows` traduz do desenho livre.
 - `CustomStage` é o dado salvo (JSON, até 20 por save, em `customStages`). `StageDraft` aplica as edições e o desfazer. `CustomLayout` interpreta o desenho: paredes, casas reservadas, rotas de trilho e pavio, sorteio e avisos. `CustomArena` monta a cena. `StagePainter` desenha a mesma coisa no quadro, nas miniaturas e no menu.
 - Peça incompleta (portal sozinho, trilho sem estação, pavio sem caldeira) vira um aviso e sai do mapa interpretado. O controlador da mecânica nunca recebe um desenho impossível. Ao aceitar uma peça nova, mantenha essa regra e acrescente o caso ao teste.
 - Cada casa tem seu próprio número no sorteio (semente + casa). Assim uma edição não embaralha os blocos das outras casas, e todos os peers chegam ao mesmo resultado sem tráfego extra.

@@ -676,18 +676,20 @@ public abstract class BattleModeComEditModeTests
         Assert.AreEqual(21, BattleArenaLayout.Stage("BattleMode_21"));
         Assert.AreEqual(22, BattleArenaLayout.Stage("BattleMode_22"));
         Assert.AreEqual(23, BattleArenaLayout.Stage("BattleMode_23"));
-        Assert.AreEqual(BattleArenaLayout.CustomStage, BattleArenaLayout.Stage("BattleMode_24"));
-        Assert.IsFalse(BattleArenaLayout.HasVariants(25));
+        Assert.AreEqual(BattleArenaLayout.CustomStage, BattleArenaLayout.Stage("BattleMode_0"));
+        Assert.AreEqual(BattleArenaLayout.None, BattleArenaLayout.Stage("Stage_1-1"));
+        Assert.AreEqual(0, BattleArenaLayout.CustomStage);
+        Assert.IsFalse(BattleArenaLayout.HasVariants(24));
     }
 
     // An old save that had one of the player's stages selected must not open the ice arena.
     [Test]
-    public void OldSelectionOfAPlayerStageMovesToItsNewNumber([Values(21, 23)] int wins, [Values(true, false)] bool owned)
+    public void OldSelectionOfAPlayerStageMovesToItsNewNumber([Values(21, 23)] int wins, [Values(22, 24)] int selected, [Values(true, false)] bool owned)
     {
-        var save = new SaveData { battleModeManStageWins = new bool[wins], battleModeStageIndex = 22 };
+        var save = new SaveData { battleModeManStageWins = new bool[wins], battleModeStageIndex = selected };
         if (owned) save.customStages.Add(CustomStage.Blank("Mine"));
         typeof(SaveSystem).GetMethod("NormalizeData", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { save });
-        int expected = wins == 23 ? 22 : owned ? BattleArenaLayout.CustomStage : BattleArenaLayout.CustomStage - 1;
+        int expected = wins == 23 && selected == 22 ? 22 : owned ? BattleArenaLayout.CustomStage : 1;
         Assert.AreEqual(expected, save.battleModeStageIndex);
         Assert.AreEqual(23, save.battleModeManStageWins.Length);
     }
@@ -708,6 +710,12 @@ public abstract class BattleModeComEditModeTests
             Assert.AreEqual(symbol, layout.Gimmick(x, y), $"{stage}-{variant} at ({x}, {y})");
         }
         Assert.Greater(pieces, 3);
+        // Only what the campaign stage owns. The original keeps to the current and the variants add the rest.
+        string allowed = stage == 22 ? "Iqc" : variant == 0 ? "ey" : "eyXK^>v<";
+        for (int i = 0; i < CustomStage.Cells; i++)
+            Assert.IsTrue(layout.Stage.gimmicks[i] == CustomStage.Empty || allowed.Contains(layout.Stage.gimmicks[i]), layout.Stage.gimmicks[i].ToString());
+        if (stage == 22) foreach (char symbol in variant == 0 ? "Iqc" : "q") Assert.IsTrue(layout.Has(symbol));
+        Assert.IsFalse(layout.Stage.Has(CustomStage.Effect.Wind));
         Assert.IsTrue(layout.Uses(StageGimmick.Hazards));
         Assert.AreEqual(stage.ToString(), layout.Stage.ground);
         Assert.IsTrue(StageTiles.HasFrame(layout.Stage.frame) && StageTiles.Frame(layout.Stage.frame));
@@ -716,6 +724,16 @@ public abstract class BattleModeComEditModeTests
         Assert.AreNotSame(layout.Stage, copy);
         Assert.AreEqual(layout.Stage.gimmicks, copy.gimmicks);
         Assert.AreNotEqual(layout.Stage.id, copy.id);
+    }
+
+    [Test]
+    public void FragileFloorsLetPlayersWalkUntilTheyBreak()
+    {
+        var art = StageGimmickArt.Get();
+        foreach (var tile in new[] { art.fragile, art.ice[0], art.ice[1] })
+            Assert.AreEqual(UnityEngine.Tilemaps.Tile.ColliderType.None, ((UnityEngine.Tilemaps.Tile)tile).colliderType, tile.name);
+        foreach (var tile in new[] { art.hole, art.ice[2] })
+            Assert.AreNotEqual(UnityEngine.Tilemaps.Tile.ColliderType.None, ((UnityEngine.Tilemaps.Tile)tile).colliderType, tile.name);
     }
 
     [Test]
@@ -1398,7 +1416,7 @@ public abstract class BattleModeComEditModeTests
     [TestCase(22, 4, 31)]
     [TestCase(23, 0, 30)]
     [TestCase(23, 1, 30)]
-    [TestCase(23, 2, 41)]
+    [TestCase(23, 2, 33)]
     [TestCase(23, 3, 30)]
     [TestCase(23, 4, 31)]
     [TestCase(21, 0, 35)]
