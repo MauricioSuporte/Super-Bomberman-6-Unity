@@ -59,7 +59,7 @@ Decida olhando os quadros, não só a contagem.
 Sem esta etapa o personagem aparece bloqueado para sempre. Se o usuário não disser, deixe-o inicial e avise.
 
 - **Inicial:** acrescente a pasta em `UnlockProgress.IsStartingCharacter`. Vale offline e online.
-- **Recompensa:** acrescente ao fim de `UnlockProgress.characterRewards`, sem reordenar, e atualize `PersonalAchievementEvent`, `StageUnlockProgress`, `SaveSystem.MigrateCharacterUnlocks`, `AchievementCatalog`, `SkinUnlockHintCatalog`, textos nos quatro idiomas e o ícone 32×32 em `Resources/UI/Unlocks/Icons`. A máscara online é um `byte` com sete bits usados: cabe só mais uma recompensa. Depois disso, ampliar o tipo muda o protocolo e exige o bump descrito no contrato online.
+- **Recompensa:** siga [a skill de conquistas](../achievement-authoring/SKILL.md), que cobre regra, máscara online, save antigo, textos, ícone e testes. A máscara online está cheia: a próxima recompensa exige ampliar o tipo.
 
 ## 5. Retratos e geração
 

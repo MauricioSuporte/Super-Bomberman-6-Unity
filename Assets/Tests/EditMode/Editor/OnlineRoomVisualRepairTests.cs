@@ -216,6 +216,64 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [UnityEngine.TestTools.UnityTest]
+    public System.Collections.IEnumerator ArenaDamageTakesTheMountAndNeverLeavesAnInvisibleOne()
+    {
+        yield return new UnityEngine.TestTools.EnterPlayMode();
+        yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("TitleScreen");
+        var oldMode = NetSync.Mode; NetSync.Mode = NetSync.NetMode.Offline;
+        const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
+        try
+        {
+            // 0 worm bite with only the mount in reach, 1 worm bite on the player, 2 the mount dies on its own, 3 the mount vanishes.
+            for (int way = 0; way < 4; way++)
+            {
+                GameObject actor = null, worm = null;
+                try
+                {
+                    var at = new Vector3(1000, 1000, 0);
+                    actor = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab"), at, Quaternion.identity);
+                    var companion = actor.GetComponent<PlayerMountCompanion>();
+                    companion.ClearMountedStateForForcedArenaRemoval();
+                    var move = actor.GetComponent<MovementController>();
+                    var rider = actor.GetComponent<PlayerRidingController>(); rider.ridingSeconds = 0.2f;
+                    companion.MountRedLouie();
+                    float deadline = Time.realtimeSinceStartup + 5f;
+                    while (rider.IsPlaying && Time.realtimeSinceStartup < deadline) yield return null;
+                    Assert.IsTrue(companion.HasMountedLouie()); Assert.IsTrue(move.IsMounted);
+                    actor.GetComponent<CharacterHealth>().StopInvulnerability();
+                    var mount = companion.GetMountedLouieObject();
+                    var mountHealth = mount.GetComponent<CharacterHealth>(); mountHealth.StopInvulnerability();
+                    if (way < 2)
+                    {
+                        worm = new GameObject("worm"); worm.SetActive(false);
+                        var hazard = worm.AddComponent<StageAssets.Stage34BigWormHazard>();
+                        var type = typeof(StageAssets.Stage34BigWormHazard);
+                        var point = ((System.Array)type.GetField("AttackPoints", hidden).GetValue(null)).GetValue(0);
+                        var target = (Vector2)point.GetType().GetField("TargetTilePosition").GetValue(point);
+                        // The bite reaches 0.3 tiles.
+                        var reach = (Vector2)move.Rigidbody.position + (way == 0 ? Vector2.down * 0.4f : Vector2.zero);
+                        type.GetMethod("ConfigureArena", hidden).Invoke(hazard, new object[] { 0, reach - target + new Vector2(1f, 0f), null, null });
+                        type.GetMethod("DamagePlayersOnTargetTile", hidden).Invoke(hazard, new[] { point });
+                    }
+                    if (way == 2) mountHealth.TakeDamage(mountHealth.life);
+                    if (way == 3) Object.Destroy(mount);
+                    yield return null; yield return null;
+                    deadline = Time.realtimeSinceStartup + 5f;
+                    while (rider.IsPlaying && Time.realtimeSinceStartup < deadline) yield return null;
+                    yield return null;
+                    Assert.IsFalse(move.isDead, "way " + way);
+                    Assert.AreEqual(way == 0, companion.HasMountedLouie(), "way " + way);
+                    Assert.AreEqual(way == 0, move.IsMounted, "way " + way);
+                    if (way == 0) Assert.IsFalse(mount.GetComponent<MovementController>().isDead);
+                }
+                finally { if (actor != null) Object.DestroyImmediate(actor); if (worm != null) Object.DestroyImmediate(worm); }
+            }
+        }
+        finally { NetSync.Mode = oldMode; }
+        yield return new UnityEngine.TestTools.ExitPlayMode();
+    }
+
+    [UnityEngine.TestTools.UnityTest]
     public System.Collections.IEnumerator VisualRepairNativeMountDeathPreservesExplosionCauseAndAdvancesTheSelectedFrames()
     {
         yield return new UnityEngine.TestTools.EnterPlayMode();

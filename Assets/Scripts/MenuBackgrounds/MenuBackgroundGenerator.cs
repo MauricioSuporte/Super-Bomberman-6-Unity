@@ -84,9 +84,10 @@ namespace Assets.Scripts.MenuBackgrounds
         public static readonly MenuBackgroundStyle SaveFile = new()
         {
             Id = "SaveFile", FrameResource = FrameLow, PlateTop = PlateTopFrameLow, ShadeAlpha = 191,
-            Primary = new Color32(51, 79, 97, 255), Secondary = new Color32(51, 94, 113, 255),
-            Palette = Colors(58, 89, 90, 65, 114, 115, 40, 73, 74, 80, 106, 134, 16, 63, 66, 24, 71, 74,
-                96, 142, 150, 114, 158, 166, 140, 183, 190, 80, 126, 134, 189, 218, 223),
+            // Clearly green, so nobody takes it for the blue stage creator.
+            Primary = new Color32(28, 128, 52, 255), Secondary = new Color32(36, 152, 62, 255),
+            Palette = Colors(38, 116, 54, 52, 160, 78, 18, 84, 34, 72, 178, 92, 8, 66, 24, 14, 80, 32,
+                92, 200, 110, 120, 216, 136, 160, 234, 170, 72, 176, 92, 204, 248, 210),
         };
 
         public static readonly MenuBackgroundStyle BattleMode = new()

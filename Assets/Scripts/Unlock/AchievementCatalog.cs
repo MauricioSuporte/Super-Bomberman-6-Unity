@@ -50,6 +50,7 @@ public static class AchievementCatalog
             Character("BigBomber"),
             Character("Bookworm"),
             Character("CossackBomber"),
+            Character("GrampaBomber"),
             new(
                 "BossRush",
                 text.AchievementBossRush,

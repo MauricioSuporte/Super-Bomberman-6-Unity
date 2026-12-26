@@ -6273,3 +6273,7 @@ Frozen Zone e Electric Zone entram no Battle Mode, offline e online (protocolo 9
 ### Toque no criador, piso frágil e montaria morta no pulo (25/12/2026)
 
 Sem mudança de protocolo (91), predição ou rollback. O piso frágil e o bloco empurrado esperam o jogador sair antes de ficarem sólidos, decisão do servidor. A montaria que morre durante o pulo de montar deixa o jogador a pé. Botões e rolagem por toque são só da tela local. Execuções e limites no fim de [evidencias/criador-de-fases-2026-12-24.md](evidencias/criador-de-fases-2026-12-24.md).
+
+### Dano de arena em montaria e GrampaBomber (26/12/2026)
+
+Sem mudança de protocolo (91), predição ou rollback. A minhoca da fase 21 matava a montaria sem avisar o jogador, causa principal do Louie invisível; o dano de arena agora passa por `PlayerMountCompanion.HurtPlayer`, no servidor. GrampaBomber ocupa o último bit da máscara de personagens. Execuções e limites no fim de [evidencias/criador-de-fases-2026-12-24.md](evidencias/criador-de-fases-2026-12-24.md).

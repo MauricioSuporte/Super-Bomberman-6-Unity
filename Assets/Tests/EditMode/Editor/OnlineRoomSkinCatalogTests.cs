@@ -137,15 +137,43 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
-    public void GrampaBomberIsPlayableFromTheStartOfflineAndOnline()
+    public void TitleIntroPlaysOnlyWhenTheGameStarts()
+    {
+        typeof(TitleScreenSkip).GetMethod("ResetStatics", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null);
+        Assert.IsTrue(TitleScreenSkip.ConsumeIntro());
+        Assert.IsFalse(TitleScreenSkip.ConsumeIntro());
+        TitleScreenSkip.SkipNextIntro = true;
+        Assert.IsFalse(TitleScreenSkip.ConsumeIntro());
+        Assert.IsFalse(TitleScreenSkip.ConsumeIntro());
+    }
+
+    [Test]
+    public void GrampaBomberIsTheRewardOfAnEasyBossRushOfflineAndOnline()
     {
         var grampa = Array.Find(BomberSkinResourceCatalog.GetAvailableCharacters(),
             candidate => BomberSkinResourceCatalog.GetCharacterFolderName(candidate) == "GrampaBomber");
         Assert.AreEqual("GrampaBomber", BomberSkinResourceCatalog.GetCharacterFolderName(grampa));
         var unlocked = typeof(UnlockProgress).GetMethod("IsCharacterUnlocked", BindingFlags.Static | BindingFlags.NonPublic,
             null, new[] { typeof(BomberCharacter), typeof(SaveData) }, null);
-        Assert.IsTrue((bool)unlocked.Invoke(null, new object[] { grampa, new SaveData() }));
-        Assert.IsTrue(UnlockProgress.CanSelectWithMask(grampa, 0));
+        var profile = new SaveData();
+        foreach (BossRushDifficulty other in Enum.GetValues(typeof(BossRushDifficulty)))
+            if (other != BossRushDifficulty.EASY)
+                new PersonalAchievementEvent { action = AchievementAction.BossRushClear, difficulty = (int)other, metTimeTarget = true }.ApplyTo(profile);
+        Assert.IsFalse((bool)unlocked.Invoke(null, new object[] { grampa, profile }));
+        Assert.IsFalse(UnlockProgress.CanSelectWithMask(grampa, UnlockProgress.CharacterUnlockMask(profile)));
+        var clear = new PersonalAchievementEvent { action = AchievementAction.BossRushClear, difficulty = (int)BossRushDifficulty.EASY };
+        clear.ApplyTo(profile);
+        clear.ApplyTo(profile);
+        Assert.AreEqual(1, profile.unlockedCharacters.FindAll(name => name == "GrampaBomber").Count);
+        Assert.IsTrue((bool)unlocked.Invoke(null, new object[] { grampa, profile }));
+        Assert.IsTrue(UnlockProgress.CanSelectWithMask(grampa, UnlockProgress.CharacterUnlockMask(profile)));
+        var entry = Array.Find(AchievementCatalog.All, candidate => candidate.Id == "GrampaBomber");
+        Assert.IsFalse(entry.IsUnlocked(new SaveData()));
+        Assert.IsTrue(entry.IsUnlocked(profile));
+        Assert.IsNotEmpty(entry.Hint);
+        var icon = entry.LoadIcon();
+        Assert.IsNotNull(icon);
+        Assert.AreEqual(new Vector2(32f, 32f), icon.rect.size);
         for (int palette = 1; palette <= 25; palette++)
         {
             var skin = (BomberSkin)palette;

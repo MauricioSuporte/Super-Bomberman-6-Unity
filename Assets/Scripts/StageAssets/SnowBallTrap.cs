@@ -117,7 +117,7 @@ namespace StageAssets
                 MovementController movement = health.GetComponent<MovementController>();
                 if (movement != null)
                 {
-                    if (movement.isDead || movement.IsEndingStage || health.IsInvulnerable) continue;
+                    if (movement.isDead || movement.IsEndingStage || health.IsInvulnerable || PlayerMountCompanion.IsRidden(movement)) continue;
                     if (movement.TryGetComponent(out PlayerMountCompanion companion))
                     {
                         if (movement.IsRidingPlaying())

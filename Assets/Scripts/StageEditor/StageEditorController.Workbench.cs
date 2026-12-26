@@ -1192,10 +1192,7 @@ public sealed partial class StageEditorController
             Refuse(IssueText(issue));
             return;
         }
-        KeepDraft();
-        leaving = true;
-        StageMusic.Leave();
-        StageTestPlay.Start(draft.Stage);
+        FadeAway(() => StageTestPlay.Start(draft.Stage));
     }
 
     void OpenIssues()

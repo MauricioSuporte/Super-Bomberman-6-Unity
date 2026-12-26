@@ -1473,7 +1473,7 @@ MonoBehaviour:
   extraBlockHeight: 0
   normalColor: {r: 0, g: 0.8235294, b: 0, a: 1}
   selectedColor: {r: 0, g: 1, b: 0.23529412, a: 1}
-  disabledColor: {r: 0, g: 0.47058824, b: 0, a: 0.7058824}
+  disabledColor: {r: 0.40784314, g: 0.53333336, b: 0.40784314, a: 1}
   hardDifficultySelectedColor: {r: 0.90588236, g: 0.24705882, b: 0.24705882, a: 1}
   hardcoreDifficultySelectedColor: {r: 0, g: 0, b: 0, a: 1}
   hardcoreDifficultyOutlineColor: {r: 0.90588236, g: 0.24705882, b: 0.24705882, a: 1}

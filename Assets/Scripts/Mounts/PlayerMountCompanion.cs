@@ -135,7 +135,40 @@ public class PlayerMountCompanion : MonoBehaviour
 
         if (currentLouie != null && mountedType != MountedType.Blue)
             EnforceNoPunchWhileMountedNonBlue();
+
+        DropDeadMount();
     }
+
+    // Whatever killed the mount without telling its rider, nobody keeps riding nothing.
+    void DropDeadMount()
+    {
+        if (movement == null || !movement.IsMounted || movement.isDead || movement.IsEndingStage ||
+            movement.IsRidingPlaying() || !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+        if (currentLouie == null)
+        {
+            currentLouie = null;
+            ClearDashInvulnerabilityNow();
+            ResetMountedStateAndAbilities();
+            FinishLoseMountAfterRidingWithoutLouie(movement.FacingDirection);
+        }
+        else if (IsDead(currentLouie)) LoseMount();
+    }
+
+    // Arena damage to a player: the jump on or off a mount is safe, and a mount takes the hit for its rider.
+    public static void HurtPlayer(MovementController player, int damage)
+    {
+        if (player == null || player.isDead || player.IsEndingStage || !player.TryGetComponent<CharacterHealth>(out var health) || health.IsInvulnerable) return;
+        if (player.TryGetComponent<PlayerMountCompanion>(out var companion))
+        {
+            if (player.IsRidingPlaying()) { companion.HandleDamageWhileMounting(damage); return; }
+            if (player.IsMounted) { companion.OnMountedLouieHit(damage, false); return; }
+        }
+        health.TakeDamage(damage);
+    }
+
+    // A mount below a player is hurt only through that player.
+    public static bool IsRidden(MovementController mount) =>
+        mount is MountMovementController && mount.GetComponentInParent<PlayerMountCompanion>() != null;
 
     void OnDestroy()
     {
@@ -809,9 +842,11 @@ public class PlayerMountCompanion : MonoBehaviour
     }
 
 
-    static bool IsMountAlive(GameObject louie) => louie != null && louie.activeSelf &&
-        !(louie.TryGetComponent<MovementController>(out var mover) && mover.isDead) &&
-        !(louie.TryGetComponent<CharacterHealth>(out var health) && health.life <= 0);
+    static bool IsMountAlive(GameObject louie) => louie != null && louie.activeSelf && !IsDead(louie);
+
+    static bool IsDead(GameObject louie) =>
+        louie.TryGetComponent<MovementController>(out var mover) && mover.isDead ||
+        louie.TryGetComponent<CharacterHealth>(out var health) && health.life <= 0;
 
     void PrepareWorldLouieForStationaryMount(
             GameObject louieWorldInstance,

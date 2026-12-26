@@ -69,14 +69,13 @@ public static class UnlockProgress
 
     // Playable on a new save, offline and online, without an achievement.
     public static bool IsStartingCharacter(BomberCharacter character) =>
-        character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber ||
-        BomberSkinResourceCatalog.GetCharacterFolderName(character) == "GrampaBomber";
+        character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber;
 
     // Stable bit positions shared by the client profile and the room roster.
     static readonly string[] characterRewards =
     {
         "TinyBomber", "MechaBomber", "MinerBomber", "KamikazeBomber",
-        "BigBomber", "Bookworm", "CossackBomber"
+        "BigBomber", "Bookworm", "CossackBomber", "GrampaBomber"
     };
 
     public static byte CharacterUnlockMask(SaveData profile)

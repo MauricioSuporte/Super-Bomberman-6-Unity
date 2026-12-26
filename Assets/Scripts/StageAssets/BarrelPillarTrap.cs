@@ -218,7 +218,7 @@ namespace StageAssets
             for (int i = 0; i < movementControllers.Length; i++)
             {
                 MovementController movement = movementControllers[i];
-                if (movement == null || movement.isDead)
+                if (movement == null || movement.isDead || PlayerMountCompanion.IsRidden(movement))
                     continue;
 
                 Vector2 position = movement.Rigidbody != null ? movement.Rigidbody.position : movement.transform.position;

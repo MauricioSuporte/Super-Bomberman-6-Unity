@@ -1599,10 +1599,7 @@ public class TitleScreenController : MonoBehaviour
         if (fadeToHideOptional != null)
             fadeToHideOptional.gameObject.SetActive(false);
 
-        bool skipPan = TitleScreenSkip.SkipNextIntro;
-        TitleScreenSkip.SkipNextIntro = false;
-
-        if (skipPan)
+        if (!TitleScreenSkip.ConsumeIntro())
         {
             SkipRemainingTitleIntroToEnd();
         }

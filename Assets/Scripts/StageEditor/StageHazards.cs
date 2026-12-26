@@ -469,8 +469,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     static void Hurt(Vector2 center, float reach)
     {
         foreach (var player in World3RoomProgressionController.GetPlayers())
-            if (player && !player.isDead && player.CompareTag("Player") && Vector2.Distance(Position(player), center) <= reach &&
-                player.TryGetComponent<CharacterHealth>(out var health)) health.TakeDamage(1);
+            if (player && !player.isDead && player.CompareTag("Player") && Vector2.Distance(Position(player), center) <= reach)
+                PlayerMountCompanion.HurtPlayer(player, 1);
     }
 
     void BlowUp(float now)
@@ -534,7 +534,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         shots.Add(new Shot
         {
             from = Center(from) + Vector3.up * (dart ? TallLift : 0.25f), to = Center(to), dart = dart, start = Time.time + (dart ? PenguinPreparation : 0f), phase = -1,
-            body = Draw("Rocket", Center(from) + Vector3.up * (dart ? TallLift : 0.25f), (dart ? dartUp : rocketUp)[0], 12), mark = Draw("Target", Center(to), (dart ? dartTarget : rocketTarget)[0], MarkOrder(to))
+            body = Draw("Rocket", Center(from) + Vector3.up * (dart ? TallLift : 0.25f), (dart ? dartUp : rocketUp)[0], dart ? 4 : 12), mark = Draw("Target", Center(to), (dart ? dartTarget : rocketTarget)[0], MarkOrder(to))
         });
         shots[^1].mark.enabled = false;
     }
@@ -576,7 +576,10 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (phase == 0)
         {
             shot.body.sprite = Frame(shot.dart ? dartUp : rocketUp, age);
-            shot.body.transform.position = shot.from + Vector3.up * (12f * age * age);
+            float rise = 12f * age * age;
+            shot.body.transform.position = shot.from + Vector3.up * rise;
+            // It leaves from the back of the penguin, as in stage 3-5, and passes over the rest of the arena.
+            if (rise > 2f) shot.body.sortingOrder = 12;
         }
         else if (phase == 2)
         {

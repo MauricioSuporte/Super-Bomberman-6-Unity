@@ -343,11 +343,7 @@ namespace StageAssets
                 if (distanceToTarget > DamageRadius + positionTolerance)
                     continue;
 
-                CharacterHealth playerHealth = player.GetComponent<CharacterHealth>() ?? player.GetComponentInParent<CharacterHealth>();
-                if (playerHealth == null)
-                    continue;
-
-                playerHealth.TakeDamage(1);
+                PlayerMountCompanion.HurtPlayer(player, 1);
             }
         }
 
@@ -370,10 +366,9 @@ namespace StageAssets
             return false;
         }
 
+        // The mount of a player is a MovementController below that player. Its rider answers for it.
         private static bool IsPlayer(MovementController controller) =>
-            controller.CompareTag("Player") ||
-            controller.GetComponent<PlayerIdentity>() != null ||
-            controller.GetComponentInParent<PlayerIdentity>() != null;
+            controller.CompareTag("Player") || controller.GetComponent<PlayerIdentity>() != null;
 
         private bool TryPickAttackPoint(out AttackPoint selectedPoint)
         {

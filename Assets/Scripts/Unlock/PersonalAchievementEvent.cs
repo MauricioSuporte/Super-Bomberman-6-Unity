@@ -45,6 +45,7 @@ public struct PersonalAchievementEvent : NetworkMessage
                     Add(profile.unlockedCharacters, "CossackBomber");
                 break;
             case AchievementAction.BossRushClear:
+                if (difficulty == (int)BossRushDifficulty.EASY) Add(profile.unlockedCharacters, "GrampaBomber");
                 if (difficulty == (int)BossRushDifficulty.NIGHTMARE) Add(profile.unlockedCharacters, "BigBomber");
                 if (difficulty == (int)BossRushDifficulty.HARD)
                 {

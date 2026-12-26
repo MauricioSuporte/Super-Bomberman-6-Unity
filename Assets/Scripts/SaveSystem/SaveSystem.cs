@@ -1050,6 +1050,10 @@ public static partial class SaveSystem
         d.unlockedCharacters ??= new List<string>();
         if (!d.characterUnlocksMigrated)
             MigrateCharacterUnlocks(d);
+        // Rewards added after that migration also count for what was already done.
+        if (!d.unlockedCharacters.Contains("GrampaBomber") && d.bossRushTimes.Exists(entry =>
+                entry?.topTimes is { Count: > 0 } && entry.difficulty == (int)BossRushDifficulty.EASY))
+            d.unlockedCharacters.Add("GrampaBomber");
 
         NormalizeSelectedCharacter(d, roomSelections, ref d.player1SelectedCharacter);
         NormalizeSelectedCharacter(d, roomSelections, ref d.player2SelectedCharacter);

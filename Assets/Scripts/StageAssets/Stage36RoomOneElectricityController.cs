@@ -246,8 +246,7 @@ namespace StageAssets
                 if (Vector2.Distance(playerPosition, worldPosition) > 0.45f)
                     continue;
 
-                CharacterHealth health = player.GetComponent<CharacterHealth>();
-                health?.TakeDamage(1);
+                PlayerMountCompanion.HurtPlayer(player, 1);
             }
         }
 

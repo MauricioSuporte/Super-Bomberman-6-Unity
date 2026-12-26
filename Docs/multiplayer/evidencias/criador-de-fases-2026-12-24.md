@@ -82,3 +82,18 @@ Execuções:
 - Testes novos: `MountThatDiesUnderTheJumpLeavesTheRiderOnFoot` e `BrokenFloorWaitsUntilThePlayerCanStillWalkAway`.
 
 Limites: sem aparelho Android real, R36H, controle físico ou rede com perda. O caso do Louie foi reproduzido em teste automático, não numa partida online ao vivo; nela a posição do jogador diante do piso também não foi forçada.
+
+## Louie invisível na fase 21, GrampaBomber e telas (26/12/2026)
+
+- **Louie invisível, causa principal.** A minhoca mordia a montaria diretamente, porque ela também é um `MovementController` abaixo do jogador. A montaria morria sem avisar quem estava em cima, que continuava montado em nada. A correção de 25/12 cobria só a morte durante o pulo. Agora `PlayerMountCompanion.HurtPlayer` é o caminho único do dano da minhoca, da eletricidade e das peças do criador: durante o pulo não fere, montado tira a montaria, a pé fere o jogador. Barril e bola de neve ignoram a montaria ocupada. Se ela morrer por outro caminho, o servidor desmonta o jogador (`DropDeadMount`).
+- **GrampaBomber** é a recompensa do Boss Rush no Fácil, offline e online. Saves que já tinham tempo no Fácil o recebem ao carregar. Ele usa o oitavo e último bit da máscara de personagens: mesmo formato, protocolo 91. A próxima recompensa exige ampliar o tipo.
+- **Só apresentação:** foguete sai por trás do pinguim, esquilos da miniatura 22, fade no criador de fases, fundo verde do menu de arquivos e intro do título apenas na abertura do jogo.
+
+Execuções:
+
+- Suíte EditMode completa: 3223 aprovados de 3254 e duas falhas: a já conhecida (`OldSaveKeepsPixelPerfectFullscreenAndBlackBars`) e a cor de referência do menu de arquivos, mudada de propósito. A referência foi atualizada e os 26 testes dos arquivos tocados depois passaram. Python 245 e 19.
+- Testes novos: `ArenaDamageTakesTheMountAndNeverLeavesAnInvisibleOne`, `GrampaBomberIsTheRewardOfAnEasyBossRushOfflineAndOnline` e `TitleIntroPlaysOnlyWhenTheGameStarts`.
+- Jogo, fase 21, seis jogadores montados: nenhum jogador vivo ficou sem imagem em nenhum quadro.
+- Online, fase 21, servidor dedicado e dois clientes com quatro COMs: duas rodadas de dano em seis montarias, 12 perdidas. Nenhum jogador vivo ficou sem imagem no servidor nem nos clientes. Paredes, blocos e piso iguais nos três, sem exceções.
+
+Limites: loopback no mesmo PC. A mordida online foi aplicada pelo comando de teste no mesmo ponto de dano, não esperada da minhoca. Sem R36H, Android real, controle físico ou rede com perda. A recompensa online do Boss Rush foi verificada por teste automático, sem uma corrida completa com dois clientes.

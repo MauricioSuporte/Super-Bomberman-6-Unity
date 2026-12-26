@@ -52,6 +52,7 @@ treat an implemented change as a passed offline/two-client scenario.
   runtime services.
 - Use `../battle-mode-stage-authoring/SKILL.md` for Battle arenas, variants, spawn safety and preview maps.
 - Use `../playable-character-authoring/SKILL.md` to add a playable character or replace its sheet, animations or availability.
+- Use `../achievement-authoring/SKILL.md` for achievements, unlock rules, rewards and their icons.
 - Read `references/battle-mode.md` for rules, menu configuration, arenas,
   rounds, teams, Revenge Bomber, Sudden Death, and arena integration.
 - Read `references/battle-mode-com-abilities.md` for Battle Mode COM decisions,

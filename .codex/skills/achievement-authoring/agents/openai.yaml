@@ -1,0 +1,4 @@
+interface:
+  display_name: "SB6 Achievements"
+  short_description: "Adicione conquistas e desbloqueios com ícone, textos e testes"
+  default_prompt: "Use $achievement-authoring para adicionar uma conquista que desbloqueia um personagem, com ícone no padrão, e validar offline e online."

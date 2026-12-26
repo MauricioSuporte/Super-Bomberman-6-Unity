@@ -46,7 +46,7 @@ public class MenuBackgroundGeneratorTests
     // (outside the title plate, which now hugs the localized title).
     [TestCase("OnlineLobby", "ONLINE LOBBY", false, 3022686716u)]
     [TestCase("OnlineLobby", "ONLINE LOBBY", true, 4246847789u)]
-    [TestCase("SaveFile", "SELEÇÃO DE PERSONAGEM", false, 767862783u)]
+    [TestCase("SaveFile", "SELEÇÃO DE PERSONAGEM", false, 4244402982u)]
     [TestCase("BossRushHard", "BOSS RUSH!", true, 3052118649u)]
     [TestCase("BattleModeWindow", "¿INDIVIDUAL O EQUIPOS?", false, 71861956u)]
     [TestCase("Achievements", "CONQUISTAS", true, 2418112411u)]

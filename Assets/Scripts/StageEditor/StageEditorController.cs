@@ -42,6 +42,8 @@ public sealed partial class StageEditorController : MonoBehaviour
         ui = new StageUi(transform);
         board = new StageBoard(transform, Camera.main);
         BuildToast();
+        BuildCurtain();
+        fadeIn = StartCoroutine(Fade(0f));
         // The touch buttons of the game listen through an event system.
         if (MobileControlsRoot.Instance && !EventSystem.current)
             new GameObject("Touch events", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
@@ -73,6 +75,58 @@ public sealed partial class StageEditorController : MonoBehaviour
     }
 
     void OnDestroy() => ReleaseThumbnails();
+
+    // ----- Fade -----
+
+    const float FadeSeconds = 0.5f; // As in the Battle Mode menu.
+    Image curtain;
+    Coroutine fadeIn;
+
+    // Black over the whole window, also over the bars beside the picture.
+    void BuildCurtain()
+    {
+        var canvas = new GameObject("Fade", typeof(Canvas)).GetComponent<Canvas>();
+        canvas.transform.SetParent(transform, false);
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        curtain = new GameObject("Black", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        curtain.transform.SetParent(canvas.transform, false);
+        curtain.rectTransform.anchorMin = Vector2.zero;
+        curtain.rectTransform.anchorMax = Vector2.one;
+        curtain.rectTransform.offsetMin = curtain.rectTransform.offsetMax = Vector2.zero;
+        curtain.color = Color.black;
+        curtain.raycastTarget = false;
+    }
+
+    IEnumerator Fade(float to)
+    {
+        curtain.gameObject.SetActive(true);
+        float alpha = curtain.color.a;
+        yield return null;
+        while (alpha != to)
+        {
+            // A slow first frame may not swallow the fade.
+            alpha = Mathf.MoveTowards(alpha, to, Mathf.Min(Time.unscaledDeltaTime, 0.05f) / FadeSeconds);
+            curtain.color = new Color(0f, 0f, 0f, alpha);
+            yield return null;
+        }
+        if (to <= 0f) curtain.gameObject.SetActive(false);
+    }
+
+    void FadeAway(Action then)
+    {
+        KeepDraft();
+        leaving = true;
+        if (fadeIn != null) StopCoroutine(fadeIn);
+        StartCoroutine(Go());
+
+        IEnumerator Go()
+        {
+            yield return Fade(1f);
+            StageMusic.Leave();
+            then();
+        }
+    }
 
     // The work survives a closed window, an empty battery or a crash during a test.
     void KeepDraft() => SaveSystem.StageEditorDraft = draft is { Dirty: true } ? draft.Stage.ToJson() : "";
@@ -260,13 +314,7 @@ public sealed partial class StageEditorController : MonoBehaviour
         if (clip && GameMusicController.Instance) GameMusicController.Instance.PlaySfx(clip, volume);
     }
 
-    void Leave(string scene)
-    {
-        KeepDraft();
-        leaving = true;
-        StageMusic.Leave();
-        SceneManager.LoadScene(scene);
-    }
+    void Leave(string scene) => FadeAway(() => SceneManager.LoadScene(scene));
 
     // ----- Input -----
 
