@@ -6,7 +6,8 @@ character animation, selection preview, or HUD portrait.
 ## Ownership map
 
 - `Assets/Scripts/Skin/BomberCharacter.cs` defines playable character ids.
-  The current characters are Bomberman, Lady Bomber, and Tiny Bomber.
+  It names only Bomberman, Lady Bomber, and Tiny Bomber; the others are
+  discovered from their folders and get an id derived from the folder name.
 - `Assets/Scripts/Skin/BomberSkin.cs` defines palette/skin ids.
 - `Assets/Scripts/Skin/BomberSkinResourceCatalog.cs` owns generated Resources
   paths, sheet names, supported skins, normalization, and fallbacks.
@@ -76,25 +77,9 @@ persistence and normal validation of selectable skins.
 
 ## Add a playable character
 
-1. Append the enum value in `BomberCharacter` without renumbering existing save
-   values.
-2. Add source sheet, palette, generated folder mapping, and sheet suffix to
-   `BomberSkinResourceCatalog` and `BomberSkinSheetGenerator.CharacterSources`.
-3. Add the portrait source/output mapping to `BomberHudPortraitGenerator` and
-   the Resources folder mapping to `HudCharacterPortraitCatalog`.
-4. Add the character to `BomberSkinSelectMenu`, update serialized selectable
-   lists in `Assets/Scenes/SkinSelect.unity` and
-   `Assets/Scenes/BattleModeMenu.unity`, and verify idle, confirm, team-preview,
-   celebration, and end-stage animation rules.
-5. Update `PlayerBomberSkinController` frame tables and timing for every
-   character-specific movement, AFK, cornered, death, end-stage, punch, and
-   Power Glove visual that differs from Bomberman.
-6. Keep `PlayerPersistentStats` loading/normalization and `SaveData` defaults
-   compatible with existing saves for all six players.
-7. Verify `PlayersSpawner` applies the selected character, and ensure Boss Rush
-   resets preserve it instead of replacing it with the default.
-8. Verify normal HUD, Battle Mode HUD, time-up/draw, round-win, match-win,
-   Game Over, and end-stage visuals.
+Follow [the playable character skill](../../playable-character-authoring/SKILL.md).
+Characters past the three built-in ids are discovered from their folder name, so
+adding one does not touch `BomberCharacter` or serialized scene lists.
 
 ## Add or change a skin
 

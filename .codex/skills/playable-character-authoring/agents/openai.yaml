@@ -1,0 +1,4 @@
+interface:
+  display_name: "SB6 Playable Characters"
+  short_description: "Adicione personagens jogáveis com paletas, retratos e animações"
+  default_prompt: "Use $playable-character-authoring para adicionar um personagem jogável a partir de uma folha de sprites 1536x512 e validar offline e online."

@@ -101,6 +101,7 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [TestCase(100861339, "Bookworm")]
+    [TestCase(17755030, "GrampaBomber")]
     [TestCase(502647613, "KamikazeBomber")]
     [TestCase(363224332, "MechaBomber")]
     [TestCase(891550803, "MinerBomber")]
@@ -111,6 +112,50 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.IsTrue(BomberSkinResourceCatalog.IsGeneratedSkin((BomberCharacter)id, BomberSkin.Palette1));
         Assert.IsFalse(BomberSkinResourceCatalog.IsGeneratedSkin((BomberCharacter)id, (BomberSkin)9999));
         Assert.AreEqual(BomberSkin.Palette1, BomberSkinResourceCatalog.NormalizeGeneratedSkin((BomberCharacter)id, (BomberSkin)9999));
+    }
+
+    [Test]
+    public void EveryCharacterAnimationFrameExistsInItsSheet()
+    {
+        // A missing index makes the renderer silently keep another character's animation.
+        const BindingFlags fields = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        foreach (var character in BomberSkinResourceCatalog.GetAvailableCharacters())
+        {
+            string folder = BomberSkinResourceCatalog.GetCharacterFolderName(character);
+            string sheet = BomberSkinResourceCatalog.GetGeneratedResourcesPath(character) + "/" + BomberSkinResourceCatalog.GetSheetName(character, BomberSkin.Palette1);
+            Assert.IsTrue(BomberSkinResourceCatalog.TryGetSheetLayout(sheet, out var layout), sheet);
+            var frames = new HashSet<int>();
+            foreach (var frame in layout.Frames) frames.Add(frame.Index);
+            foreach (string sequence in new[] { "GetAfkFrames", "GetTimeOverFrames", "GetCorneredFrames", "GetDeathFrames", "GetEndStageFrames" })
+            {
+                var method = typeof(PlayerBomberSkinController).GetMethod(sequence, fields);
+                var arguments = method.GetParameters().Length == 1 ? new object[] { character } : new object[] { character, BomberSkin.Palette1 };
+                foreach (int frame in (int[])method.Invoke(null, arguments))
+                    Assert.IsTrue(frames.Contains(frame), folder + " " + sequence + " frame " + frame);
+            }
+        }
+    }
+
+    [Test]
+    public void GrampaBomberIsPlayableFromTheStartOfflineAndOnline()
+    {
+        var grampa = Array.Find(BomberSkinResourceCatalog.GetAvailableCharacters(),
+            candidate => BomberSkinResourceCatalog.GetCharacterFolderName(candidate) == "GrampaBomber");
+        Assert.AreEqual("GrampaBomber", BomberSkinResourceCatalog.GetCharacterFolderName(grampa));
+        var unlocked = typeof(UnlockProgress).GetMethod("IsCharacterUnlocked", BindingFlags.Static | BindingFlags.NonPublic,
+            null, new[] { typeof(BomberCharacter), typeof(SaveData) }, null);
+        Assert.IsTrue((bool)unlocked.Invoke(null, new object[] { grampa, new SaveData() }));
+        Assert.IsTrue(UnlockProgress.CanSelectWithMask(grampa, 0));
+        for (int palette = 1; palette <= 25; palette++)
+        {
+            var skin = (BomberSkin)palette;
+            Assert.IsTrue(BomberSkinResourceCatalog.IsGeneratedSkin(grampa, skin), skin.ToString());
+            for (int expression = 0; expression < 6; expression++)
+                Assert.IsNotNull(HudCharacterPortraitCatalog.Load(grampa, skin, expression), skin + " portrait " + expression);
+            Assert.AreEqual(6, PlayerBomberSkinController.GetBattleResultFrames(grampa, skin, true).Length);
+            Assert.AreEqual(4, PlayerBomberSkinController.GetBattleResultFrames(grampa, skin, false).Length);
+        }
+        Assert.IsNotNull(HudCharacterPortraitCatalog.LoadSelection(grampa, BomberSkin.Palette1, 0));
     }
 
     [Test]

@@ -51,9 +51,13 @@ public class PlayerBomberSkinController : MonoBehaviour
     {
         108, 109, 110, 161, 162, 158, 159, 160
     };
+    // Lifts the tea bowl, holds the last sip and lowers it again.
+    static readonly int[] GrampaBomberAfkFrames = { 128, 128, 129, 130, 131, 131, 130, 129 };
     static readonly int[] DismountedAfk2Frames = { 19, 20, 65, 66, 89, 90, 42, 43 };
     static readonly int[] BombermanTimeOverFrames = { 98, 97, 96, 95, 94 };
     static readonly int[] TinyBomberTimeOverFrames = { 98, 97, 96, 95, 94 };
+    // Frame 98 is empty in this sheet. The tears fly outwards, so the loop runs forwards.
+    static readonly int[] GrampaBomberTimeOverFrames = { 94, 95, 96, 97 };
     static readonly int[] LadyBomberTimeOverFrames = { 94, 95 };
     static readonly int[] BombermanCorneredFrames = { 103, 104, 105, 105, 106, 105, 107 };
     static readonly int[] LadyBomberCorneredFrames = { 100, 101, 102, 102, 103, 102, 104 };
@@ -75,6 +79,8 @@ public class PlayerBomberSkinController : MonoBehaviour
     };
     static readonly int[] CossackBomberEndStageFrames = { 108, 109, 110, 133 };
     static readonly int[] MinerBomberEndStageFrames = { 2, 108, 109, 110, 133 };
+    // Raises the cane, then opens the fan and holds it.
+    static readonly int[] GrampaBomberEndStageFrames = { 108, 109, 110, 132, 133, 134 };
     static readonly int[] KamikazeBomberEndStageFrames = { 108, 109, 110, 128, 129 };
     static readonly int[] MechaBomberEndStageFrames =
     {
@@ -652,6 +658,9 @@ public class PlayerBomberSkinController : MonoBehaviour
         if (folderName == "Bookworm")
             return BookwormEndStageFrames;
 
+        if (folderName == "GrampaBomber")
+            return GrampaBomberEndStageFrames;
+
         if (folderName == "MechaBomber")
             return MechaBomberEndStageFrames;
 
@@ -681,6 +690,9 @@ public class PlayerBomberSkinController : MonoBehaviour
         if (folderName == "Bookworm")
             return BookwormAfkFrames;
 
+        if (folderName == "GrampaBomber")
+            return GrampaBomberAfkFrames;
+
         return character switch
         {
             BomberCharacter.LadyBomber => LadyBomberAfkFrames,
@@ -698,6 +710,9 @@ public class PlayerBomberSkinController : MonoBehaviour
 
     static int[] GetTimeOverFrames(BomberCharacter character)
     {
+        if (BomberSkinResourceCatalog.GetCharacterFolderName(character) == "GrampaBomber")
+            return GrampaBomberTimeOverFrames;
+
         return character switch
         {
             BomberCharacter.LadyBomber => LadyBomberTimeOverFrames,
@@ -708,7 +723,8 @@ public class PlayerBomberSkinController : MonoBehaviour
 
     static bool ShouldPingPongTimeOver(BomberCharacter character)
     {
-        return character != BomberCharacter.TinyBomber;
+        return character != BomberCharacter.TinyBomber &&
+            BomberSkinResourceCatalog.GetCharacterFolderName(character) != "GrampaBomber";
     }
 
     static int[] GetDeathFrames(BomberCharacter character)
