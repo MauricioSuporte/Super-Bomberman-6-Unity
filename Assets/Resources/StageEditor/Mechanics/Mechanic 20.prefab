@@ -449,23 +449,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode20ReefController
   pillars:
-  - {fileID: -1903110597926890078, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 4141057418553955376, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -3791597095700270954, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 4760645952001043660, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   pillarShadows:
-  - {fileID: -6296247144170120425, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -6752479605058579782, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 3351606825698637115, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 1343294905272689335, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   coral:
-  - {fileID: -5435698218150096796, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 6620916801855298889, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -2717107555404483156, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 4029470725391902933, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -2796296466719903828, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 8781765773170044808, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -3060882316762883431, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5966877995473265192, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5472412922642391629, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  wheelCounterClockwise: {fileID: 2518124755645552861, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  wheelClockwise: {fileID: 716178512752973616, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2843640107251569684, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8421652393538443938, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -5606250427896894682, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6509281674983838295, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -6950424742280053762, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 9098460198555381907, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 4537107763957895840, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -3620716740521572720, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2882932916433117079, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  wheelCounterClockwise: {fileID: 6402472725803260064, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  wheelClockwise: {fileID: -5494733959314225285, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   currents:
   - {fileID: 3439492482179083663}
   - {fileID: 7838304844207326271}

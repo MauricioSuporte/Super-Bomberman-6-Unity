@@ -65,6 +65,21 @@ def announce_build(output, previous, commit):
             stream.write(f"previous_sha={previous}\nnew_build=true\n")
 
 
+def remove_old_packages(ssh, commit):
+    """Only the version just published stays on the server; a failed cleanup never undoes the release."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("invalid release commit")
+    # Runs after release.json points to this commit, and stops if it does not.
+    cleanup = (f"cd /srv/sb6-hml && [ \"$(readlink release.json)\" = {commit}/release.json ] && "
+               "find . -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '\\./[0-9a-f]{40}' "
+               f"! -name {commit} -print -exec rm -rf -- {{}} +")
+    try:
+        release.retry_ssh([*ssh, cleanup], timeout=120)
+        print("Old HML packages removed from the VPS")
+    except (release.subprocess.SubprocessError, OSError, RuntimeError) as error:
+        print(f"::warning::Old HML packages could not be removed: {error}")
+
+
 def main():
     channel = release.hml_channel()
     if not channel:
@@ -191,6 +206,7 @@ def main():
     release.retry_ssh([*ssh, f"ln -sfn {commit}/release.json /srv/sb6-hml/.release-{commit} && mv -Tf /srv/sb6-hml/.release-{commit} /srv/sb6-hml/release.json"], timeout=40)
     if fetch_json(channel + "release.json") != json.loads(manifest.read_text(encoding="utf-8")):
         raise RuntimeError("HTTPS update manifest does not match the published release")
+    remove_old_packages(ssh, commit)
     announce_build(output, previous, commit)
     print(f"Private HML release published for {commit} (protocol {deploy['protocol']})")
 

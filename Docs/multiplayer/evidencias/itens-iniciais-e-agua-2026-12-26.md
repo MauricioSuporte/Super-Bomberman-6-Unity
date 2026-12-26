@@ -50,3 +50,11 @@ Python: 38/38 RoomDirectory e 245/245 Ci. EditMode completo: 3257 de 3285 passar
 - No teste sintético (`-load-test-server`) a vida volta a 200 a cada segundo, o que
   cancela o ataque de pouca vida: conferir chefes no Difícil sempre em sala comum.
 - Queda e reconexão no meio de uma aventura não foram executadas.
+
+## Ajuste pedido pelo artista (mesmo dia)
+
+- Pedras com pelo menos 2 px entre si e decorações somente na grama, na 3-3, na arena 20 e nas miniaturas.
+- Efeito da água mais fraco (linhas de luz e bordas azuis). Somente arte e opacidade; o protocolo não mudou.
+- Removidas da sala 3 da 3-3 duas plantas quebráveis que estavam dentro de um bloco sólido de coral.
+- Conferido offline no jogo: três salas da 3-3 e arena 20. Pendente: online e R36H com esta arte.
+- Pipeline: após publicar, os pacotes de versões anteriores saem do servidor. As fases da comunidade ficam em `community`, ao lado do supervisor, fora dessa limpeza. Python Ci: 246/246.

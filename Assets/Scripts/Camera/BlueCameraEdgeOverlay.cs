@@ -15,7 +15,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
     const string UnderwaterStageSceneName = "Stage_3-3";
     const string UnderwaterArenaSceneName = "BattleMode_20";
     const float EdgeCoverage = 0.34f;
-    const float EdgeOpacity = 0.48f;
+    const float EdgeOpacity = 0.3f;
     const float PulseHalfCycleSeconds = 3f;
     const float ReferenceScreenHeight = 224f;
     const float NormalGameHudHeight = 23f;

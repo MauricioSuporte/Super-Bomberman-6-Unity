@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0244ea4da9984ac7b7277a08259e2eaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode9MinecartController
-  trackBlock: {fileID: -4386398058956295548, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  trackBlock: {fileID: -1068682111004525305, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   stationCell: {x: -1, y: -4}
   exitCellOffset: {x: 1, y: 0}
   railSegments:
@@ -253,17 +253,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageMechanic
   tiles:
-  - {fileID: 2907691846492209393, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -7176414610107611985, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -1068691926915096725, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -8765619711655515333, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -4765163343657291940, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 1131201423053482789, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 7245248930807850921, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -9119600889015587097, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 5465640504077687438, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 6723110858323444972, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 5941378290639629608, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5717038458853838891, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 560857195161393883, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 1544701540878212744, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 7276521913831205654, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -853542989988037292, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2396137600512648183, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 7653919407420158992, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2658938441410618314, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2255570986151663995, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 7033098212101711953, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2763443754141343089, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -3260014366484308129, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6445663364579294121, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -1682137468757675154, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 648325877381234611, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   sprites: []

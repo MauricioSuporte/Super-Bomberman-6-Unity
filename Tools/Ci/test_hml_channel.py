@@ -49,6 +49,20 @@ class HmlChannelTests(unittest.TestCase):
                     release.publish_client()
                 network.assert_not_called()
 
+    def test_only_the_published_version_stays_on_the_server(self):
+        commit = "a" * 40
+        with patch.object(release, "retry_ssh") as ssh:
+            publish_hml.remove_old_packages(["ssh"], commit)
+            line = ssh.call_args.args[0][-1]
+            self.assertIn(f'[ "$(readlink release.json)" = {commit}/release.json ] &&', line)
+            self.assertIn(f"! -name {commit} ", line)
+            ssh.side_effect = release.subprocess.CalledProcessError(1, "ssh")
+            publish_hml.remove_old_packages(["ssh"], commit)
+            ssh.reset_mock()
+            with self.assertRaises(ValueError):
+                publish_hml.remove_old_packages(["ssh"], "../" + commit)
+            ssh.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
