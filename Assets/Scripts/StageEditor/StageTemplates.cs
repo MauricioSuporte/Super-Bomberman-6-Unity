@@ -15,6 +15,51 @@ public static class StageTemplates
     }
 
     // Turns an official arena into a regular stage, with every piece ready to be moved.
+    static readonly string[] beginners = { "RedRobot", "CrazyCup", "Fooler", "Springer" };
+
+    // A few easy enemies, far from the corners where players start. The author changes them at will.
+    public static CustomStage Populate(CustomStage stage)
+    {
+        stage.adventure = "new";
+        stage.Normalize();
+        for (int i = CustomStage.BossStart; i < 6; i++)
+            if (stage.gimmicks[stage.spawns[i]] == CustomStage.Empty) stage.wallCells = CustomStage.Set(stage.wallCells, stage.spawns[i], CustomStage.Empty);
+        var layout = new CustomLayout(stage);
+        var free = new List<int>();
+        for (int i = 0; i < CustomStage.Cells; i++)
+        {
+            int x = i % CustomStage.Width, y = i / CustomStage.Width;
+            if (!layout.Reaches(x, y) || layout.HasFootprint(x, y) || stage.gimmicks[i] != CustomStage.Empty || stage.blockCells[i] != CustomStage.Empty) continue;
+            bool near = false;
+            for (int slot = 0; slot < CustomStage.BossStart; slot++)
+                near |= Mathf.Abs(stage.spawns[slot] % CustomStage.Width - x) + Mathf.Abs(stage.spawns[slot] / CustomStage.Width - y) < 5;
+            if (!near) free.Add(i);
+        }
+        for (int i = 0; i < 4 && free.Count > 0; i++)
+        {
+            int pick = free[(i * 2 + 1) * free.Count / 8];
+            stage.SetFoe(pick, beginners[i % 2]);
+        }
+        return stage;
+    }
+
+    // A room for a duel: the players below, the boss above.
+    public static CustomStage BossRoom(int kind)
+    {
+        bool giant = StageBoss.IsGiant(kind);
+        var stage = CustomStage.Blank(""); // With the pillars of the campaign: the big bosses move over them.
+        stage.adventure = "new";
+        stage.boss = kind;
+        stage.density = giant ? 0 : 35;
+        string look = (StageBoss.Kind)kind switch { StageBoss.Kind.ClownMask => "10", StageBoss.Kind.SunMask => "2-7", StageBoss.Kind.FreezerVenus => "3-6", _ => "11" };
+        stage.ground = StageTiles.HasGround(look) ? look : "23";
+        if (StageTiles.HasWall(look)) stage.wall = look;
+        if (StageTiles.HasBlock(look)) stage.block = look;
+        stage.frame = StageTiles.HasFrame(look) ? look : look == "3-6" ? "23" : "10";
+        stage.spawns = new[] { 134, 138, 132, 140, giant ? 45 : 6, 75 };
+        return stage.Normalize();
+    }
+
     public static CustomStage FromArena(int arena, int variant)
     {
         var stage = CustomStage.Blank("");

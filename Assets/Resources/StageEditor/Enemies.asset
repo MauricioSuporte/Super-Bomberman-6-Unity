@@ -1,0 +1,547 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 696473078dc321147a0b9fd9929850d6, type: 3}
+  m_Name: Enemies
+  m_EditorClassIdentifier: Assembly-CSharp::StageFoes
+  entries:
+  - id: RedRobot
+    title: Red Robot
+    world: 1
+    icon: {fileID: -545505752, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: CrazyCup
+    title: Crazy Cup
+    world: 1
+    icon: {fileID: -505251904, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Fooler
+    title: Fooler
+    world: 1
+    icon: {fileID: 1741864001, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Springer
+    title: Springer
+    world: 1
+    icon: {fileID: -1029438354, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Chameleon
+    title: Chameleon
+    world: 1
+    icon: {fileID: -1327248501, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: MetalHorn
+    title: Metal Horn
+    world: 1
+    icon: {fileID: -1937210119, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: MetalRobot
+    title: Metal Robot
+    world: 1
+    icon: {fileID: 751803059, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Ovni
+    title: Ovni
+    world: 1
+    icon: {fileID: 622318902, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Knight
+    title: Knight
+    world: 1
+    icon: {fileID: -773051241, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Magnet
+    title: Magnet
+    world: 2
+    icon: {fileID: -132536326, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: MechaBomb
+    title: Mecha Bomb
+    world: 2
+    icon: {fileID: 1030324782, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Moai
+    title: Moai
+    world: 2
+    icon: {fileID: 1609858129, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Fiber
+    title: Fiber
+    world: 2
+    icon: {fileID: -220713334, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Gurorin
+    title: Gurorin
+    world: 2
+    icon: {fileID: -84034982, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Zippo
+    title: Zippo
+    world: 2
+    icon: {fileID: -141024654, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Futa
+    title: Futa
+    world: 2
+    icon: {fileID: -155896877, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Guardi
+    title: Guardi
+    world: 2
+    icon: {fileID: -1723351432, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: NemuNemu
+    title: Nemu Nemu
+    world: 2
+    icon: {fileID: -1410801614, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Petan
+    title: Petan
+    world: 2
+    icon: {fileID: 1994174392, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: PoyoMole
+    title: Poyo Mole
+    world: 2
+    icon: {fileID: -807890908, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: PoyoTank
+    title: Poyo Tank
+    world: 2
+    icon: {fileID: 1514416093, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Blocker
+    title: Blocker
+    world: 2
+    icon: {fileID: 1408579229, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: MunchieJump
+    title: Munchie Jump
+    world: 2
+    icon: {fileID: -1456538752, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: RedMechaBomb
+    title: Red Mecha Bomb
+    world: 2
+    icon: {fileID: -937193714, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: RoboDash
+    title: Robo Dash
+    world: 2
+    icon: {fileID: 991028464, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Curansee
+    title: Curansee
+    world: 2
+    icon: {fileID: -466260690, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Electro
+    title: Electro
+    world: 2
+    icon: {fileID: -1548179292, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Kuragarin
+    title: Kuragarin
+    world: 2
+    icon: {fileID: 897941822, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Pikarin
+    title: Pikarin
+    world: 2
+    icon: {fileID: 607334089, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Banbo
+    title: Banbo
+    world: 3
+    icon: {fileID: 2093629336, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BaseCoreMechanims
+    title: Base Robot
+    world: 3
+    icon: {fileID: 1902521992, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Buroru
+    title: Buroru
+    world: 3
+    icon: {fileID: 1910552754, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BusterSlime
+    title: Buster Slime
+    world: 3
+    icon: {fileID: 154216193, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Flower
+    title: Flower
+    world: 3
+    icon: {fileID: 346469013, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Flower93
+    title: Flower 2
+    world: 3
+    icon: {fileID: -380298021, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Fly
+    title: Fly
+    world: 3
+    icon: {fileID: -892963409, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Frog
+    title: Frog
+    world: 3
+    icon: {fileID: 1600005843, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Funya
+    title: Funya
+    world: 3
+    icon: {fileID: -465926717, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: LizardMan
+    title: Lizard Man
+    world: 3
+    icon: {fileID: -1725957658, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Pokapoka
+    title: Pokapoka
+    world: 3
+    icon: {fileID: -100081612, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Sheet
+    title: Sheet
+    world: 3
+    icon: {fileID: 25146342, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Snail
+    title: Snail
+    world: 3
+    icon: {fileID: -1682561613, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Trent
+    title: Trent
+    world: 3
+    icon: {fileID: 612723961, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Urouro
+    title: Urouro
+    world: 3
+    icon: {fileID: -236260841, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BaboSB3
+    title: Babo
+    world: 3
+    icon: {fileID: -1251491231, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Bird
+    title: Bird
+    world: 3
+    icon: {fileID: -249218998, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Bobo
+    title: Bobo
+    world: 3
+    icon: {fileID: -1885362040, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Bombawan
+    title: Bombawan
+    world: 3
+    icon: {fileID: 1795116455, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Byonkichi
+    title: Byonkichi
+    world: 3
+    icon: {fileID: -1692668766, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Fireball
+    title: Fireball
+    world: 3
+    icon: {fileID: 896321361, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Furama
+    title: Furama
+    world: 3
+    icon: {fileID: -1019435269, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Gashin
+    title: Gashin
+    world: 3
+    icon: {fileID: 25239630, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: GreenWing
+    title: Green Wing
+    world: 3
+    icon: {fileID: 2028063381, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Grein
+    title: Grein
+    world: 3
+    icon: {fileID: -1359564637, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Hawk Man
+    title: Hawk Man
+    world: 3
+    icon: {fileID: 1468510184, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Kamestone
+    title: Kamestone
+    world: 3
+    icon: {fileID: 1033289962, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Pomori
+    title: Pomori
+    world: 3
+    icon: {fileID: 1718669409, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Rockun
+    title: Rockun
+    world: 3
+    icon: {fileID: -606007967, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Rockun94
+    title: Rockun 2
+    world: 3
+    icon: {fileID: 959310422, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: RockunSB3
+    title: Rockun 3
+    world: 3
+    icon: {fileID: -534599003, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Tree
+    title: Tree
+    world: 3
+    icon: {fileID: -1249758096, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Biiron
+    title: Biiron
+    world: 3
+    icon: {fileID: -857601750, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: ClownFishEnemy
+    title: Clown Fish
+    world: 3
+    icon: {fileID: -1093268249, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Coral
+    title: Coral
+    world: 3
+    icon: {fileID: 1925782636, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Crab
+    title: Crab
+    world: 3
+    icon: {fileID: 319963286, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Crab94
+    title: Crab 2
+    world: 3
+    icon: {fileID: -1449460117, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: FishMan
+    title: Fish Man
+    world: 3
+    icon: {fileID: -683244789, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Goga
+    title: Goga
+    world: 3
+    icon: {fileID: 1937359397, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Isoginchakku
+    title: Isoginchakku
+    world: 3
+    icon: {fileID: -1874499402, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: JellyFish
+    title: Jelly Fish
+    world: 3
+    icon: {fileID: -961203904, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: JellyFish94
+    title: Jelly Fish 2
+    world: 3
+    icon: {fileID: 1658189424, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: JellyFishSB3
+    title: Jelly Fish 3
+    world: 3
+    icon: {fileID: 614803474, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: LivingBlueAlgae
+    title: Living Blue Algae
+    world: 3
+    icon: {fileID: -1117394635, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: MoonFish
+    title: Moon Fish
+    world: 3
+    icon: {fileID: -443683933, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Peggi
+    title: Peggi
+    world: 3
+    icon: {fileID: -1827010855, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: SeaBalloon
+    title: Sea Balloon
+    world: 3
+    icon: {fileID: -755277167, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: StarSea
+    title: Star Sea
+    world: 3
+    icon: {fileID: -358577105, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Submarine
+    title: Submarine
+    world: 3
+    icon: {fileID: -986963090, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: SubmarineBubble
+    title: Submarine Bubble
+    world: 3
+    icon: {fileID: 77083946, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Whirly
+    title: Whirly
+    world: 3
+    icon: {fileID: 80704977, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Bakebake
+    title: Bakebake
+    world: 3
+    icon: {fileID: -2001772068, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Bat
+    title: Bat
+    world: 3
+    icon: {fileID: 382437862, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Birdlump
+    title: Birdlump
+    world: 3
+    icon: {fileID: 1650667717, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Cactus
+    title: Cactus
+    world: 3
+    icon: {fileID: 260160027, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Crawler
+    title: Crawler
+    world: 3
+    icon: {fileID: -943209952, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Despider
+    title: Despider
+    world: 3
+    icon: {fileID: -632373080, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Dogman
+    title: Dogman
+    world: 3
+    icon: {fileID: 531294700, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Faroh
+    title: Faroh
+    world: 3
+    icon: {fileID: -531825550, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Hop Robot
+    title: Hop Robot
+    world: 3
+    icon: {fileID: -1220075623, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Hurricane
+    title: Hurricane
+    world: 3
+    icon: {fileID: 880562839, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Mageko
+    title: Mageko
+    world: 3
+    icon: {fileID: 914840991, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Matango
+    title: Matango
+    world: 3
+    icon: {fileID: -1616395018, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: OwlEye
+    title: Owl Eye
+    world: 3
+    icon: {fileID: 1695688329, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Sandi
+    title: Sandi
+    world: 3
+    icon: {fileID: 1584195381, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Sandpile
+    title: Sandpile
+    world: 3
+    icon: {fileID: 1484447000, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Speeder
+    title: Speeder
+    world: 3
+    icon: {fileID: -860939243, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Spider
+    title: Spider
+    world: 3
+    icon: {fileID: -1930281338, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Wheel Robot
+    title: Wheel Robot
+    world: 3
+    icon: {fileID: -799451911, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Asshii
+    title: Ashii
+    world: 3
+    icon: {fileID: -2046735389, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BirdRobotBlue
+    title: Bird Robot Blue
+    world: 3
+    icon: {fileID: 1131752266, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BubbleFurama
+    title: Bubble Furama
+    world: 3
+    icon: {fileID: 2094682307, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Eskimo
+    title: Eskimo
+    world: 3
+    icon: {fileID: 1387778327, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Helibot
+    title: Helibot
+    world: 3
+    icon: {fileID: -1879664126, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Hogera
+    title: Hogera
+    world: 3
+    icon: {fileID: 510097902, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: IceTower
+    title: Ice Tower
+    world: 3
+    icon: {fileID: -1168890923, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Icicle
+    title: Icicle
+    world: 3
+    icon: {fileID: 1152678827, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Korobokkuru
+    title: Korobokkuru
+    world: 3
+    icon: {fileID: -1214677585, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Onil
+    title: Onil
+    world: 3
+    icon: {fileID: -1079143347, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Pengo
+    title: Pengo
+    world: 3
+    icon: {fileID: 1408062893, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Penguin
+    title: Penguin
+    world: 3
+    icon: {fileID: -1605870731, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Pygmin
+    title: Pygmin
+    world: 3
+    icon: {fileID: 838126543, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Skater
+    title: Skater
+    world: 3
+    icon: {fileID: 1578629738, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: SnowMan
+    title: Snow Man
+    world: 3
+    icon: {fileID: 2091852051, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Todora
+    title: Todora
+    world: 3
+    icon: {fileID: -200445869, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Yeti93
+    title: Yeti
+    world: 3
+    icon: {fileID: -1363082349, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Zubatto
+    title: Zubatto
+    world: 3
+    icon: {fileID: -1687229793, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BigBaloon
+    title: Big Balloon
+    world: 3
+    icon: {fileID: -1438841311, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BigTelpio
+    title: Big Telpio
+    world: 3
+    icon: {fileID: -1600512286, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: BirdRobotRed
+    title: Bird Robot Red
+    world: 3
+    icon: {fileID: 793455662, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Bon
+    title: Bon
+    world: 3
+    icon: {fileID: -599975360, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Checker93
+    title: Checker
+    world: 3
+    icon: {fileID: 1524917946, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Crasher
+    title: Crasher
+    world: 3
+    icon: {fileID: 1305258958, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Dash
+    title: Dash
+    world: 3
+    icon: {fileID: 1439557222, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Droid
+    title: Droid
+    world: 3
+    icon: {fileID: -900829612, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Gurun
+    title: Gurun
+    world: 3
+    icon: {fileID: -1987532009, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Heli
+    title: Heli
+    world: 3
+    icon: {fileID: 1686168215, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Hover Robot
+    title: Hover Robot
+    world: 3
+    icon: {fileID: 457607667, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Machinda
+    title: Machinda
+    world: 3
+    icon: {fileID: 2001661306, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: MechaBombSB3
+    title: Mecha Bomb 2
+    world: 3
+    icon: {fileID: -1579998814, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Roboface
+    title: Roboface
+    world: 3
+    icon: {fileID: 88013880, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Roboido
+    title: Roboido
+    world: 3
+    icon: {fileID: 1519313154, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - id: Tread
+    title: Tread
+    world: 3
+    icon: {fileID: 2083624122, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  giants:
+  - {fileID: -1561126635, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - {fileID: -1597749523, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}
+  - {fileID: 2041625470, guid: f1e73ceca6c7d6d42aef1337548b77d6, type: 3}

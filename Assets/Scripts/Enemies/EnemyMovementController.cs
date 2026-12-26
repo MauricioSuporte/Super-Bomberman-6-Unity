@@ -124,16 +124,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         if (!SceneManager.GetActiveScene().name.StartsWith("Stage_", System.StringComparison.Ordinal))
             return false;
 
-        StageSlot slot = SaveSystem.ActiveSlot;
-        if (slot == null || !slot.started)
-            return false;
-
-        NormalGameDifficulty difficulty = System.Enum.IsDefined(typeof(NormalGameDifficulty), slot.difficulty)
-            ? (NormalGameDifficulty)slot.difficulty
-            : NormalGameDifficulty.Normal;
-
-        return difficulty == NormalGameDifficulty.Hard ||
-               difficulty == NormalGameDifficulty.Hardcore;
+        return SaveSystem.GetActiveNormalGameDifficulty() is NormalGameDifficulty.Hard or NormalGameDifficulty.Hardcore;
     }
 
     protected virtual void OnDestroy()

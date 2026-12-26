@@ -54,27 +54,80 @@ public sealed partial class BattleModeMenu
     // Observers of an online room see the owner's stages.
     private string[] observedStageNames;
     private string observedStage;
-    private int observedStageCount;
+    private int observedOwnCount, observedPickCount;
     private bool ObservingMenu => observedStageNames != null;
-    private int CustomStageCount => ObservingMenu ? observedStageCount : SaveSystem.BattleCustomStages.Count;
+    private int OwnStageCount => ObservingMenu ? observedOwnCount : SaveSystem.OwnBattleStages;
+    private int PickedStageCount => ObservingMenu ? observedPickCount : SaveSystem.BattleCustomStages.Count - SaveSystem.OwnBattleStages;
 
-    private int VariantCount(int stage) => stage == BattleArenaLayout.CustomStage ? Mathf.Max(1, CustomStageCount) : BattleArenaLayout.Count;
+    // The last entry of the carousel. Offline its list begins with the way to the page that has all of them.
+    // A room is already running, so there the list only has what the owner brought.
+    private const int CommunityEntry = BattleArenaLayout.Last + 1;
+    private static bool CanVisitCommunity => !Assets.Scripts.Netcode.NetSync.IsOnline;
+    private static int FirstPick => CanVisitCommunity ? 1 : 0;
 
-    private string CustomStageName(int index) => ObservingMenu
-        ? index < observedStageNames.Length ? observedStageNames[index] : ""
-        : index < SaveSystem.BattleCustomStages.Count ? SaveSystem.BattleCustomStages[index].name : "";
+    private static bool IsMadeStage(int stage) => stage is BattleArenaLayout.CustomStage or CommunityEntry;
+    private static bool HasStageList(int stage) => stage == CommunityEntry || BattleArenaLayout.HasVariants(stage);
+    private bool CanChooseStage(int stage) => stage == CommunityEntry ? CanVisitCommunity || PickedStageCount > 0 : SaveSystem.IsBattleModeStageUnlocked(stage);
+
+    private int VariantCount(int stage) => stage switch
+    {
+        BattleArenaLayout.CustomStage => Mathf.Max(1, OwnStageCount),
+        CommunityEntry => Mathf.Max(1, PickedStageCount + FirstPick),
+        _ => BattleArenaLayout.Count
+    };
+
+    // The place of a row among all made stages. Negative for the row that opens the community.
+    private int RowToStage(int stage, int row) => stage != CommunityEntry ? row : row < FirstPick ? -1 : OwnStageCount + row - FirstPick;
+
+    private int ChosenRow(int stage)
+    {
+        var settings = SaveSystem.BattleConfigurationData;
+        int row = settings.battleModeStageIndex != BattleArenaLayout.CustomStage ? 0
+            : stage == CommunityEntry ? settings.battleVariant - OwnStageCount + FirstPick : settings.battleVariant;
+        return row >= 0 && row < VariantCount(stage) ? row : 0;
+    }
+
+    private void FocusChosenStage()
+    {
+        int stage = SaveSystem.GetBattleModeStageIndex();
+        if (stage == BattleArenaLayout.CustomStage && SaveSystem.BattleConfigurationData.battleVariant >= OwnStageCount) stage = CommunityEntry;
+        if (ReturnToCommunity)
+        {
+            stage = CommunityEntry;
+            variantChoice = PickedStageCount > 0 ? ChosenRow(stage) + 1 : 0;
+        }
+        ReturnToCommunity = false;
+        selectedStageIndex = Mathf.Clamp(stage - FirstStage, 0, GetBattleStageCount() - 1);
+    }
+
+    private System.Collections.IEnumerator VisitCommunity()
+    {
+        confirmed = true;
+        yield return FadeOutRoutine();
+        StageEditorController.OpenCommunityNext = CommunityStage.Battle;
+        LoadScene(StageTestPlay.EditorScene);
+        while (true) yield return null; // The flow of the match ends here.
+    }
+
+    private string MadeStageName(int stage, int row)
+    {
+        if (ObservingMenu) return row < observedStageNames.Length ? observedStageNames[row] : "";
+        int index = RowToStage(stage, row);
+        return index < 0 ? StageText.Get("CommunityFind") : index < SaveSystem.BattleCustomStages.Count ? SaveSystem.BattleCustomStages[index].name : "";
+    }
 
     private CustomStage shownCustomStage;
     private Sprite settingsPreview;
     private string settingsPreviewOf;
 
-    private CustomStage CustomStageAt(int index)
+    private CustomStage MadeStageAt(int stage, int row)
     {
         if (ObservingMenu) return string.IsNullOrEmpty(observedStage) ? null : CustomStage.FromJson(observedStage);
-        return index < SaveSystem.BattleCustomStages.Count ? SaveSystem.BattleCustomStages[index] : null;
+        int index = RowToStage(stage, row);
+        return index >= 0 && index < SaveSystem.BattleCustomStages.Count ? SaveSystem.BattleCustomStages[index] : null;
     }
 
-    private string GetBattleStageTitle(int stage) => string.Format(GameTextDatabase.Common.Stage, stage);
+    private string GetBattleStageTitle(int stage) => stage == CommunityEntry ? StageText.Get("Community") : string.Format(GameTextDatabase.Common.Stage, stage);
 
     // The last screen before the match shows the chosen stage itself.
     private Sprite GetSettingsThumbnail(int stage)
@@ -92,21 +145,29 @@ public sealed partial class BattleModeMenu
         return settingsPreview;
     }
 
-    private void ShowCustomVariants(int index)
+    private void ShowCustomVariants(int stage, int index)
     {
+        int count = VariantCount(stage);
         // Five names fit. The list follows the hand.
-        int first = Mathf.Clamp(index - 2, 0, Mathf.Max(0, CustomStageCount - variantLabels.Length));
+        int first = Mathf.Clamp(index - 2, 0, Mathf.Max(0, count - variantLabels.Length));
         for (int i = 0; i < variantLabels.Length; i++)
         {
-            string more = i == 0 && first > 0 || i == variantLabels.Length - 1 && first + variantLabels.Length < CustomStageCount ? " <color=#8f86a6>...</color>" : "";
-            variantLabels[i].text = first + i < CustomStageCount ? $"<noparse>{CustomStageName(first + i)}</noparse>{more}" : "";
+            string more = i == 0 && first > 0 || i == variantLabels.Length - 1 && first + variantLabels.Length < count ? " <color=#8f86a6>...</color>" : "";
+            variantLabels[i].text = first + i < count ? $"<noparse>{MadeStageName(stage, first + i)}</noparse>{more}" : "";
         }
-        variantStageNumber.text = $"{GetBattleStageTitle(BattleArenaLayout.CustomStage)} - {index + 1}/{CustomStageCount}";
-        variantStageName.text = $"<noparse>{CustomStageName(index)}</noparse>";
-        shownCustomStage = CustomStageAt(index);
+        variantStageNumber.text = stage == CommunityEntry ? GetBattleStageTitle(stage) : $"{GetBattleStageTitle(stage)} - {index + 1}/{count}";
+        variantStageName.text = $"<noparse>{MadeStageName(stage, index)}</noparse>";
+        shownCustomStage = MadeStageAt(stage, index);
         ReleaseVariantSprite(variantPreviews[0]);
         variantMap.sprite = variantPreviews[0] = shownCustomStage != null ? StagePainter.Preview(shownCustomStage) : null;
+        variantMap.rectTransform.sizeDelta = new Vector2(416, 352);
         variantMap.color = shownCustomStage != null ? Color.white : Color.clear;
+        if (stage == CommunityEntry && RowToStage(stage, index) < 0)
+        {
+            variantMap.sprite = GetBattleStageThumbnail(stage);
+            variantMap.rectTransform.sizeDelta = new Vector2(336, 336);
+            variantMap.color = Color.white;
+        }
         for (int i = 0; i < variantStarts.Length; i++)
         {
             variantStarts[i].enabled = shownCustomStage != null;
@@ -158,7 +219,7 @@ public sealed partial class BattleModeMenu
         variantContent.blocksRaycasts = false;
         variantThumbnail = CreateStageThumbnail(variantPanel, "SelectedStage");
         variantStageNumber = VariantLabel("StageNumber", -308, 248, 320, 24);
-        variantStageName = VariantLabel("StageName", -308, 200, 384, 32);
+        variantStageName = VariantLabel("StageName", -308, 200, 344, 32);
         variantMap = CreateStageThumbnail(content, "Layout");
         variantMap.rectTransform.anchoredPosition = new Vector2(-192, -60);
         variantMap.rectTransform.sizeDelta = new Vector2(480, 416);
@@ -204,7 +265,7 @@ public sealed partial class BattleModeMenu
         variantContent.alpha = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.55f, 1f, progress));
 
         int stage = SelectedStage;
-        bool custom = stage == BattleArenaLayout.CustomStage;
+        bool custom = IsMadeStage(stage);
         if (previewStage != stage)
         {
             // Made stages are pictures of the arena alone. The others include the border.
@@ -229,7 +290,7 @@ public sealed partial class BattleModeMenu
         if (custom && (displayedVariant != index || shownCustomStage == null && !string.IsNullOrEmpty(observedStage)))
         {
             displayedVariant = index;
-            ShowCustomVariants(index);
+            ShowCustomVariants(stage, index);
         }
         else if (displayedVariant != index)
         {

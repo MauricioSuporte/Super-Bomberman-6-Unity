@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Assets.Scripts.Netcode
 {
-    public struct CoopSessionState : NetworkMessage { public string bossRush; }
+    public struct CoopSessionState : NetworkMessage { public string bossRush, adventure; }
 
     public partial class BombermanNetworkManager
     {
@@ -44,7 +44,11 @@ namespace Assets.Scripts.Netcode
         void InitializeCoopSessionClient()
         {
             InitializeCoopClient();
-            NetworkClient.RegisterHandler<CoopSessionState>(message => BossRushSession.ApplyOnlineState(message.bossRush));
+            NetworkClient.RegisterHandler<CoopSessionState>(message =>
+            {
+                BossRushSession.ApplyOnlineState(message.bossRush);
+                AdventureSession.ApplyOnlineState(message.adventure);
+            });
         }
 
         void ServerStartCoop(string initialScene = null)
@@ -59,6 +63,7 @@ namespace Assets.Scripts.Netcode
             GameSession.Instance?.SetActivePlayerIds(RoomPlayers);
             PlayerPersistentStats.RollbackStage();
             BossRushSession.CancelRun();
+            AdventureSession.End();
             if (RoomMode == OnlineRoomMode.BossRush)
                 BossRushSession.StartRun(BossRushDifficulty.NORMAL, new BossRushLoadoutPreset
                     { difficulty = BossRushDifficulty.NORMAL, life = 4, bombAmount = 3, explosionRadius = 3, speedUps = 2 });
@@ -67,12 +72,15 @@ namespace Assets.Scripts.Netcode
             ServerChangeScene(initialScene ?? (RoomMode == OnlineRoomMode.BossRush ? BossRushSession.GetCurrentStageSceneName() : "Stage_1-1"));
         }
 
+        static CoopSessionState CaptureCoopSession() => new()
+            { bossRush = BossRushSession.CaptureOnlineState(), adventure = AdventureSession.CaptureOnlineState() };
+
         void BroadcastCoopSession()
         {
             if (IsCoopRoom && NetworkServer.active)
                 foreach (var peer in NetworkServer.connections.Values)
                     if (peer != null && peer.isAuthenticated && peer != NetworkServer.localConnection)
-                        peer.Send(new CoopSessionState { bossRush = BossRushSession.CaptureOnlineState() });
+                        peer.Send(CaptureCoopSession());
         }
 
         // Used by existing campaign controllers; offline retains Unity's scene loading.
@@ -112,7 +120,16 @@ namespace Assets.Scripts.Netcode
             yield return new WaitForSecondsRealtime(3f);
             yield return new WaitForSecondsRealtime((float)(NetworkServer.sendInterval * Math.Max(2, NetworkClient.bufferTimeMultiplier) + .1));
             if (game == null || !NetworkServer.active || returningAfterDeparture || !IsCoopStage) yield break;
-            if (RoomMode == OnlineRoomMode.BossRush)
+            if (AdventureSession.Active)
+            {
+                if (AdventureSession.Advance()) AdventureSession.Load();
+                else
+                {
+                    BroadcastCoopSession();
+                    yield return AdventureClear.Show();
+                }
+            }
+            else if (RoomMode == OnlineRoomMode.BossRush)
             {
                 BossRushSession.CapturePlayerSurvivalStateFromScene();
                 BossRushSession.PauseTimer();

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Hawk Man
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 99A68B579C68B99CF2A852D530484E25F664BD12DFBCBAC7798455E2E564619B
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -3555891253810061736, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: -3807338909219894488, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: -7388762953560071475, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: -7659060646598807318, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 1010101010101010101, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 2020202020202020202, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 3030303030303030303, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 4040404040404040404, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 5050505050505050505, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 7503737364721068261, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 7819086707605913740, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  - {fileID: 8813107573155692297, guid: 4eec8cf301a266240863f342d8a6de61, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

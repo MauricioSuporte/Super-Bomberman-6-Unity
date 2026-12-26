@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Spider
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 36708E54669651A66DD7243DB50E48D123F6C15E03EE2D11E44DB87013BFD5C6
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4170001416389854545, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: -8275404645136863087, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 313946578756042643, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 3477275642033233475, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 5697265517911565219, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 6311182619918091128, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  - {fileID: 7513061571811696322, guid: dc80c54faf7001d46a74ba6ae8f0de65, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

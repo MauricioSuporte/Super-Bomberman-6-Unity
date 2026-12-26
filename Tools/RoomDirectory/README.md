@@ -1,6 +1,7 @@
 # Dedicated room supervisor
 
 See [dedicated-server.md](../../Docs/multiplayer/dedicated-server.md) for build, deployment, network access, logs and measurements.
+The same service keeps the stages published by players: see [comunidade-de-fases.md](../../Docs/multiplayer/comunidade-de-fases.md).
 
 Run backend tests: `python -m unittest discover -s Tools/RoomDirectory -p "test_*.py" -v`.
 

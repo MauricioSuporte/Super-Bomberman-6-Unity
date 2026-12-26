@@ -91,6 +91,7 @@ public class GameMusicController : MonoBehaviour
 
         defaultMusicLoopVolume = defaultMusicVolume;
         ApplyDefaultRoomMusicSettings();
+        UseAdventureSong();
         // The first scene controller is the persistent instance, so it does
         // not pass through ApplySceneMusicSettingsFrom. Preload here as well
         // to keep room transitions from synchronously loading their clips.
@@ -164,7 +165,17 @@ public class GameMusicController : MonoBehaviour
             deathMusic = sceneMusicController.deathMusic;
 
         ApplyDefaultRoomMusicSettings();
+        UseAdventureSong();
         PreloadDefaultMusic();
+    }
+
+    // Each stage of an adventure brings its own song to the same scene.
+    void UseAdventureSong()
+    {
+        if (AdventureSession.Song is not { } song) return;
+        defaultMusic = song.intro ? song.intro : song.loop;
+        defaultMusicLoop = song.intro ? song.loop : null;
+        defaultMusicVolume = defaultMusicLoopVolume = song.volume;
     }
 
     public void PlayMusic(AudioClip clip, float volume = 1f, bool loop = true, float pitch = 1f, bool restart = true)

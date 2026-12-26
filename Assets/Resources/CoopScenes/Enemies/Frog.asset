@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Frog
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 508E59B00632614003901FDF7EBB5E0BD5322A5A45F4D25563DF4CA2AA0A8A1E
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -1081280975163990012, guid: c61c70dbbd785d94592dca0567161b5d, type: 3}
+  - {fileID: -3072931601937957618, guid: c61c70dbbd785d94592dca0567161b5d, type: 3}
+  - {fileID: -3970644508504664309, guid: c61c70dbbd785d94592dca0567161b5d, type: 3}
+  - {fileID: -4292050155679725338, guid: c61c70dbbd785d94592dca0567161b5d, type: 3}
+  - {fileID: -8937333279313398460, guid: c61c70dbbd785d94592dca0567161b5d, type: 3}
+  - {fileID: 2012254204448798509, guid: c61c70dbbd785d94592dca0567161b5d, type: 3}
+  - {fileID: 2820143329777312509, guid: c61c70dbbd785d94592dca0567161b5d, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

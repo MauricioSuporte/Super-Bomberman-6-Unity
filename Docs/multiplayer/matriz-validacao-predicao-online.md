@@ -844,3 +844,33 @@ Artefatos Logs/P0-final-summary.json e P0-comparacao/correlation/motion-audit-ca
 | Peças da campanha, efeitos e regras novos | Servidor e dois clientes, quatro COMs, mapa igual no início e no fim | Atendido em loopback |
 | Entrada tardia | A sala recusa entrada com partida em andamento | Não se aplica |
 | R36H, WAN e host jogando | Sem execução | Pendente |
+
+### Criador de aventuras (26/12/2026)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Inimigos, portal, avanço e tela final | Servidor e dois clientes, 60 FPS, sem exceções | Atendido em loopback |
+| Três chefes grandes no Difícil e duelo | Servidor e dois clientes, derrota por comando de teste | Atendido em loopback |
+| Escolha da aventura pelo dono, pausa e saída | Sala comum, dono e amigo em idiomas diferentes | Atendido em loopback |
+| Luta vencida por jogadores, queda e reconexão no meio da aventura | Sem execução | Pendente |
+| R36H, WAN e host jogando | Sem execução | Pendente |
+
+### Comunidade de fases e recife novo (26/12/2026)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Aventura e batalha da comunidade numa sala criada pela lista | Servidor e dois clientes, mesma fase, uma partida contada por sala | Atendido em loopback |
+| Conclusão online com tempo e nome | Servidor e dois clientes, vitória por comando de teste | Atendido em loopback |
+| Stage_3-3 com a arte nova | Servidor e dois clientes, 60 FPS, sem exceções | Atendido em loopback |
+| R36H, Android, controle físico e WAN | Sem execução | Pendente |
+
+### Itens iniciais, chefes no difícil e água (26/12/2026)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Itens, vidas e montaria iniciais de uma fase criada | Servidor e dois clientes, iguais nos dois | Atendido em loopback |
+| Chefe gigante no Difícil com ataque exclusivo | Servidor e dois clientes, sincronizado | Atendido em loopback |
+| Fase da comunidade escolhida dentro da sala de batalha | Servidor e dois clientes, mesmo mapa | Atendido em loopback |
+| Stage_3-3 com o efeito novo de água | Servidor e dois clientes, 60 FPS | Atendido em loopback |
+| Arena 20 oficial online com a arte deste lote | Servidor e dois clientes, mesmo mapa, 60 FPS | Atendido em loopback |
+| R36H, Android, controle físico e WAN | Sem execução | Pendente |

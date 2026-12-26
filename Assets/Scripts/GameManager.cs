@@ -318,6 +318,9 @@ public class GameManager : MonoBehaviour
         if (autoResolveStageTilemaps)
             ResolveStageTilemapsIfNeeded();
 
+        if (AdventureSession.Active)
+            AdventureSession.PrepareStage();
+
         startingPickupCells = BattleArenaLayout.Apply(this);
         portalPrefab = Resources.Load<EndStagePortal>(portalResourcesPath);
 
@@ -364,10 +367,19 @@ public class GameManager : MonoBehaviour
                 : 0f;
         }
 
+        if (AdventureSession.Active)
+        {
+            var drawing = AdventureSession.Stage;
+            ApplyBattleModeHiddenItemAmounts(drawing.customItems ? drawing.items : AdventureSession.UsualItems());
+            // A boss keeps the way out until it falls.
+            portalAmount = drawing.boss == 0 ? 1 : 0;
+        }
+
         if (BossRushSession.IsActive && BossRushSession.IsBossRushScene(currentSceneName))
             BossRushTimerPresenter.EnsureInScene();
 
         EnemiesAlive = FindObjectsByType<EnemyMovementController>(FindObjectsInactive.Exclude).Length;
+        EnemiesAlive += AdventureStage.ExtraEnemies;
 
         if (startingPickupCells != null)
         {
@@ -831,8 +843,16 @@ public class GameManager : MonoBehaviour
         Shuffle(destructibleCells);
         int cursor = 0;
 
+        if (AdventureSession.Active)
+            ChoosePortalCell(destructibleCells);
         TryAssignPrefab(destructibleCells, ref cursor, portalPrefab != null ? portalPrefab.gameObject : null, portalAmount);
-        if (IsBattleModeScene())
+        if (AdventureSession.Active)
+        {
+            // Blocks that come back never bring a second portal.
+            portalAmount = 0;
+            TryAssignRandomSb5Eggs(destructibleCells, ref cursor, UnityEngine.Random.Range(randomEggsMin, randomEggsMax + 1));
+        }
+        else if (IsBattleModeScene())
             TryAssignRandomEggs(destructibleCells, ref cursor, randomEggsMin, randomEggsMax);
         else
             TryAssignRandomSb5Eggs(destructibleCells, ref cursor, randomSb5EggAmount);
@@ -878,6 +898,35 @@ public class GameManager : MonoBehaviour
                     hiddenObjectSpawnsByCell[destructibleCells[cursor]] =
                         hiddenObjectSpawnsByCell[destructibleCells[cursor % poolSize]];
         }
+    }
+
+    // The author may pick the block that hides the portal. It goes first in the list.
+    void ChoosePortalCell(List<Vector3Int> cells)
+    {
+        int chosen = AdventureSession.Stage.portal;
+        if (chosen < 0 || portalAmount <= 0) return;
+        var cell = BattleArenaLayout.Origin + new Vector3Int(chosen % CustomStage.Width, -(chosen / CustomStage.Width), 0);
+        int index = cells.IndexOf(cell);
+        if (index >= 0) (cells[0], cells[index]) = (cells[index], cells[0]);
+        else portalAmount = 0; // Nothing covers that cell, so the portal opens there in the end.
+    }
+
+    // True while a block still covers the way out.
+    internal bool PortalIsHidden
+    {
+        get
+        {
+            foreach (var entry in hiddenObjectSpawnsByCell)
+                if (portalPrefab != null && entry.Value == portalPrefab.gameObject && destructibleTilemap.HasTile(entry.Key)) return true;
+            return false;
+        }
+    }
+
+    internal void PlacePortal(Vector3Int cell)
+    {
+        if (portalPrefab == null) return;
+        Vector3 position = groundTilemap.GetCellCenterWorld(cell);
+        Assets.Scripts.Netcode.NetSpawn.Server(Instantiate(portalPrefab.gameObject, position, Quaternion.identity));
     }
 
     void TryAssignItem(List<Vector3Int> cells, ref int cursor, ItemType type, int amount)
@@ -1101,7 +1150,11 @@ public class GameManager : MonoBehaviour
             {
                 BossRushSession.ReturnToSelection(bossRushSceneName);
             }
-            else Assets.Scripts.Netcode.BombermanNetworkManager.ServerStartNextRound();
+            else
+            {
+                AdventureSession.Retry();
+                Assets.Scripts.Netcode.BombermanNetworkManager.ServerStartNextRound();
+            }
             yield break;
         }
 
@@ -1117,6 +1170,7 @@ public class GameManager : MonoBehaviour
             yield break;
         }
 
+        AdventureSession.Retry();
         Scene current = SceneManager.GetActiveScene();
         SceneManager.LoadScene(current.buildIndex);
     }
@@ -1155,6 +1209,14 @@ public class GameManager : MonoBehaviour
         }
 
         endStageTriggered = true;
+
+        if (AdventureSession.Active)
+        {
+            CaptureAllPlayersForStageEnd();
+            PlayerPersistentStats.CommitStage();
+            StartCoroutine(NextAdventureStageRoutine());
+            return;
+        }
 
         if (IsBattleModeScene())
         {
@@ -1209,6 +1271,13 @@ public class GameManager : MonoBehaviour
         }
 
         StartCoroutine(LoadNextStageRoutine());
+    }
+
+    IEnumerator NextAdventureStageRoutine()
+    {
+        yield return waitNextStageDelay;
+        if (AdventureSession.Advance()) AdventureSession.Load();
+        else yield return AdventureClear.Show();
     }
 
     IEnumerator LoadWorld3HallRoutine()
@@ -1719,6 +1788,13 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        // The rival of an adventure counts as the last enemy.
+        if (deadPlayer != null && AdventureSession.IsBoss(deadPlayer.PlayerId))
+        {
+            NotifyEnemyDied();
+            return;
+        }
+
         if (deadPlayer != null && deadPlayer.HasEasyNormalGameRespawn)
             return;
 
@@ -1849,7 +1925,7 @@ public class GameManager : MonoBehaviour
             {
                 bool isHardcoreDefeat = SaveSystem.GetActiveNormalGameDifficulty() == NormalGameDifficulty.Hardcore;
                 NormalGameOverOverlay.BeginGameOverTransition(isHardcoreDefeat);
-                if (isHardcoreDefeat)
+                if (isHardcoreDefeat && !AdventureSession.Active)
                     DeleteActiveHardcoreSaveSlot();
 
                 StartCoroutine(ShowNormalGameOverAfterDeathFadeRoutine());

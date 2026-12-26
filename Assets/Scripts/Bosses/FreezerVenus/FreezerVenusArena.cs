@@ -12,6 +12,11 @@ public sealed class FreezerVenusArena
 
     public FreezerVenusArena(GameManager manager) => this.manager = manager;
 
+    // Drawn stages also paint their frame on the floor. Only the playable cells count there.
+    public BoundsInt Bounds => AdventureSession.Active
+        ? new BoundsInt(BattleArenaLayout.Origin.x, BattleArenaLayout.Origin.y - CustomStage.Height + 1, 0, CustomStage.Width, CustomStage.Height, 1)
+        : Ground.cellBounds;
+
     public Vector3Int Cell(Vector3 position) => Ground != null ? Ground.WorldToCell(position) :
         new Vector3Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.y), 0);
 
@@ -44,7 +49,7 @@ public sealed class FreezerVenusArena
         if (IsStaticWalkable(best)) return best;
         float distance = float.PositiveInfinity;
         if (Ground == null) return best;
-        foreach (var cell in Ground.cellBounds.allPositionsWithin)
+        foreach (var cell in Bounds.allPositionsWithin)
         {
             if (!IsStaticWalkable(cell)) continue;
             float candidate = (Center(cell) - position).sqrMagnitude;
@@ -108,7 +113,7 @@ public sealed class FreezerVenusArena
     {
         var result = new List<Vector3Int>();
         if (Ground == null) return result;
-        BoundsInt bounds = Ground.cellBounds;
+        BoundsInt bounds = Bounds;
         int spawnY = Mathf.Clamp(Cell(origin).y, bounds.yMin, bounds.yMax - 1);
         for (int x = bounds.xMin; x < bounds.xMax; x++)
         {

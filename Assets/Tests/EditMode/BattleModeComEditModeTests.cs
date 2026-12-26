@@ -891,6 +891,41 @@ public abstract class BattleModeComEditModeTests
         }
     }
 
+    // The reef art was redrawn over the same cells: every piece still has to stop the players and the fire.
+    [Test]
+    public void ReefBorderIsSolidAndItsUrchinsMove([Values("BattleMode_20", "Stage_3-3")] string name)
+    {
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene($"Assets/Scenes/{name}.unity");
+        try
+        {
+            Tilemap walls = null;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var map in root.GetComponentsInChildren<Tilemap>(true)) if (map.name == "Indestructibles") walls = map;
+            int solid = 0, reef = 0, urchins = 0;
+            foreach (var cell in walls.cellBounds.allPositionsWithin)
+            {
+                var tile = walls.GetTile(cell);
+                if (!tile) continue;
+                solid++;
+                if (!UnityEditor.AssetDatabase.GetAssetPath(tile).Contains("/Stage_3-3/Reef/")) continue;
+                reef++;
+                Assert.IsTrue(walls.GetSprite(cell), cell.ToString());
+                Assert.AreEqual(Tile.ColliderType.Grid, walls.GetColliderType(cell), cell.ToString());
+                if (tile is not AnimatedTile urchin) continue;
+                urchins++;
+                Assert.AreEqual(44, urchin.m_AnimatedSprites.Length);
+                CollectionAssert.AllItemsAreNotNull(urchin.m_AnimatedSprites);
+            }
+            Assert.AreEqual(name == "Stage_3-3" ? 396 : 108, solid);
+            Assert.AreEqual(name == "Stage_3-3" ? 335 : 78, reef);
+            Assert.Greater(urchins, 0);
+        }
+        finally
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
     [Test]
     public void ReefSceneWiresEveryDeviceAndDrawsThemAboveTheSand()
     {

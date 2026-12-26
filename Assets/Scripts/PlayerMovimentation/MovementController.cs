@@ -526,7 +526,8 @@ public partial class MovementController : MonoBehaviour, IKillable
     public bool HasEasyNormalGameRespawn => IsPlayer() &&
         !BossRushSession.IsActive &&
         UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("Stage_", StringComparison.Ordinal) &&
-        SaveSystem.GetActiveNormalGameDifficulty() == Assets.Scripts.SaveSystem.NormalGameDifficulty.Easy;
+        SaveSystem.GetActiveNormalGameDifficulty() == Assets.Scripts.SaveSystem.NormalGameDifficulty.Easy &&
+        !AdventureSession.IsBoss(playerId);
 
     protected virtual void Awake()
     {
@@ -582,15 +583,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (!UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("Stage_", StringComparison.Ordinal))
             return;
 
-        Assets.Scripts.SaveSystem.StageSlot slot = SaveSystem.ActiveSlot;
-        if (slot == null || !slot.started)
-            return;
-
-        Assets.Scripts.SaveSystem.NormalGameDifficulty difficulty =
-            Enum.IsDefined(typeof(Assets.Scripts.SaveSystem.NormalGameDifficulty), slot.difficulty)
-                ? (Assets.Scripts.SaveSystem.NormalGameDifficulty)slot.difficulty
-                : Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal;
-
+        var difficulty = SaveSystem.GetActiveNormalGameDifficulty();
         if (difficulty != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard &&
             difficulty != Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore)
         {
@@ -3570,6 +3563,10 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (layer == enemyLayer && other.GetComponentInParent<EnemyMovementController>() is { IsSubmerged: true })
             return;
 
+        // The rival of an adventure and the enemies around it are on the same side.
+        if (layer == enemyLayer && AdventureSession.IsBoss(playerId) && IsPlayer())
+            return;
+
         if (Time.time < nextContactDamageTime)
             return;
 
@@ -3742,6 +3739,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         {
             if (!BossRushSession.IsActive &&
                 !IsBattleModeScene() &&
+                !AdventureSession.IsBoss(playerId) &&
                 SaveSystem.GetActiveNormalGameDifficulty() == Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore)
             {
                 GameSession.Instance?.MarkHardcorePlayerEliminated(playerId);

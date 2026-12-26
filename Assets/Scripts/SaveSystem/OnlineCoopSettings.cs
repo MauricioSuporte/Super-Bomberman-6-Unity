@@ -28,11 +28,17 @@ public static partial class SaveSystem
 
     public static byte PersonalCharacterUnlockMask => UnlockProgress.CharacterUnlockMask(coopOfflineData ?? Data);
 
-    public static string CaptureRoomOwnerSave()
+    // A room plays battles or the campaign. Sending both kinds of creations could pass the size limit.
+    public static string CaptureRoomOwnerSave(bool? battle = null)
     {
         var copy = GameplayCopy(coopOfflineData ?? Data);
+        if (battle == true) copy.customAdventures.Clear();
+        if (battle == false) { copy.customStages.Clear(); copy.battleCustomStage = ""; }
         // Pictures from the owner's folder stay there. The others play with the standard tiles.
         foreach (var stage in copy.customStages) stage.DropUserTiles();
+        DropUserTiles(copy.customAdventures);
+        PackPicks(copy, battle);
+        PersonalProfile.communityChosen = ""; // The room opens on it once.
         copy.stageEditorDraft = "";
         copy.battleCustomStage = CustomStage.FromJson(copy.battleCustomStage)?.DropUserTiles().ToJson() ?? "";
         return JsonUtility.ToJson(copy);
@@ -42,6 +48,9 @@ public static partial class SaveSystem
         var copy = GameplayCopy(Data);
         // The server already has the owner's stages. Progress updates go to everybody and stay small.
         copy.customStages = new System.Collections.Generic.List<CustomStage>();
+        copy.customAdventures = new System.Collections.Generic.List<string>();
+        copy.communityPicks = new System.Collections.Generic.List<CommunityPick>();
+        copy.communityChosen = "";
         copy.stageEditorDraft = "";
         copy.battleCustomStage = "";
         if (HasOnlineBattleSettings)
@@ -82,6 +91,8 @@ public static partial class SaveSystem
             saved.controls = coopOfflineData.controls; saved.touchControls = coopOfflineData.touchControls;
             saved.videoSettings = coopOfflineData.videoSettings; saved.language = coopOfflineData.language;
             saved.customStages = coopOfflineData.customStages; saved.battleCustomStage = coopOfflineData.battleCustomStage;
+            saved.customAdventures = coopOfflineData.customAdventures;
+            saved.communityPicks = coopOfflineData.communityPicks; saved.communityChosen = "";
             saved.stageEditorMusic = coopOfflineData.stageEditorMusic; saved.stageEditorTourSeen = coopOfflineData.stageEditorTourSeen;
             saved.stageEditorTouchButtons = coopOfflineData.stageEditorTouchButtons;
             saved.stageEditorDraft = coopOfflineData.stageEditorDraft;

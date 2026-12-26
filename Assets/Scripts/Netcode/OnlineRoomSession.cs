@@ -658,7 +658,7 @@ namespace Assets.Scripts.Netcode
             if (!NetworkServer.active)
             {
                 if (DedicatedRoom && IsRoomAdmin && NetworkClient.isConnected && InLobbyScene())
-                    NetworkClient.Send(new OnlineConfigureRoomMessage { ownerSave = global::SaveSystem.CaptureRoomOwnerSave(), bossDifficulty = (int)BossRushProgress.GetSelectedDifficulty() });
+                    NetworkClient.Send(new OnlineConfigureRoomMessage { ownerSave = global::SaveSystem.CaptureRoomOwnerSave(RoomMode == OnlineRoomMode.BattleMode), bossDifficulty = (int)BossRushProgress.GetSelectedDifficulty() });
                 return;
             }
             if (RoomMode != OnlineRoomMode.BattleMode)
@@ -776,6 +776,7 @@ namespace Assets.Scripts.Netcode
             RoomSpectators = Array.Empty<string>(); RoomSpectatorLimit = 0;
             MenuView = CharacterView = FlowView = "";
             BossRushSession.CancelRun();
+            AdventureSession.End();
             global::SaveSystem.EndOnlineBattleSettings();
             global::SaveSystem.EndOnlineCoopSettings();
             PlayerPersistentStats.ResetSessionForReturnToTitle();
@@ -792,7 +793,7 @@ namespace Assets.Scripts.Netcode
             base.OnServerReady(connection);
             if (!newlyReady || !IsSpectatorConnection(connection)) return;
             NetworkServer.SpawnObserversForConnection(connection);
-            if (IsCoopRoom) connection.Send(new CoopSessionState { bossRush = BossRushSession.CaptureOnlineState() });
+            if (IsCoopRoom) connection.Send(CaptureCoopSession());
             BroadcastRoom();
             if (GamePauseController.Instance != null)
                 connection.Send(new OnlinePauseMessage { state = GamePauseController.Instance.CaptureOnlinePause() });
@@ -820,19 +821,28 @@ namespace Assets.Scripts.Netcode
         public override void OnServerSceneChanged(string sceneName)
         {
             base.OnServerSceneChanged(sceneName);
+            if (sceneName == AdventureSession.SceneName)
+            {
+                if (AdventureSession.HasBomberBoss) SpawnComputer(StageBoss.PlayerId);
+                return;
+            }
             if (!sceneName.StartsWith("BattleMode_", StringComparison.Ordinal)) return;
             var modes = global::SaveSystem.GetBattleModePlayerControlModes();
             for (int i = 0; i < modes.Length; i++)
             {
                 if (modes[i] != BattleModePlayerControlMode.Com) continue;
-                int id = i + 1;
-                var player = Instantiate(playerPrefab, ResolveSpawnPosition(id), Quaternion.identity);
-                if (player.TryGetComponent<NetworkPlayerSetup>(out var setup)) setup.ServerAssignPlayerId(id);
-                PrepareOnlinePlayer(player, id, true);
-                NetworkServer.Spawn(player);
-                RegisterRoundPlayerSpawn(id);
+                SpawnComputer(i + 1);
             }
             SyncActivePlayersToSession();
+        }
+
+        void SpawnComputer(int id)
+        {
+            var player = Instantiate(playerPrefab, ResolveSpawnPosition(id), Quaternion.identity);
+            if (player.TryGetComponent<NetworkPlayerSetup>(out var setup)) setup.ServerAssignPlayerId(id);
+            PrepareOnlinePlayer(player, id, true);
+            NetworkServer.Spawn(player);
+            RegisterRoundPlayerSpawn(id);
         }
 
         public override void ServerChangeScene(string newSceneName)

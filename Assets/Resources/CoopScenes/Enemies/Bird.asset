@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Bird
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 5F8DD163A3B94F6580409EBE561BD0FC77BCCEC5539C4810377F9207D31479F6
+  sprites:
+  - {fileID: -1541185116755645340, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: -4149934595963105807, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: -4707087360650073701, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: -4827707636881581855, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: -5777165911923163042, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: -718738155, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: -7244326810937587108, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: -7539312255568441087, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: 1017389484513523879, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: 1556285599157145237, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: 4020949604463184889, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: 5418642741358205349, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: 6933443016386362709, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  - {fileID: 7594946928465381366, guid: ffa98b555d0340346af1c076661084b6, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

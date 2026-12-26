@@ -273,10 +273,12 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
 
         if (sceneName.StartsWith("Stage_", StringComparison.Ordinal))
         {
-            activity.Details = BossRushSession.IsActive
+            activity.Details = AdventureSession.Active
+                ? "Adventure - " + FormatNormalGameDifficulty(AdventureSession.Difficulty)
+                : BossRushSession.IsActive
                 ? "Boss Rush - " + FormatBossRushDifficulty(BossRushSession.CurrentDifficulty)
                 : "Normal Game - " + FormatNormalGameDifficulty(SaveSystem.GetActiveNormalGameDifficulty());
-            activity.State = FormatStageName(sceneName) + " - " + playerText;
+            activity.State = (AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
             return activity;
         }
 
@@ -321,7 +323,7 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
 
             case StageTestPlay.EditorScene:
                 activity.Details = "Creating a stage";
-                activity.State = "Battle Mode";
+                activity.State = "Stage Creator";
                 break;
 
             case "ControlsMenu":

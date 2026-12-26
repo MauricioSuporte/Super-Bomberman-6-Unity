@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Assets.Scripts.SaveSystem;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -12,14 +13,17 @@ public static class StageTestPlay
     public static StageDraft Draft { get; set; }
     public static bool Returned { get; set; }
 
+    // A quick match on a stage of the community. It ends on the page of the stage instead of the editor.
+    public static bool FromCommunity { get; set; }
+
     public static int Opponents { get; set; } = 3;
-    public static bool Alone => CustomArena.Testing && Opponents == 0;
+    public static bool Alone => CustomArena.Testing && !AdventureSession.Active && Opponents == 0;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
     {
         Draft = null;
-        Returned = false;
+        Returned = FromCommunity = false;
         Opponents = 3;
         SceneManager.sceneLoaded -= AddButton;
     }
@@ -51,16 +55,39 @@ public static class StageTestPlay
             GameSession.Instance.EndBattleMatch();
             GameSession.Instance.SetActivePlayerIds(players);
         }
-        CustomArena.Testing = true;
-        SceneManager.sceneLoaded -= AddButton;
-        SceneManager.sceneLoaded += AddButton;
+        Prepare();
         StagePreIntroPlayersWalk.SkipOnNextLoad();
         SceneManager.LoadScene(arenaScene);
     }
 
+    // Set while the whole adventure is tried from its list of stages.
+    public static bool FromList { get; set; }
+    public static NormalGameDifficulty Difficulty { get; set; } = NormalGameDifficulty.Normal;
+
+    static void Prepare()
+    {
+        CustomArena.Testing = true;
+        SceneManager.sceneLoaded -= AddButton;
+        SceneManager.sceneLoaded += AddButton;
+    }
+
+    // One player tries the adventure, from any of its stages. The save files never hear about it.
+    public static void StartAdventure(CustomAdventure adventure, int first, NormalGameDifficulty difficulty)
+    {
+        PlayerPersistentStats.EnsureSessionBooted();
+        if (GameSession.Instance != null)
+        {
+            GameSession.Instance.EndBattleMatch();
+            GameSession.Instance.SetActivePlayerIds(new List<int> { 1 });
+        }
+        Prepare();
+        AdventureSession.Begin(adventure, first, difficulty);
+        AdventureSession.Load();
+    }
+
     static void AddButton(Scene scene, LoadSceneMode mode)
     {
-        if (CustomArena.Testing && scene.name == arenaScene) StageTestButton.Create();
+        if (CustomArena.Testing && scene.name is AdventureSession.SceneName || CustomArena.Testing && scene.name == arenaScene) StageTestButton.Create();
         else SceneManager.sceneLoaded -= AddButton;
     }
 
@@ -81,7 +108,9 @@ public static class StageTestPlay
     {
         if (!CustomArena.Testing) return;
         CustomArena.Testing = false;
-        Returned = true;
+        if (FromCommunity) CommunityPlay.Returned = true;
+        else Returned = true;
+        FromCommunity = false;
         SaveSystem.EndOnlineBattleSettings();
     }
 }

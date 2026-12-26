@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Assets.Scripts.SaveSystem;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -35,7 +36,166 @@ public sealed class StageEditorEditModeTests
             if (!StageText.Has(name) || !StageText.Has(name + "Info")) missing.Add(name);
         foreach (string issue in new[] { "BoilerNoFuse", "ButtonNoFork", "ForkNoButton", "FuseLoose", "FuseNoBoiler", "LonePortal", "NoLane", "NoRoom", "RailNoStation", "SpawnInWall", "SpawnTrapped", "StationNoRail", "TooMany" })
             if (!StageText.Has("Issue" + issue)) missing.Add("Issue" + issue);
+        foreach (string kind in System.Enum.GetNames(typeof(StageBoss.Kind))) if (!StageText.Has("Boss" + kind)) missing.Add("Boss" + kind);
+        foreach (var mount in StageBoss.Mounts) if (!StageText.Has("Mount" + mount)) missing.Add("Mount" + mount);
+        foreach (var item in StageBoss.Items) if (!StageText.Has("Item" + item)) missing.Add("Item" + item);
+        foreach (StageLayer layer in System.Enum.GetValues(typeof(StageLayer)))
+            if (layer != StageLayer.Start && (!StageText.Has("Show" + layer) || !StageText.Has("Clear" + layer))) missing.Add("Show, Clear " + layer);
+        foreach (string key in new[]
+                 {
+                     "BossKind", "BossLevel", "BossCharacter", "BossColor", "BossLife", "BossMount", "BossPlace", "StageSong", "PortalPlace", "ModeNormal", "ModeBattle",
+                     "TabEnemies", "TabBoss", "StartsBottom", "EditEnemyLimit", "ItemsHelpAdventure", "ItemsHelpMouseAdventure",
+                     "IssueEnemyInWall", "IssueNoEnemies", "IssueEnemyFar", "IssueEnemyNear", "IssuePortalFar"
+                 })
+            if (!StageText.Has(key)) missing.Add(key);
         Assert.That(missing, Is.Empty);
+    }
+
+    static StageDraft AdventureDraft(CustomStage stage)
+    {
+        stage.adventure = "test";
+        return new StageDraft(stage.Normalize());
+    }
+
+    [Test]
+    public void EnemiesAndThePortalNeverShareACellWithAWallOrAStart()
+    {
+        var foes = StageFoes.All.entries.Select(entry => entry.id).ToArray();
+        var random = new System.Random(3);
+        for (int round = 0; round < 24; round++)
+        {
+            var draft = AdventureDraft(StageTemplates.Surprise(round));
+            if (round % 3 == 0) draft.Change(stage => stage.boss = 1 + round / 3);
+            for (int step = 0; step < 300; step++)
+            {
+                int x = random.Next(13), y = random.Next(11);
+                draft.Mirror = (StageMirror)random.Next(4);
+                switch (random.Next(9))
+                {
+                    case 0: draft.Paint(StageBrush.Of(StageLayer.Wall, "4"), x, y); break;
+                    case 1: draft.Paint(StageBrush.Of(StageLayer.Block, "6"), x, y); break;
+                    case 2: draft.Paint(new StageBrush { layer = StageLayer.Start, start = random.Next(5), turn = '0' }, x, y); break;
+                    case 3: draft.Paint(new StageBrush { layer = StageLayer.Start, start = StageDraft.Portal, turn = '0' }, x, y); break;
+                    case 4: draft.Erase(x, y); break;
+                    case 5: draft.Paint(StageBrush.Of(StageGimmick.All[random.Next(StageGimmick.All.Length)].symbol), x, y); break;
+                    case 6: draft.Paste(draft.Copy(new RectInt(random.Next(9), random.Next(8), 4, 3)).Turned(), random.Next(-2, 12), random.Next(-2, 10)); break;
+                    default: draft.Paint(StageBrush.Of(StageLayer.Enemy, foes[random.Next(foes.Length)]), x, y); break;
+                }
+                string about = $"round {round} step {step}", json = draft.Stage.ToJson();
+                Assert.That(CustomStage.FromJson(json).ToJson(), Is.EqualTo(json), about);
+                var layout = new CustomLayout(draft.Stage);
+                Assert.That(draft.Stage.EnemyCount, Is.LessThanOrEqualTo(CustomStage.MaxEnemies), about);
+                if (draft.Stage.portal >= 0) Assert.That(layout.IsWall(draft.Stage.portal % 13, draft.Stage.portal / 13), Is.False, "portal in a wall, " + about);
+                for (int cell = 0; cell < CustomStage.Cells; cell++)
+                {
+                    if (draft.Stage.Foe(cell) == null) continue;
+                    Assert.That(layout.IsWall(cell % 13, cell / 13), Is.False, $"enemy in a wall {cell}, {about}");
+                    Assert.That(System.Array.IndexOf(draft.Stage.spawns, cell, 0, draft.Stage.Starts), Is.LessThan(0), $"enemy on a start {cell}, {about}");
+                }
+                foreach (var block in layout.PlacementCells(step)) Assert.That(draft.Stage.Foe(CustomStage.Index(block.x, block.y)), Is.Null, "random block on an enemy, " + about);
+            }
+        }
+    }
+
+    [Test]
+    public void EveryTemplateOfAnAdventureIsPlayable()
+    {
+        for (int kind = 1; kind < StageBoss.Kinds; kind++)
+        {
+            var room = StageTemplates.BossRoom(kind);
+            Assert.That(new CustomLayout(room).Issues, Is.Empty, "boss " + kind);
+            Assert.That(room.boss, Is.EqualTo(kind));
+            Assert.That(room.wallCells.Count(cell => cell != CustomStage.Empty), Is.EqualTo(30), "the pillars of the campaign, boss " + kind);
+            Assert.That(room.spawns.All(spawn => room.wallCells[spawn] == CustomStage.Empty), Is.True, "boss " + kind);
+        }
+        for (int stage = 1; stage <= BattleArenaLayout.Last; stage++)
+        {
+            var filled = StageTemplates.Populate(StageTemplates.FromArena(stage, 0));
+            Assert.That(filled.EnemyCount, Is.InRange(stage == 16 ? 2 : 4, 4), "arena " + stage); // The maze has little room.
+            Assert.That(new CustomLayout(filled).Issues.Select(issue => issue.key), Is.Empty, "arena " + stage);
+        }
+    }
+
+    [Test]
+    public void AdventureCodesBringTheSameStagesBack()
+    {
+        var adventure = CustomAdventure.Create("Ilha");
+        for (int i = 1; i < StageBoss.Kinds; i++) adventure.stages.Add(StageTemplates.BossRoom(i));
+        adventure.stages.Add(StageTemplates.Populate(StageTemplates.FromArena(9, 0)));
+        adventure.Normalize();
+        var back = CustomAdventure.FromCode(adventure.ToCode());
+        Assert.That(back.ToJson(), Is.EqualTo(adventure.ToJson()));
+        Assert.That(CustomAdventure.FromCode(adventure.stages[0].ToCode()), Is.Null, "a stage is not an adventure");
+        Assert.That(CustomStage.FromCode(adventure.ToCode()), Is.Null, "an adventure is not a stage");
+        foreach (string bad in new[] { null, "", "SB6A-", "SB6A-hello", adventure.ToCode().Substring(0, 90) }) Assert.That(CustomAdventure.FromCode(bad), Is.Null, bad);
+        var copy = adventure.Copy().Renewed();
+        Assert.That(copy.stages.Select(stage => stage.id).Intersect(adventure.stages.Select(stage => stage.id)), Is.Empty);
+        Assert.That(copy.stages.All(stage => stage.adventure == copy.id), Is.True);
+    }
+
+    [Test]
+    public void TheListOfEnemiesLoadsAndEveryOneCanBeDrawn()
+    {
+        Assert.That(StageFoes.All.entries.Length, Is.GreaterThan(40));
+        Assert.That(StageFoes.All.entries.Select(entry => entry.title), Is.Unique);
+        Assert.That(StageFoes.All.giants.Length, Is.EqualTo(3));
+        foreach (var entry in StageFoes.All.entries)
+        {
+            Assert.That(entry.icon, Is.Not.Null, entry.id);
+            Assert.That(entry.icon.texture.isReadable, Is.True, entry.id);
+            Assert.That(StageFoe.Load(entry.id), Is.Not.Null, entry.id);
+        }
+        for (int kind = 2; kind < StageBoss.Kinds; kind++) Assert.That(StageFoe.Load("Boss " + (StageBoss.Kind)kind), Is.Not.Null);
+        foreach (string song in StageMusic.Campaign)
+            Assert.That(StageMusic.OfStage(new CustomStage { song = StageMusic.CampaignPrefix + song }, 0)?.loop, Is.Not.Null, song);
+    }
+
+    [Test]
+    public void EnemiesOfAnAdventureCarryNoCoreMechanism()
+    {
+        int carriers = 0;
+        foreach (var entry in StageFoes.All.entries)
+        {
+            var prefab = StageFoe.Load(entry.id).prefab;
+            if (!prefab.GetComponentInChildren<CoreMechanismsDestructible>(true)) continue;
+            carriers++;
+            var enemy = AdventureStage.Spawn(prefab, Vector3.zero, null);
+            try { Assert.That(enemy.GetComponentsInChildren<CoreMechanismsDestructible>(true), Is.Empty, entry.id); }
+            finally { Object.DestroyImmediate(enemy); }
+        }
+        Assert.That(carriers, Is.GreaterThan(0));
+    }
+
+    [Test]
+    public void ABombOfTheRivalHasOnePower()
+    {
+        var items = StageBoss.FitItems(null, true);
+        for (int i = 0; i < StageBoss.Items.Length; i++) for (int turn = 0; turn < 3; turn++)
+        {
+            StageBoss.Give(items, i, 1);
+            Assert.That(StageBoss.FitItems(items, true), Is.EqualTo(items), $"{StageBoss.Items[i]} {turn}");
+        }
+    }
+
+    [Test]
+    public void AnAdventureWalksThroughItsStages()
+    {
+        CustomArena.Testing = true; // Keeps the progress of the player out of it.
+        try
+        {
+            var adventure = CustomAdventure.Create("Run");
+            for (int i = 0; i < 3; i++) adventure.stages.Add(StageTemplates.Populate(StageTemplates.Open()));
+            adventure.stages[1].boss = 1;
+            adventure.Normalize();
+            AdventureSession.Begin(adventure, 1, NormalGameDifficulty.Hard);
+            Assert.That(AdventureSession.HasBomberBoss, Is.True);
+            Assert.That(AdventureSession.IsBoss(StageBoss.PlayerId), Is.True);
+            Assert.That(AdventureSession.Advance(), Is.True);
+            Assert.That(AdventureSession.IsLast && !AdventureSession.HasBomberBoss, Is.True);
+            Assert.That(AdventureSession.Advance(), Is.False);
+            Assert.That(AdventureSession.Cleared, Is.True);
+        }
+        finally { AdventureSession.End(); CustomArena.Testing = false; }
     }
 
     [Test]
@@ -136,10 +296,10 @@ public sealed class StageEditorEditModeTests
     public void RandomEditingNeverBreaksAStage()
     {
         var random = new System.Random(7);
-        for (int round = 0; round < 12; round++)
+        for (int round = 0; round < 24; round++)
         {
             var draft = new StageDraft(StageTemplates.Surprise(round));
-            for (int step = 0; step < 150; step++)
+            for (int step = 0; step < 300; step++)
             {
                 int x = random.Next(13), y = random.Next(11);
                 var gimmick = StageGimmick.All[random.Next(StageGimmick.All.Length)];
@@ -213,6 +373,23 @@ public sealed class StageEditorEditModeTests
             save.customStages.Add(stage);
         }
         Assert.That(JsonUtility.ToJson(save).Length, Is.LessThan(90000));
+    }
+
+    [Test]
+    public void FullAdventuresFitInTheOnlineSave()
+    {
+        var adventure = CustomAdventure.Create(new string('W', CustomStage.MaxName));
+        for (int i = 0; i < CustomAdventure.MaxStages; i++)
+        {
+            var stage = StageTemplates.Populate(StageTemplates.FromArena(1 + i, i % 5));
+            stage.name = new string('W', CustomStage.MaxName);
+            stage.boss = 1;
+            stage.customItems = true;
+            adventure.stages.Add(stage);
+        }
+        string code = adventure.Normalize().ToCode();
+        Assert.That(code.Length * SaveSystem.MaxAdventures, Is.LessThan(110000), "ten adventures"); // The server refuses saves above 128 KB.
+        Assert.That(CustomAdventure.FromCode(code)?.stages.Count, Is.EqualTo(CustomAdventure.MaxStages));
     }
 
     [Test]

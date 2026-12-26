@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: SnowMan
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 00FCA5A3F03D94C1424B7725698BA6A7D2533A4900CBF5E07C65C58D04FC20D7
+  sprites:
+  - {fileID: -1934001917265337440, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -6026495694725396871, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -7498098951255080088, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -7515700247778222092, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -7651093318302700810, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 1838611874682933736, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 3988719518344946634, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 5625203360983413074, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 7157461244647499458, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -1504845847226409879, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: -201163469973373520, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: -3456164949570380018, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: -365531292833570138, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: -4169742112990014019, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: -6584761258424312735, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: -6813739308409768405, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: -957133212057947837, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: 1757752895982187790, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: 8051394799075408105, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  - {fileID: 972413539032804077, guid: 524dea6f085630349a31871313ff708f, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

@@ -18,7 +18,7 @@ public sealed class StageTestButton : MonoBehaviour
     {
         ui = new StageUi(transform);
         page = new StagePage(ui, "Test");
-        button = page.Add(Area, StageText.Get("Editor"), StageIcons.Get(StageIcon.Left), size: 6f, color: StageUi.Good);
+        button = page.Add(Area, StageText.Get(StageTestPlay.FromCommunity ? "Back" : "Editor"), StageIcons.Get(StageIcon.Left), size: 6f, color: StageUi.Good);
         if (Mouse.current != null) last = Mouse.current.position.ReadValue();
         page.root.gameObject.SetActive(Application.isMobilePlatform);
     }

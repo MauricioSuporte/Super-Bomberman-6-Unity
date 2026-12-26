@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Pikarin
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 1C35610F72D0471FB55409828291E2334BA34FB5B602B0649C6FF49FA490E99E
+  sprites:
+  - {fileID: -1002724711, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -1033927752, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -1098689047, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -1165968134, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -1203741218, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -1306907940, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -342670929, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -6225243965795891894, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -6448286723908150037, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -860044696591623153, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 1188726602, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 1270408780, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 1973769453837589174, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 2498109727567305048, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 365248993, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 5643792100877825927, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 5817743482627401079, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 587147788, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 5883246018868120125, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 60280953, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 7399114283605186540, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: 75717503, guid: 63a29d5cb9f305e4c953507678ec0f54, type: 3}
+  - {fileID: -1488558319661869774, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5427934351343933045, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5494614063893397770, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -6647632493804449350, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 1445799458632272015, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 3934497181408197059, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 7003975502510558183, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  tiles: []
+  materials: []
+  sounds:
+  - {fileID: 8300000, guid: 95fa76ce6d1f33c498e5165cec574d98, type: 3}
+  resourceSoundPaths: []

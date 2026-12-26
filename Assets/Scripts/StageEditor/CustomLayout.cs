@@ -26,6 +26,23 @@ public sealed class CustomLayout
     readonly List<StageIssue> issues = new();
     int button = -1, fork = -1;
 
+    // Where the enemies of an adventure stage appear, and every cell the players can walk to in the end.
+    readonly List<int> enemyCells = new();
+    readonly bool[] reach = new bool[CustomStage.Cells];
+    public IReadOnlyList<int> EnemyCells => enemyCells;
+
+    // Everything that StageFoe loads for this stage, each kind once and always in the same order.
+    public List<string> Foes()
+    {
+        var result = new List<string>();
+        foreach (int cell in enemyCells)
+            if (Stage.Foe(cell) is { } id && !result.Contains(id)) result.Add(id);
+        result.Sort(System.StringComparer.Ordinal);
+        if (Stage.InAdventure && StageBoss.IsGiant(Stage.boss)) result.Add("Boss " + (StageBoss.Kind)Stage.boss);
+        return result;
+    }
+    public bool Reaches(int x, int y) => In(x, y) && reach[At(x, y)];
+
     public IReadOnlyList<StageIssue> Issues => issues;
     public IReadOnlyList<List<Vector2Int>> Fuses => fuses;
 
@@ -36,7 +53,9 @@ public sealed class CustomLayout
         TraceFuse();
         TraceRails();
         ReadMechanics();
+        PlaceEnemies();
         ReserveSpawns();
+        CheckAdventure();
     }
 
     static bool In(int x, int y) => CustomStage.InBounds(x, y);
@@ -533,13 +552,67 @@ public sealed class CustomLayout
         if (mechanics.Contains(21)) mechanics.Add(5);
     }
 
+    // An enemy stands on free ground. Random blocks never cover it.
+    void PlaceEnemies()
+    {
+        if (!Stage.InAdventure) return;
+        for (int i = 0; i < map.Length; i++)
+        {
+            if (Stage.enemies[i] == CustomStage.Empty) continue;
+            if (solid[i] || IsFixedBlock(i)) { issues.Add(new StageIssue("EnemyInWall", i)); continue; }
+            enemyCells.Add(i);
+            reserved[i] = true;
+        }
+    }
+
+    void CheckAdventure()
+    {
+        if (!Stage.InAdventure) return;
+        var queue = new Queue<int>();
+        for (int slot = 0; slot < CustomStage.BossStart; slot++)
+        {
+            int start = Stage.spawns[slot];
+            if (solid[start] || reach[start]) continue;
+            reach[start] = true;
+            queue.Enqueue(start);
+        }
+        while (queue.Count > 0)
+        {
+            int cell = queue.Dequeue();
+            foreach (var step in Around)
+            {
+                int x = cell % W + step.x, y = cell / W + step.y;
+                if (!In(x, y) || solid[At(x, y)] || reach[At(x, y)]) continue;
+                reach[At(x, y)] = true;
+                queue.Enqueue(At(x, y));
+            }
+        }
+
+        if (Stage.boss == 0 && enemyCells.Count == 0) issues.Add(new StageIssue("NoEnemies", -1));
+        bool far = false, near = false;
+        foreach (int cell in enemyCells)
+        {
+            if (!far && !reach[cell]) { issues.Add(new StageIssue("EnemyFar", cell)); far = true; }
+            for (int slot = 0; slot < CustomStage.BossStart && !near; slot++)
+            {
+                int start = Stage.spawns[slot];
+                if (Mathf.Abs(start % W - cell % W) + Mathf.Abs(start / W - cell / W) > 2) continue;
+                issues.Add(new StageIssue("EnemyNear", cell, (slot + 1).ToString()));
+                near = true;
+            }
+        }
+        if (Stage.portal >= 0 && !Reaches(Stage.portal % W, Stage.portal / W)) issues.Add(new StageIssue("PortalFar", Stage.portal));
+    }
+
     // Finds the closest cell a bomb left at the start cannot reach, for every player.
     void ReserveSpawns()
     {
         var parent = new int[CustomStage.Cells];
         var queue = new Queue<int>();
-        for (int slot = 0; slot < 6; slot++)
+        for (int slot = 0; slot < Stage.Starts; slot++)
         {
+            // The big bosses fly over everything.
+            if (slot == CustomStage.BossStart && Stage.InAdventure && StageBoss.IsGiant(Stage.boss)) break;
             int start = Stage.spawns[slot];
             int sx = start % W, sy = start / W;
             if (solid[start]) { issues.Add(new StageIssue("SpawnInWall", start, (slot + 1).ToString())); continue; }

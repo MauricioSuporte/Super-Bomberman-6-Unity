@@ -19,11 +19,13 @@ public sealed class StageBoard
     }
 
     readonly Transform root;
-    readonly Tilemap frameFloor, frameWalls, ghost, marks, zone;
+    readonly Tilemap frameFloor, frameWalls, ghost, marks, zone, foes;
     readonly Tilemap[] maps = new Tilemap[Layers];
     readonly Shown[] shown = new Shown[Layers * CustomStage.Cells], next = new Shown[Layers * CustomStage.Cells];
     readonly SpriteRenderer grid, cursor, area;
     readonly SpriteRenderer[] starts = new SpriteRenderer[6];
+    readonly SpriteRenderer portal, rival;
+    readonly Dictionary<string, Tile> foeTiles = new();
     readonly Tile[] iconTiles = new Tile[2];
     readonly List<Vector3Int> ghosts = new();
     readonly StageWeather weather;
@@ -46,7 +48,10 @@ public sealed class StageBoard
         for (int i = 0; i < Layers; i++) maps[i] = Map(names[i], i);
         zone = Map("Safe cells", 5);
         marks = Map("Marks", 6);
-        ghost = Map("Brush", 8);
+        foes = Map("Enemies", 7);
+        portal = Sprite("Portal", StageIcons.Get(StageIcon.Portal), 7);
+        rival = Sprite("Boss", null, 8);
+        ghost = Map("Brush", 9);
         ghost.color = new Color(1f, 1f, 1f, 0.7f);
         grid = Sprite("Grid", GridSprite(), 5);
         grid.transform.localPosition = new Vector3(0f, 1f - H); // It hangs from its lower left corner.
@@ -56,7 +61,7 @@ public sealed class StageBoard
         area = Sprite("Selection", ring, 10);
         area.drawMode = SpriteDrawMode.Sliced;
         area.color = StageUi.Focus;
-        for (int i = 0; i < 6; i++) starts[i] = Sprite("Start " + (i + 1), StageIcons.Get(StageIcon.Start1 + i), 7);
+        for (int i = 0; i < 6; i++) starts[i] = Sprite("Start " + (i + 1), StageIcons.Get(StageIcon.Start1 + i), 8);
         for (int i = 0; i < 2; i++)
         {
             iconTiles[i] = ScriptableObject.CreateInstance<Tile>();
@@ -202,10 +207,36 @@ public sealed class StageBoard
         }
         for (int i = 0; i < 6; i++)
         {
-            starts[i].enabled = !Hidden(StageLayer.Start);
+            starts[i].enabled = !Hidden(StageLayer.Start) && i < stage.Starts;
+            starts[i].sprite = StageIcons.Get(stage.InAdventure && i == CustomStage.BossStart ? StageIcon.Boss : StageIcon.Start1 + i);
             starts[i].transform.localPosition = Center(stage.spawns[i] % W, stage.spawns[i] / W);
         }
+        for (int i = 0; i < CustomStage.Cells; i++)
+            foes.SetTile(Cell(i % W, i / W), Hidden(StageLayer.Enemy) ? null : FoeTile(stage.Foe(i)));
+        portal.enabled = stage.portal >= 0 && !Hidden(StageLayer.Start);
+        if (stage.portal >= 0) portal.transform.localPosition = Center(stage.portal % W, stage.portal / W);
+        // The boss shows itself above its flag, so its size is clear.
+        rival.enabled = stage.InAdventure && stage.boss != 0 && !Hidden(StageLayer.Start);
+        if (rival.enabled)
+        {
+            rival.sprite = StageBoss.Picture(stage);
+            starts[CustomStage.BossStart].enabled &= !rival.sprite;
+            rival.transform.localPosition = starts[CustomStage.BossStart].transform.localPosition;
+            // Portraits are drawn for the panels, not for the arena.
+            rival.transform.localScale = Vector3.one * (rival.sprite && !StageBoss.IsGiant(stage.boss) ? 1.5f / rival.sprite.bounds.size.y : 1f);
+        }
         grid.enabled = lines;
+    }
+
+    Tile FoeTile(string id)
+    {
+        if (id == null) return null;
+        if (foeTiles.TryGetValue(id, out var tile)) return tile;
+        tile = ScriptableObject.CreateInstance<Tile>();
+        var icon = StageFoes.Icon(id);
+        tile.sprite = icon ? icon : StageIcons.Get(StageIcon.Enemy);
+        tile.hideFlags = HideFlags.DontSave;
+        return foeTiles[id] = tile;
     }
 
     static Vector3 Center(int x, int y) => new(x + 0.5f, 0.5f - y);
@@ -257,6 +288,11 @@ public sealed class StageBoard
             case StageLayer.Gimmick:
                 StagePainter.Piece(brush.symbol, (_, x, y, tile, turn) => Put(cell.x + x, cell.y + y, tile, turn));
                 break;
+            case StageLayer.Enemy: Put(cell.x, cell.y, FoeTile(brush.tile), '0'); break;
+            case StageLayer.Start when brush.start == StageDraft.Portal:
+                portal.enabled = true;
+                portal.transform.localPosition = Center(cell.x, cell.y);
+                break;
             case StageLayer.Start: starts[brush.start].transform.localPosition = Center(cell.x, cell.y); break;
         }
     }
@@ -276,8 +312,11 @@ public sealed class StageBoard
         }
         for (int y = 0; y < part.Height; y++)
         for (int x = 0; x < part.Width; x++)
+        {
             if (part[x, y].gimmick != CustomStage.Empty)
                 StagePainter.Piece(part[x, y].gimmick, (_, a, b, tile, turn) => Put(corner.x + x + a, corner.y + y + b, tile, turn));
+            if (part[x, y].foe != null) Put(corner.x + x, corner.y + y, FoeTile(part[x, y].foe), '0');
+        }
     }
 
     void Put(int x, int y, TileBase tile, char turn)

@@ -178,7 +178,7 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 - O geyser lança quatro tiles e bloqueia explosões. O salto dá a volta pela caixa `Launch Bounds` da cena, passada em `SpringLauncher.ConfigureArena`, já que arenas não têm salas de campanha. Toda aterrissagem das cinco máscaras precisa cair em célula sem parede. Os testes conferem isso, as rodas e as linhas das correntezas.
 - O voo do geyser usa `PlayerLaunchArc.LaunchKind.Geyser`: a altura diminui perto do HUD em vez de ser cortada, e a travessia sai da tela por um lado e entra pelo outro em 1,1 s. A troca de lado só pode acontecer com o jogador invisível nas duas pontas. Offline, servidor e clientes usam a mesma curva. No cliente dono, `CatchUpLaunch` mostra a decolagem e recupera o atraso de rede antes do pouso. Os geysers da campanha 3-3 continuam com a curva antiga.
 - Chão na ordem -2, dispositivos na -1 e Indestructibles na 0, para a morte súbita cobrir os dispositivos. `Device` devolve `.` quando um tile sólido caiu sobre a célula.
-- Bolhas de destruição e de ambiente usam `localOnly`: a arena cabe em uma tela e cada peer desenha as suas, sem tráfego. O azul das bordas (`BlueCameraEdgeOverlay`) e a ondulação (`StageHeatDistortionRendererFeature`) escolhem a cena pelo nome.
+- Bolhas de destruição e de ambiente usam `localOnly`: a arena cabe em uma tela e cada peer desenha as suas, sem tráfego. O fundo do mar (`BlueCameraEdgeOverlay`: tom azul com a luz da superfície em `Resources/StageAssets/Underwater` e o azul das bordas) escolhe a cena pelo nome. Ele é uma única camada por cima e nunca desloca a imagem: a antiga ondulação cortava a arte nas bordas e exigia uma cópia da tela inteira. Não volte a deslocar linhas da tela.
 - As COMs contornam os dispositivos. `BattleModeComStage20ReefAbility` entra neles de propósito para fugir ou passear e segura a direção do lançamento, porque sem direção o geyser quica no lugar para sempre. O fogo para antes do geyser, então a célula dele conta como abrigo durante a carga. Um pouso vale quando nada queima na hora da chegada (`GetAbilityDangerAfter`), e uma correnteza só vale se cada célula do trajeto estiver livre na passagem. Entrar contra o fluxo também serve, porque arremessa a COM três células para trás. A busca só roda com perigo, sem saída a pé e com dispositivo a até seis células.
 - O save ganhou a posição 20.
 
@@ -243,3 +243,32 @@ Reserve casas + nos dois lados das grades para garantir ângulos de ataque mesmo
 Estenda os testes de `BattleModeComEditModeTests.cs` e `Editor/OnlineRoomEditModeTests.cs`. Inclua o novo ID nas matrizes de fases, valide contagens e identidade de layouts, posições distintas, fugas, conectividade, 2×2, sementes, prévias e ida/volta. O verificador de texto não cobre a cena nem substitui os gates do AGENTS.md.
 
 Execute compilação, baseline EditMode e as duas suítes Python. Compare as células reais e os spawns antes do shuffle com os marcadores, teste offline e com servidor dedicado e dois clientes, COM e host conforme aplicável. Verifique a mecânica por variante, nova rodada, pausa, morte, interrupção e retorno. Guarde capturas, relatórios, hashes e manifesto. Identifique claramente testes sintéticos, visuais e pendências. Para montarias, conte `MountWorldPickup` na autoridade e `NetworkWorldMount` nos clientes antes de os jogadores coletarem os itens.
+
+## Aventuras do Normal Game no criador
+
+- Uma aventura (`CustomAdventure`, até 16 fases, 10 por save) guarda `CustomStage` com `adventure` preenchido. Só nelas valem `foes`/`enemies`, `portal`, `song` e `boss*`. No save vai o código comprimido (`customAdventures`); o progresso fica em `adventureProgress`.
+- `AdventureSession` conduz a partida na cena `Stage_Custom`: começar, tentar de novo, avançar, terminar e o estado enviado aos peers. `AdventureStage` só existe onde o jogo é decidido: cria inimigos, traz o chefe grande e abre a saída. `CustomArena` monta o cenário, igual ao do Battle Mode, mais a direita e a borda.
+- Duelo com bomber: o rival é o jogador 5 (`StageBoss.PlayerId`), COM do Battle Mode com `StageBoss.Equip`. Salas têm quatro jogadores, então o número nunca colide. A quinta bandeira do editor é o lugar do chefe.
+- Chefes grandes são prefabs dormindo (`Assets/Prefabs/StageEditor/Boss *.prefab`), copiados da cena de origem pelo builder. `UseStage` passa as medidas da arena e `AdventureStage.GiantFell` devolve a vitória ao portal.
+- Um inimigo novo em `Assets/Prefabs/Enemies` entra no editor ao rodar `Tools > Stage Creator > Build Adventure Assets`, se alguma fase da campanha o usa. Tiros e metades ficam em `notEnemies`. Depois rode `Refresh Co-op Scene Catalogs`: cada inimigo tem catálogo próprio em `Resources/CoopScenes/Enemies`, carregado só quando a fase o usa.
+- Save do dono: `CaptureRoomOwnerSave(battle)` envia só as criações do modo da sala. O servidor recusa saves acima de 128 KB.
+
+- Os cores do Mundo 3 são objetivo só de lá. `AdventureStage.Spawn` é o único ponto que cria inimigos e retira `AttachedCoreMechanismsController`; não instancie o prefab direto.
+- Peça nova com parte sólida que não seja `solid` (pontas, cantos) precisa entrar em `StageDraft.ClearSolids` e no `Vacate` de `PlaceGimmick`. `EnemiesAndThePortalNeverShareACellWithAWallOrAStart` sorteia as combinações.
+
+- Itens iniciais: `customStart`, `startItems`, `startLife` e `startMount`, aplicados só por `StageStart`. Na aventura valem para a fase e para quem começa depois dela (`CustomAdventure.StartOf`); na batalha somam ao handicap.
+- Chefe marcado como Difícil é sempre difícil; os outros seguem a dificuldade da partida (`AdventureSession.HardGiant` e `BossLevel`). Um chefe grande novo precisa consultar os dois.
+- `EndStagePortal` pisca e depois abre, com `Sounds/Portal Appear`, como no Mundo 1 do SNES. Só aceita jogadores com a abertura concluída.
+
+## Comunidade de fases
+
+- Entradas: Save File Menu > Fases da Comunidade (só aventuras) e a última posição da seleção de fases da batalha (só arenas). O criador apenas publica. Dentro de uma sala a lista mostra só o que o dono trouxe, porque o navegador é uma cena local.
+- Regras, códigos e administração em `Docs/multiplayer/comunidade-de-fases.md`. O código publicado precisa abrir em versões futuras: campo novo de `CustomStage` nasce com valor padrão e nome estável, e peça desconhecida vira aviso, não erro. `CommunityCodes.txt` guarda códigos de versões antigas; só acrescente linhas (teste Explicit `WriteTheCodesOfThisVersion`), nunca troque as existentes.
+- Aventura só publica com a prova (`CommunityBook.ProofOf`) do conteúdo exato; editar a fase a invalida.
+- `StageTemplates.BossRoom` parte da grade padrão de 30 pilares. Chefe grande novo precisa de nascimento livre nela.
+
+## Arte do recife (3-3 e arena 20)
+
+- `3-3Reef.png` é uma folha composta: cada célula é um tile 16x16 já com a decoração por cima do terreno. Nenhuma planta ou pedra passa da área visível (1,5 tile além da areia); as pedras roxas ficam atrás das plantas. Os ouriços são `AnimatedTile` a 30 quadros por segundo com 44 quadros (repouso de 1 s, duas esticadas).
+- Trocar a arte de uma cena não pode mudar as células sólidas; `ReefBorderIsSolidAndItsUrchinsMove` confere. Um tile criado no Editor antes de `OpenScene` sem referência é descarregado e some da cena: recarregue pelo caminho.
+- Depois de mudar a borda de uma arena, rode `Tools > Stage Creator > Rebuild Assets` (borda do criador) e `Refresh Co-op Scene Catalogs`, e refaça o retrato `BM20.png`.

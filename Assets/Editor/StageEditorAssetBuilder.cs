@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 // Builds everything the stage creator loads at runtime from the finished arenas.
 // Run it again after changing a battle scene that lends tiles or a gimmick.
 // Batch mode: -executeMethod StageEditorAssetBuilder.Build
-public static class StageEditorAssetBuilder
+public static partial class StageEditorAssetBuilder
 {
     const string Art = "Assets/Tiles/StageEditor", Output = "Assets/Resources/StageEditor", Breaks = "Assets/Prefabs/StageEditor";
     const string Sheet = Art + "/StageEditorTiles.png", Tiles = Art + "/StageEditorTiles.asset";
@@ -73,6 +73,7 @@ public static class StageEditorAssetBuilder
         foreach (var texture in sources.Values) if (texture) Object.DestroyImmediate(texture);
         sources.Clear();
         BuildScenes();
+        BuildAdventure();
         BuildExtras();
         Debug.Log($"[StageCreator] Built {pictures.Count} pictures.");
     }
@@ -127,7 +128,7 @@ public static class StageEditorAssetBuilder
             icons.textureCompression = TextureImporterCompression.Uncompressed;
             icons.mipmapEnabled = false;
             icons.npotScale = TextureImporterNPOTScale.None;
-            icons.alphaIsTransparency = true;
+            icons.alphaIsTransparency = icons.isReadable = true;
             icons.wrapMode = TextureWrapMode.Clamp;
             icons.SaveAndReimport();
         }
@@ -1023,6 +1024,26 @@ public static class StageEditorAssetBuilder
 
     // ----- Scenes -----
 
+    static void Borrow(string from, Action<Scene> take)
+    {
+        var other = EditorSceneManager.OpenScene($"Assets/Scenes/{from}.unity", OpenSceneMode.Additive);
+        take(other);
+        EditorSceneManager.CloseScene(other, true);
+    }
+
+    static void BorrowOverlays(Scene scene, Transform canvas)
+    {
+        foreach (var (owner, overlay) in new[] { (13, "BlackoutOverlay"), (18, "ScreenRedOverlay") })
+            Borrow("BattleMode_" + owner, other =>
+            {
+                var copy = Object.Instantiate(Named(other, overlay).gameObject);
+                SceneManager.MoveGameObjectToScene(copy, scene);
+                copy.name = overlay;
+                copy.transform.SetParent(canvas, false);
+                copy.SetActive(false);
+            });
+    }
+
     // An empty copy of the first arena. CustomArena fills it when the match starts.
     static void ArenaScene(int stage, string arena)
     {
@@ -1033,22 +1054,7 @@ public static class StageEditorAssetBuilder
         foreach (var map in maps.Values) map.ClearAllTiles();
         // Geysers sit between the floor and the tiles that fall in Sudden Death.
         maps["Ground"].GetComponent<TilemapRenderer>().sortingOrder = -2;
-        void Borrow(string from, Action<Scene> take)
-        {
-            var other = EditorSceneManager.OpenScene($"Assets/Scenes/{from}.unity", OpenSceneMode.Additive);
-            take(other);
-            EditorSceneManager.CloseScene(other, true);
-        }
-        var canvas = Named(scene, "Canvas");
-        foreach (var (owner, overlay) in new[] { (13, "BlackoutOverlay"), (18, "ScreenRedOverlay") })
-            Borrow("BattleMode_" + owner, other =>
-            {
-                var copy = Object.Instantiate(Named(other, overlay).gameObject);
-                SceneManager.MoveGameObjectToScene(copy, scene);
-                copy.name = overlay;
-                copy.transform.SetParent(canvas, false);
-                copy.SetActive(false);
-            });
+        BorrowOverlays(scene, Named(scene, "Canvas"));
         // The trees and animals that watch the first room of stage 3-5.
         if (stage == BuiltInArenas.Ice)
             Borrow("Stage_3-5", other =>

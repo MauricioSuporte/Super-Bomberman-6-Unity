@@ -1933,7 +1933,7 @@ namespace Assets.Scripts.Netcode
 
             public void ConfigureRoom()
             {
-                if (roomOwner) Send(new OnlineConfigureRoomMessage { ownerSave = global::SaveSystem.CaptureRoomOwnerSave() });
+                if (roomOwner) Send(new OnlineConfigureRoomMessage { ownerSave = global::SaveSystem.CaptureRoomOwnerSave(BombermanNetworkManager.RoomMode == OnlineRoomMode.BattleMode) });
             }
             // Cecil full signature used by Mirror's weaver (verified via the server delegate).
             static readonly ushort ControlsHash = (ushort)("System.Void Assets.Scripts.Netcode.NetworkPlayerInput::CmdControls(System.Int32,System.Int32)".GetStableHashCode() & 0xffff);

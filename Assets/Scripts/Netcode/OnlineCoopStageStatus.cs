@@ -48,7 +48,7 @@ namespace Assets.Scripts.Netcode
                 StageIntroTransition.Instance != null && StageIntroTransition.Instance.IntroRunning ||
                 StageMechaIntroController.Instance != null && StageMechaIntroController.Instance.IntroRunning;
             var intro = StageIntroTransition.Instance;
-            bool introLabel = intro != null && intro.IntroRunning && intro.stageLabel != null &&
+            bool introLabel = intro != null && (intro.IntroRunning || AdventureSession.Cleared) && intro.stageLabel != null &&
                 intro.stageLabel.gameObject.activeInHierarchy;
             int world = intro != null ? intro.world : 1;
             int stage = intro != null ? intro.stageNumber : 1;
@@ -97,8 +97,12 @@ namespace Assets.Scripts.Netcode
             if (!GamePauseController.IsPaused && StageIntroTransition.Instance != null && StageIntroTransition.Instance.stageLabel != null)
             {
                 var label = StageIntroTransition.Instance.stageLabel;
-                label.gameObject.SetActive(message.introLabel);
-                if (message.introLabel) label.SetStage(message.world, message.stage);
+                if (AdventureSession.Cleared) AdventureClear.Display();
+                else
+                {
+                    label.gameObject.SetActive(message.introLabel);
+                    if (message.introLabel) label.SetStage(message.world, message.stage);
+                }
             }
             var fade = StageIntroTransition.Instance != null ? StageIntroTransition.Instance.fadeImage : null;
             if (fade != null)

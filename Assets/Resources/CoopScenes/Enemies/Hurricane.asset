@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Hurricane
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 75E9794DFD397DBB34873F8BD9B5AB3508212B3D557E2706A09E8F25D810BA93
+  sprites:
+  - {fileID: -2369372258311129519, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: -3480001390018544158, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: -5167967574699766359, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: -7930601657457258177, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: -8259942428889853755, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: -8426616831170144872, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 1014823078, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 1514030864952143473, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 3415259427713019530, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 3731339864354126904, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 4633973417742537816, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 5598278677578536146, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 8254786799456655262, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 8871501070947027275, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: 9125980104685942631, guid: 25f7f3fa6d2d53a45b86d84a1f85e9b3, type: 3}
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

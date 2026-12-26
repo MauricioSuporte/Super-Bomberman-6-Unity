@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum StageLayer { Ground, Wall, Block, Gimmick, Start }
+public enum StageLayer { Ground, Wall, Block, Gimmick, Start, Enemy }
 
 [Flags] public enum StageMirror { None = 0, Sideways = 1, Upright = 2, Both = 3 }
 
-public enum StageEdit { Unchanged, Changed, StartInTheWay, NoRoom, Limit }
+public enum StageEdit { Unchanged, Changed, StartInTheWay, NoRoom, Limit, EnemyLimit }
 
 // What the next click places. An empty tile means the default tile of the stage.
 public struct StageBrush
@@ -28,6 +28,7 @@ public struct StageBrush
 public sealed class StageDraft
 {
     const int W = CustomStage.Width, H = CustomStage.Height, MaxHistory = 80;
+    public const int Portal = 6; // Moves like the flags of the players.
 
     readonly List<CustomStage> undo = new(), redo = new();
     readonly List<Vector2Int> cells = new(10), others = new(10);
@@ -196,7 +197,7 @@ public sealed class StageDraft
         if (!CustomStage.InBounds(x, y)) return StageEdit.Unchanged;
         int cell = CustomStage.Index(x, y);
         string ground = Stage.groundCells, groundTurns = Stage.groundTurns, walls = Stage.wallCells, wallTurns = Stage.wallTurns;
-        string blocks = Stage.blockCells, gimmicks = Stage.gimmicks;
+        string blocks = Stage.blockCells, gimmicks = Stage.gimmicks, enemies = Stage.enemies;
         switch (brush.layer)
         {
             case StageLayer.Ground:
@@ -206,6 +207,7 @@ public sealed class StageDraft
             case StageLayer.Wall:
                 if (StartAt(cell) >= 0) return StageEdit.StartInTheWay;
                 RemovePieces(x, y, OnFloor);
+                Vacate(cell);
                 Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Empty);
                 Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, Override(brush.tile, Stage.wall, CustomStage.Default));
                 Stage.wallTurns = CustomStage.Set(Stage.wallTurns, cell, brush.turn);
@@ -213,6 +215,7 @@ public sealed class StageDraft
             case StageLayer.Block:
                 if (brush.symbol != CustomStage.Clear && StartAt(cell) >= 0) return StageEdit.StartInTheWay;
                 RemovePieces(x, y, HitsBlock);
+                if (brush.symbol != CustomStage.Clear) Stage.SetFoe(cell, null);
                 Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, CustomStage.Empty);
                 Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, brush.symbol == CustomStage.Clear
                     ? CustomStage.Clear : Override(brush.tile, Stage.block, CustomStage.Always));
@@ -222,10 +225,40 @@ public sealed class StageDraft
                 if (result != StageEdit.Changed) return result;
                 break;
             case StageLayer.Start:
-                return MoveStart(brush.start, x, y);
+                return brush.start == Portal ? MovePortal(cell, x, y) : MoveStart(brush.start, x, y);
+            case StageLayer.Enemy:
+                if (!Stage.InAdventure || brush.tile == null) return StageEdit.Unchanged;
+                if (StartAt(cell) >= 0) return StageEdit.StartInTheWay;
+                if (Stage.enemies[cell] == CustomStage.Empty && Stage.EnemyCount >= CustomStage.MaxEnemies) return StageEdit.EnemyLimit;
+                ClearSolids(x, y);
+                Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, CustomStage.Empty);
+                if (Stage.blockCells[cell] != CustomStage.Clear) Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Empty);
+                Stage.SetFoe(cell, brush.tile);
+                break;
         }
         if (ground == Stage.groundCells && groundTurns == Stage.groundTurns && walls == Stage.wallCells &&
-            wallTurns == Stage.wallTurns && blocks == Stage.blockCells && gimmicks == Stage.gimmicks) return StageEdit.Unchanged;
+            wallTurns == Stage.wallTurns && blocks == Stage.blockCells && gimmicks == Stage.gimmicks && enemies == Stage.enemies) return StageEdit.Unchanged;
+        Touch();
+        return StageEdit.Changed;
+    }
+
+    // Nothing walks or opens inside of a wall.
+    void Vacate(int cell)
+    {
+        Stage.SetFoe(cell, null);
+        if (Stage.portal == cell) Stage.portal = -1;
+    }
+
+    // The way out hides under a block that is always there.
+    StageEdit MovePortal(int cell, int x, int y)
+    {
+        if (!Stage.InAdventure || Stage.portal == cell) return StageEdit.Unchanged;
+        if (StartAt(cell) >= 0) return StageEdit.StartInTheWay;
+        Stage.portal = cell;
+        Stage.SetFoe(cell, null);
+        Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, CustomStage.Empty);
+        ClearSolids(x, y);
+        if (Stage.blockCells[cell] is CustomStage.Empty or CustomStage.Clear) Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Always);
         Touch();
         return StageEdit.Changed;
     }
@@ -273,6 +306,7 @@ public sealed class StageDraft
             int index = CustomStage.Index(part.x, part.y);
             Stage.wallCells = CustomStage.Set(Stage.wallCells, index, CustomStage.Empty);
             Stage.blockCells = CustomStage.Set(Stage.blockCells, index, CustomStage.Empty);
+            if (item.solid || isWheel || StageGimmick.IsBlock(symbol) || IsCorner(symbol, part - new Vector2Int(x, y))) Vacate(index);
         }
         Stage.gimmicks = CustomStage.Set(Stage.gimmicks, cell, symbol);
         return StageEdit.Changed;
@@ -284,6 +318,19 @@ public sealed class StageDraft
     static bool OnFloor(StageGimmick item, bool center) => !IsRoof(item);
     static bool HitsBlock(StageGimmick item, bool center) => !IsRoof(item) &&
         (item.solid || StageGimmick.IsBlock(item.symbol) || item.HasEnds && !center);
+
+    // An igloo stands on its corners. The rest of it is floor.
+    static bool IsCorner(char symbol, Vector2Int part) => symbol == StageGimmick.Igloo && part.x != 0 && part.y != 0;
+
+    // Makes room for somebody to stand on a cell.
+    void ClearSolids(int x, int y)
+    {
+        RemovePieces(x, y, HitsBlock);
+        for (int dy = -1; dy <= 1; dy += 2)
+        for (int dx = -1; dx <= 1; dx += 2)
+            if (CustomStage.InBounds(x + dx, y + dy) && Stage.gimmicks[CustomStage.Index(x + dx, y + dy)] == StageGimmick.Igloo)
+                Stage.gimmicks = CustomStage.Set(Stage.gimmicks, CustomStage.Index(x + dx, y + dy), CustomStage.Empty);
+    }
 
     // Takes away the pieces that cover a cell, wherever their centers are.
     bool RemovePieces(int x, int y, Func<StageGimmick, bool, bool> match)
@@ -311,7 +358,8 @@ public sealed class StageDraft
         if (!CustomStage.InBounds(x, y)) return StageEdit.Unchanged;
         bool Shown(StageLayer layer) => shown == null || shown(layer);
         int cell = CustomStage.Index(x, y);
-        if (Shown(StageLayer.Block) && Stage.blockCells[cell] != CustomStage.Empty)
+        if (Shown(StageLayer.Enemy) && Stage.enemies[cell] != CustomStage.Empty) Stage.SetFoe(cell, null);
+        else if (Shown(StageLayer.Block) && Stage.blockCells[cell] != CustomStage.Empty)
             Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Empty);
         else if (Shown(StageLayer.Wall) && Stage.wallCells[cell] != CustomStage.Empty)
         {
@@ -319,6 +367,7 @@ public sealed class StageDraft
             Stage.wallTurns = CustomStage.Set(Stage.wallTurns, cell, '0');
         }
         else if (Shown(StageLayer.Gimmick) && (RemovePieces(x, y, (item, _) => IsRoof(item)) || RemovePieces(x, y, OnFloor))) { }
+        else if (Shown(StageLayer.Start) && Stage.portal == cell) Stage.portal = -1;
         else if (Shown(StageLayer.Ground) && (Stage.groundCells[cell] != CustomStage.Empty || Stage.groundTurns[cell] != '0'))
         {
             Stage.groundCells = CustomStage.Set(Stage.groundCells, cell, CustomStage.Empty);
@@ -329,16 +378,18 @@ public sealed class StageDraft
         return StageEdit.Changed;
     }
 
-    public int StartAt(int cell) => Array.IndexOf(Stage.spawns, cell);
+    // Only the flags that this kind of stage uses.
+    public int StartAt(int cell) => Array.IndexOf(Stage.spawns, cell, 0, Stage.Starts);
 
     StageEdit MoveStart(int player, int x, int y)
     {
         int cell = CustomStage.Index(x, y), old = Stage.spawns[player];
         if (old == cell) return StageEdit.Unchanged;
-        int other = StartAt(cell);
+        int other = Array.IndexOf(Stage.spawns, cell);
         if (other >= 0) Stage.spawns[other] = old; // Two players trade places.
         Stage.spawns[player] = cell;
-        RemovePieces(x, y, HitsBlock);
+        ClearSolids(x, y);
+        Vacate(cell);
         Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, CustomStage.Empty);
         if (Stage.blockCells[cell] != CustomStage.Clear) Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Empty);
         Touch();
@@ -353,6 +404,7 @@ public sealed class StageDraft
         bool Shown(StageLayer layer) => shown == null || shown(layer);
         int cell = CustomStage.Index(x, y);
         char block = Stage.blockCells[cell], wall = Stage.wallCells[cell];
+        if (Shown(StageLayer.Enemy) && Stage.Foe(cell) is { } foe) return StageBrush.Of(StageLayer.Enemy, foe);
         if (Shown(StageLayer.Block) && block != CustomStage.Empty)
         {
             var brush = StageBrush.Of(StageLayer.Block, CustomStage.Slot(block) >= 0 ? Stage.BlockTile(cell) : null);
@@ -384,7 +436,7 @@ public sealed class StageDraft
     // Fills the connected area that looks the same on the layer of the brush.
     public StageEdit Fill(StageBrush brush, int x, int y)
     {
-        if (brush.layer == StageLayer.Start || StageGimmick.Find(brush.symbol) is { large: true }) return Paint(brush, x, y);
+        if (brush.layer is StageLayer.Start or StageLayer.Enemy || StageGimmick.Find(brush.symbol) is { large: true }) return Paint(brush, x, y);
         var open = new Queue<Vector2Int>();
         var seen = new HashSet<Vector2Int>();
         string target = Look(brush.layer, x, y);
@@ -403,6 +455,7 @@ public sealed class StageDraft
     public StageEdit Replace(StageBrush brush, int x, int y)
     {
         if (brush.layer == StageLayer.Start || StageGimmick.Find(brush.symbol) is { large: true }) return Paint(brush, x, y);
+        if (brush.layer == StageLayer.Enemy && Stage.Foe(CustomStage.Index(x, y)) == null) return Paint(brush, x, y);
         string target = Look(brush.layer, x, y);
         var same = new List<Vector2Int>();
         for (int b = 0; b < H; b++)
@@ -433,6 +486,7 @@ public sealed class StageDraft
     string Look(StageLayer layer, int x, int y)
     {
         int cell = CustomStage.Index(x, y);
+        if (layer == StageLayer.Enemy) return Stage.Foe(cell) ?? "";
         // Walls and blocks form the outline that a bucket respects.
         string solid = Stage.wallCells[cell] != CustomStage.Empty ? "wall " + Stage.WallTile(cell)
             : Stage.blockCells[cell] == CustomStage.Clear ? "clear"
@@ -511,6 +565,7 @@ public sealed class StageDraft
         if (layer == StageLayer.Wall) { stage.wallCells = empty; stage.wallTurns = upright; }
         if (layer == StageLayer.Block) stage.blockCells = empty;
         if (layer == StageLayer.Gimmick) stage.gimmicks = empty;
+        if (layer == StageLayer.Enemy) stage.enemies = empty;
     });
 
     // ----- Areas -----
@@ -531,7 +586,8 @@ public sealed class StageDraft
                 wallTurn = Stage.wallTurns[cell],
                 blockState = Stage.blockCells[cell] is CustomStage.Empty or CustomStage.Clear ? Stage.blockCells[cell] : CustomStage.Always,
                 block = CustomStage.Slot(Stage.blockCells[cell]) >= 0 ? Stage.BlockTile(cell) : null,
-                gimmick = Stage.gimmicks[cell]
+                gimmick = Stage.gimmicks[cell],
+                foe = Stage.Foe(cell)
             };
         }
         return copy;
@@ -548,6 +604,7 @@ public sealed class StageDraft
             Stage.wallTurns = CustomStage.Set(Stage.wallTurns, cell, '0');
             Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Empty);
             Stage.gimmicks = CustomStage.Set(Stage.gimmicks, cell, CustomStage.Empty);
+            Stage.SetFoe(cell, null);
         }
         Touch();
     }
@@ -567,10 +624,12 @@ public sealed class StageDraft
             {
                 // Pieces go last, because the large ones clear the cells around them.
                 if (part.gimmick != CustomStage.Empty) PlaceGimmick(part.gimmick, a, b);
+                if (part.foe != null) Place(StageBrush.Of(StageLayer.Enemy, part.foe), a, b);
                 continue;
             }
             Place(new StageBrush { layer = StageLayer.Ground, tile = part.ground, turn = part.groundTurn }, a, b);
             RemovePieces(a, b, OnFloor);
+            Stage.SetFoe(cell, null);
             Stage.gimmicks = CustomStage.Set(Stage.gimmicks, cell, CustomStage.Empty);
             Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, CustomStage.Empty);
             Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Empty);
@@ -596,7 +655,7 @@ public sealed class StageArea
 {
     public struct Cell
     {
-        public string ground, wall, block;
+        public string ground, wall, block, foe;
         public char groundTurn, wallTurn, blockState, gimmick;
         public bool hasWall;
     }

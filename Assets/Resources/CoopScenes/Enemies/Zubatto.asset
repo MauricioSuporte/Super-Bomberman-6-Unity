@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Zubatto
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 8BC76D49AD60BE23973CC8FBE22420C85405618294029EF320A7C8BAFD6920C4
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -1425430449502773407, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1665484844976154412, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -1834637898327504592, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -2226744469665866502, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -2843640108104254918, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -3361593055329669259, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -4871556366629496961, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -6493506249140188156, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -6657040526844608127, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7450815327167885140, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7564339979518603206, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -7929428230265371333, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -8287038836869166068, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: -972639316552289934, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 1352699304464404103, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 2136602457479262745, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 2949333448789821404, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 370656130030449415, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 5685380246488412255, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 5980491616329984101, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6188173267690181215, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 6285003945454522646, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 733939804944076827, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 7793721396992946532, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 8219848491913556770, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 8763051949016002614, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 9219338344548562023, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  - {fileID: 937787777785656754, guid: b1695aa8247a2cb4f9769a701c15de0f, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

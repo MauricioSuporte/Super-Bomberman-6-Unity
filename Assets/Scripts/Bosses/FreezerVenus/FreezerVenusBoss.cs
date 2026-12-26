@@ -96,11 +96,14 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
 
     private void ApplyCampaignDifficultyModifiers()
     {
-        if (!BossRushSession.IsActive &&
+        if (!BossRushSession.IsActive && !AdventureSession.Active &&
             !string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
                 "Stage_World3Hall", System.StringComparison.Ordinal)) return;
 
-        var difficulty = BossRushSession.IsActive
+        var difficulty = AdventureSession.Active
+            ? (!AdventureSession.HardGiant ? Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal
+                : AdventureSession.Difficulty == Assets.Scripts.SaveSystem.NormalGameDifficulty.Hardcore ? AdventureSession.Difficulty : Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard)
+            : BossRushSession.IsActive
             ? (BossRushSession.HardBosses ? Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard : Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
             : SaveSystem.GetActiveNormalGameDifficulty();
         if (difficulty is Assets.Scripts.SaveSystem.NormalGameDifficulty.Easy or Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal)
@@ -215,7 +218,7 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
         var target = FindTarget(GroundPosition);
         if (target == null || Arena.Ground == null) { moving = false; return; }
         Vector3Int origin = Arena.Cell(GroundPosition);
-        BoundsInt bounds = Arena.Ground.cellBounds;
+        BoundsInt bounds = Arena.Bounds;
         int upperHalf = bounds.yMin + bounds.size.y / 2;
         // Only destinations need clear floor; flight can still cross pillars and bombs.
         // Four of every five trips stay above the midpoint, keeping downward attacks useful.
@@ -592,6 +595,11 @@ public sealed class FreezerVenusBoss : MonoBehaviour, IKillable
         if (queen != null && queen.Active) queen.SyncVisibility();
         yield return WaitUnpaused(lastEffectDuration);
         if (shadow != null) shadow.enabled = false;
+        if (AdventureStage.GiantFell())
+        {
+            Destroy(gameObject);
+            yield break;
+        }
         var manager = FrameObjectCache<GameManager>.Any();
         // 3-8 is the current campaign's final stage, hosted in World3Hall.
         if (manager != null) manager.nextStageSceneName = string.Empty;

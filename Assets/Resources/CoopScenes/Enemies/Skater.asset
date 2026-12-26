@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Skater
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: B14C19B4019498D2AAD23BC096EAEE2F946DEA8F8641666034EFF2381DD6AE91
+  sprites:
+  - {fileID: -2799679793888997081, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: -3058017052300033075, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: -3282811022975865945, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: -4861158658572390479, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: -7926425282419883505, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: 1146745108241889500, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: 2895172220581873257, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: 4424926559993425757, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: 4783070183091717796, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: 511579557638244402, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: 5742082351484117252, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  - {fileID: 6112535041715876999, guid: 0a2667fdc35e2a746a0dde8bbde19291, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

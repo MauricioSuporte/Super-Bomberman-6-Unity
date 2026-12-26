@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Zippo
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 3AC595338B963DFD07A9FF52E1AED2BF47AFE0A6851E6F3871A5ACC6A109244F
+  sprites:
+  - {fileID: -1625484018543053672, guid: 501925c1596c14b45883fff01e9502f0, type: 3}
+  - {fileID: -2337746339463739071, guid: 501925c1596c14b45883fff01e9502f0, type: 3}
+  - {fileID: -4197474133940893879, guid: 501925c1596c14b45883fff01e9502f0, type: 3}
+  - {fileID: -6542699582962217601, guid: 501925c1596c14b45883fff01e9502f0, type: 3}
+  - {fileID: 7359751681393823769, guid: 501925c1596c14b45883fff01e9502f0, type: 3}
+  - {fileID: 7546872426545722668, guid: 501925c1596c14b45883fff01e9502f0, type: 3}
+  - {fileID: 9050008826087386441, guid: 501925c1596c14b45883fff01e9502f0, type: 3}
+  - {fileID: -1488558319661869774, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5427934351343933045, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5494614063893397770, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -6647632493804449350, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 1445799458632272015, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 3934497181408197059, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 7003975502510558183, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  tiles: []
+  materials: []
+  sounds:
+  - {fileID: 8300000, guid: 95fa76ce6d1f33c498e5165cec574d98, type: 3}
+  resourceSoundPaths: []

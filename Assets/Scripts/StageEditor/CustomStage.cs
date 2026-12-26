@@ -44,6 +44,81 @@ public sealed class CustomStage
     public bool customItems;
     public int[] items = Array.Empty<int>();
 
+    // The number of a published stage while somebody else plays it. Never part of a shared code.
+    public string community = "";
+
+    // Only for the stages of an adventure. The Normal Game plays them one after the other.
+    public string adventure = ""; // Id of the adventure. Empty for battle stages.
+    public string[] foes = Array.Empty<string>(); // The kinds of enemies in this stage.
+    public string enemies = "";
+    public int portal = -1; // The cell that hides the exit, or -1 for a random block.
+    public string song = "";
+    public int boss; // See StageBoss.Kind.
+    public int bossLevel = 1, bossLife = 3, bossMount;
+    public int bossCharacter, bossSkin = 1;
+    public int[] bossItems = Array.Empty<int>();
+
+    // What the players carry when the stage begins. Adventures keep what they had when it is not set.
+    public bool customStart;
+    public int[] startItems = Array.Empty<int>(); // In the order of StageBoss.Items.
+    public int startLife, startMount;
+
+    public const int MaxEnemies = 24, BossStart = 4;
+    public bool InAdventure => adventure.Length > 0;
+    // Battles start six players. An adventure starts four, and the fifth flag belongs to its boss.
+    public int Starts => !InAdventure ? 6 : boss != 0 ? BossStart + 1 : BossStart;
+
+    public string Foe(int cell)
+    {
+        int slot = InAdventure && enemies.Length == Cells ? Slot(enemies[cell]) : -1;
+        return slot >= 0 && slot < foes.Length ? foes[slot] : null;
+    }
+
+    public int EnemyCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (char symbol in enemies) if (symbol != Empty) count++;
+            return count;
+        }
+    }
+
+    // Puts an enemy on a cell, or takes it away when the kind is null.
+    public void SetFoe(int cell, string kind)
+    {
+        char symbol = Empty;
+        if (kind != null)
+        {
+            int slot = Array.IndexOf(foes, kind);
+            if (slot < 0)
+            {
+                DropUnusedFoes();
+                Array.Resize(ref foes, foes.Length + 1);
+                foes[slot = foes.Length - 1] = kind;
+            }
+            symbol = Symbols[slot];
+        }
+        string before = enemies;
+        enemies = Set(enemies, cell, symbol);
+        if (enemies != before) DropUnusedFoes(); // One drawing, one text.
+    }
+
+    void DropUnusedFoes()
+    {
+        var used = new List<string>();
+        var text = enemies.ToCharArray();
+        for (int i = 0; i < text.Length; i++)
+        {
+            int slot = Slot(text[i]);
+            if (slot < 0 || slot >= foes.Length) { text[i] = Empty; continue; }
+            if (!used.Contains(foes[slot])) used.Add(foes[slot]);
+            text[i] = Symbols[used.IndexOf(foes[slot])];
+        }
+        enemies = new string(text);
+        foes = used.ToArray();
+    }
+
     public const char Empty = '.', Default = '#', Clear = '+', Always = '#';
     const string Symbols = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -59,6 +134,7 @@ public sealed class CustomStage
         return all;
     }
 
+    public static bool KnowsOptions(int effects, int rules) => (effects & ~AllEffects) == 0 && (rules & ~AllRules) == 0;
     public bool Has(Effect effect) => (effects & (int)effect) != 0;
     public bool Has(Rule rule) => (rules & (int)rule) != 0;
 
@@ -135,6 +211,7 @@ public sealed class CustomStage
     {
         name = Clean(name, MaxName);
         id = Clean(id, 40);
+        community = Clean(community, 12);
         ground = Clean(ground, 64, "1");
         wall = Clean(wall, 64, "1");
         block = Clean(block, 64, "1");
@@ -159,6 +236,12 @@ public sealed class CustomStage
         }
         else items = Array.Empty<int>();
 
+        startItems = StageStart.Fit(startItems, customStart);
+        startLife = customStart ? Mathf.Clamp(startLife, 0, StageStart.MaxLife) : 0;
+        startMount = customStart ? Mathf.Clamp(startMount, 0, StageBoss.Mounts.Length - 1) : 0;
+
+        NormalizeAdventure();
+
         // Six different cells, always.
         var old = spawns ?? Array.Empty<int>();
         spawns = new int[6];
@@ -174,6 +257,27 @@ public sealed class CustomStage
         return this;
     }
 
+    void NormalizeAdventure()
+    {
+        adventure = Clean(adventure, 40);
+        song = Clean(song, 64);
+        foes ??= Array.Empty<string>();
+        for (int i = 0; i < foes.Length; i++) foes[i] = Clean(foes[i], 40, "?");
+        enemies = Fit(enemies, Empty, c => InAdventure && Slot(c) >= 0 && Slot(c) < foes.Length);
+        DropUnusedFoes();
+        int count = 0;
+        for (int i = 0; i < Cells; i++)
+            if (enemies[i] != Empty && ++count > MaxEnemies) enemies = Set(enemies, i, Empty);
+        if (!InAdventure) { boss = 0; portal = -1; }
+        if (portal is < -1 or >= Cells) portal = -1;
+        boss = Mathf.Clamp(boss, 0, StageBoss.Kinds - 1);
+        bossLevel = Mathf.Clamp(bossLevel, 0, 2);
+        bossLife = Mathf.Clamp(bossLife, 1, StageBoss.MaxLife);
+        bossMount = Mathf.Clamp(bossMount, 0, StageBoss.Mounts.Length - 1);
+        if (!StageBoss.Exists(bossCharacter)) bossCharacter = 0; // From a newer game.
+        bossItems = StageBoss.FitItems(bossItems, boss != 0);
+    }
+
     static readonly int[] DefaultSpawns = { 0, 12, 130, 142, 67, 75 };
 
     static string Fit(string cells, char fallback, Func<char, bool> valid)
@@ -185,7 +289,7 @@ public sealed class CustomStage
         return new string(text);
     }
 
-    static string Clean(string value, int length, string fallback = "")
+    internal static string Clean(string value, int length, string fallback = "")
     {
         if (string.IsNullOrWhiteSpace(value)) return fallback;
         var text = new StringBuilder(length);
@@ -228,14 +332,18 @@ public sealed class CustomStage
     }
     public string ToJson(bool pretty = false) => JsonUtility.ToJson(this, pretty);
 
-    public static CustomStage FromJson(string json)
+    // Files only grow: new fields are added, old ones keep their meaning. So a published stage of a newer
+    // game opens too, without the pieces that this version does not know.
+    public static CustomStage FromJson(string json, bool anyVersion = false) =>
+        Raw(json) is { } stage && (anyVersion || stage.version <= Version) ? stage.Normalize() : null;
+
+    static CustomStage Raw(string json)
     {
         if (string.IsNullOrWhiteSpace(json) || json.Length > 32768) return null;
         try
         {
             var stage = JsonUtility.FromJson<CustomStage>(json);
-            return stage == null || stage.version is < 1 or > Version || string.IsNullOrEmpty(stage.wallCells)
-                ? null : stage.Normalize();
+            return stage == null || stage.version < 1 || string.IsNullOrEmpty(stage.wallCells) ? null : stage;
         }
         catch (ArgumentException) { return null; }
     }
@@ -243,32 +351,45 @@ public sealed class CustomStage
     const string CodePrefix = "SB6-";
 
     // A short text a player can paste anywhere to share the stage.
-    public string ToCode()
+    public string ToCode() => Pack(CodePrefix, ToJson());
+
+    public static CustomStage FromCode(string code, bool anyVersion = false)
+    {
+        var stage = FromJson(Unpack(CodePrefix, code, 16384, 32768), anyVersion);
+        if (stage == null) return null;
+        stage.id = NewId();
+        stage.community = "";
+        return stage;
+    }
+
+    // Exactly what the code says, before anything is repaired.
+    internal static CustomStage RawFromCode(string code) => Raw(Unpack(CodePrefix, code, 16384, 32768));
+
+    public static string Pack(string prefix, string json)
     {
         using var output = new System.IO.MemoryStream();
         using (var zip = new System.IO.Compression.DeflateStream(output, System.IO.Compression.CompressionLevel.Optimal))
         {
-            var bytes = Encoding.UTF8.GetBytes(ToJson());
+            var bytes = Encoding.UTF8.GetBytes(json);
             zip.Write(bytes, 0, bytes.Length);
         }
-        return CodePrefix + Convert.ToBase64String(output.ToArray());
+        return prefix + Convert.ToBase64String(output.ToArray());
     }
 
-    public static CustomStage FromCode(string code)
+    // Null for anything that is not a code with this prefix.
+    internal static string Unpack(string prefix, string code, int longestCode, int longestText)
     {
         code = code?.Trim();
-        if (string.IsNullOrEmpty(code) || code.Length > 16384 || !code.StartsWith(CodePrefix, StringComparison.Ordinal)) return null;
+        if (string.IsNullOrEmpty(code) || code.Length > longestCode || !code.StartsWith(prefix, StringComparison.Ordinal)) return null;
         try
         {
-            using var input = new System.IO.MemoryStream(Convert.FromBase64String(code.Substring(CodePrefix.Length)));
+            using var input = new System.IO.MemoryStream(Convert.FromBase64String(code.Substring(prefix.Length)));
             using var zip = new System.IO.Compression.DeflateStream(input, System.IO.Compression.CompressionMode.Decompress);
             // Bounded on purpose. A crafted code must not expand without limit.
-            var buffer = new byte[32768];
+            var buffer = new byte[longestText];
             int length = 0, read;
             while (length < buffer.Length && (read = zip.Read(buffer, length, buffer.Length - length)) > 0) length += read;
-            var stage = FromJson(Encoding.UTF8.GetString(buffer, 0, length));
-            if (stage != null) stage.id = NewId();
-            return stage;
+            return Encoding.UTF8.GetString(buffer, 0, length);
         }
         catch (Exception error) when (error is FormatException or System.IO.IOException or System.IO.InvalidDataException)
         {

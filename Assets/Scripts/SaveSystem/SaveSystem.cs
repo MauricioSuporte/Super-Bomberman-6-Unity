@@ -99,6 +99,7 @@ public static partial class SaveSystem
 
     public static NormalGameDifficulty GetActiveNormalGameDifficulty()
     {
+        if (AdventureSession.Active) return AdventureSession.Difficulty;
         StageSlot slot = ActiveSlot;
         return slot != null && slot.started
             ? NormalizeNormalGameDifficulty(slot.difficulty)
@@ -405,6 +406,7 @@ public static partial class SaveSystem
 
     public static BattleModePlayerControlMode GetBattleModePlayerControlMode(int playerId)
     {
+        if (AdventureSession.Active) return AdventureSession.IsBoss(playerId) ? BattleModePlayerControlMode.Com : BattleModePlayerControlMode.Man;
         EnsureLoaded();
         EnsureBattleModePlayerControlModes(BattleData);
 
@@ -1107,9 +1109,11 @@ public static partial class SaveSystem
         d.battleModeShufflePlayers = Mathf.Clamp(d.battleModeShufflePlayers, 0, 2);
         d.battleModeThrowRange = NormalizeBattleModeThrowRange(d.battleModeThrowRange);
         NormalizeCustomStages(d);
+        NormalizeAdventures(d);
+        NormalizePicks(d);
         // The stages of the player were number 22 and then 24 before they moved to the front.
         if (d.battleModeStageIndex == 24 || d.battleModeManStageWins is { Length: 21 } && d.battleModeStageIndex == 22) d.battleModeStageIndex = BattleArenaLayout.CustomStage;
-        bool custom = d.battleModeStageIndex == BattleArenaLayout.CustomStage && d.customStages.Count > 0;
+        bool custom = d.battleModeStageIndex == BattleArenaLayout.CustomStage && (d.customStages.Count > 0 || d.communityPicks.Exists(pick => pick.kind == CommunityStage.Battle));
         if (!custom) d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, BattleModeStageCount);
         d.battleModeMusicSelectionMask = NormalizeBattleModeMusicSelectionMask(d.battleModeMusicSelectionMask);
         EnsureBattleModePlayerControlModes(d);

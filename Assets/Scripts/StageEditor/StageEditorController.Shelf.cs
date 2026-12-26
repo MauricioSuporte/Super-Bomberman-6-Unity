@@ -72,18 +72,14 @@ public sealed partial class StageEditorController
     {
         ReleaseThumbnails();
         board.Visible = false;
+        adventuresLast = false;
         var stages = SaveSystem.CustomStages;
         var page = OpenScreen("MyStages");
         ui.Label(page.root, new Rect(186f, 1f, 66f, 12f), $"{stages.Count}/{SaveSystem.MaxCustomStages}", 7f, TextAlignmentOptions.Right, title: true);
-        page.back = () =>
-        {
-            TitleScreenBootstrap.SkipNextIntroSequence();
-            TitleScreenSkip.OpenStageCreator = true;
-            Leave("TitleScreen");
-        };
+        page.back = Then(OpenHome);
         int index = 0;
         StageWidget focus = null;
-        if (draft != null)
+        if (draft != null && !draft.Stage.InAdventure)
         {
             // Left for the title screen in the middle of something.
             focus = Card(page, index++, StageText.Get("Continue"), () => draft.Stage, StageIcon.Play, OpenDraft, StageUi.Good);
@@ -105,7 +101,7 @@ public sealed partial class StageEditorController
             page.Add(new Rect(x, 185f, CardWidth - 1f, 16f), StageText.Get(key), StageIcons.Get(icon), press).label.textWrappingMode = TextWrappingModes.Normal;
             x += CardWidth;
         }
-        Bottom("Back", StageIcon.Exit, () => page.back());
+        Bottom("Back", StageIcon.Left, () => page.back());
         Bottom("PasteCode", StageIcon.Share, PasteCode);
         Bottom("Music", StageIcon.Music, OpenMusic);
         Bottom("Help", StageIcon.Help, () => OpenHelp());
@@ -134,6 +130,7 @@ public sealed partial class StageEditorController
             hidden = 0;
             tool = Tool.Brush;
             lastStage = stage.id;
+            if (stage.InAdventure) openAdventure = stage.adventure;
             OpenDraft();
         }
         if (draft == null || !draft.Dirty) Go();
@@ -169,6 +166,7 @@ public sealed partial class StageEditorController
                 SaveSystem.StoreCustomStage(copy);
                 ReopenShelf();
             }, !full),
+            Choice("Publish", StageIcon.Star, () => { Close(); PublishBattle(stage); }),
             Choice("CopyCode", StageIcon.Share, () =>
             {
                 GUIUtility.systemCopyBuffer = stage.ToCode();
@@ -208,6 +206,8 @@ public sealed partial class StageEditorController
     {
         var stage = CustomStage.FromCode(GUIUtility.systemCopyBuffer);
         if (stage == null) { Refuse(StageText.Get("CodeInvalid")); return; }
+        stage.adventure = "";
+        stage.Normalize();
         if (string.IsNullOrEmpty(stage.name)) stage.name = StageText.Get("NewName");
         if (!SaveSystem.StoreCustomStage(stage)) { Refuse(string.Format(StageText.Get("ListFull"), SaveSystem.MaxCustomStages)); return; }
         lastStage = stage.id;
@@ -231,7 +231,12 @@ public sealed partial class StageEditorController
 
     void OpenTemplates()
     {
-        if (SaveSystem.CustomStages.Count >= SaveSystem.MaxCustomStages) { Refuse(string.Format(StageText.Get("ListFull"), SaveSystem.MaxCustomStages)); return; }
+        bool inAdventure = adventuresLast;
+        if (inAdventure ? AdventureFull() : SaveSystem.CustomStages.Count >= SaveSystem.MaxCustomStages)
+        {
+            if (!inAdventure) Refuse(string.Format(StageText.Get("ListFull"), SaveSystem.MaxCustomStages));
+            return;
+        }
         pending.Clear();
         var page = OpenScreen("NewTitle");
         ui.Label(page.root, new Rect(86f, 186f, 152f, 14f), StageText.Get("NewNote"), 7f, TextAlignmentOptions.Right);
@@ -240,16 +245,15 @@ public sealed partial class StageEditorController
         {
             Card(page, index++, text, make, StageIcon.Plus, () =>
             {
-                var stage = make();
-                stage.id = CustomStage.NewId();
-                stage.name = NewName();
-                Edit(stage, true);
+                Begin(make());
             }, color);
         }
         Add(StageText.Get("TemplateClassic"), () => CustomStage.Blank(""), StageUi.Good);
         Add(StageText.Get("TemplateOpen"), StageTemplates.Open, StageUi.Good);
         int surprise = Environment.TickCount;
         Add(StageText.Get("TemplateSurprise"), () => StageTemplates.Surprise(surprise), StageUi.Good);
+        // The player's own battle stages are a start too.
+        if (inAdventure) foreach (var own in SaveSystem.CustomStages) { var one = own; Add(one.name, one.Copy, StageUi.Selected); }
         for (int stage = 1; stage <= BattleArenaLayout.Last; stage++)
         {
             int one = stage;
@@ -257,8 +261,16 @@ public sealed partial class StageEditorController
         }
         Rows(page, index);
         page.Add(new Rect(grid.x, 185f, 70f, 16f), StageText.Get("Back"), StageIcons.Get(StageIcon.Left), () => page.back());
-        page.back = ReopenShelf;
+        page.back = Then(inAdventure ? OpenAdventure : OpenShelf);
         page.FocusFirst();
+    }
+
+    void Begin(CustomStage stage)
+    {
+        if (adventuresLast) { EditInAdventure(StageTemplates.Populate(stage), NewStageName(false)); return; }
+        stage.id = CustomStage.NewId();
+        stage.name = NewName();
+        Edit(stage, true);
     }
 
     void OpenArena(int arena)
@@ -268,13 +280,7 @@ public sealed partial class StageEditorController
         for (int i = 0; i < BattleArenaLayout.Count; i++)
         {
             int variant = i;
-            Card(page, i, i < names.Length ? names[i] : "", () => StageTemplates.FromArena(arena, variant), StageIcon.Plus, () =>
-            {
-                var stage = StageTemplates.FromArena(arena, variant);
-                stage.id = CustomStage.NewId();
-                stage.name = NewName();
-                Edit(stage, true);
-            });
+            Card(page, i, i < names.Length ? names[i] : "", () => StageTemplates.FromArena(arena, variant), StageIcon.Plus, () => Begin(StageTemplates.FromArena(arena, variant)));
         }
         Rows(page, BattleArenaLayout.Count);
         page.Add(new Rect(grid.x, 185f, 70f, 16f), StageText.Get("Back"), StageIcons.Get(StageIcon.Left), () => page.back());

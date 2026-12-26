@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Checker93
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 64BAB630080104C6E68F415733725ED18A6FB41624DC1EE0BEB9E3F278C3FB73
+  sprites:
+  - {fileID: -2146866955523544699, guid: 0ee49503590bc10428dc683f885aea80, type: 3}
+  - {fileID: -7726968235557113056, guid: 0ee49503590bc10428dc683f885aea80, type: 3}
+  - {fileID: 1998675732833303020, guid: 0ee49503590bc10428dc683f885aea80, type: 3}
+  - {fileID: 2284471078207530045, guid: 0ee49503590bc10428dc683f885aea80, type: 3}
+  - {fileID: 2392464627368208872, guid: 0ee49503590bc10428dc683f885aea80, type: 3}
+  - {fileID: 4315536999262621222, guid: 0ee49503590bc10428dc683f885aea80, type: 3}
+  - {fileID: 77860031263128288, guid: 0ee49503590bc10428dc683f885aea80, type: 3}
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

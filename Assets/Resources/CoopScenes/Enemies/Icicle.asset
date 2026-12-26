@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Icicle
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: D24620B06C8B7316C62E4A889E2EC8821BE63E58C68BBA06976D3C1E0F36F4B3
+  sprites:
+  - {fileID: -7456341133573209090, guid: 928f03bffbbbed645a9401378f2e6789, type: 3}
+  - {fileID: -8735455198165064536, guid: 928f03bffbbbed645a9401378f2e6789, type: 3}
+  - {fileID: 947759899858019501, guid: 928f03bffbbbed645a9401378f2e6789, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -4961817944218590229, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  - {fileID: -6207490166859875265, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  - {fileID: 6547246780511205408, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  - {fileID: 7934883637961306568, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

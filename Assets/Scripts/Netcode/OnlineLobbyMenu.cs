@@ -109,6 +109,7 @@ namespace Assets.Scripts.Netcode
         {
             if (canvasRoot == null) return;
             bool inRoom = NetworkServer.active || NetworkClient.isConnected;
+            OpenCommunityRoom(inRoom);
             float remaining = BombermanNetworkManager.RoomTimeoutSeconds;
             bool inLobby = SceneManager.GetActiveScene().name == NetworkLobby.SceneName;
             // In the lobby the countdown lives in the room header; elsewhere only the idle warning overlays gameplay.

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: CrazyCup
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: D273284E1876FC02DA91F778ABE5EB502A5BA4FD1D20E454798539973BD179BE
+  sprites:
+  - {fileID: -1637047549750662899, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: -2191482592467413483, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: -4603509544936163351, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: -7511973151188586447, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: -9071600502510731084, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: 5683908722923932850, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: 6061032150342834589, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: 6813498945666699889, guid: 588aaca8ee082d248a002cc5f80ff8db, type: 3}
+  - {fileID: -1488558319661869774, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5427934351343933045, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5494614063893397770, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -6647632493804449350, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 1445799458632272015, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 3934497181408197059, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 7003975502510558183, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  tiles: []
+  materials: []
+  sounds:
+  - {fileID: 8300000, guid: 95fa76ce6d1f33c498e5165cec574d98, type: 3}
+  resourceSoundPaths: []

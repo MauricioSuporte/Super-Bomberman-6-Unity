@@ -7,8 +7,9 @@ public static partial class SaveSystem
 {
     public const int MaxCustomStages = 20;
 
+    // What Battle Mode offers: the player's stages and the ones of the community that were played here.
     // The room owner's list during an online match, the local one otherwise.
-    public static IReadOnlyList<CustomStage> BattleCustomStages { get { EnsureLoaded(); return BattleData.customStages; } }
+    public static IReadOnlyList<CustomStage> BattleCustomStages { get { EnsureLoaded(); return AllBattles(BattleData); } }
     public static IReadOnlyList<CustomStage> CustomStages { get { EnsureLoaded(); return data.customStages; } }
 
     static void NormalizeCustomStages(SaveData target)
@@ -31,8 +32,8 @@ public static partial class SaveSystem
 
     static bool SelectCustomStage(int index)
     {
-        var stages = BattleData.customStages;
-        if (stages == null || stages.Count == 0) return false;
+        var stages = AllBattles(BattleData);
+        if (stages.Count == 0) return false;
         index = Mathf.Clamp(index, 0, stages.Count - 1);
         BattleData.battleModeStageIndex = BattleArenaLayout.CustomStage;
         BattleData.battleVariant = index;
@@ -64,8 +65,7 @@ public static partial class SaveSystem
         var copy = stage.Copy();
         if (index < 0) data.customStages.Add(copy);
         else data.customStages[index] = copy;
-        // The last chosen battle stage follows its edits.
-        if (index >= 0 && data.battleModeStageIndex == BattleArenaLayout.CustomStage && data.battleVariant == index) data.battleCustomStage = copy.ToJson();
+        FollowChosenStage(); // The last chosen battle stage follows its edits.
         Save();
         return true;
     }
@@ -76,13 +76,7 @@ public static partial class SaveSystem
         int index = IndexOfCustomStage(id);
         if (index < 0) return;
         data.customStages.RemoveAt(index);
-        if (data.battleModeStageIndex == BattleArenaLayout.CustomStage)
-        {
-            if (data.battleVariant > index) data.battleVariant--;
-            data.battleVariant = Mathf.Clamp(data.battleVariant, 0, Mathf.Max(0, data.customStages.Count - 1));
-            if (data.customStages.Count == 0) { data.battleModeStageIndex = 1; data.battleVariant = 0; data.battleCustomStage = ""; }
-            else data.battleCustomStage = data.customStages[data.battleVariant].ToJson();
-        }
+        FollowChosenStage();
         Save();
     }
 
@@ -92,6 +86,7 @@ public static partial class SaveSystem
         int index = IndexOfCustomStage(id), target = index + step;
         if (index < 0 || target < 0 || target >= data.customStages.Count) return false;
         (data.customStages[index], data.customStages[target]) = (data.customStages[target], data.customStages[index]);
+        FollowChosenStage();
         Save();
         return true;
     }

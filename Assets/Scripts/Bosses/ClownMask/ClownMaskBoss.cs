@@ -189,6 +189,33 @@ public class ClownMaskBoss : MonoBehaviour, IKillable
         MoveBossToIntroPosition();
     }
 
+    // An adventure brings the mask to an arena of its own, before it wakes up.
+    internal void UseStage(Vector2 entrance, Vector2 center, Vector2 min, Vector2 max)
+    {
+        bossIntroPosition = entrance;
+        hardChainAttackCenter = center;
+        var movement = clownMovement ? clownMovement : GetComponent<ClownMaskMovement>();
+        movement.useBounds = true;
+        movement.minBounds = min;
+        movement.maxBounds = max;
+    }
+
+    // The short version of the intro. The players keep moving and the mask cannot be hit yet.
+    IEnumerator StageEntrance()
+    {
+        ResetBossState(cancelIntro: false);
+        SpawnBossForIntroOnly();
+        EnableOnly(introRenderer);
+        float seconds = introRenderer == null ? 1f
+            : introRenderer.useSequenceDuration && introRenderer.sequenceDuration > 0f ? introRenderer.sequenceDuration
+            : introRenderer.animationSprite != null ? introRenderer.animationTime * introRenderer.animationSprite.Length : 1f;
+        yield return new WaitForSeconds(Mathf.Clamp(seconds, 1f, 3f));
+        EnableOnly(idleRenderer);
+        EnableBossCombat();
+        introFinished = true;
+        specialRoutine = StartCoroutine(SpecialLoop());
+    }
+
     void ApplyCampaignDifficultyModifiers()
     {
         if (!UsesHardCampaignModifiers())
@@ -203,6 +230,9 @@ public class ClownMaskBoss : MonoBehaviour, IKillable
 
     static bool UsesHardCampaignModifiers()
     {
+        if (AdventureSession.Active)
+            return AdventureSession.HardGiant;
+
         if (BossRushSession.IsActive)
             return BossRushSession.HardBosses;
 
@@ -354,6 +384,11 @@ public class ClownMaskBoss : MonoBehaviour, IKillable
     IEnumerator IntroSequence()
     {
         while (!Assets.Scripts.Netcode.BombermanNetworkManager.OnlineCoopPlayersReady) yield return null;
+        if (AdventureSession.Active)
+        {
+            yield return StageEntrance();
+            yield break;
+        }
         BossIntroRunning = true;
 
         // The readiness wait above may already have yielded. Keep this running
@@ -1476,7 +1511,14 @@ public class ClownMaskBoss : MonoBehaviour, IKillable
 
         yield return _waitForSeconds1;
 
-        GrantPostBossDefeatImmunityToAlivePlayers();
+        if (!AdventureSession.Active)
+            GrantPostBossDefeatImmunityToAlivePlayers();
+
+        if (AdventureStage.GiantFell())
+        {
+            Destroy(gameObject);
+            yield break;
+        }
 
         if (bossEndSequence != null)
             bossEndSequence.StartBossDefeatedSequence();

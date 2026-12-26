@@ -49,11 +49,31 @@ public sealed partial class StageEditorController : MonoBehaviour
             new GameObject("Touch events", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
         SwallowHeldInput();
         if (draft == null && CustomStage.FromJson(SaveSystem.StageEditorDraft) is { } open) draft = new StageDraft(open.Normalize(), true);
-        if (StageTestPlay.Returned && draft != null) OpenWorkbench();
-        else OpenShelf();
-        StageTestPlay.Returned = false;
+        string visit = OpenCommunityNext;
+        bool home = false;
+        OpenCommunityNext = null;
+        if (CommunityPlay.Returned && CommunityPlay.Open != null)
+        {
+            if (!communityFromCreator) { ShowOnly(CommunityPlay.Open.kind); OpenCommunity(); }
+            OpenCommunityStage(CommunityPlay.Open);
+        }
+        else if (visit != null)
+        {
+            communityFromCreator = false;
+            ShowOnly(visit);
+            OpenCommunity();
+        }
+        else if (StageTestPlay.Returned && StageTestPlay.FromList) { if (!ReturnFromProof()) OpenAdventure(); }
+        else if (StageTestPlay.Returned && draft != null) OpenWorkbench();
+        else
+        {
+            home = true;
+            OpenHome();
+        }
+        CommunityPlay.Returned = false;
+        StageTestPlay.Returned = StageTestPlay.FromList = false;
         StartCoroutine(StageMusic.Play(StageMusic.Chosen));
-        if (!SaveSystem.StageEditorTourSeen)
+        if (home && !SaveSystem.StageEditorTourSeen)
         {
             SaveSystem.StageEditorTourSeen = true;
             OpenHelp();

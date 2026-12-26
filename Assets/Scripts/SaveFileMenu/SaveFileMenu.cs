@@ -10,6 +10,8 @@ using UnityEngine.UI;
 public class SaveFileMenu : MonoBehaviour
 {
     public static bool SelectNewGameOnNextOpen { get; set; }
+    public static bool OpenAdventuresOnNextOpen { get; set; }
+    public static bool OpenCommunityOnNextOpen { get; set; }
 
     private enum MenuState
     {
@@ -17,7 +19,10 @@ public class SaveFileMenu : MonoBehaviour
         SelectNewGameSlot = 1,
         SelectContinueSlot = 2,
         SelectDeleteSlot = 3,
-        SelectNewGameDifficulty = 4
+        SelectNewGameDifficulty = 4,
+        SelectAdventure = 5,
+        SelectAdventureStart = 6,
+        SelectAdventureDifficulty = 7
     }
 
     private sealed class SaveSlotInfo
@@ -114,7 +119,9 @@ public class SaveFileMenu : MonoBehaviour
     {
         SaveFileOption.NewGame,
         SaveFileOption.Continue,
-        SaveFileOption.DeleteFile
+        SaveFileOption.DeleteFile,
+        SaveFileOption.Adventures,
+        SaveFileOption.Community
     };
 
     private readonly List<string> _displayEntries = new();
@@ -135,6 +142,14 @@ public class SaveFileMenu : MonoBehaviour
     private bool menuActive;
     private bool _cursorConfirmVisual;
     private int _pendingNewGameSlotIndex = -1;
+
+    // Adventures made in the stage creator, or the ones of the community that were already played here.
+    // The latter begin with an empty entry that leads to the page where all of them are. The list scrolls in a window of the size of the panel.
+    private const int AdventureRows = 4;
+    private readonly List<CustomAdventure> _adventures = new();
+    private int _adventureIndex, _adventureTop, _adventureStart;
+    private bool _communityList;
+    private bool ChoosingDifficulty => _state is MenuState.SelectNewGameDifficulty or MenuState.SelectAdventureDifficulty;
 
     private int backgroundSpriteIndex;
     private float backgroundSwapTimer;
@@ -299,6 +314,18 @@ public class SaveFileMenu : MonoBehaviour
             leftPanel.Initialize(_currentUiScale);
 
         BuildMainMenu();
+        bool adventuresFirst = OpenAdventuresOnNextOpen, communityFirst = OpenCommunityOnNextOpen;
+        OpenAdventuresOnNextOpen = OpenCommunityOnNextOpen = false;
+        string chosen = SaveSystem.TakeChosenAdventure();
+        if ((communityFirst || chosen.Length > 0) && HasCommunityAdventures)
+        {
+            BuildAdventureMenu(true);
+            int index = _adventures.FindIndex(item => item != null && item.id == chosen);
+            if (index >= 0) { _adventureIndex = index; ShowAdventureRows(); }
+        }
+        else if (communityFirst) selectedIndex = _mainOptions.IndexOf(SaveFileOption.Community);
+        else if (adventuresFirst && HasAdventures) BuildAdventureMenu(false);
+        appliedOnlineViewJson = null; // The page of the owner may have arrived before this menu covered it.
 
 #if !UNITY_SERVER
         Canvas.ForceUpdateCanvases();
@@ -352,7 +379,14 @@ public class SaveFileMenu : MonoBehaviour
 
             bool moved = false;
 
-            if (input.GetDown(1, PlayerAction.MoveUp))
+            if (_state == MenuState.SelectAdventure && (input.GetDown(1, PlayerAction.MoveUp) || input.GetDown(1, PlayerAction.MoveDown)))
+            {
+                _adventureIndex += input.GetDown(1, PlayerAction.MoveUp) ? _adventures.Count - 1 : 1;
+                _adventureIndex %= _adventures.Count;
+                ShowAdventureRows();
+                moved = true;
+            }
+            else if (input.GetDown(1, PlayerAction.MoveUp))
             {
                 selectedIndex = GetPreviousSelectableIndex(selectedIndex);
                 moved = true;
@@ -380,8 +414,16 @@ public class SaveFileMenu : MonoBehaviour
 
                     if (_state == MenuState.SelectNewGameDifficulty)
                         BuildSlotMenu(MenuState.SelectNewGameSlot);
+                    else if (_state == MenuState.SelectAdventureDifficulty && AdventureReached > 0)
+                        BuildAdventureStartMenu();
+                    else if (_state is MenuState.SelectAdventureDifficulty or MenuState.SelectAdventureStart)
+                        BuildAdventureMenu(_communityList);
                     else
+                    {
+                        bool fromAdventures = _state == MenuState.SelectAdventure;
                         BuildMainMenu();
+                        if (fromAdventures) selectedIndex = _mainOptions.IndexOf(_communityList ? SaveFileOption.Community : SaveFileOption.Adventures);
+                    }
 
                     UpdateOptionVisuals();
                     yield return null;
@@ -464,6 +506,19 @@ public class SaveFileMenu : MonoBehaviour
                     BuildSlotMenu(MenuState.SelectDeleteSlot);
                     UpdateOptionVisuals();
                     break;
+
+                case SaveFileOption.Adventures:
+                    PlaySfx(confirmSfx, confirmSfxVolume);
+                    BuildAdventureMenu(false);
+                    UpdateOptionVisuals();
+                    break;
+
+                case SaveFileOption.Community:
+                    PlaySfx(confirmSfx, confirmSfxVolume);
+                    if (!HasCommunityAdventures) { yield return OpenCommunity(); yield break; }
+                    BuildAdventureMenu(true);
+                    UpdateOptionVisuals();
+                    break;
             }
 
             yield break;
@@ -474,6 +529,33 @@ public class SaveFileMenu : MonoBehaviour
 
         switch (_state)
         {
+            case MenuState.SelectAdventure:
+                PlaySfx(confirmSfx, confirmSfxVolume);
+                if (PickedAdventure == null) { yield return OpenCommunity(); yield break; }
+                _adventureStart = 0;
+                if (AdventureReached > 0) BuildAdventureStartMenu();
+                else BuildDifficultyMenu(MenuState.SelectAdventureDifficulty);
+                UpdateOptionVisuals();
+                yield break;
+
+            case MenuState.SelectAdventureStart:
+                PlaySfx(confirmSfx, confirmSfxVolume);
+                _adventureStart = selectedIndex == 0 ? AdventureReached : 0;
+                BuildDifficultyMenu(MenuState.SelectAdventureDifficulty);
+                UpdateOptionVisuals();
+                yield break;
+
+            case MenuState.SelectAdventureDifficulty:
+                PlaySfx(confirmSfx, confirmSfxVolume);
+                var chosen = _newGameDifficulties[Mathf.Clamp(selectedIndex, 0, _newGameDifficulties.Length - 1)];
+                confirmed = true;
+                yield return FadeOutRoutine();
+                Hide();
+                GameSession.Instance?.ResetNormalGameLivesSession();
+                AdventureSession.Begin(PickedAdventure, _adventureStart, chosen);
+                AdventureSession.Load();
+                yield break;
+
             case MenuState.SelectNewGameSlot:
                 PlaySfx(confirmSfx, confirmSfxVolume);
 
@@ -645,9 +727,81 @@ public class SaveFileMenu : MonoBehaviour
         ApplyCurrentBackgroundSprite(true);
     }
 
-    private void BuildDifficultyMenu()
+    private CustomAdventure PickedAdventure => _adventureIndex >= 0 && _adventureIndex < _adventures.Count ? _adventures[_adventureIndex] : null;
+    private int AdventureReached => PickedAdventure is { } picked && SaveSystem.ProgressOf(picked.id) is { } progress && progress.reached < picked.stages.Count ? progress.reached : 0;
+
+    private static bool HasAdventures => HasStages(SaveSystem.Adventures);
+    private static bool HasCommunityAdventures => HasStages(SaveSystem.CommunityAdventures);
+
+    private static bool HasStages(IReadOnlyList<CustomAdventure> adventures)
     {
-        _state = MenuState.SelectNewGameDifficulty;
+        foreach (var adventure in adventures)
+            if (adventure.stages.Count > 0) return true;
+        return false;
+    }
+
+    // The page with everything that was published. A room is already running, so it only offers what its owner brought.
+    private static bool CanVisitCommunity => !Assets.Scripts.Netcode.NetSync.IsOnline;
+
+    private IEnumerator OpenCommunity()
+    {
+        confirmed = true;
+        yield return FadeOutRoutine();
+        Hide();
+        StageEditorController.OpenCommunityNext = CommunityStage.Adventure;
+        SceneManager.LoadScene(StageTestPlay.EditorScene);
+    }
+
+    private void BuildAdventureMenu(bool community)
+    {
+        _state = MenuState.SelectAdventure;
+        if (community != _communityList) _adventureIndex = 0;
+        _communityList = community;
+        _adventures.Clear();
+        if (community && CanVisitCommunity) _adventures.Add(null);
+        foreach (var adventure in community ? SaveSystem.CommunityAdventures : SaveSystem.Adventures)
+            if (adventure.stages.Count > 0) _adventures.Add(adventure);
+        _adventureIndex = Mathf.Clamp(_adventureIndex, 0, Mathf.Max(0, _adventures.Count - 1));
+        ShowAdventureRows();
+        UpdatePromptTitle();
+        ApplyCurrentBackgroundSprite(true);
+    }
+
+    private void ShowAdventureRows()
+    {
+        _adventureTop = Mathf.Clamp(_adventureTop, _adventureIndex - AdventureRows + 1, _adventureIndex);
+        _adventureTop = Mathf.Clamp(_adventureTop, 0, Mathf.Max(0, _adventures.Count - AdventureRows));
+        _displayEntries.Clear();
+        _displayEnabled.Clear();
+        _displayDifficultyStyles.Clear();
+        for (int i = _adventureTop; i < Mathf.Min(_adventures.Count, _adventureTop + AdventureRows); i++)
+        {
+            _displayEntries.Add(_adventures[i] == null ? StageText.Get("CommunityFind") : _adventures[i].name.ToUpperInvariant());
+            _displayEnabled.Add(true);
+        }
+        selectedIndex = _adventureIndex - _adventureTop;
+        ApplyEntriesToPanel();
+    }
+
+    private void BuildAdventureStartMenu()
+    {
+        _state = MenuState.SelectAdventureStart;
+        _displayDifficultyStyles.Clear();
+        _displayEntries.Clear();
+        _displayEnabled.Clear();
+        _displayEntries.Add(string.Format(StageText.Get("AdventureContinue"), AdventureReached + 1));
+        _displayEntries.Add(StageText.Get("AdventureRestart"));
+        _displayEnabled.Add(true);
+        _displayEnabled.Add(true);
+        selectedIndex = 0;
+        ApplyEntriesToPanel();
+        UpdatePromptTitle();
+        ApplyCurrentBackgroundSprite(true);
+    }
+
+    private void BuildDifficultyMenu(MenuState targetState = MenuState.SelectNewGameDifficulty)
+    {
+        _state = targetState;
         _displayEntries.Clear();
         _displayEnabled.Clear();
         _displayDifficultyStyles.Clear();
@@ -670,7 +824,7 @@ public class SaveFileMenu : MonoBehaviour
         if (leftPanel == null)
             return;
 
-        leftPanel.SetDifficultySelectionMode(_state == MenuState.SelectNewGameDifficulty);
+        leftPanel.SetDifficultySelectionMode(ChoosingDifficulty);
         leftPanel.SetColoredDifficultyColumnMode(
             _state == MenuState.SelectContinueSlot || _state == MenuState.SelectDeleteSlot);
         leftPanel.SetDifficultyColumnStyles(_displayDifficultyStyles);
@@ -685,6 +839,8 @@ public class SaveFileMenu : MonoBehaviour
             SaveFileOption.NewGame => text.NewGame,
             SaveFileOption.Continue => text.Continue,
             SaveFileOption.DeleteFile => text.DeleteFile,
+            SaveFileOption.Adventures => StageText.Get("MenuAdventures"),
+            SaveFileOption.Community => StageText.Get("MenuCommunity"),
             _ => option.ToString()
         };
     }
@@ -696,6 +852,8 @@ public class SaveFileMenu : MonoBehaviour
             SaveFileOption.NewGame => HasAnyAvailableNewGameSlot(),
             SaveFileOption.Continue => HasAnyExistingSlot(),
             SaveFileOption.DeleteFile => HasAnyExistingSlot(),
+            SaveFileOption.Adventures => HasAdventures,
+            SaveFileOption.Community => CanVisitCommunity || HasCommunityAdventures,
             _ => true
         };
     }
@@ -769,7 +927,7 @@ public class SaveFileMenu : MonoBehaviour
             return 0;
 
         int start = Mathf.Clamp(currentIndex, 0, _displayEnabled.Count - 1);
-        if (_state == MenuState.SelectNewGameDifficulty)
+        if (ChoosingDifficulty)
             return (start + 1) % _displayEnabled.Count;
 
         for (int step = 1; step <= _displayEnabled.Count; step++)
@@ -788,7 +946,7 @@ public class SaveFileMenu : MonoBehaviour
             return 0;
 
         int start = Mathf.Clamp(currentIndex, 0, _displayEnabled.Count - 1);
-        if (_state == MenuState.SelectNewGameDifficulty)
+        if (ChoosingDifficulty)
             return (start - 1 + _displayEnabled.Count) % _displayEnabled.Count;
 
         for (int step = 1; step <= _displayEnabled.Count; step++)
@@ -807,15 +965,20 @@ public class SaveFileMenu : MonoBehaviour
             return;
 
         LocalizedTmpFontFallback.Apply(promptTitleText);
-        promptTitleText.text = GetPrompt(_state, GameTextDatabase.SaveFile);
+        promptTitleText.text = Prompt(_state, SaveSystem.GetLanguage());
     }
 
-    private static string GetPrompt(MenuState state, SaveFileMenuText text)
+    private string Prompt(MenuState state, GameLanguage language) => _communityList && state is MenuState.SelectAdventure or MenuState.SelectAdventureStart
+        ? StageText.Get("Community", language) : GetPrompt(state, language);
+
+    private static string GetPrompt(MenuState state, GameLanguage language)
     {
+        SaveFileMenuText text = GameTextDatabase.GetSaveFileMenuText(language);
         return state switch
         {
             MenuState.SelectNewGameSlot => text.NewGamePrompt,
-            MenuState.SelectNewGameDifficulty => text.DifficultyPrompt,
+            MenuState.SelectNewGameDifficulty or MenuState.SelectAdventureDifficulty => text.DifficultyPrompt,
+            MenuState.SelectAdventure or MenuState.SelectAdventureStart => StageText.Get("AdventurePrompt", language),
             MenuState.SelectContinueSlot => text.ContinuePrompt,
             MenuState.SelectDeleteSlot => text.DeletePrompt,
             _ => text.MainPrompt
@@ -915,7 +1078,7 @@ public class SaveFileMenu : MonoBehaviour
 
     private void UpdateDifficultyHint()
     {
-        if (_state != MenuState.SelectNewGameDifficulty || disabledMessageRoutine != null)
+        if (!ChoosingDifficulty && _state != MenuState.SelectAdventure || disabledMessageRoutine != null)
             return;
 
         EnsureDisabledOptionText();
@@ -925,7 +1088,7 @@ public class SaveFileMenu : MonoBehaviour
         SaveFileMenuText text = GameTextDatabase.SaveFile;
         NormalGameDifficulty difficulty = _newGameDifficulties[Mathf.Clamp(selectedIndex, 0, _newGameDifficulties.Length - 1)];
         LocalizedTmpFontFallback.Apply(disabledOptionText);
-        disabledOptionText.text = difficulty switch
+        disabledOptionText.text = _state == MenuState.SelectAdventure ? AdventureHint() : difficulty switch
         {
             NormalGameDifficulty.Easy => text.EasyHint,
             NormalGameDifficulty.Hard => text.HardHint,
@@ -941,6 +1104,21 @@ public class SaveFileMenu : MonoBehaviour
         disabledOptionText.margin = new Vector4(8f * _currentUiScale, 0f, 8f * _currentUiScale, 0f);
         disabledOptionText.gameObject.SetActive(true);
     }
+
+    // How much there is to play, and the best time of a full run.
+    private string AdventureHint()
+    {
+        if (_adventures.Count > 0 && PickedAdventure == null) return StageText.Get("CommunityStageName");
+        float[] facts = _ownerFacts ?? AdventureFacts();
+        if (facts is not { Length: 4 }) return "";
+        string hint = $"{facts[0]:0}/{facts[1]:0}   {string.Format(StageText.Get("StageCount"), (int)facts[2])}";
+        return facts[3] > 0f ? $"{hint}   {StageText.Get("Time")} {AdventureSession.FormatTime(facts[3])}" : hint;
+    }
+
+    // Place in the list, length of the list, number of stages and best time. Online each player reads them in their own language.
+    private float[] _ownerFacts;
+    private float[] AdventureFacts() => PickedAdventure is { } picked
+        ? new[] { _adventures[0] == null ? _adventureIndex : _adventureIndex + 1f, _adventures[0] == null ? _adventures.Count - 1f : _adventures.Count, picked.stages.Count, SaveSystem.ProgressOf(picked.id)?.bestTime ?? 0f } : null;
 
     private void PlaySfx(AudioClip clip, float volume)
     {
@@ -1144,12 +1322,12 @@ public class SaveFileMenu : MonoBehaviour
     // The pixel title font is Latin-only, so languages it cannot draw (Japanese) keep the English prompt.
     private Sprite[] GetBackgroundFrames(MenuState state)
     {
-        string title = GetPrompt(state, GameTextDatabase.SaveFile);
+        string title = Prompt(state, SaveSystem.GetLanguage());
         if (_backgroundFrames != null && _backgroundFramesState == state && _backgroundFramesTitle == title)
             return _backgroundFrames;
 
         string drawn = MenuBackgroundGenerator.RenderableTitle(title,
-            GetPrompt(state, GameTextDatabase.GetSaveFileMenuText(GameLanguage.English)));
+            Prompt(state, GameLanguage.English));
         _backgroundFrames = MenuBackgroundGenerator.GetFrames(MenuBackgroundStyle.SaveFile, drawn);
         _backgroundFramesState = state;
         _backgroundFramesTitle = title;
@@ -1353,7 +1531,7 @@ public class SaveFileMenu : MonoBehaviour
             MenuState.SelectContinueSlot => GameTextDatabase.SaveFile.NoSaveData,
             MenuState.SelectDeleteSlot => GameTextDatabase.SaveFile.NoSaveData,
             MenuState.SelectNewGameSlot => GameTextDatabase.SaveFile.NoEmptySlot,
-            MenuState.SelectNewGameDifficulty => GameTextDatabase.SaveFile.HardcoreLocked,
+            MenuState.SelectNewGameDifficulty or MenuState.SelectAdventureDifficulty => GameTextDatabase.SaveFile.HardcoreLocked,
             _ => GameTextDatabase.SaveFile.NoSaveData
         };
 
@@ -1369,6 +1547,8 @@ public class SaveFileMenu : MonoBehaviour
             SaveFileOption.NewGame => GameTextDatabase.SaveFile.NoEmptySlot,
             SaveFileOption.Continue => GameTextDatabase.SaveFile.NoSaveData,
             SaveFileOption.DeleteFile => GameTextDatabase.SaveFile.NoSaveData,
+            SaveFileOption.Adventures => StageText.Get("AdventuresNone"),
+            SaveFileOption.Community => StageText.Get("CommunityRoomHint"),
             _ => GameTextDatabase.SaveFile.NoSaveData
         };
     }
@@ -1552,12 +1732,16 @@ public class SaveFileMenu : MonoBehaviour
     {
         public string modeScene = "SaveFileMenu";
         public int state, index, pending;
-        public bool confirmed, cursor;
+        public bool confirmed, cursor, adventures;
         public float fade;
         public bool fadeVisible;
         public int soundSequence, soundIndex;
         public float soundVolume;
         public string message;
+        public bool hint; // The message only describes the option, so each player writes it.
+        public float[] facts;
+        public string[] entries; // Names from the adventures of the room owner.
+        public bool community;
     }
     public string CaptureOnlineView() => JsonUtility.ToJson(new OnlineView
     {
@@ -1566,9 +1750,34 @@ public class SaveFileMenu : MonoBehaviour
         soundSequence = onlineSoundSequence, soundIndex = onlineSoundIndex, soundVolume = onlineSoundVolume,
         fadeVisible = fadeImage != null && fadeImage.gameObject.activeSelf,
         fade = fadeImage != null ? fadeImage.color.a : 0,
-        message = disabledOptionText != null && disabledOptionText.gameObject.activeSelf ? disabledOptionText.text : ""
+        message = disabledOptionText != null && disabledOptionText.gameObject.activeSelf ? disabledOptionText.text : "",
+        hint = disabledMessageRoutine == null && (ChoosingDifficulty || _state == MenuState.SelectAdventure),
+        facts = _state == MenuState.SelectAdventure ? AdventureFacts() : null,
+        entries = _state is MenuState.SelectAdventure or MenuState.SelectAdventureStart ? _displayEntries.ToArray() : null,
+        adventures = _state == MenuState.Main && HasAdventures,
+        community = _state == MenuState.Main ? HasCommunityAdventures : _communityList
     });
     string appliedOnlineViewJson;
+
+    void ShowOwnerAdventures(MenuState state, string[] names)
+    {
+        bool changed = _state != state || names == null || _displayEntries.Count != names.Length;
+        for (int i = 0; !changed && i < names.Length; i++) changed = _displayEntries[i] != names[i];
+        if (!changed) return;
+        _state = state;
+        _adventures.Clear();
+        _displayEntries.Clear();
+        _displayEnabled.Clear();
+        _displayDifficultyStyles.Clear();
+        foreach (string entry in names ?? System.Array.Empty<string>())
+        {
+            _displayEntries.Add(entry);
+            _displayEnabled.Add(true);
+        }
+        ApplyEntriesToPanel();
+        UpdatePromptTitle();
+        ApplyCurrentBackgroundSprite(true);
+    }
 
     void ApplyOnlineView()
     {
@@ -1577,16 +1786,26 @@ public class SaveFileMenu : MonoBehaviour
         var view = JsonUtility.FromJson<OnlineView>(json);
         appliedOnlineViewJson = json;
         var state = (MenuState)view.state;
+        if (state != MenuState.Main) _communityList = view.community;
         if (_state != state)
         {
             if (state == MenuState.Main) BuildMainMenu();
-            else if (state == MenuState.SelectNewGameDifficulty) BuildDifficultyMenu();
-            else BuildSlotMenu(state);
+            else if (state is MenuState.SelectNewGameDifficulty or MenuState.SelectAdventureDifficulty) BuildDifficultyMenu(state);
+            else if (state is not (MenuState.SelectAdventure or MenuState.SelectAdventureStart)) BuildSlotMenu(state);
+        }
+        if (state is MenuState.SelectAdventure or MenuState.SelectAdventureStart) ShowOwnerAdventures(state, view.entries);
+        else if (state == MenuState.Main && _displayEnabled.Count == _mainOptions.Count &&
+            (_displayEnabled[^2] != view.adventures || _displayEnabled[^1] != view.community))
+        {
+            _displayEnabled[^2] = view.adventures;
+            _displayEnabled[^1] = view.community;
+            ApplyEntriesToPanel();
         }
         if (fadeInCoroutine != null) { StopCoroutine(fadeInCoroutine); fadeInCoroutine = null; }
         selectedIndex = Mathf.Clamp(view.index, 0, Mathf.Max(0, _displayEntries.Count - 1));
         _pendingNewGameSlotIndex = view.pending;
         confirmed = view.confirmed; _cursorConfirmVisual = view.cursor;
+        _ownerFacts = view.facts;
         UpdateOptionVisuals();
         ApplyOnlineSound(view.soundSequence, view.soundIndex, view.soundVolume);
         if (fadeImage != null)
@@ -1594,7 +1813,7 @@ public class SaveFileMenu : MonoBehaviour
             fadeImage.gameObject.SetActive(view.fadeVisible); SetFadeAlpha(view.fade);
             if (view.fadeVisible) fadeImage.transform.SetAsLastSibling();
         }
-        if (disabledOptionText != null)
+        if (disabledOptionText != null && !view.hint)
         {
             disabledOptionText.text = view.message;
             disabledOptionText.gameObject.SetActive(!string.IsNullOrEmpty(view.message));

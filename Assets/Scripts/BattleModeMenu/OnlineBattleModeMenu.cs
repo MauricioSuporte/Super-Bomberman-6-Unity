@@ -15,8 +15,8 @@ public sealed partial class BattleModeMenu
         public int selectedPlayer;
         public int stage;
         public int variantChoice;
-        // The owner's own stages: how many, and what the open list shows.
-        public int customCount;
+        // The owner's own stages and the ones of the community: how many, and what the open list shows.
+        public int customCount, pickCount;
         public string[] customNames;
         public string customStage;
         public int wins;
@@ -56,7 +56,7 @@ public sealed partial class BattleModeMenu
         return JsonUtility.ToJson(new OnlineView { step = state.ToString(), characters = OnlineCharacterSelectionActive,
             matchMode = (int)SelectedMatchMode, modes = playerModes, selectedPlayer = selectedPlayerIndex + 1,
             stage = selectedStageIndex, variantChoice = variantChoice,
-            customCount = CustomStageCount, customNames = CaptureCustomNames(), customStage = CaptureCustomStage(), wins = ruleBattlesToWin, timer = (int)ruleTimerMode,
+            customCount = OwnStageCount, pickCount = PickedStageCount, customNames = CaptureCustomNames(), customStage = CaptureCustomStage(), wins = ruleBattlesToWin, timer = (int)ruleTimerMode,
             difficulty = (int)ruleComputerLevel, suddenDeath = (int)ruleSuddenDeath, revenge = ruleRevengeBomber, shuffle = ruleShufflePlayers,
             domino = ruleDomino, throwRange = ruleThrowRange,
             musicPreviewSequence = onlineMusicPreviewSequence, musicPreviewIndex = onlineMusicPreviewIndex,
@@ -81,13 +81,13 @@ public sealed partial class BattleModeMenu
             startVisible = battleStartVisible, startBlinkTimer = battleStartBlinkTimer });
     }
 
-    bool ShowingCustomStages => state == MenuState.StageSelect && variantChoice > 0 && SelectedStage == BattleArenaLayout.CustomStage;
+    bool ShowingCustomStages => state == MenuState.StageSelect && variantChoice > 0 && IsMadeStage(SelectedStage);
 
     string[] CaptureCustomNames()
     {
         if (!ShowingCustomStages) return Array.Empty<string>();
-        var names = new string[CustomStageCount];
-        for (int i = 0; i < names.Length; i++) names[i] = CustomStageName(i);
+        var names = new string[VariantCount(SelectedStage)];
+        for (int i = 0; i < names.Length; i++) names[i] = MadeStageName(SelectedStage, i);
         return names;
     }
 
@@ -96,7 +96,7 @@ public sealed partial class BattleModeMenu
     string CaptureCustomStage()
     {
         if (!ShowingCustomStages) return "";
-        var stage = CustomStageAt(variantChoice - 1);
+        var stage = MadeStageAt(SelectedStage, variantChoice - 1);
         if (!ReferenceEquals(stage, capturedStage)) { capturedStage = stage; capturedStageJson = stage != null ? stage.ToJson() : ""; }
         return capturedStageJson;
     }
@@ -219,10 +219,11 @@ public sealed partial class BattleModeMenu
         ruleDomino = view.domino;
         ruleThrowRange = Mathf.Clamp(view.throwRange, SaveSystem.MinBattleModeThrowRange, SaveSystem.MaxBattleModeThrowRange);
         selectedStageIndex = view.stage;
-        observedStageCount = Mathf.Clamp(view.customCount, 0, SaveSystem.MaxCustomStages);
+        observedOwnCount = Mathf.Clamp(view.customCount, 0, SaveSystem.MaxCustomStages);
+        observedPickCount = Mathf.Clamp(view.pickCount, 0, SaveSystem.MaxPicks);
         observedStageNames = view.customNames ?? Array.Empty<string>();
-        if (observedStage != view.customStage) { observedStage = view.customStage; if (SelectedStage == BattleArenaLayout.CustomStage) displayedVariant = -1; }
-        variantChoice = BattleArenaLayout.HasVariants(SelectedStage)
+        if (observedStage != view.customStage) { observedStage = view.customStage; if (IsMadeStage(SelectedStage)) displayedVariant = -1; }
+        variantChoice = HasStageList(SelectedStage)
             ? Mathf.Clamp(view.variantChoice, 0, VariantCount(SelectedStage)) : 0;
         stageCarouselFromIndex = view.carouselFrom;
         stageCarouselDirection = view.carouselDirection;

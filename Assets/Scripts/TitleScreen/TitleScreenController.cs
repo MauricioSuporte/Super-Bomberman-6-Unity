@@ -248,9 +248,10 @@ public class TitleScreenController : MonoBehaviour
     const int MAIN_IDX_OPTIONS = 2;
 
     const int GAME_MODE_IDX_NORMAL = 0;
-    const int GAME_MODE_IDX_BOSS_RUSH = 1;
-    const int GAME_MODE_IDX_BATTLE = 2;
-    const int GAME_MODE_IDX_ONLINE = 3;
+    const int GAME_MODE_IDX_BATTLE = 1;
+    const int GAME_MODE_IDX_BOSS_RUSH = 2;
+    const int GAME_MODE_IDX_STAGE_CREATOR = 3;
+    const int GAME_MODE_IDX_ONLINE = 4;
 
     const int OPTIONS_IDX_CONTROLS = 0;
     const int OPTIONS_IDX_LANGUAGE = 1;
@@ -1654,8 +1655,8 @@ public class TitleScreenController : MonoBehaviour
 
         if (TitleScreenSkip.OpenStageCreator)
         {
-            menuMode = MenuMode.Battle;
-            menuIndex = 1;
+            menuMode = MenuMode.GameModes;
+            menuIndex = GAME_MODE_IDX_STAGE_CREATOR;
         }
         TitleScreenSkip.OpenStageCreator = false;
 
@@ -1694,11 +1695,11 @@ public class TitleScreenController : MonoBehaviour
             }
 
             bool backPressedByPad =
-                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Battle || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Online || menuMode == MenuMode.Chat || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
+                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Online || menuMode == MenuMode.Chat || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
                 TryGetAnyPlayerDown(PlayerAction.ActionB, out _);
 
             bool backPressedByMouse =
-                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Battle || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Online || menuMode == MenuMode.Chat || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
+                (menuMode == MenuMode.PlayerCount || menuMode == MenuMode.GameModes || menuMode == MenuMode.Options || menuMode == MenuMode.Video || menuMode == MenuMode.Sound || menuMode == MenuMode.Online || menuMode == MenuMode.Chat || menuMode == MenuMode.Language || menuMode == MenuMode.ResetSaveConfirm) &&
                 IsPointerBackPressed();
 
             if (backPressedByPad || backPressedByMouse)
@@ -1710,11 +1711,6 @@ public class TitleScreenController : MonoBehaviour
                     menuIndex = GetGameModeIndexForPendingStartFlow();
                     menuMode = MenuMode.GameModes;
                     pendingStartFlow = StartFlowMode.None;
-                }
-                else if (menuMode == MenuMode.Battle)
-                {
-                    menuMode = MenuMode.GameModes;
-                    menuIndex = GAME_MODE_IDX_BATTLE;
                 }
                 else if (menuMode == MenuMode.GameModes)
                 {
@@ -2049,20 +2045,6 @@ public class TitleScreenController : MonoBehaviour
                     yield break;
                 }
 
-                if (menuMode == MenuMode.Battle)
-                {
-                    locked = true;
-                    PlaySelectSfx();
-
-                    if (cursorRenderer != null)
-                        yield return PlayCursorConfirm();
-
-                    BattleModeRequested = menuIndex == 0;
-                    StageCreatorRequested = menuIndex == 1;
-                    yield return StartSelectedGameFlow();
-                    yield break;
-                }
-
                 if (menuMode == MenuMode.GameModes)
                 {
                     if (menuIndex == GAME_MODE_IDX_BOSS_RUSH && !forceBossRushUnlocked)
@@ -2083,18 +2065,12 @@ public class TitleScreenController : MonoBehaviour
                     if (cursorRenderer != null)
                         yield return PlayCursorConfirm();
 
-                    if (menuIndex == GAME_MODE_IDX_BATTLE)
+                    if (menuIndex is GAME_MODE_IDX_BATTLE or GAME_MODE_IDX_STAGE_CREATOR)
                     {
-                        menuMode = MenuMode.Battle;
-                        menuIndex = 0;
-                        locked = false;
-                        HideFooterMessageImmediate();
-                        HideBossRushLockedMessageImmediate();
-                        RefreshMenuText();
-                        while (AnyPlayerHeld(PlayerAction.Start) || AnyPlayerHeld(PlayerAction.ActionA))
-                            yield return null;
-                        yield return null;
-                        continue;
+                        BattleModeRequested = menuIndex == GAME_MODE_IDX_BATTLE;
+                        StageCreatorRequested = menuIndex == GAME_MODE_IDX_STAGE_CREATOR;
+                        yield return StartSelectedGameFlow();
+                        yield break;
                     }
 
                     if (menuIndex == GAME_MODE_IDX_ONLINE)
@@ -2331,8 +2307,7 @@ public class TitleScreenController : MonoBehaviour
     int GetMenuItemCount()
     {
         if (menuMode == MenuMode.PlayerCount) return 4;
-        if (menuMode == MenuMode.GameModes) return 4;
-        if (menuMode == MenuMode.Battle) return 2;
+        if (menuMode == MenuMode.GameModes) return GAME_MODE_IDX_ONLINE + 1;
         if (menuMode == MenuMode.Options) return OptionsResetSaveIndex + 1;
         if (menuMode == MenuMode.Language) return GameTextDatabase.SupportedLanguages.Length;
         if (menuMode == MenuMode.Sound) return 4;
@@ -2495,6 +2470,9 @@ public class TitleScreenController : MonoBehaviour
         resetPanel.position = label.TransformPoint(label.rect.center);
     }
 
+    // The long lists reach the logo and need the line of the prompt.
+    bool HidesPushStart => menuMode is MenuMode.ResetSaveConfirm or MenuMode.Video or MenuMode.GameModes or MenuMode.Options;
+
     public void RefreshMenuText()
     {
         // Video may shift the label column. Always start from the authored layout,
@@ -2504,7 +2482,7 @@ public class TitleScreenController : MonoBehaviour
         RefreshResetPanel();
         UpdateCursorPosition();
 
-        if (menuMode == MenuMode.ResetSaveConfirm || menuMode == MenuMode.Video)
+        if (HidesPushStart)
             StopPushStartBlink();
         else if (Running && pushStartRoutine == null)
             StartPushStartBlink();
@@ -2562,21 +2540,10 @@ public class TitleScreenController : MonoBehaviour
             menuText.text =
                 "<align=left>" +
                 $"<size={size}>{normal}</size>\n" +
-                $"<size={size}>{bossRush}</size>\n" +
                 $"<size={size}>{battleMode}</size>\n" +
+                $"<size={size}>{bossRush}</size>\n" +
+                $"<size={size}><color=#{baseRgb}FF>{StageText.StageCreator}</color></size>\n" +
                 $"<size={size}>{online}</size>" +
-                "</align>";
-
-            if (videoValuesText != null) videoValuesText.gameObject.SetActive(false);
-            return;
-        }
-
-        if (menuMode == MenuMode.Battle)
-        {
-            menuText.text =
-                "<align=left>" +
-                $"<size={size}><color=#{baseRgb}FF>{StageText.StartBattle}</color></size>\n" +
-                $"<size={size}><color=#{baseRgb}FF>{StageText.CreateStages}</color></size>" +
                 "</align>";
 
             if (videoValuesText != null) videoValuesText.gameObject.SetActive(false);
@@ -2847,7 +2814,7 @@ public class TitleScreenController : MonoBehaviour
         if (pushStartText == null)
             return;
 
-        if (menuMode == MenuMode.ResetSaveConfirm || menuMode == MenuMode.Video)
+        if (HidesPushStart)
         {
             pushStartText.gameObject.SetActive(false);
             return;

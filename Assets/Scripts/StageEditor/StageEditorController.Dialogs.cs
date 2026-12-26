@@ -96,7 +96,7 @@ public sealed partial class StageEditorController
 
     // ----- Names -----
 
-    void AskName(string title, string start, Action<string> done)
+    void AskName(string title, string start, Action<string> done, int most = CustomStage.MaxName, bool mayBeEmpty = false)
     {
         const string letters = OnlineChatOverlay.Letters + "ÁÂÃÇÉÊÍÓÔÕÚÑ"; // Four full rows.
         const int columns = 13;
@@ -114,13 +114,13 @@ public sealed partial class StageEditorController
         void Type(char c)
         {
             if (c == '\b') { if (text.Length > 0) text.Length--; }
-            else if (!char.IsControl(c) && (c is < '\uE000' or > '\uF8FF') && c is not ('<' or '>' or '\\') && text.Length < CustomStage.MaxName) text.Append(c);
+            else if (!char.IsControl(c) && (c is < '\uE000' or > '\uF8FF') && c is not ('<' or '>' or '\\') && text.Length < most) text.Append(c);
             Draw();
         }
         void Done()
         {
             string value = text.ToString().Trim();
-            if (value.Length == 0) { Refuse(StageText.Get("NameEmpty")); return; }
+            if (value.Length == 0 && !mayBeEmpty) { Refuse(StageText.Get("NameEmpty")); return; }
             Close();
             done(value);
             Top?.Refresh();
@@ -150,7 +150,7 @@ public sealed partial class StageEditorController
         if (keyboard != null) keyboard.onTextInput += Typed;
         TouchScreenKeyboard touch = null;
         if (TouchScreenKeyboard.isSupported && Application.isMobilePlatform && !MobileControlsAutoBootstrap.IsPortMaster)
-            touch = TouchScreenKeyboard.Open(start, TouchScreenKeyboardType.Default, false, false, false, false, "", CustomStage.MaxName);
+            touch = TouchScreenKeyboard.Open(start, TouchScreenKeyboardType.Default, false, false, false, false, "", most);
         typing = true;
         page.closed = () =>
         {
@@ -185,7 +185,8 @@ public sealed partial class StageEditorController
     void OpenItems()
     {
         var entries = GameManager.BattleModeHiddenDropEntries;
-        var normal = GameManager.GetDefaultBattleModeHiddenItemAmounts();
+        bool adventure = draft.Stage.InAdventure;
+        var normal = adventure ? AdventureSession.UsualItems() : GameManager.GetDefaultBattleModeHiddenItemAmounts();
         var amounts = draft.Stage.customItems ? (int[])draft.Stage.items.Clone() : (int[])normal.Clone();
         bool own = draft.Stage.customItems;
         const int columns = 5;
@@ -194,7 +195,7 @@ public sealed partial class StageEditorController
         var page = OpenScreen("Items");
         float x = 18f, y = 30f;
         var name = ui.Label(page.root, new Rect(x, y, 220f, 10f), "", 7f, TextAlignmentOptions.Left, StageUi.Focus);
-        ui.Label(page.root, new Rect(x, y + 10f, 220f, 22f), Controls(StageText.Get(pointing ? "ItemsHelpMouse" : "ItemsHelp")), 6.5f, TextAlignmentOptions.TopLeft, StageUi.Text, true);
+        ui.Label(page.root, new Rect(x, y + 10f, 220f, 22f), Controls(StageText.Get((pointing ? "ItemsHelpMouse" : "ItemsHelp") + (adventure ? "Adventure" : ""))), 6.5f, TextAlignmentOptions.TopLeft, StageUi.Text, true);
         y += 33f;
         for (int i = 0; i < entries.Length; i++)
         {
@@ -244,6 +245,66 @@ public sealed partial class StageEditorController
         page.SetFocus(page.widgets[0]);
     }
 
+    // What the players carry when the stage begins.
+    void OpenStartItems(CustomStage stage, Action<Action<CustomStage>> change)
+    {
+        bool own = stage.customStart;
+        var amounts = StageStart.Fit(stage.startItems, true);
+        int life = stage.startLife, mount = stage.startMount;
+        const int columns = 5;
+        const float width = 44f, height = 20f;
+        var page = OpenScreen("StartItems");
+        float x = 18f, y = 30f;
+        var name = ui.Label(page.root, new Rect(x, y, 220f, 10f), "", 7f, TextAlignmentOptions.Left, StageUi.Focus);
+        ui.Label(page.root, new Rect(x, y + 10f, 220f, 22f), Controls(StageText.Get((pointing ? "StartItemsMouse" : "StartItemsHelp") + (stage.InAdventure ? "Adventure" : ""))), 6.5f, TextAlignmentOptions.TopLeft, StageUi.Text, true);
+        y += 33f;
+        static string Amount(object value, bool changed) => $"<color=#8FA8E0><</color>{(changed ? "<color=#FFE03D>" : "")}{value}{(changed ? "</color>" : "")}<color=#8FA8E0>></color>";
+        void Cell(int index, int cells, Sprite icon, Func<string> title, Func<string> text, Action<int> adjust)
+        {
+            var widget = page.Add(new Rect(x + index % columns * width, y + index / columns * height, cells * width - 1f, height - 1f), "", icon, refresh: w =>
+            {
+                w.Show(true);
+                w.label.text = text();
+            }, size: cells > 1 ? 7f : 8f);
+            widget.grab = true;
+            widget.focused = () => name.text = title();
+            widget.adjust = amount => { own = true; adjust(amount > 0 ? 1 : -1); name.text = title(); };
+        }
+        int count = StageBoss.Items.Length;
+        for (int i = 0; i < count; i++)
+        {
+            int item = i;
+            string label = StageText.Get("Item" + StageBoss.Items[i]);
+            Cell(i, 1, ItemIcon(StageBoss.Items[i]), () => label, () => Amount(amounts[item], amounts[item] > 0), step => StageStart.Give(amounts, item, step));
+        }
+        Cell(count, 1, ItemIcon(ItemType.Heart), () => StageText.Get("ItemHeart"), () => Amount(life, life > 0), step => life = (life + step + StageStart.MaxLife + 1) % (StageStart.MaxLife + 1));
+        Cell(count + 1, 3, StageIcons.Get(StageIcon.Start2), () => StageText.Get("BossMount"), () => Amount(StageText.Get("Mount" + StageBoss.Mounts[mount]), mount > 0),
+            step => mount = (mount + step + StageBoss.Mounts.Length) % StageBoss.Mounts.Length);
+        void Clear(bool custom)
+        {
+            Array.Clear(amounts, 0, amounts.Length);
+            life = mount = 0;
+            own = custom;
+        }
+        y = 185f;
+        page.Add(new Rect(x, y, 96f, 16f), StageText.Get("ItemsReset"), StageIcons.Get(StageIcon.Undo), () => Clear(false), refresh: w => w.Show(own));
+        page.Add(new Rect(x + 97f, y, 73f, 16f), StageText.Get("ItemsNone"), StageIcons.Get(StageIcon.Trash), () => Clear(true));
+        page.Add(new Rect(x + 171f, y, 48f, 16f), "OK", StageIcons.Get(StageIcon.Check), () => page.back(), StageUi.Good);
+        page.back = () =>
+        {
+            Close();
+            change(target =>
+            {
+                target.customStart = own;
+                target.startItems = own ? (int[])amounts.Clone() : Array.Empty<int>();
+                target.startLife = own ? life : 0;
+                target.startMount = own ? mount : 0;
+            });
+            Top?.Refresh();
+        };
+        page.SetFocus(page.widgets[0]);
+    }
+
     static Sprite ItemIcon(ItemType type)
     {
         var prefab = AutoItemDatabase.Get(type);
@@ -285,8 +346,8 @@ public sealed partial class StageEditorController
 
     void OpenHelp(int index = 0)
     {
-        string[] keys = { "Help1", "Help2", "Help3", "Help4" };
-        StageIcon[] icons = { StageIcon.Brush, StageIcon.Gimmick, StageIcon.Start, StageIcon.Play };
+        string[] keys = { "Help1", "Help2", "Help3", "Help4", "Help5", "Help6" };
+        StageIcon[] icons = { StageIcon.Brush, StageIcon.Gimmick, StageIcon.Start, StageIcon.Play, StageIcon.Adventure, StageIcon.Boss };
         var page = Open("Help", true);
         page.window = new Rect(14f, 38f, 228f, 148f);
         Window(page, $"{StageText.Get("Help")}  {index + 1}/{keys.Length}");

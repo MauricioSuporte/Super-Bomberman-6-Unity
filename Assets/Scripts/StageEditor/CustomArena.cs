@@ -27,6 +27,7 @@ public static class CustomArena
     {
         get
         {
+            if (AdventureSession.Active) return AdventureSession.Layout;
             var data = SaveSystem.BattleConfigurationData;
             if (BuiltInArenas.Has(data.battleModeStageIndex)) return BuiltInArenas.Layout(data.battleModeStageIndex, data.battleVariant);
             string selected = data.battleCustomStage;
@@ -118,6 +119,7 @@ public static class CustomArena
         foreach (var point in map.PlacementCells(seed)) Block(Cell(point.x, point.y), stage.block);
         game.SetDestructiblePrefabs(StageTiles.BreakEffect(stage.block), overrides);
         PlaceEffects(game, map);
+        if (AdventureSession.Active) AdventureStage.Create(game, map);
         // The blocks that fall in the end look like the walls of the stage.
         if (Object.FindAnyObjectByType<BattleSuddenDeathController>() is { } ending) ending.UseTile(StageTiles.Wall(stage.wall));
         return null;

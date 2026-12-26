@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Trent
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 20A324A16E55ED6EDEF9AA46E70209BDE5D8BD5001A3CCCB740FFCAD1144DC27
+  sprites:
+  - {fileID: -196161189276133013, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: -4796052151742459801, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: -5174045563640249603, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: -5865106356688181549, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 136934761355187606, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 2692830532695735488, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 3356358764267366699, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 4038890721914564780, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 4197171667467449800, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 471715476851735997, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 6098559524145340966, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: 791712032908254933, guid: 08a64bcbfd795f7419e235953f871a04, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 21300000, guid: fbe8a1bdf4591404badf5c9786832915, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

@@ -8,17 +8,14 @@ using LegacyPixelPerfectCamera = UnityEngine.U2D.PixelPerfectCamera;
 
 /// <summary>
 /// Applies the heat-refraction pass, with per-scene material settings, to the
-/// World 3, Volcano arena and reef arena gameplay cameras.
+/// volcano gameplay cameras. The water stages draw their light in BlueCameraEdgeOverlay
+/// instead: they never move the picture, so no art is cut at the borders.
 /// </summary>
 public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeature
 {
-    private const string Stage33SceneName = "Stage_3-3";
     private static readonly int HeatUvId = Shader.PropertyToID("_HeatUvPerPixel");
-    private static readonly int LogicalPixelScaleId = Shader.PropertyToID("_LogicalPixelScale");
-    private static readonly int LogicalPixelOriginYId = Shader.PropertyToID("_LogicalPixelOriginY");
 
     [SerializeField] private Material heatDistortionMaterial;
-    [SerializeField] private Material stage33DistortionMaterial;
     [SerializeField] private RenderPassEvent injectionPoint = RenderPassEvent.AfterRenderingTransparents;
 
     private StageHeatDistortionPass pass;
@@ -56,7 +53,7 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         // Renderer2D checks pass.input when deciding whether to create cameraColor.
         // requiresIntermediateTexture alone leaves a fullscreen camera on the backbuffer.
         pass.ConfigureInput(ScriptableRenderPassInput.Color);
-        pass.Setup(distortionMaterial, distortionMaterial == stage33DistortionMaterial);
+        pass.Setup(distortionMaterial);
         renderer.EnqueuePass(pass);
     }
 
@@ -70,8 +67,6 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         return sceneName switch
         {
             "Stage_3-2" or "BattleMode_19" => heatDistortionMaterial,
-            Stage33SceneName or "BattleMode_20" => stage33DistortionMaterial,
-            _ when CustomArena.Shows(sceneName, CustomStage.Effect.Underwater) => stage33DistortionMaterial,
             _ when CustomArena.Shows(sceneName, CustomStage.Effect.Heat) => heatDistortionMaterial,
             _ => null
         };
@@ -83,16 +78,12 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         private static readonly int UnscaledTimeId = Shader.PropertyToID("_UnscaledTime");
 
         private Material material;
-        private bool isStage33Ripple;
-        private int lastLoggedCameraId;
-        private int lastLoggedMaterialId;
         private float effectClock;
         private int effectClockFrame = -1;
 
-        public void Setup(Material distortionMaterial, bool stage33Ripple)
+        public void Setup(Material distortionMaterial)
         {
             material = distortionMaterial;
-            isStage33Ripple = stage33Ripple;
             requiresIntermediateTexture = true;
         }
 
@@ -107,13 +98,12 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
                 return;
 
             TextureHandle source = resourceData.activeColorTexture;
-            LogStage33LeftEdgeCorrection(cameraData.camera);
 #if SB6_PORTMASTER_FPS
-            PortMasterSceneFps.ObservedEffects |= isStage33Ripple ? PortMasterSceneFps.Effect.Ripple : PortMasterSceneFps.Effect.Heat;
+            PortMasterSceneFps.ObservedEffects |= PortMasterSceneFps.Effect.Heat;
 #endif
 
-            // Unscaled on purpose, like the World 3 rain, sand and snow: the heat and
-            // the water stay alive during the stage intro and the pause menu, which
+            // Unscaled on purpose, like the World 3 rain, sand and snow: the heat
+            // stays alive during the stage intro and the pause menu, which
             // both set Time.timeScale to 0. Clamped so a hitch or a focus loss does
             // not jump the waves.
             if (effectClockFrame != Time.frameCount)
@@ -123,21 +113,15 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             }
             material.SetFloat(UnscaledTimeId, effectClock);
             int scale = ResolveLogicalPixelScale(cameraData.camera);
-            material.SetFloat(LogicalPixelScaleId, scale);
-            if (!isStage33Ripple)
-            {
-                var target = cameraData.cameraTargetDescriptor;
-                float pixels = MobileControlsAutoBootstrap.IsPortMaster ? Mathf.Max(scale, target.height / 224f) : 1f;
-                bool sameRows = renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing &&
-                    MobileControlsAutoBootstrap.IsPortMaster && target.height == Screen.height &&
-                    resourceData.backBufferColor.IsValid() &&
-                    Mathf.Abs(material.GetFloat("_DistortionPixels")) * .18f * pixels < .499f;
-                material.SetVector(HeatUvId, new Vector4(pixels / target.width, sameRows ? 0 : pixels / target.height, 0, 0));
-            }
-            float originY = StageHeatDistortionRendererFeature.ResolveLogicalPixelOriginY(cameraData.camera);
-            material.SetFloat(LogicalPixelOriginYId, originY);
+            var target = cameraData.cameraTargetDescriptor;
+            float pixels = MobileControlsAutoBootstrap.IsPortMaster ? Mathf.Max(scale, target.height / 224f) : 1f;
+            bool sameRows = renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing &&
+                MobileControlsAutoBootstrap.IsPortMaster && target.height == Screen.height &&
+                resourceData.backBufferColor.IsValid() &&
+                Mathf.Abs(material.GetFloat("_DistortionPixels")) * .18f * pixels < .499f;
+            material.SetVector(HeatUvId, new Vector4(pixels / target.width, sameRows ? 0 : pixels / target.height, 0, 0));
             TextureDesc sourceDesc = renderGraph.GetTextureDesc(source);
-            int effectPass = FillTables(sourceDesc.width, sourceDesc.height, scale, originY) ? 1 : 0;
+            int effectPass = FillTables(sourceDesc.width, sourceDesc.height) ? 1 : 0;
             if (renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing &&
                 MobileControlsAutoBootstrap.IsPortMaster && resourceData.backBufferColor.IsValid())
             {
@@ -187,13 +171,9 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         // rewriting one the GPU may still be reading.
         private static readonly int HeatRowsId = Shader.PropertyToID("_HeatRows");
         private static readonly int HeatColumnsId = Shader.PropertyToID("_HeatColumns");
-        private static readonly int RippleRowsId = Shader.PropertyToID("_RippleRows");
         private static readonly int SpeedId = Shader.PropertyToID("_Speed");
         private static readonly int WaveScaleId = Shader.PropertyToID("_WaveScale");
         private static readonly int DistortionPixelsId = Shader.PropertyToID("_DistortionPixels");
-        private static readonly int BandScrollSpeedId = Shader.PropertyToID("_BandScrollSpeed");
-        private static readonly int BandHeightPixelsId = Shader.PropertyToID("_BandHeightPixels");
-        private static readonly int BandsPerDirectionId = Shader.PropertyToID("_BandsPerDirection");
         private readonly Texture2D[] rowTables = new Texture2D[3];
         private readonly Texture2D[] columnTables = new Texture2D[3];
         private float[] rowValues = System.Array.Empty<float>();
@@ -212,7 +192,7 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             }
         }
 
-        private bool FillTables(int width, int height, int scale, float originY)
+        private bool FillTables(int width, int height)
         {
             tablesSupported ??= material.passCount > 1 &&
                 SystemInfo.SupportsTextureFormat(TextureFormat.RFloat) &&
@@ -227,8 +207,7 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
                 return true;
             tableFrame = Time.frameCount;
             tableSlot = (tableSlot + 1) % rowTables.Length;
-            if (isStage33Ripple) FillRippleTable(width, height, scale, originY);
-            else FillHeatTables(width, height);
+            FillHeatTables(width, height);
             return true;
         }
 
@@ -267,33 +246,6 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
             material.SetTexture(HeatColumnsId, columns);
         }
 
-        // Pass 0's row math: the accumulated shift in pixels and the source V of
-        // each screen row.
-        private void FillRippleTable(int width, int height, int scale, float originY)
-        {
-            if (rowValues.Length != height * 2) rowValues = new float[height * 2];
-            ComputeRippleTable(effectClock * material.GetFloat(BandScrollSpeedId), material.GetFloat(BandHeightPixelsId),
-                material.GetFloat(BandsPerDirectionId), scale, originY, rowValues);
-            Texture2D rows = Table(rowTables, tableSlot, 1, height, TextureFormat.RGFloat);
-            rows.SetPixelData(rowValues, 0);
-            rows.Apply(false, false);
-            material.SetTexture(RippleRowsId, rows);
-        }
-
-        private void LogStage33LeftEdgeCorrection(Camera camera)
-        {
-            if (!isStage33Ripple || camera == null)
-                return;
-
-            int cameraId = camera.GetEntityId().GetHashCode();
-            int materialId = material.GetEntityId().GetHashCode();
-            if (cameraId == lastLoggedCameraId && materialId == lastLoggedMaterialId)
-                return;
-
-            lastLoggedCameraId = cameraId;
-            lastLoggedMaterialId = materialId;
-        }
-
         private static bool ShouldRunFor(Camera camera)
         {
             return camera != null && camera.CompareTag("MainCamera");
@@ -320,28 +272,6 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         }
     }
 
-    // Ripple pass 0's row math per screen row: shift in pixels, then source V.
-    public static void ComputeRippleTable(float scrolledPixels, float bandHeightPixels, float bandsPerDirection,
-        int scale, float originY, float[] rows)
-    {
-        int height = rows.Length / 2;
-        float s = Mathf.Max(1, scale);
-        float travelled = Mathf.Floor(scrolledPixels);
-        float spacing = Mathf.Max(Mathf.Round(bandHeightPixels), 1f);
-        float bands = Mathf.Max(Mathf.Round(bandsPerDirection), 1f);
-        float cycleLength = bands * 2f;
-        for (int y = 0; y < height; y++)
-        {
-            float logicalY = Mathf.Floor((y - originY) / s);
-            float passed = Mathf.Floor((travelled - logicalY) / spacing);
-            float cycle = passed - Mathf.Floor(passed / cycleLength) * cycleLength;
-            float offset = cycle <= bands ? cycle : cycleLength - cycle;
-            float sourceY = originY + logicalY * s + Mathf.Floor((s - 1f) * .5f);
-            rows[y * 2] = offset * s;
-            rows[y * 2 + 1] = (sourceY + .5f) / height;
-        }
-    }
-
     private static int ResolveLogicalPixelScale(Camera camera)
     {
         if (camera == null || !camera.TryGetComponent(out LegacyPixelPerfectCamera pixelPerfectCamera))
@@ -350,10 +280,5 @@ public sealed class StageHeatDistortionRendererFeature : ScriptableRendererFeatu
         int referenceHeight = Mathf.Max(1, pixelPerfectCamera.refResolutionY);
         Rect finalOutputRect = PixelPerfectViewport.ResolveFinalPixelRect(camera);
         return Mathf.Max(1, Mathf.RoundToInt(finalOutputRect.height / referenceHeight));
-    }
-
-    private static float ResolveLogicalPixelOriginY(Camera camera)
-    {
-        return camera == null ? 0f : PixelPerfectViewport.ResolveFinalPixelRect(camera).yMin;
     }
 }

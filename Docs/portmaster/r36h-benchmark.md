@@ -1215,3 +1215,5 @@ usam a mesma grade.
   eles estavam ativos e dentro da câmera, mas sumidos. Agora usam a ordem 1, acima do chão e abaixo
   dos jogadores (4–5). A correção vem do prefab e da cena, então vale offline e online. Conferido
   pelo jogador no slot `SB6 Teste`.
+- Em 26/12/2026 o Ripple da 3-3 deixou de existir: a água agora é um desenho repetido de luz sobre a
+  cena, sem a cópia da tela. Ainda não foi medido no R36H.

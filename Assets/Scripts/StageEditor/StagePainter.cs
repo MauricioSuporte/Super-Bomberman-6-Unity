@@ -8,7 +8,7 @@ using Kind = Assets.Scripts.Explosions.BoilerPowderTrailIgniterPrefab.PowderTile
 // tilemaps and the menus turn it into small pictures.
 public static class StagePainter
 {
-    public enum Layer { Ground, Gimmick, Wall, Block, Roof }
+    public enum Layer { Ground, Gimmick, Wall, Block, Roof, Actor }
 
     // faded marks pieces that will not work yet, such as a rail without a station.
     public delegate void Put(Layer layer, int x, int y, TileBase tile, char turn, bool faded);
@@ -251,6 +251,12 @@ public static class StagePainter
         {
             var block = StageTiles.Block(stage.block);
             foreach (var point in layout.PlacementCells(1)) layers.Add((Layer.Block, point.x, point.y, block, '0'));
+        }
+        for (int i = 0; i < CustomStage.Cells; i++)
+        {
+            var actor = stage.Foe(i) is { } foe ? StageFoes.Icon(foe) ?? StageIcons.Get(StageIcon.Enemy)
+                : stage.InAdventure && stage.boss != 0 && stage.spawns[CustomStage.BossStart] == i ? StageIcons.Get(StageIcon.Boss) : null;
+            if (actor) layers.Add((Layer.Actor, i % CustomStage.Width, i / CustomStage.Width, Wrap(actor), '0'));
         }
         return Compose(layers, CustomStage.Width, CustomStage.Height);
     }

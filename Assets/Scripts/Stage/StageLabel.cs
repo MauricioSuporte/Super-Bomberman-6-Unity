@@ -59,7 +59,7 @@ public class StageLabel : MonoBehaviour
     readonly Vector3[] textWorldCorners = new Vector3[4];
     float pauseWindowOptionsWidth = -1f;
 
-    enum LabelView { None, Stage, NormalPause, BattlePause, Confirmation }
+    enum LabelView { None, Stage, NormalPause, BattlePause, Confirmation, Clear }
     LabelView currentView;
     int currentWorld, currentStage, currentSelection;
     bool currentBossRush, currentConfirmationHeader;
@@ -125,6 +125,7 @@ public class StageLabel : MonoBehaviour
             case LabelView.Stage: SetStage(currentWorld, currentStage); break;
             case LabelView.NormalPause: SetPauseMenu(currentWorld, currentStage, currentSelection, currentBossRush); break;
             case LabelView.BattlePause: SetBattleModePauseMenu(currentWorld, currentStage, currentSelection); break;
+            case LabelView.Clear: SetAdventureClear(); break;
             case LabelView.Confirmation: SetPauseConfirmQuestion(currentWorld, currentStage, currentSelection, currentQuestion, currentConfirmationHeader); break;
         }
     }
@@ -168,6 +169,26 @@ public class StageLabel : MonoBehaviour
         LocalizedTmpFontFallback.Apply(stageText);
     }
 
+    // An adventure counts its stages from first to last instead of naming a world.
+    static string StageNumber(int world, int stage) =>
+        AdventureSession.Active ? $"{AdventureSession.Index + 1}/{AdventureSession.Count}" : $"{world}-{stage}";
+
+    public void SetAdventureClear()
+    {
+        RememberView(LabelView.Clear, 0, 0);
+        EnsureNoWrap();
+        pauseWindowOptionsWidth = -1f;
+        SetPauseWindowVisible(false);
+        stageText.text =
+            "<align=center>" +
+            $"<size={S(SizePauseTitle)}><color=#3392FF><noparse>{AdventureSession.Name.Replace("<", "")}</noparse></color></size>\n\n" +
+            $"<size={S(SizeStageLabel)}><color=#1ABC00>{NoWrap(StageText.Get("AdventureClear"))}</color></size>\n\n" +
+            $"<size={S(SizeConfirmTitle)}><color=#E8E8E8>{StageText.Get("Time")}  {AdventureSession.FormatTime(AdventureSession.Seconds)}</color></size>\n" +
+            $"<size={S(SizeConfirmTitle)}><color=#E8E8E8>{StageText.Get("Retries")}  {AdventureSession.Retries}</color></size>" +
+            "</align>";
+        ApplyRectScale("SetAdventureClear");
+    }
+
     public void SetStage(int world, int stage)
     {
         RememberView(LabelView.Stage, world, stage);
@@ -175,13 +196,17 @@ public class StageLabel : MonoBehaviour
         pauseWindowOptionsWidth = -1f;
         SetPauseWindowVisible(false);
 
-        string stageNumber = $"{world}-{stage}";
+        string stageNumber = StageNumber(world, stage);
         PauseMenuText text = GameTextDatabase.Pause;
 
+        string title = AdventureSession.Active
+            ? $"<size={S(SizeConfirmTitle)}><color=#3392FF><noparse>{AdventureSession.Name.Replace("<", "")}</noparse></color></size>\n\n" : string.Empty;
+        string caption = AdventureSession.Active && AdventureSession.Stage.name.Length > 0
+            ? $"\n\n<size={S(SizeConfirmSubtitle)}><color=#FFB040><noparse>{AdventureSession.Stage.name.Replace("<", "")}</noparse></color></size>" : string.Empty;
         stageText.text =
-            "<align=center>" +
+            "<align=center>" + title +
             $"<size={S(SizeStageLabel)}><color=#1ABC00>{text.Stage}</color></size>  " +
-            $"<size={S(SizeStageNumber)}><color=#E8E8E8>{stageNumber}</color></size>" +
+            $"<size={S(SizeStageNumber)}><color=#E8E8E8>{stageNumber}</color></size>" + caption +
             "</align>";
     }
 
@@ -191,13 +216,14 @@ public class StageLabel : MonoBehaviour
         RememberView(LabelView.NormalPause, world, stage, selectedIndex);
         EnsureNoWrap();
 
-        string stageNumber = $"{world}-{stage}";
+        string stageNumber = StageNumber(world, stage);
         PauseMenuText text = GameTextDatabase.Pause;
 
         string resume = FormatPauseOption(text.Resume, selectedIndex == 0);
 
         string secondOptionText = isBossRush
             ? NoWrap(text.ReturnToBossRush)
+            : AdventureSession.Active ? NoWrap(CustomArena.Testing ? StageText.LeaveTest : StageText.Get("LeaveAdventure"))
             : NoWrap(text.ReturnToWorldMap);
 
         string retSecondOption = FormatPauseOption(secondOptionText, selectedIndex == 1);
@@ -223,7 +249,7 @@ public class StageLabel : MonoBehaviour
 
     public void SetPauseConfirmReturnToWorldMap(int world, int stage, int selectedIndex)
     {
-        SetPauseConfirmQuestion(world, stage, selectedIndex, GameTextDatabase.Pause.ReturnToWorldMapQuestion, true);
+        SetPauseConfirmQuestion(world, stage, selectedIndex, AdventureSession.Active ? StageText.Get("LeaveAdventureAsk") : GameTextDatabase.Pause.ReturnToWorldMapQuestion, true);
     }
 
     public void SetPauseConfirmReturnToBossRush(int world, int stage, int selectedIndex)
@@ -247,7 +273,7 @@ public class StageLabel : MonoBehaviour
         RememberView(LabelView.Confirmation, world, stage, selectedIndex);
         EnsureNoWrap();
 
-        string stageNumber = $"{world}-{stage}";
+        string stageNumber = StageNumber(world, stage);
         PauseMenuText text = GameTextDatabase.Pause;
         CommonMenuText common = GameTextDatabase.Common;
         string stageHeader = showStageHeader
@@ -310,7 +336,7 @@ public class StageLabel : MonoBehaviour
 
         // A test offers the way back to the editor first.
         bool testing = CustomArena.Testing;
-        string restartRound = FormatPauseOption(testing ? NoWrap(StageText.BackToEditor) : text.RestartRound, selectedIndex == 1);
+        string restartRound = FormatPauseOption(testing ? NoWrap(StageText.LeaveTest) : text.RestartRound, selectedIndex == 1);
 
         string stageSelectText = testing ? text.RestartRound : NoWrap(text.ReturnToStageSelect);
         string retStageSelect = FormatPauseOption(stageSelectText, selectedIndex == 2);

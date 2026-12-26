@@ -20,6 +20,7 @@ public static class StageTiles
     static readonly string[] noWall = { "15" }; // Its pillars let fire through. The palette offers them as a gimmick.
     static readonly string[] noBlock = { "10", "11", "2-7", "3-6" };
 
+    public static bool IsKnown(string id) => Known(id) || id == "3-5" || IsUser(id);
     static bool Known(string id) => Array.IndexOf(Themes, id) >= 0;
     public static bool HasGround(string id) => Known(id) && Array.IndexOf(noGround, id) < 0;
     public static bool HasWall(string id) => Known(id) && Array.IndexOf(noWall, id) < 0;

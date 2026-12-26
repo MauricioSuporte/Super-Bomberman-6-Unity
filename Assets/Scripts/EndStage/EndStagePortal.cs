@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -13,6 +14,13 @@ public sealed class EndStagePortal : EndStage
 
     private Collider2D col;
     private bool forceHiddenVisuals;
+    private bool open;
+
+    // As in Super Bomberman 6 of the Super Nintendo, counted in pictures of 1/60 s: the plate
+    // blinks five times, rests for half a second and lights up. Only then somebody may step in.
+    private const float Picture = 1f / 60f;
+    private const int Blinks = 5, BlinkPictures = 3, RestPictures = 30, OpenPictures = 3;
+    private static AudioClip appearSfx;
 
     private void Awake()
     {
@@ -51,20 +59,48 @@ public sealed class EndStagePortal : EndStage
         {
             if (forceHiddenVisuals)
             {
+                open = true;
                 HideVisuals();
                 return;
             }
 
-            portalRenderer.enabled = true;
-
-            portalRenderer.idle = false;
-            portalRenderer.loop = enableLoopWhenUnlocked;
-            portalRenderer.SetFrozen(false);
-
-            portalRenderer.CurrentFrame = 0;
-            portalRenderer.RefreshFrame();
+            StartCoroutine(Appear());
         }
+        else open = true;
     }
+
+    private IEnumerator Appear()
+    {
+        if (appearSfx == null) appearSfx = Resources.Load<AudioClip>("Sounds/Portal Appear");
+        GameAudioSettings.PlaySfxAtPoint(appearSfx, Camera.main != null ? Camera.main.transform.position : transform.position);
+
+        var picture = portalRenderer.GetComponent<SpriteRenderer>();
+        for (int i = 0; i < Blinks * 2; i++)
+        {
+            portalRenderer.enabled = i % 2 == 0;
+            if (picture != null) picture.enabled = portalRenderer.enabled;
+            yield return new WaitForSeconds(BlinkPictures * Picture);
+        }
+
+        portalRenderer.enabled = true;
+        if (picture != null) picture.enabled = true;
+        portalRenderer.RefreshFrame();
+        yield return new WaitForSeconds(RestPictures * Picture);
+
+        portalRenderer.idle = false;
+        portalRenderer.loop = enableLoopWhenUnlocked;
+        portalRenderer.animationTime = OpenPictures * Picture;
+        portalRenderer.SetFrozen(false);
+        portalRenderer.CurrentFrame = 0;
+        portalRenderer.RefreshFrame();
+
+        open = true;
+        // Somebody may have been waiting on it.
+        foreach (var other in Physics2D.OverlapPointAll(transform.position))
+            if (CanTrigger(other)) { OnTriggerEnter2D(other); break; }
+    }
+
+    protected override bool CanTrigger(Collider2D other) => open && base.CanTrigger(other);
 
     public void SetForceHiddenVisuals(bool value)
     {

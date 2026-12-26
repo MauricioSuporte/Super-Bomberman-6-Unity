@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Flower
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 9826292D938DD85989D733915A10F11039C4C3B2B67AA6289B45FB7DE150AE0E
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -2018457221746656894, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: -4610566733436411102, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: -6098675972806692813, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: -722312468994564668, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: 1162151868812139111, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: 3373568495408583166, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: 5540668397679465389, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: 6581866111006463381, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  - {fileID: 8318620416127688153, guid: b6e77a5085689154291019e3f727ccde, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

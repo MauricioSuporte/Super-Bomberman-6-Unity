@@ -48,6 +48,9 @@ inclusive durante a pausa. O deploy migra o limite do serviço existente para tr
 salas e restaura a configuração anterior se a ativação falhar. A publicação
 não aguarda salas vazias: a ativação desconecta as salas existentes.
 
+O mesmo serviço guarda as fases publicadas pelos jogadores em `~/sb6/community/`,
+fora de `server/`. Regras, administração e cópias: [comunidade-de-fases.md](comunidade-de-fases.md).
+
 Não é necessário Docker. O serviço usa a conta da aplicação, sem sudo.
 
 ## Logs e custo das partidas

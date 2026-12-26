@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Hogera
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: AF7E7669F8E96BC12A8BD102262343842429FA43973EC7A8EFF879AE12009FCC
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -1445288855, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: -2415607167052611094, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: -7200416707853796085, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: -7824258342456293270, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: -8542025009319622485, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: -8646166094595227968, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: 1750101848275080132, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: 243534279071771730, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: 5215262960781588275, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: 6079202921146208517, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: 7618580954949678987, guid: 85c0fe93dac744240a74ed4a4cb41e9d, type: 3}
+  - {fileID: -2084402938, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: -5349762759747394483, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 1132559288, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 1661041290, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 1848355134, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 1864694321, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 1873617808, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 1936246717676383160, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 242918074, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 317920404, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: 7913082863332975856, guid: b8b4739b814e4d2469154e43b2ba53df, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

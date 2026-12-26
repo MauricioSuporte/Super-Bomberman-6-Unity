@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Tread
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 616B5D1036E80200459DDE08DEDC5263AFC7D2B9472D936C7FA6D81E25146EA1
+  sprites:
+  - {fileID: -2080571066905636196, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: -5203615173722883116, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: -5248759119688939937, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: -5781145526779160927, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: -7203630762992528863, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: -7927997988669119819, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: 2765077478253773028, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: 609586272229405294, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: 7386117594181500601, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: 8677324332975813264, guid: 3fcc50ce10ebf02449331728e096dd25, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

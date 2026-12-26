@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: BubbleFurama
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: E87FFD4AE8A33F59E90A9EB68DBD339B8B54FB236FC55DADD4EC3587C26C09E8
+  sprites:
+  - {fileID: 21300000, guid: 190e7a3cf8f53964c892fffca6c4a164, type: 3}
+  - {fileID: -3151967301428369094, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: -3406744111651748622, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: -4588712401377843378, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: -4648768778039908202, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: -6341960029551899643, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: -6945327553822362868, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: -7409016314335869516, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: -8601087767884340505, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: 1268943209088084330, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: 5239889814012480515, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: 6613009709124132419, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: 7374988959647395908, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: 775741520517592249, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: 8833496575040779572, guid: 2236f83ea7925014ca4a51d15a25194c, type: 3}
+  - {fileID: 21300000, guid: 344c8968424f217448141e2ed9179b96, type: 3}
+  - {fileID: -1082484723, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: -1339098126, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: -1823516402, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: -1861590923, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: -484361831, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: -852878591, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: 1139600503, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: 1215740961, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: 1243535029, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: 1586651244, guid: abb7a73e6621fbf4b9ac04bb5c18b5a2, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -6313207985902432220, guid: d2923521a5093bf42adad41817676fcc, type: 3}
+  - {fileID: -713213564, guid: d2923521a5093bf42adad41817676fcc, type: 3}
+  - {fileID: -830036238, guid: d2923521a5093bf42adad41817676fcc, type: 3}
+  - {fileID: 1537563681, guid: d2923521a5093bf42adad41817676fcc, type: 3}
+  - {fileID: 1894626585, guid: d2923521a5093bf42adad41817676fcc, type: 3}
+  - {fileID: 9965069, guid: d2923521a5093bf42adad41817676fcc, type: 3}
+  - {fileID: -1084017511, guid: e4185b8cd6d87ee42ada0d3a6c5665db, type: 3}
+  - {fileID: -485887195, guid: e4185b8cd6d87ee42ada0d3a6c5665db, type: 3}
+  - {fileID: -713273039, guid: e4185b8cd6d87ee42ada0d3a6c5665db, type: 3}
+  - {fileID: 1084114336, guid: e4185b8cd6d87ee42ada0d3a6c5665db, type: 3}
+  - {fileID: 1487609037, guid: e4185b8cd6d87ee42ada0d3a6c5665db, type: 3}
+  - {fileID: 723014674, guid: e4185b8cd6d87ee42ada0d3a6c5665db, type: 3}
+  tiles: []
+  materials:
+  - {fileID: 2100000, guid: d2aa593467d646c799107c41bca617fb, type: 2}
+  sounds:
+  - {fileID: 8300000, guid: 0b1a5277894748f4b9be37811976bcbf, type: 3}
+  - {fileID: 8300000, guid: f1485d357d1f8294da6af96434adc2e6, type: 3}
+  resourceSoundPaths: []

@@ -1,0 +1,3655 @@
+fileFormatVersion: 2
+guid: f1e73ceca6c7d6d42aef1337548b77d6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2286053130756674063
+    second: StageEditorEnemies_0
+  - first:
+      213: -1218220606675809671
+    second: StageEditorEnemies_1
+  - first:
+      213: 8217044142612331306
+    second: StageEditorEnemies_2
+  - first:
+      213: 624178818202576099
+    second: StageEditorEnemies_3
+  - first:
+      213: -2796357811744427281
+    second: StageEditorEnemies_4
+  - first:
+      213: -3405086549054072005
+    second: StageEditorEnemies_5
+  - first:
+      213: 1341165170055529636
+    second: StageEditorEnemies_6
+  - first:
+      213: -6618111766083740390
+    second: StageEditorEnemies_7
+  - first:
+      213: -2088454530775304170
+    second: StageEditorEnemies_8
+  - first:
+      213: 8821341909606974390
+    second: StageEditorEnemies_9
+  - first:
+      213: -1960282398427101422
+    second: StageEditorEnemies_10
+  - first:
+      213: -6860478464196313232
+    second: StageEditorEnemies_11
+  - first:
+      213: -3691782637079128365
+    second: StageEditorEnemies_12
+  - first:
+      213: 7716780181526660879
+    second: StageEditorEnemies_13
+  - first:
+      213: 6926630776938339016
+    second: StageEditorEnemies_14
+  - first:
+      213: -2703588476937824017
+    second: StageEditorEnemies_15
+  - first:
+      213: -427492753140518390
+    second: StageEditorEnemies_16
+  - first:
+      213: 6464211733723724010
+    second: StageEditorEnemies_17
+  - first:
+      213: 6509231393695488545
+    second: StageEditorEnemies_18
+  - first:
+      213: -4983042655754707355
+    second: StageEditorEnemies_19
+  - first:
+      213: 4682801446034110826
+    second: StageEditorEnemies_20
+  - first:
+      213: 5268747106032162048
+    second: StageEditorEnemies_21
+  - first:
+      213: 705125492342294131
+    second: StageEditorEnemies_22
+  - first:
+      213: -6217766842217805653
+    second: StageEditorEnemies_23
+  - first:
+      213: 780366396036034941
+    second: StageEditorEnemies_24
+  - first:
+      213: -3664160350215915606
+    second: StageEditorEnemies_25
+  - first:
+      213: 7593783821581626131
+    second: StageEditorEnemies_26
+  - first:
+      213: 3914625373050512643
+    second: StageEditorEnemies_27
+  - first:
+      213: -5775929932339836419
+    second: StageEditorEnemies_28
+  - first:
+      213: -675409898027280860
+    second: StageEditorEnemies_29
+  - first:
+      213: -2075014483571755905
+    second: StageEditorEnemies_30
+  - first:
+      213: -7540680865780941542
+    second: StageEditorEnemies_31
+  - first:
+      213: -5235352073048338823
+    second: StageEditorEnemies_32
+  - first:
+      213: -2828497321810195058
+    second: StageEditorEnemies_33
+  - first:
+      213: 6590583923563467024
+    second: StageEditorEnemies_34
+  - first:
+      213: -8453035529105225245
+    second: StageEditorEnemies_35
+  - first:
+      213: 4783902472616691191
+    second: StageEditorEnemies_36
+  - first:
+      213: 4300944998596013889
+    second: StageEditorEnemies_37
+  - first:
+      213: -6372456654214018533
+    second: StageEditorEnemies_38
+  - first:
+      213: -7678355601600012145
+    second: StageEditorEnemies_39
+  - first:
+      213: -7117465379383935544
+    second: StageEditorEnemies_40
+  - first:
+      213: 8383274068510537219
+    second: StageEditorEnemies_41
+  - first:
+      213: 5161324454384754865
+    second: StageEditorEnemies_42
+  - first:
+      213: 3118836973251324286
+    second: StageEditorEnemies_43
+  - first:
+      213: 7950046804006248738
+    second: StageEditorEnemies_44
+  - first:
+      213: 2229822419998833858
+    second: StageEditorEnemies_45
+  - first:
+      213: -6642172132826820914
+    second: StageEditorEnemies_46
+  - first:
+      213: -6890605753898814423
+    second: StageEditorEnemies_47
+  - first:
+      213: 6505292378236915252
+    second: StageEditorEnemies_48
+  - first:
+      213: -900364858049161850
+    second: StageEditorEnemies_49
+  - first:
+      213: -3133045768140234542
+    second: StageEditorEnemies_50
+  - first:
+      213: -7264772893523925187
+    second: StageEditorEnemies_51
+  - first:
+      213: 8371136317388367557
+    second: StageEditorEnemies_52
+  - first:
+      213: -1686382780492953893
+    second: StageEditorEnemies_53
+  - first:
+      213: 648132720810479285
+    second: StageEditorEnemies_54
+  - first:
+      213: 44785072053223208
+    second: StageEditorEnemies_55
+  - first:
+      213: -8155061305328380915
+    second: StageEditorEnemies_56
+  - first:
+      213: 5324866961723164014
+    second: StageEditorEnemies_57
+  - first:
+      213: 6667232092492969770
+    second: StageEditorEnemies_58
+  - first:
+      213: -4949094471005282748
+    second: StageEditorEnemies_59
+  - first:
+      213: 8069970417490173179
+    second: StageEditorEnemies_60
+  - first:
+      213: 5927816443717625315
+    second: StageEditorEnemies_61
+  - first:
+      213: -4631911729158279907
+    second: StageEditorEnemies_62
+  - first:
+      213: -5371364863078192543
+    second: StageEditorEnemies_63
+  - first:
+      213: -3352223028341135866
+    second: StageEditorEnemies_64
+  - first:
+      213: 8580691677127591623
+    second: StageEditorEnemies_65
+  - first:
+      213: 754124397721139902
+    second: StageEditorEnemies_66
+  - first:
+      213: 7383516856935107067
+    second: StageEditorEnemies_67
+  - first:
+      213: -2655310476791237626
+    second: StageEditorEnemies_68
+  - first:
+      213: 1584736459353807265
+    second: StageEditorEnemies_69
+  - first:
+      213: -4382351497444402682
+    second: StageEditorEnemies_70
+  - first:
+      213: 6029226573757458101
+    second: StageEditorEnemies_71
+  - first:
+      213: -5800621244928491842
+    second: StageEditorEnemies_72
+  - first:
+      213: -2510335393791664647
+    second: StageEditorEnemies_73
+  - first:
+      213: -4318911534376165178
+    second: StageEditorEnemies_74
+  - first:
+      213: 803659605078937062
+    second: StageEditorEnemies_75
+  - first:
+      213: 7350176551182109318
+    second: StageEditorEnemies_76
+  - first:
+      213: -6952553857748701917
+    second: StageEditorEnemies_77
+  - first:
+      213: -4351899715048042597
+    second: StageEditorEnemies_78
+  - first:
+      213: -809574565158485126
+    second: StageEditorEnemies_79
+  - first:
+      213: -1949067087147319397
+    second: StageEditorEnemies_80
+  - first:
+      213: 9012282464580030480
+    second: StageEditorEnemies_81
+  - first:
+      213: -1170347938444565617
+    second: StageEditorEnemies_82
+  - first:
+      213: 5081261770271529948
+    second: StageEditorEnemies_83
+  - first:
+      213: -6484117564213817608
+    second: StageEditorEnemies_84
+  - first:
+      213: 8631939436247418156
+    second: StageEditorEnemies_85
+  - first:
+      213: 8162773077996764221
+    second: StageEditorEnemies_86
+  - first:
+      213: -4127636327847411920
+    second: StageEditorEnemies_87
+  - first:
+      213: 2914227799382311156
+    second: StageEditorEnemies_88
+  - first:
+      213: 435745502380727535
+    second: StageEditorEnemies_89
+  - first:
+      213: -3504375551358633099
+    second: StageEditorEnemies_90
+  - first:
+      213: -5979492852603404387
+    second: StageEditorEnemies_91
+  - first:
+      213: -5407367767430590919
+    second: StageEditorEnemies_92
+  - first:
+      213: -2874888765916258844
+    second: StageEditorEnemies_93
+  - first:
+      213: -2007408676926118748
+    second: StageEditorEnemies_94
+  - first:
+      213: -8473051418033551261
+    second: StageEditorEnemies_95
+  - first:
+      213: -677544226663937573
+    second: StageEditorEnemies_96
+  - first:
+      213: 1561262807658136768
+    second: StageEditorEnemies_97
+  - first:
+      213: -4981779532856569777
+    second: StageEditorEnemies_98
+  - first:
+      213: -1913792137881588674
+    second: StageEditorEnemies_99
+  - first:
+      213: -6798459195190334491
+    second: StageEditorEnemies_100
+  - first:
+      213: -6848642559876574482
+    second: StageEditorEnemies_101
+  - first:
+      213: -3981602032955053470
+    second: StageEditorEnemies_102
+  - first:
+      213: -6737605496633545530
+    second: StageEditorEnemies_103
+  - first:
+      213: -3355378013540157418
+    second: StageEditorEnemies_104
+  - first:
+      213: 2731138010503544922
+    second: StageEditorEnemies_105
+  - first:
+      213: 628441602299209559
+    second: StageEditorEnemies_106
+  - first:
+      213: 2717031694800985790
+    second: StageEditorEnemies_107
+  - first:
+      213: -2847556257834631700
+    second: StageEditorEnemies_108
+  - first:
+      213: -434822437985164232
+    second: StageEditorEnemies_109
+  - first:
+      213: 7800499168202701022
+    second: StageEditorEnemies_110
+  - first:
+      213: -8249553288523877119
+    second: StageEditorEnemies_111
+  - first:
+      213: -3622958016671874826
+    second: StageEditorEnemies_112
+  - first:
+      213: 9051152637344644229
+    second: StageEditorEnemies_113
+  - first:
+      213: -4868727081287236673
+    second: StageEditorEnemies_114
+  - first:
+      213: -5505586825416524074
+    second: StageEditorEnemies_115
+  - first:
+      213: 5340150119519652026
+    second: StageEditorEnemies_116
+  - first:
+      213: -173509035577087936
+    second: StageEditorEnemies_117
+  - first:
+      213: -2563513660995591646
+    second: StageEditorEnemies_118
+  - first:
+      213: -8747816625284095619
+    second: StageEditorEnemies_119
+  - first:
+      213: -8102937247275337656
+    second: StageEditorEnemies_120
+  - first:
+      213: 5125623728589363487
+    second: StageEditorEnemies_121
+  - first:
+      213: -6007687995860472335
+    second: StageEditorEnemies_122
+  - first:
+      213: 1248532948167714014
+    second: StageEditorEnemies_123
+  - first:
+      213: -2098283764511651641
+    second: StageEditorEnemies_124
+  - first:
+      213: 6917091576101580364
+    second: StageEditorEnemies_125
+  - first:
+      213: 4194493061557224702
+    second: StageEditorEnemies_126
+  - first:
+      213: 9081899163970142504
+    second: StageEditorEnemies_127
+  - first:
+      213: -5374679349314766073
+    second: StageEditorEnemies_128
+  - first:
+      213: -3961635137761938739
+    second: StageEditorEnemies_129
+  - first:
+      213: -6283916584510890490
+    second: StageEditorEnemies_130
+  - first:
+      213: -1211615254237020577
+    second: StageEditorEnemies_131
+  - first:
+      213: -837005910544117141
+    second: StageEditorEnemies_132
+  - first:
+      213: 2068662332278620430
+    second: StageEditorEnemies_133
+  - first:
+      213: -4174303537301014869
+    second: StageEditorEnemies_134
+  - first:
+      213: 3275176785393373161
+    second: StageEditorEnemies_135
+  - first:
+      213: 8861270873280936675
+    second: StageEditorEnemies_136
+  - first:
+      213: -5247439328540338269
+    second: StageEditorEnemies_137
+  - first:
+      213: -5924302540980826146
+    second: StageEditorEnemies_138
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 1
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Crasher
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 49
+        height: 38
+      alignment: 9
+      pivot: {x: 0.5102041, y: 0.39473686}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b11bd8ff8135c0f09101984a451535c6
+      internalID: 1305258958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss 1
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 0
+        width: 88
+        height: 90
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d938454e517e344def0d763077f1a7fb
+      internalID: -1597749523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss 0
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 0
+        width: 110
+        height: 87
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 286c7720213c88683da8cdc7a6e1fe8d
+      internalID: -1561126635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bon
+      rect:
+        serializedVersion: 2
+        x: 250
+        y: 0
+        width: 32
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bd83ae64696b78de11dd0ca74da97d09
+      internalID: -599975360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss 2
+      rect:
+        serializedVersion: 2
+        x: 283
+        y: 0
+        width: 48
+        height: 66
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2477a6e26534640f817d4419ac02f596
+      internalID: 2041625470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Knight
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 0
+        width: 40
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9a1990256acc47d6cb03c2cb83645711
+      internalID: -773051241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Helibot
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 0
+        width: 30
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 562e25391fbe67c68797d885a47cff04
+      internalID: -1879664126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: JellyFish94
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 0
+        width: 20
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.4375}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f76ff7208f0fa5d7e1f4eb00d28ae8c2
+      internalID: 1658189424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Moai
+      rect:
+        serializedVersion: 2
+        x: 425
+        y: 0
+        width: 16
+        height: 33
+      alignment: 9
+      pivot: {x: 0.5, y: 0.72727275}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3ca79532c20eb0bf87569d510536b4c
+      internalID: 1609858129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zippo
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 0
+        width: 15
+        height: 22
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.90909094}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f7093c21de0f7d00aa86ccdf211722d
+      internalID: -141024654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Roboido
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 0
+        width: 24
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5, y: 0.54545456}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b1ee0cebdcc45864fd61aacf337896c3
+      internalID: 1519313154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BigBaloon
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 0
+        width: 24
+        height: 33
+      alignment: 9
+      pivot: {x: 0.5, y: 0.45454547}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e94cb3de53e2ebf5185ea145051a662
+      internalID: -1438841311
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BaboSB3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 91
+        width: 15
+        height: 37
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.5135135}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 361852ece1a1d2941635943a5bb99f86
+      internalID: -1251491231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SubmarineBubble
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 91
+        width: 30
+        height: 34
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf54046f6ff81d0d7d3d59fa0df3df42
+      internalID: 77083946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Banbo
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 91
+        width: 24
+        height: 30
+      alignment: 9
+      pivot: {x: 0.5, y: 0.53333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7849e34a4caf73fc47d287dcd5efee8
+      internalID: 2093629336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LizardMan
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 91
+        width: 27
+        height: 33
+      alignment: 9
+      pivot: {x: 0.5185185, y: 0.4848485}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b34e8d213f34250c77a36cea901f3212
+      internalID: -1725957658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Snail
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 91
+        width: 27
+        height: 34
+      alignment: 9
+      pivot: {x: 0.4814815, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f13877161beeacb953fefab50ff7dd27
+      internalID: -1682561613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mageko
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 91
+        width: 27
+        height: 33
+      alignment: 9
+      pivot: {x: 0.5185185, y: 0.4848485}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bbde0bd41f3aa1b3602e9e73f658aff7
+      internalID: 914840991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Springer
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 91
+        width: 16
+        height: 17
+      alignment: 9
+      pivot: {x: 0.5, y: 0.29411766}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 60df73410a1d7c2f1a57e9ce5a0f7a18
+      internalID: -1029438354
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Magnet
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 91
+        width: 14
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5, y: 0.72727275}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aaaa0596d7f85998a7751080fe174b66
+      internalID: -132536326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Petan
+      rect:
+        serializedVersion: 2
+        x: 188
+        y: 91
+        width: 16
+        height: 19
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21052632}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 476eca41b27063bb1b994f7c2bd38fad
+      internalID: 1994174392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PoyoMole
+      rect:
+        serializedVersion: 2
+        x: 205
+        y: 91
+        width: 16
+        height: 25
+      alignment: 9
+      pivot: {x: 0.5, y: 0.64}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 550ea7671a0ed036431a236b09d2f9fc
+      internalID: -807890908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PoyoTank
+      rect:
+        serializedVersion: 2
+        x: 222
+        y: 91
+        width: 16
+        height: 29
+      alignment: 9
+      pivot: {x: 0.5, y: 0.51724136}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3eb7cf82480c939a5a33804074530fbf
+      internalID: 1514416093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RoboDash
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 91
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.45833334}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f44eb071136b3e2359e56f0bf38abf0
+      internalID: 991028464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Electro
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 91
+        width: 16
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5, y: 0.36363637}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7583ec482f208250f34286d4619a2a15
+      internalID: -1548179292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BaseCoreMechanims
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 91
+        width: 20
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5217391}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b261584bd0ff7e0a298a3c8400cd5e5a
+      internalID: 1902521992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BusterSlime
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 91
+        width: 14
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f7539217d265d978b7e980e689c41974
+      internalID: 154216193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pokapoka
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 91
+        width: 17
+        height: 30
+      alignment: 9
+      pivot: {x: 0.5, y: 0.53333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d0f0c2b2445b453c215ca439be73c18a
+      internalID: -100081612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trent
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 91
+        width: 31
+        height: 30
+      alignment: 9
+      pivot: {x: 0.48387095, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2f14c0c35c267d6cb5e6c84f140a584a
+      internalID: 612723961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Urouro
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 91
+        width: 26
+        height: 27
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5185185}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc92be10abb96c58c606e53526df43b5
+      internalID: -236260841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bobo
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 91
+        width: 16
+        height: 28
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 428a110a6ebd5e4af0542ddc9ca0e23b
+      internalID: -1885362040
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bombawan
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 91
+        width: 26
+        height: 25
+      alignment: 9
+      pivot: {x: 0.5, y: 0.52}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b34aebc2c412e0a689174a4146c0272c
+      internalID: 1795116455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Furama
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 91
+        width: 23
+        height: 26
+      alignment: 9
+      pivot: {x: 0.5217391, y: 0.46153846}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3c3de0a15591425eece52eda5f38fcc
+      internalID: -1019435269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Gashin
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 91
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5625, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a92236de3a2978af5910eeeb6c405ced
+      internalID: 25239630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hawk Man
+      rect:
+        serializedVersion: 2
+        x: 471
+        y: 91
+        width: 31
+        height: 19
+      alignment: 9
+      pivot: {x: 0.516129, y: 0.57894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d5acd43ebbca153295bc7314f8d69977
+      internalID: 1468510184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Rockun94
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 129
+        width: 15
+        height: 21
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.61904764}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 75dcd8ed51431be87a2f5224b9c1d63e
+      internalID: 959310422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tree
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 129
+        width: 24
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5, y: 0.54545456}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 00905cac04aadc5e294e5f62adb51cbc
+      internalID: -1249758096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crab
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 129
+        width: 18
+        height: 27
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.5185185}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 535bd827c88231ce239d31bc93b297fa
+      internalID: 319963286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crab94
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 129
+        width: 34
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5652174}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b65a925c01d1230f27bcf0466e0d0add
+      internalID: -1449460117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: JellyFish
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 129
+        width: 24
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6fce5b9e7113cb8f3b090603e618be1e
+      internalID: -961203904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MoonFish
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 129
+        width: 26
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c750e38b692d23e5fa720339ab0930ff
+      internalID: -443683933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SeaBalloon
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 129
+        width: 16
+        height: 14
+      alignment: 9
+      pivot: {x: 0.5, y: 1.1428572}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f51a219fd4b73604bee709f4550a3d7
+      internalID: -755277167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Submarine
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 129
+        width: 25
+        height: 28
+      alignment: 9
+      pivot: {x: 0.52, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2b063a84a551d459f48527dad33b851e
+      internalID: -986963090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Whirly
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 129
+        width: 24
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5217391}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7dfeddd521b07b11b8a9ead8782589b3
+      internalID: 80704977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bakebake
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 129
+        width: 23
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5217391, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe979c5b50ced66869e4da944475411c
+      internalID: -2001772068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Birdlump
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 129
+        width: 24
+        height: 21
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5714286}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 86fa947d8e04d43cbf03ddb1a5fc1bee
+      internalID: 1650667717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hop Robot
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 129
+        width: 19
+        height: 30
+      alignment: 9
+      pivot: {x: 0.5263158, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3124d9de26764a278f9e3437c487ce77
+      internalID: -1220075623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OwlEye
+      rect:
+        serializedVersion: 2
+        x: 284
+        y: 129
+        width: 27
+        height: 27
+      alignment: 9
+      pivot: {x: 0.5185185, y: 0.5925926}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ed0c91276a6978718193d50683d019a
+      internalID: 1695688329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sandi
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 129
+        width: 17
+        height: 22
+      alignment: 9
+      pivot: {x: 0.47058824, y: 0.72727275}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 117ba26d3ed540bc72489c1783d9a270
+      internalID: 1584195381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sandpile
+      rect:
+        serializedVersion: 2
+        x: 330
+        y: 129
+        width: 24
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 323e168ddf3e6dee97be872f717606e9
+      internalID: 1484447000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Wheel Robot
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 129
+        width: 18
+        height: 30
+      alignment: 9
+      pivot: {x: 0.5, y: 0.46666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 970896d2b680d03a6f2dabe797e21ac6
+      internalID: -799451911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BirdRobotBlue
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 129
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01dfdfe0c7deeec52d4a4b84cdff9f07
+      internalID: 1131752266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BubbleFurama
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 129
+        width: 22
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5, y: 0.59090906}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6bc6c71a28bb9b46cbeee4373b43a231
+      internalID: 2094682307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hogera
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 129
+        width: 32
+        height: 30
+      alignment: 9
+      pivot: {x: 0.5, y: 0.53333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dcf73a9edd5d2d74fdcca0a615ea6d9b
+      internalID: 510097902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: IceTower
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 129
+        width: 16
+        height: 31
+      alignment: 9
+      pivot: {x: 0.5, y: 0.516129}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 96c0dad659679e57ec0330fe3e87249e
+      internalID: -1168890923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Icicle
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 129
+        width: 25
+        height: 25
+      alignment: 9
+      pivot: {x: 0.52, y: 0.6}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d233a3dc18dfe8d04f1f52f801066bd
+      internalID: 1152678827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pengo
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 162
+        width: 25
+        height: 29
+      alignment: 9
+      pivot: {x: 0.44, y: 0.51724136}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe14cb54e2f35548e9fddd8e6e34b1f2
+      internalID: 1408062893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Skater
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 162
+        width: 13
+        height: 24
+      alignment: 9
+      pivot: {x: 0.53846157, y: 0.625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8bb62d7decd1707375ab9547fd05b30f
+      internalID: 1578629738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Todora
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 162
+        width: 22
+        height: 20
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 134fb8968f1d166ca1654944cc2a2e83
+      internalID: -200445869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Yeti93
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 162
+        width: 25
+        height: 25
+      alignment: 9
+      pivot: {x: 0.52, y: 0.6}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e63c8f31481add841b5652ed77a5389
+      internalID: -1363082349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zubatto
+      rect:
+        serializedVersion: 2
+        x: 89
+        y: 162
+        width: 18
+        height: 19
+      alignment: 9
+      pivot: {x: 0.5, y: 0.47368422}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 746448049ff5b16b8a21801b53a79ac0
+      internalID: -1687229793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BigTelpio
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 162
+        width: 28
+        height: 28
+      alignment: 9
+      pivot: {x: 0.5, y: 0.4642857}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c2a70cde334597861f6d675f29734ea
+      internalID: -1600512286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BirdRobotRed
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 162
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 392e36ba43c2b67bb78d9a3324eee001
+      internalID: 793455662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dash
+      rect:
+        serializedVersion: 2
+        x: 154
+        y: 162
+        width: 14
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a0b803c5f9cda0769832c5edf150aac
+      internalID: 1439557222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Droid
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 162
+        width: 25
+        height: 25
+      alignment: 9
+      pivot: {x: 0.48, y: 0.4}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 512b7d403e299d194bb93746234d91f4
+      internalID: -900829612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Gurun
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 162
+        width: 15
+        height: 32
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6e52f8bdf0d5ccbd05ff01c8548e9af
+      internalID: -1987532009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hover Robot
+      rect:
+        serializedVersion: 2
+        x: 211
+        y: 162
+        width: 23
+        height: 28
+      alignment: 9
+      pivot: {x: 0.5217391, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c1b1d1ee98d0de48af77a6dd6f61954
+      internalID: 457607667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Machinda
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 162
+        width: 16
+        height: 17
+      alignment: 9
+      pivot: {x: 0.5, y: 0.9411765}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c5b022cd459fad84481ce1af61110f92
+      internalID: 2001661306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MechaBombSB3
+      rect:
+        serializedVersion: 2
+        x: 252
+        y: 162
+        width: 16
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5, y: 0.59090906}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 526381a8b52ffe302b85be692ec92a50
+      internalID: -1579998814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Roboface
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 162
+        width: 24
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.375}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c16b54340f7197ad64cc463eddd4037
+      internalID: 88013880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tread
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 162
+        width: 24
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dac18d337fc23b3cb1e4b49d3ad68613
+      internalID: 2083624122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Heli
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 162
+        width: 29
+        height: 22
+      alignment: 9
+      pivot: {x: 0.4827586, y: 0.3181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 56393de2538a1c8ddf250bdb23b9a15f
+      internalID: 1686168215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LivingBlueAlgae
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 162
+        width: 18
+        height: 19
+      alignment: 9
+      pivot: {x: 0.5, y: 0.68421054}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2fc394f2b1e32bc9b60c7dffb4232a82
+      internalID: -1117394635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SnowMan
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 162
+        width: 23
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5217391, y: 0.5652174}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b31e25eb568c7dd00d86db12988a6b55
+      internalID: 2091852051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RedRobot
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 162
+        width: 15
+        height: 24
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f7fc38d2a7f4b2b11631dab6c2cb6cac
+      internalID: -545505752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fooler
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 162
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c058d335be0e9bdd191f50e00aeca2f
+      internalID: 1741864001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Chameleon
+      rect:
+        serializedVersion: 2
+        x: 425
+        y: 162
+        width: 15
+        height: 24
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b34e08c36fbfafafdf0dd169361f7f8d
+      internalID: -1327248501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MechaBomb
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 162
+        width: 14
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5217391}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f02987a16b56f75405b3972cdffac01
+      internalID: 1030324782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fiber
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 162
+        width: 15
+        height: 19
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.6315789}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5f9e97551dbce75e033c330cad8345bb
+      internalID: -220713334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Futa
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 162
+        width: 16
+        height: 20
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 567b81f402cab82ba4ab51798c400958
+      internalID: -155896877
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Guardi
+      rect:
+        serializedVersion: 2
+        x: 489
+        y: 162
+        width: 16
+        height: 21
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5714286}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0b06f87a2c27654435aaaff1df70ef78
+      internalID: -1723351432
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NemuNemu
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 195
+        width: 16
+        height: 20
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2bfc71db83f0afc442db552e4e50073c
+      internalID: -1410801614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RedMechaBomb
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 195
+        width: 14
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5217391}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b0f907d5be78048de51991d8c4116019
+      internalID: -937193714
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Curansee
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 195
+        width: 14
+        height: 17
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5294118}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3b6f7dd775875ef1c728dfd54e9dad2
+      internalID: -466260690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Kuragarin
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 195
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 755515daff6b11cc4230a570e95f7c61
+      internalID: 897941822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pikarin
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 195
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3cb8375a84898c45a32c88e36bbb406
+      internalID: 607334089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Frog
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 195
+        width: 16
+        height: 14
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 684576d1fc4bafd20d5c031dae3d83b2
+      internalID: 1600005843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bird
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 195
+        width: 29
+        height: 22
+      alignment: 9
+      pivot: {x: 0.51724136, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a0dcc6d63c3de89275a10f88cbcb38c
+      internalID: -249218998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Byonkichi
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 195
+        width: 24
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dad9758b1376eb2913dc14d0738803e9
+      internalID: -1692668766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Grein
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 195
+        width: 21
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5714286, y: 0.54545456}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8f96949bfdceda1f5d11f3025d925830
+      internalID: -1359564637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Kamestone
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 195
+        width: 15
+        height: 24
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 150a2bdfc5576e881019427b63fa6077
+      internalID: 1033289962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Biiron
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 195
+        width: 15
+        height: 15
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.6666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e08338683ca8dabf7e0269d1fa0c22d
+      internalID: -857601750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FishMan
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 195
+        width: 16
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5217391}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 652527621f70e427f94497197ce3bc87
+      internalID: -683244789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: JellyFishSB3
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 195
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.375}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5343e606ebd18feb17a2eaa481a6d71f
+      internalID: 614803474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bat
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 195
+        width: 31
+        height: 14
+      alignment: 9
+      pivot: {x: 0.516129, y: 0.21428572}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cb7fed8e49d2d5eb72cdc8415f9877b8
+      internalID: 382437862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crawler
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 195
+        width: 16
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5217391}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ea8e7b8b7f71c60db4491e5d9c0e269
+      internalID: -943209952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Faroh
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 195
+        width: 16
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5217391}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6a7b5af10f063c877a253c4f118f0e6
+      internalID: -531825550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hurricane
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 195
+        width: 14
+        height: 15
+      alignment: 9
+      pivot: {x: 0.5, y: 0.8}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3790f3edc753b57840fd82618b233e30
+      internalID: 880562839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Speeder
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 195
+        width: 22
+        height: 22
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6c392f1802209d89d3d08420af3e5629
+      internalID: -860939243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Asshii
+      rect:
+        serializedVersion: 2
+        x: 345
+        y: 195
+        width: 15
+        height: 23
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.47826087}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3465081a34861d2cad74dd895d79d93a
+      internalID: -2046735389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Eskimo
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 195
+        width: 15
+        height: 21
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.5714286}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a7bfb1eacdad276a72ad8edb5e3f5b6
+      internalID: 1387778327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CrazyCup
+      rect:
+        serializedVersion: 2
+        x: 377
+        y: 195
+        width: 16
+        height: 22
+      alignment: 9
+      pivot: {x: 0.53125, y: 0.52272725}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c167af2e5058cf5537b8990bea52e6b2
+      internalID: -505251904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MetalHorn
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 195
+        width: 16
+        height: 23
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dba9e2643edb83e94b8df2577b605672
+      internalID: -1937210119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MetalRobot
+      rect:
+        serializedVersion: 2
+        x: 411
+        y: 195
+        width: 15
+        height: 23
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1a85cb8c7a1455375e2b827980217b52
+      internalID: 751803059
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Korobokkuru
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 195
+        width: 19
+        height: 21
+      alignment: 9
+      pivot: {x: 0.5263158, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 190bbe3ffd9db65a6f79514c35deb1ba
+      internalID: -1214677585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 195
+        width: 15
+        height: 17
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.5882353}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2002eb57291756aeeff81392bf079a5
+      internalID: 896321361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pomori
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 195
+        width: 37
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5135135, y: 0.5555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10fe3090b44157371cecf87826a1d8bc
+      internalID: 1718669409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RockunSB3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 220
+        width: 16
+        height: 21
+      alignment: 9
+      pivot: {x: 0.5, y: 0.52380955}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0ad3af17b84926af081d32b46c444521
+      internalID: -534599003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Peggi
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 220
+        width: 19
+        height: 19
+      alignment: 9
+      pivot: {x: 0.5263158, y: 0.57894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4da2b921fd40720c1ba11fb24bd3e94
+      internalID: -1827010855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cactus
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 220
+        width: 20
+        height: 20
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 65a31fa4cb1f339a2e648c923a7ff2ab
+      internalID: 260160027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Checker93
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 220
+        width: 21
+        height: 17
+      alignment: 9
+      pivot: {x: 0.52380955, y: 0.47058824}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 64422662acf1b08150f35f90780b015a
+      internalID: 1524917946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Spider
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 220
+        width: 20
+        height: 19
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4a0942b8c6be217157a92f54037f449
+      internalID: -1930281338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Flower93
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 220
+        width: 16
+        height: 19
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5263158}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 77fa4d5cfe2530970fa4e621f4f2fab7
+      internalID: -380298021
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GreenWing
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 220
+        width: 20
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1fc9a5ad585617348327c45f5f93e823
+      internalID: 2028063381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Onil
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 220
+        width: 20
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4bacef191589627b9a58c8a75bd3df6c
+      internalID: -1079143347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Penguin
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 220
+        width: 16
+        height: 19
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5263158}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 257d02be5cabb1c76e712f1c4772499b
+      internalID: -1605870731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Buroru
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 220
+        width: 16
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d5973dcfb36f2ed3f505702397841b9
+      internalID: 1910552754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Flower
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 220
+        width: 17
+        height: 17
+      alignment: 9
+      pivot: {x: 0.5294118, y: 0.47058824}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 341907a9439feee3a80b5a3ac8709633
+      internalID: 346469013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Funya
+      rect:
+        serializedVersion: 2
+        x: 212
+        y: 220
+        width: 16
+        height: 15
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 177136a1d82cd0f98a396af6bb223681
+      internalID: -465926717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Goga
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 220
+        width: 18
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9542b9a0cf00145684ad2f30c21d3734
+      internalID: 1937359397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Blocker
+      rect:
+        serializedVersion: 2
+        x: 248
+        y: 220
+        width: 16
+        height: 17
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 020d533a6fae7aacb095a339c4ab7b27
+      internalID: 1408579229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Ovni
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 220
+        width: 16
+        height: 13
+      alignment: 9
+      pivot: {x: 0.5, y: 0.61538464}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d2c82150a4fa6c057ea609f86fd073f5
+      internalID: 622318902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Gurorin
+      rect:
+        serializedVersion: 2
+        x: 282
+        y: 220
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 950f03274a25345beea70115dbcd48ed
+      internalID: -84034982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MunchieJump
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 220
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 132b625cf9eafdbb277228768647c2bd
+      internalID: -1456538752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fly
+      rect:
+        serializedVersion: 2
+        x: 316
+        y: 220
+        width: 16
+        height: 12
+      alignment: 9
+      pivot: {x: 0.5, y: 0.41666666}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a2aff854512eb55dfb4b3b4a66e0586
+      internalID: -892963409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheet
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 220
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.53125, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11e8a6062df3f080035babb413a959eb
+      internalID: 25146342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Rockun
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 220
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 59ef2fb0ede34b342c9df364c257c222
+      internalID: -606007967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ClownFishEnemy
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 220
+        width: 9
+        height: 16
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 50c95891ab5d070f96ebe50a9393a32f
+      internalID: -1093268249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Coral
+      rect:
+        serializedVersion: 2
+        x: 377
+        y: 220
+        width: 24
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e9e89c0f4540724e4a8a88052fbb921
+      internalID: 1925782636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Isoginchakku
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 220
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57677eba0e9341f961376a8097f79d84
+      internalID: -1874499402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: StarSea
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 220
+        width: 15
+        height: 16
+      alignment: 9
+      pivot: {x: 0.53333336, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ef3f47e47d6f20fcdb4f2eb2987b052
+      internalID: -358577105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Despider
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 220
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 221254c00ffd4b95b29f8ab1df69fec6
+      internalID: -632373080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dogman
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 220
+        width: 13
+        height: 16
+      alignment: 9
+      pivot: {x: 0.53846157, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f1a6a85a9a5697b7bedf947aa599be8
+      internalID: 531294700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Matango
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 220
+        width: 14
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6af2f2e8b44c9bbb74ea381381102a19
+      internalID: -1616395018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pygmin
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 220
+        width: 14
+        height: 15
+      alignment: 9
+      pivot: {x: 0.5, y: 0.53333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 799d6fa9b60108de881f1dfc7eafdbc3
+      internalID: 838126543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 7d0047185e8509c46afb187dd3cb7ad7
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Asshii: -2046735389
+      BaboSB3: -1251491231
+      Bakebake: -2001772068
+      Banbo: 2093629336
+      BaseCoreMechanims: 1902521992
+      Bat: 382437862
+      BigBaloon: -1438841311
+      BigTelpio: -1600512286
+      Biiron: -857601750
+      Bird: -249218998
+      BirdRobotBlue: 1131752266
+      BirdRobotRed: 793455662
+      Birdlump: 1650667717
+      Blocker: 1408579229
+      Bobo: -1885362040
+      Bombawan: 1795116455
+      Bon: -599975360
+      Boss 0: -1561126635
+      Boss 1: -1597749523
+      Boss 2: 2041625470
+      BubbleFurama: 2094682307
+      Buroru: 1910552754
+      BusterSlime: 154216193
+      Byonkichi: -1692668766
+      Cactus: 260160027
+      Chameleon: -1327248501
+      Checker93: 1524917946
+      ClownFishEnemy: -1093268249
+      Coral: 1925782636
+      Crab: 319963286
+      Crab94: -1449460117
+      Crasher: 1305258958
+      Crawler: -943209952
+      CrazyCup: -505251904
+      Curansee: -466260690
+      Dash: 1439557222
+      Despider: -632373080
+      Dogman: 531294700
+      Droid: -900829612
+      Electro: -1548179292
+      Eskimo: 1387778327
+      Faroh: -531825550
+      Fiber: -220713334
+      Fireball: 896321361
+      FishMan: -683244789
+      Flower: 346469013
+      Flower93: -380298021
+      Fly: -892963409
+      Fooler: 1741864001
+      Frog: 1600005843
+      Funya: -465926717
+      Furama: -1019435269
+      Futa: -155896877
+      Gashin: 25239630
+      Goga: 1937359397
+      GreenWing: 2028063381
+      Grein: -1359564637
+      Guardi: -1723351432
+      Gurorin: -84034982
+      Gurun: -1987532009
+      Hawk Man: 1468510184
+      Heli: 1686168215
+      Helibot: -1879664126
+      Hogera: 510097902
+      Hop Robot: -1220075623
+      Hover Robot: 457607667
+      Hurricane: 880562839
+      IceTower: -1168890923
+      Icicle: 1152678827
+      Isoginchakku: -1874499402
+      JellyFish: -961203904
+      JellyFish94: 1658189424
+      JellyFishSB3: 614803474
+      Kamestone: 1033289962
+      Knight: -773051241
+      Korobokkuru: -1214677585
+      Kuragarin: 897941822
+      LivingBlueAlgae: -1117394635
+      LizardMan: -1725957658
+      Machinda: 2001661306
+      Mageko: 914840991
+      Magnet: -132536326
+      Matango: -1616395018
+      MechaBomb: 1030324782
+      MechaBombSB3: -1579998814
+      MetalHorn: -1937210119
+      MetalRobot: 751803059
+      Moai: 1609858129
+      MoonFish: -443683933
+      MunchieJump: -1456538752
+      NemuNemu: -1410801614
+      Onil: -1079143347
+      Ovni: 622318902
+      OwlEye: 1695688329
+      Peggi: -1827010855
+      Pengo: 1408062893
+      Penguin: -1605870731
+      Petan: 1994174392
+      Pikarin: 607334089
+      Pokapoka: -100081612
+      Pomori: 1718669409
+      PoyoMole: -807890908
+      PoyoTank: 1514416093
+      Pygmin: 838126543
+      RedMechaBomb: -937193714
+      RedRobot: -545505752
+      RoboDash: 991028464
+      Roboface: 88013880
+      Roboido: 1519313154
+      Rockun: -606007967
+      Rockun94: 959310422
+      RockunSB3: -534599003
+      Sandi: 1584195381
+      Sandpile: 1484447000
+      SeaBalloon: -755277167
+      Sheet: 25146342
+      Skater: 1578629738
+      Snail: -1682561613
+      SnowMan: 2091852051
+      Speeder: -860939243
+      Spider: -1930281338
+      Springer: -1029438354
+      StarSea: -358577105
+      Submarine: -986963090
+      SubmarineBubble: 77083946
+      Todora: -200445869
+      Tread: 2083624122
+      Tree: -1249758096
+      Trent: 612723961
+      Urouro: -236260841
+      Wheel Robot: -799451911
+      Whirly: 80704977
+      Yeti93: -1363082349
+      Zippo: -141024654
+      Zubatto: -1687229793
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

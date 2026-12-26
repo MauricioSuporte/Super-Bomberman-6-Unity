@@ -255,7 +255,7 @@ namespace Assets.Scripts.Netcode
             coopBlackoutSources = blackouts.ToArray();
             if (!IsCoopStage) return;
             coopScene = scene.name;
-            coopCatalog = Resources.Load<CoopSceneCatalog>("CoopScenes/" + scene.name);
+            coopCatalog = LoadCoopCatalog(scene.name);
             if (coopCatalog == null)
             {
                 Debug.LogError("[Coop] Missing scene catalog: " + scene.name + ". Refresh Co-op Scene Catalogs and rebuild both peers.");
@@ -319,6 +319,40 @@ namespace Assets.Scripts.Netcode
             Debug.Log("[Coop] Client stage simulation disabled; awaiting server presentation and query geometry: " + coopScene);
         }
 
+        CoopSceneCatalog coopMergedCatalog;
+
+        // An adventure only loads the enemies, boss and song of the stage at hand. Every
+        // peer owns the same drawing, so all of them number the pieces in the same order.
+        CoopSceneCatalog LoadCoopCatalog(string scene)
+        {
+            var catalog = Resources.Load<CoopSceneCatalog>("CoopScenes/" + scene);
+            if (catalog == null || !AdventureSession.Active || scene != AdventureSession.SceneName) return catalog;
+            var parts = new List<CoopSceneCatalog> { catalog };
+            foreach (string id in AdventureSession.Layout.Foes())
+            {
+                var part = Resources.Load<CoopSceneCatalog>("CoopScenes/Enemies/" + id);
+                if (part != null) parts.Add(part);
+                else Debug.LogError("[Coop] Missing enemy catalog: " + id);
+            }
+            T[] Join<T>(Func<CoopSceneCatalog, T[]> list, params T[] more) where T : UnityEngine.Object
+            {
+                var result = new List<T>();
+                var known = new HashSet<T>();
+                foreach (var part in parts) foreach (var item in list(part)) if (item != null && known.Add(item)) result.Add(item);
+                foreach (var item in more) if (item != null && known.Add(item)) result.Add(item);
+                return result.ToArray();
+            }
+            var song = AdventureSession.Song;
+            coopMergedCatalog = ScriptableObject.CreateInstance<CoopSceneCatalog>();
+            coopMergedCatalog.contentHash = string.Join("+", parts.ConvertAll(part => part.contentHash));
+            coopMergedCatalog.resourceSoundPaths = catalog.resourceSoundPaths;
+            coopMergedCatalog.sprites = Join(part => part.sprites);
+            coopMergedCatalog.tiles = Join(part => part.tiles);
+            coopMergedCatalog.materials = Join(part => part.materials);
+            coopMergedCatalog.sounds = Join(part => part.sounds, song != null ? song.intro : null, song != null ? song.loop : null);
+            return coopMergedCatalog;
+        }
+
         static bool KeepCoopPresentation(MonoBehaviour behaviour)
         {
             Type type = behaviour.GetType();
@@ -378,6 +412,8 @@ namespace Assets.Scripts.Netcode
             coopRenderers = Array.Empty<SpriteRenderer>();
             coopBlackoutSources = Array.Empty<StageBlackout>();
             coopConveyorSources = Array.Empty<BattleMode5ConveyorController>();
+            if (coopMergedCatalog != null) Destroy(coopMergedCatalog);
+            coopMergedCatalog = null;
             coopCatalog = null; coopScene = null; coopHasMusic = false;
             if (coopViewRoot != null) Destroy(coopViewRoot);
             coopViewRoot = null;

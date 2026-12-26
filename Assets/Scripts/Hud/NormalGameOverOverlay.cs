@@ -615,6 +615,16 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
         if (GameSession.Instance != null)
             GameSession.Instance.ResetNormalGameLivesSession();
 
+        if (AdventureSession.Active)
+        {
+            bool goOn = selectedOption == 0 && !returnToSaveFileMenuOnEnd;
+            returnToSaveFileMenuOnEnd = false;
+            AdventureSession.Retry();
+            if (goOn) AdventureSession.Continue();
+            else AdventureSession.Leave();
+            return;
+        }
+
         if (selectedOption == 0)
         {
             returnToSaveFileMenuOnEnd = false;
@@ -636,7 +646,7 @@ public sealed class NormalGameOverOverlay : MonoBehaviour
         if (!BombermanNetworkManager.RouteOnlineMenuScene(TitleScreenSceneName)) SceneManager.LoadScene(TitleScreenSceneName);
     }
 
-    static void HideNormalGameHudInCurrentScene()
+    internal static void HideNormalGameHudInCurrentScene()
     {
         HudGridLayout[] hudRoots = FindObjectsByType<HudGridLayout>(FindObjectsInactive.Include);
         for (int i = 0; i < hudRoots.Length; i++)

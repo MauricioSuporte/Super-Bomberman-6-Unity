@@ -1809,7 +1809,7 @@ public static class BattleArenaLayout
         "BattleMode_21" => 21,
         "BattleMode_22" => BuiltInArenas.Ice,
         "BattleMode_23" => BuiltInArenas.Electric,
-        "BattleMode_0" => CustomStage,
+        "BattleMode_0" or AdventureSession.SceneName => CustomStage,
         _ => None
     };
 
@@ -1875,6 +1875,8 @@ public static class BattleArenaLayout
         return new Vector3Int((slot & 1) == 0 ? inset : 12 - inset,
             slot < 2 ? inset : 10 - inset, 0);
     }
+
+    public static Vector3 CellCenter(int x, int y) => Origin + new Vector3Int(x, -y, 0);
 
     public static Vector3Int WorldSpawn(int variant, int slot, int stage = 1)
     {

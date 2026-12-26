@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: RoboDash
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 479FD7826F5CE2D68B5FEC525C2304053B7F45F56AE8A4EE440131A18B7FD80C
+  sprites:
+  - {fileID: -531229276, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: -6416738653926436683, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 1095921822, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 1378795358, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 2077598086, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 255152848, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 2578686048865133616, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 2667206864428657355, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 3068277436964692147, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 587097208, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 835239598, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: 984542090, guid: 473130e08b56e5a45a2136a377eae2ae, type: 3}
+  - {fileID: -2219873262965529198, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: -3276669955009310289, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: -380495644878657659, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: -3931633163910390111, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: -8435404700739335752, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: -8800430662194185179, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: 2191003841427373297, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: 3328871403297533136, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: 6983659188225425659, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: 9211425910779122155, guid: 5d8069f6f84579d49b804a17e733b6a3, type: 3}
+  - {fileID: -1488558319661869774, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5427934351343933045, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -5494614063893397770, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: -6647632493804449350, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 1445799458632272015, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 3934497181408197059, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  - {fileID: 7003975502510558183, guid: eaeed7ce552d52a409a0dccee4f31c1e, type: 3}
+  tiles: []
+  materials: []
+  sounds:
+  - {fileID: 8300000, guid: 95fa76ce6d1f33c498e5165cec574d98, type: 3}
+  resourceSoundPaths: []

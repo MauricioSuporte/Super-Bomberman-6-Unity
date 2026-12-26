@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: BaboSB3
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 4963375C192ED994243EF30244E071D8524FC667F5CD6B5ECD1A6EE6EE60EF6D
+  sprites:
+  - {fileID: -3700459989701662924, guid: 2e5e6f19d3ee061499382108776aee26, type: 3}
+  - {fileID: -37541543996032808, guid: 2e5e6f19d3ee061499382108776aee26, type: 3}
+  - {fileID: -412036554020973111, guid: 2e5e6f19d3ee061499382108776aee26, type: 3}
+  - {fileID: -797569043673910005, guid: 2e5e6f19d3ee061499382108776aee26, type: 3}
+  - {fileID: 1285691560958512096, guid: 2e5e6f19d3ee061499382108776aee26, type: 3}
+  - {fileID: 2360051531600929363, guid: 2e5e6f19d3ee061499382108776aee26, type: 3}
+  - {fileID: 4579645667203884582, guid: 2e5e6f19d3ee061499382108776aee26, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

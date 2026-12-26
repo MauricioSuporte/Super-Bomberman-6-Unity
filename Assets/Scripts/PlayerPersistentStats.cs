@@ -20,10 +20,10 @@ public static partial class PlayerPersistentStats
 
     public sealed class PlayerState
     {
-        public int Life = 1;
+        public int Life = 999;
         public int BombAmount = 9;
         public int ExplosionRadius = 9;
-        public int SpeedInternal = BaseSpeedNormal + (SpeedStep * 0);
+        public int SpeedInternal = BaseSpeedNormal + (SpeedStep * 9);
         public bool CanKickBombs = false;
         public bool CanPunchBombs = false;
         public bool HasPowerGlove = true;
@@ -617,7 +617,8 @@ public static partial class PlayerPersistentStats
         s.SpeedInternal = ClampSpeedInternal(s.SpeedInternal);
         s.Life = Mathf.Max(1, s.Life);
         s.Character = NormalizeCharacter(s.Character);
-        s.Skin = SaveSystem.HasOnlineBattleSettings
+        // The rival of an adventure wears what its author chose, unlocked here or not.
+        s.Skin = SaveSystem.HasOnlineBattleSettings || AdventureSession.IsBoss(playerId)
             ? BomberSkinResourceCatalog.NormalizeGeneratedSkin(s.Character, s.Skin)
             : UnlockProgress.ClampToUnlocked(s.Skin);
 
@@ -931,7 +932,7 @@ public static partial class PlayerPersistentStats
         return battleModeStageIndex == 10 || battleModeStageIndex == 11;
     }
 
-    static void ResetGameplayStateKeepingSkin(PlayerState s)
+    internal static void ResetGameplayStateKeepingSkin(PlayerState s)
     {
         if (s == null)
             return;
@@ -985,6 +986,7 @@ public static partial class PlayerPersistentStats
             ResetBattleModeStateKeepingSkin(_p[i - 1]);
             rules?.ApplyStartingLoadout(i, _p[i - 1]);
             ApplyBattleModeHandicap(i, _p[i - 1], handicap, battleModeStageIndex);
+            StageStart.AddToBattle(_p[i - 1]);
 
             CopyState(_p[i - 1], _stage[i - 1]);
         }
@@ -1142,7 +1144,7 @@ public static partial class PlayerPersistentStats
         bool hasCampaignProgress = !bossRush && scene != null &&
             scene.StartsWith("Stage_", System.StringComparison.Ordinal) &&
             StageUnlockProgress.GetClearedCampaignStageCount(slot) > 0;
-        return Mathf.Clamp(radius, hasCampaignProgress ? 2 : 1, MaxExplosionRadius);
+        return Mathf.Clamp(radius, hasCampaignProgress || AdventureSession.Active ? 2 : 1, MaxExplosionRadius);
     }
 
     public static void BeginStage()
@@ -1221,9 +1223,11 @@ public static partial class PlayerPersistentStats
     {
         playerId = Mathf.Clamp(playerId, 1, 6);
         BeginStage();
+        Take(_stage[playerId - 1], type);
+    }
 
-        var s = _stage[playerId - 1];
-
+    internal static void Take(PlayerState s, ItemType type)
+    {
         switch (type)
         {
             case ItemType.ExtraBomb:

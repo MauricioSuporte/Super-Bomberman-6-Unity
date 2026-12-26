@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Funya
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: BEDFE832FB0D3939CE2B3D61590F52A4A921BB4C9B2F60864618AF27A4B765FA
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -6274704660649212023, guid: 7bb60b56b7685df4683db1aab9cf45d8, type: 3}
+  - {fileID: -6794260631854307982, guid: 7bb60b56b7685df4683db1aab9cf45d8, type: 3}
+  - {fileID: -9156635480152140915, guid: 7bb60b56b7685df4683db1aab9cf45d8, type: 3}
+  - {fileID: 1567666670633675549, guid: 7bb60b56b7685df4683db1aab9cf45d8, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

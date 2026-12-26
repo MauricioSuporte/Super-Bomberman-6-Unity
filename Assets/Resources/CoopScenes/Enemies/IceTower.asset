@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: IceTower
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 703FF846501906A64C1E76ABCBCCA6BE84AC6772E2CC2F29F9B0B87A620F7705
+  sprites:
+  - {fileID: -1755150881763060765, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -1832343879556293225, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -2334227348916015672, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -2621984877229040147, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -2648439821698807029, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -3124871708190126564, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -3322800723505104728, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -4157988553276000848, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -5763076766152464993, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -6030773130929017426, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -6034035533973011805, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -6692432022399442256, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -7600819738426279769, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -7666151595141282959, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -8182557407036934970, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -8246583697947016895, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -8521501417635196586, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -8647600640797582535, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -866814158985591496, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 1330898940828954015, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 4172283112114640619, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 4215873412703089113, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 5535168106272200750, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 5628902445352037418, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 7393335606350475313, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 7589922851912704190, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 8040399741647633420, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: 9178455056340108773, guid: 4ab2cf570cf9f474ab1e786489f0fc32, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -4961817944218590229, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  - {fileID: -6207490166859875265, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  - {fileID: 6547246780511205408, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  - {fileID: 7934883637961306568, guid: e153a70d9baf35b46af443ebf12ebf0e, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

@@ -327,6 +327,16 @@ public class SunMaskBoss : MonoBehaviour, IKillable
         }
     }
 
+    // An adventure brings the mask to an arena of its own, before it wakes up.
+    internal void UseStage(Vector2 center, Vector2 min, Vector2 max)
+    {
+        hardSpecialCenter = center;
+        if (!movement) movement = GetComponent<SunMaskMovement>();
+        movement.useBounds = true;
+        movement.minBounds = min;
+        movement.maxBounds = max;
+    }
+
     void ApplyCampaignDifficultyModifiers()
     {
         if (!UsesHardCampaignModifiers())
@@ -341,6 +351,9 @@ public class SunMaskBoss : MonoBehaviour, IKillable
 
     static bool UsesHardCampaignModifiers()
     {
+        if (AdventureSession.Active)
+            return AdventureSession.HardGiant;
+
         if (BossRushSession.IsActive)
             return BossRushSession.HardBosses;
 
@@ -916,7 +929,8 @@ public class SunMaskBoss : MonoBehaviour, IKillable
             deathExplosionsRoutine = null;
         }
 
-        CreateEndStageRunnerAndSpawnMagnet();
+        if (!AdventureStage.GiantFell())
+            CreateEndStageRunnerAndSpawnMagnet();
 
         Destroy(gameObject);
     }

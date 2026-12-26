@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: BirdRobotBlue
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 4AB5E5FD7CEACCEA4FC66870018D7B44DF9E3A6380B4CEEFC17107D13800F92D
+  sprites:
+  - {fileID: -1348163156600686762, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: -2620018774675242118, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: -4726661469457927812, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: -6497344769302600912, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: -8928692255131847685, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: 2485747489872408350, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: 5281682224913159043, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: 5645965162893266221, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: 7934129947599578909, guid: 330ae019ba0dc134c954b4d3180420c2, type: 3}
+  - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: -7027241498416450550, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 5314401042727684088, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

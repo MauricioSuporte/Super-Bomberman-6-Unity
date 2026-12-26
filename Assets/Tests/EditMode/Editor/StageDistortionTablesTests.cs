@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// The 3-2 heat and 3-3 water draw from per-row/per-column tables (pass 1) instead
+/// The 3-2 heat draws from per-row/per-column tables (pass 1) instead
 /// of computing their waves per pixel (pass 0). Both passes must give the same image.
 /// Needs a GPU: skipped under -nographics.
 /// </summary>
@@ -36,34 +36,6 @@ public sealed class StageDistortionTablesTests
             Compare(material);
             Object.DestroyImmediate(rowTable);
             Object.DestroyImmediate(columnTable);
-        }
-        finally
-        {
-            Object.DestroyImmediate(material);
-        }
-    }
-
-    [TestCase(0.4f, 0f)]
-    [TestCase(17.9f, 0f)]
-    [TestCase(17.9f, 1f)]
-    public void RippleTableMatchesPerPixelPass(float clock, float originY)
-    {
-        RequireGpu();
-        var material = new Material(Shader.Find("Hidden/Stage Water Band Ripple"));
-        try
-        {
-            material.SetFloat("_BandHeightPixels", 16f);
-            material.SetFloat("_BandScrollSpeed", 24f);
-            material.SetFloat("_BandsPerDirection", 4f);
-            material.SetFloat("_LogicalPixelScale", Scale);
-            material.SetFloat("_LogicalPixelOriginY", originY);
-            material.SetFloat("_UnscaledTime", clock);
-            var rows = new float[Height * 2];
-            StageHeatDistortionRendererFeature.ComputeRippleTable(clock * 24f, 16f, 4f, Scale, originY, rows);
-            var rowTable = Table(1, Height, TextureFormat.RGFloat, rows);
-            material.SetTexture("_RippleRows", rowTable);
-            Compare(material);
-            Object.DestroyImmediate(rowTable);
         }
         finally
         {

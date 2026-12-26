@@ -10,11 +10,16 @@ using UnityEngine.UI;
 public sealed partial class StageEditorController
 {
     enum Tool { Brush, Eraser, Bucket, Rectangle, Select, Pick, Swap }
-    enum Tab { Ground, Walls, Blocks, Gimmicks, Starts, Stage }
+    enum Tab { Ground, Walls, Blocks, Gimmicks, Starts, Stage, Enemies, Boss }
     enum Stroke { None, Paint, Erase, Rectangle, Marquee, Move }
 
     const float Side = 212f, ToolsTop = 194f, Tile = 24f;
     const int Recent = 10;
+    static readonly Tab[] battleTabs = { Tab.Ground, Tab.Walls, Tab.Blocks, Tab.Gimmicks, Tab.Starts, Tab.Stage };
+    static readonly Tab[] adventureTabs = { Tab.Ground, Tab.Walls, Tab.Blocks, Tab.Gimmicks, Tab.Enemies, Tab.Starts, Tab.Boss, Tab.Stage };
+    Tab[] Tabs => draft.Stage.InAdventure ? adventureTabs : battleTabs;
+    // Two more kinds of pieces take the place of two that were used before.
+    int RecentShown => draft.Stage.InAdventure ? 8 : Recent;
     const string Arrow = "#8FA8E0", Value = "#FFE03D";
 
     StagePage workbench, palette;
@@ -27,10 +32,10 @@ public sealed partial class StageEditorController
     static Tool tool;
     static Tab tab;
     static StageBrush brush = StageBrush.Of(StageLayer.Block);
-    static readonly StageBrush[] tabBrush = new StageBrush[6];
+    static readonly StageBrush[] tabBrush = new StageBrush[8];
     static readonly StageBrush[] recent = new StageBrush[Recent];
     static readonly int[] recentUse = new int[Recent];
-    static bool brushesReady;
+    static bool brushesReady, adventureBrushes;
     static int hidden, seed = 1, uses;
     static bool lines = true, randomBlocks = true, weather;
 
@@ -47,15 +52,17 @@ public sealed partial class StageEditorController
 
     bool ShownLayer(StageLayer layer) => (hidden & 1 << (int)layer) == 0;
 
-    static void ReadyBrushes()
+    static void ReadyBrushes(bool adventure)
     {
-        if (brushesReady) return;
+        if (brushesReady && adventureBrushes == adventure) return;
         brushesReady = true;
+        adventureBrushes = adventure;
         tabBrush[0] = StageBrush.Of(StageLayer.Ground);
         tabBrush[1] = StageBrush.Of(StageLayer.Wall);
         tabBrush[2] = StageBrush.Of(StageLayer.Block);
         tabBrush[3] = StageBrush.Of(StageGimmick.Spring);
         tabBrush[4] = new StageBrush { layer = StageLayer.Start, turn = '0' };
+        tabBrush[(int)Tab.Enemies] = StageBrush.Of(StageLayer.Enemy, "RedRobot");
         // The pieces beside the board begin with one of each kind.
         var first = new[]
         {
@@ -63,6 +70,13 @@ public sealed partial class StageEditorController
             tabBrush[3], StageBrush.Of(StageGimmick.Belts[1]), StageBrush.Of(StageGimmick.PortalBlue), StageBrush.Of(StageGimmick.Powder),
             StageBrush.Of(StageGimmick.Dynamite), StageBrush.Of(StageGimmick.Geyser)
         };
+        if (adventure)
+        {
+            first[4] = tabBrush[(int)Tab.Enemies];
+            first[5] = StageBrush.Of(StageLayer.Enemy, "CrazyCup");
+            first[6] = StageBrush.Of(StageLayer.Enemy, "Chameleon");
+            first[7] = tabBrush[3];
+        }
         for (int i = 0; i < Recent; i++) { recent[i] = first[i]; recentUse[i] = -i; }
         tab = Tab.Walls;
         brush = tabBrush[1];
@@ -70,7 +84,8 @@ public sealed partial class StageEditorController
 
     void OpenWorkbench()
     {
-        ReadyBrushes();
+        ReadyBrushes(draft.Stage.InAdventure);
+        if (Array.IndexOf(Tabs, tab) < 0) tab = Tab.Walls;
         selection = null;
         stamp = null;
         stroke = Stroke.None;
@@ -106,7 +121,8 @@ public sealed partial class StageEditorController
     static StageIcon TabIcon(Tab item) => item switch
     {
         Tab.Ground => StageIcon.Ground, Tab.Walls => StageIcon.Wall, Tab.Blocks => StageIcon.Block,
-        Tab.Gimmicks => StageIcon.Gimmick, Tab.Starts => StageIcon.Start, _ => StageIcon.Settings
+        Tab.Gimmicks => StageIcon.Gimmick, Tab.Starts => StageIcon.Start,
+        Tab.Enemies => StageIcon.Enemy, Tab.Boss => StageIcon.Boss, _ => StageIcon.Settings
     };
 
     void BuildTopBar(StagePage page)
@@ -199,20 +215,24 @@ public sealed partial class StageEditorController
     {
         side.Clear();
         sideMode = -1;
-        for (int i = 0; i < 6; i++)
+        var tabs = Tabs;
+        for (int i = 0; i < tabs.Length; i++)
         {
-            var item = (Tab)i;
+            var item = tabs[i];
             page.Add(new Rect(Side + i % 2 * 22f, 17f + i / 2 * 17f, 21f, 16f), null, StageIcons.Get(TabIcon(item)), () => OpenPalette(item),
                 refresh: w => w.Show(true, item == LayerTab(brush.layer)), hint: () => StageText.Get("Tab" + item));
         }
-        handWidget = page.Add(new Rect(Side, 69f, 25f, 25f), null, StageIcons.Get(StageIcon.Block), () => OpenPalette(LayerTab(brush.layer)), StageUi.Selected,
+        float y = 18f + tabs.Length / 2 * 17f;
+        sideTop = y + 39f;
+        handWidget = page.Add(new Rect(Side, y, 25f, 25f), null, StageIcons.Get(StageIcon.Block), () => OpenPalette(LayerTab(brush.layer)), StageUi.Selected,
             hint: () => $"{HandName()}: {StageText.Get("HandHint")}");
-        page.Add(new Rect(Side + 26f, 69f, 17f, 25f), null, StageIcons.Get(StageIcon.Star), () => UseEverywhere(brush),
+        page.Add(new Rect(Side + 26f, y, 17f, 25f), null, StageIcons.Get(StageIcon.Star), () => UseEverywhere(brush),
             refresh: w => w.Show(CanUseEverywhere(brush)), hint: () => StageText.Get("UseEverywhereHint"));
-        handName = ui.Label(page.root, new Rect(Side, 95f, 43f, 12f), "", 6f, TextAlignmentOptions.Center, StageUi.Focus, true);
+        handName = ui.Label(page.root, new Rect(Side, y + 26f, 43f, 12f), "", 6f, TextAlignmentOptions.Center, StageUi.Focus, true);
     }
 
     int sideMode = -1;
+    float sideTop;
 
     // The last pieces, or what can be done with the selected part.
     void ShowInfo()
@@ -236,9 +256,9 @@ public sealed partial class StageEditorController
         page.Remove(side.Contains);
         side.Clear();
         if (held) page.SetFocus(boardWidget);
-        const float top = 108f;
+        float top = sideTop;
         void Button(int index, StageIcon icon, string key, Action press, Color? color = null) =>
-            side.Add(page.Add(new Rect(Side, top + index * 18f, 43f, 17f), StageText.Get(key), StageIcons.Get(icon), press, color, hint: () => StageText.Get(key), size: 6f));
+            side.Add(page.Add(new Rect(Side, top + index * 17f, 43f, 16f), StageText.Get(key), StageIcons.Get(icon), press, color, hint: () => StageText.Get(key), size: 6f));
         switch (mode)
         {
             case 1:
@@ -251,7 +271,7 @@ public sealed partial class StageEditorController
                 Button(0, StageIcon.Cross, "Drop", DropSelection);
                 break;
             default:
-                for (int i = 0; i < Recent; i++)
+                for (int i = 0; i < RecentShown; i++)
                 {
                     int index = i;
                     var widget = page.Add(new Rect(Side + i % 2 * 22f, top + i / 2 * 17f, 21f, 16f), null, StageIcons.Get(StageIcon.Block), () => Choose(recent[index]),
@@ -288,7 +308,7 @@ public sealed partial class StageEditorController
     {
         if (item.layer == StageLayer.Start) return;
         int slot = 0;
-        for (int i = 0; i < Recent; i++)
+        for (int i = 0; i < RecentShown; i++)
         {
             if (Alike(recent[i], item)) { slot = i; break; }
             if (recentUse[i] < recentUse[slot]) slot = i;
@@ -344,7 +364,25 @@ public sealed partial class StageEditorController
 
     void Describe(StageBrush item, out string name, out string text, out Sprite picture)
     {
-        if (item.layer == StageLayer.Start)
+        if (item.layer == StageLayer.Enemy)
+        {
+            name = StageFoes.Title(item.tile).ToUpperInvariant();
+            text = StageText.Get("EnemyInfo");
+            picture = StageFoes.Icon(item.tile) ?? StageIcons.Get(StageIcon.Enemy);
+        }
+        else if (item.layer == StageLayer.Start && item.start == StageDraft.Portal)
+        {
+            name = StageText.Get("PortalPlace");
+            text = StageText.Get("PortalPlaceInfo");
+            picture = StageIcons.Get(StageIcon.Portal);
+        }
+        else if (item.layer == StageLayer.Start && item.start == CustomStage.BossStart && draft.Stage.InAdventure)
+        {
+            name = StageText.Get("BossPlace");
+            text = StageText.Get("BossPlaceInfo");
+            picture = StageIcons.Get(StageIcon.Boss);
+        }
+        else if (item.layer == StageLayer.Start)
         {
             name = string.Format(StageText.Get("StartName"), item.start + 1);
             text = StageText.Get("StartInfo");
@@ -401,7 +439,7 @@ public sealed partial class StageEditorController
         {
             if (Shortcuts(true)) return true;
             if (page.Focus is { grabbed: true }) return false;
-            if (undoDown || pickDown) { Play(moveSound); Switch((Tab)(((int)tab + (pickDown ? 1 : 5)) % 6)); return true; }
+            if (undoDown || pickDown) { Play(moveSound); var tabs = Tabs; Switch(tabs[(Array.IndexOf(tabs, tab) + (pickDown ? 1 : tabs.Length - 1)) % tabs.Length]); return true; }
             if (turnDown) { if (shown is { } item) { UseEverywhere(item); page.Refresh(); } return true; }
             if (selectDown || startDown) { Back(page); return true; }
             return false;
@@ -410,10 +448,11 @@ public sealed partial class StageEditorController
         const float left = 8f, width = 238f, top = 37f, height = 5f * Tile;
         ui.Label(page.root, new Rect(left, 6f, 12f, 16f), Controls("{L}"), 6.5f, TextAlignmentOptions.Center, StageUi.Soft);
         ui.Label(page.root, new Rect(left + 212f, 6f, 12f, 16f), Controls("{R}"), 6.5f, TextAlignmentOptions.Center, StageUi.Soft);
-        for (int i = 0; i < 6; i++)
+        float pitch = 198f / Tabs.Length;
+        for (int i = 0; i < Tabs.Length; i++)
         {
-            var item = (Tab)i;
-            page.Add(new Rect(left + 13f + i * 33f, 6f, 32f, 16f), null, StageIcons.Get(TabIcon(item)), () => Switch(item), refresh: w => w.Show(true, tab == item)).mouseOnly = true;
+            var item = Tabs[i];
+            page.Add(new Rect(left + 13f + i * pitch, 6f, pitch - 1f, 16f), null, StageIcons.Get(TabIcon(item)), () => Switch(item), refresh: w => w.Show(true, tab == item)).mouseOnly = true;
         }
         page.Add(new Rect(233f, 6f, 16f, 16f), null, StageIcons.Get(StageIcon.Cross), Close, StageUi.Bad).mouseOnly = true;
         ui.Label(page.root, new Rect(left, 24f, width, 11f), StageText.Get("Tab" + tab), 8.5f, TextAlignmentOptions.Center, StageUi.Focus);
@@ -505,9 +544,11 @@ public sealed partial class StageEditorController
                 NewRow();
                 break;
             case Tab.Starts:
-                for (int i = 0; i < 6; i++) Cell(StageIcons.Get(StageIcon.Start1 + i), new StageBrush { layer = StageLayer.Start, start = i, turn = '0' });
+                bool adventure = draft.Stage.InAdventure;
+                for (int i = 0; i < draft.Stage.Starts; i++) Cell(StageIcons.Get(adventure && i == CustomStage.BossStart ? StageIcon.Boss : StageIcon.Start1 + i), new StageBrush { layer = StageLayer.Start, start = i, turn = '0' });
+                if (adventure) Cell(StageIcons.Get(StageIcon.Portal), new StageBrush { layer = StageLayer.Start, start = StageDraft.Portal, turn = '0' });
                 NewRow();
-                foreach (string preset in new[] { "Corners", "Ring", "Shuffle" })
+                foreach (string preset in adventure ? new[] { "Corners", "Bottom", "Shuffle" } : new[] { "Corners", "Ring", "Shuffle" })
                 {
                     string one = preset;
                     Add(new Rect(left, y, 9f * step - 1f, Tile - 5f), StageText.Get("Starts" + one), StageIcons.Get(one == "Shuffle" ? StageIcon.Dice : StageIcon.Start),
@@ -515,11 +556,27 @@ public sealed partial class StageEditorController
                     y += Tile;
                 }
                 break;
+            case Tab.Enemies:
+                int world = 0;
+                foreach (var foe in StageFoes.All ? StageFoes.All.entries : Array.Empty<StageFoes.Entry>())
+                {
+                    if (foe.world != world)
+                    {
+                        NewRow();
+                        world = foe.world;
+                    }
+                    Cell(foe.icon, StageBrush.Of(StageLayer.Enemy, foe.id));
+                }
+                NewRow();
+                break;
+            case Tab.Boss:
+                BossRows(page, left, 9f * step, (area, text, icon, press, refresh) => Add(area, text, icon, press, refresh), (title, text, picture) => { shown = null; Info(title, text, picture); }, ref y);
+                break;
             case Tab.Stage: StageRows(); break;
         }
         page.Scrollable(new Rect(left, top, 9f * step, height), y - top, Tile, start > height - Tile ? start : 0f);
         page.Add(new Rect(left, 203f, 60f, 15f), StageText.Get("Back"), StageIcons.Get(StageIcon.Left), Close, size: 6.5f).mouseOnly = true;
-        ui.Label(page.root, new Rect(left + 63f, 203f, 175f, 15f), Controls(StageText.Get(tab == Tab.Stage ? "PaletteStage" : tab is Tab.Ground or Tab.Walls or Tab.Blocks ? "PaletteTiles" : "PalettePieces")),
+        ui.Label(page.root, new Rect(left + 63f, 203f, 175f, 15f), Controls(StageText.Get(tab is Tab.Stage or Tab.Boss ? "PaletteStage" : tab is Tab.Ground or Tab.Walls or Tab.Blocks ? "PaletteTiles" : "PalettePieces")),
             6f, TextAlignmentOptions.Right, StageUi.Soft, true);
         first ??= page.widgets.Find(widget => widget.scrolls);
         page.SetFocus(first);
@@ -579,6 +636,18 @@ public sealed partial class StageEditorController
             }
             Row(StageText.Get("Items"), StageIcon.Item, OpenItems, w => w.label.text = StageText.Get("Items") +
                 $" <color={Value}>{StageText.Get(draft.Stage.customItems ? "Custom" : "Normal")}</color>", "Items");
+            Row(StageText.Get("StartItems"), StageIcon.Start1, () => OpenStartItems(draft.Stage, change => draft.Change(change)), w => w.label.text = StageText.Get("StartItems") +
+                $" <color={Value}>{StageText.Get(draft.Stage.customStart ? "Custom" : "Normal")}</color>", "StartItems");
+            if (draft.Stage.InAdventure)
+            {
+                var songs = new List<string> { "" };
+                foreach (string song in StageMusic.Campaign) songs.Add(StageMusic.CampaignPrefix + song);
+                Wheel("StageSong", StageIcon.Music, () => draft.Stage.song.Length == 0 ? StageText.Get("Automatic") : draft.Stage.song.Substring(StageMusic.CampaignPrefix.Length), amount =>
+                {
+                    draft.Change(stage => stage.song = songs[(Mathf.Max(0, songs.IndexOf(stage.song)) + amount + songs.Count) % songs.Count]);
+                    StartCoroutine(StageMusic.Play(draft.Stage.song.Length == 0 ? StageMusic.Chosen : draft.Stage.song));
+                });
+            }
             foreach (CustomStage.Rule rule in Enum.GetValues(typeof(CustomStage.Rule)))
             {
                 var one = rule;
@@ -777,8 +846,8 @@ public sealed partial class StageEditorController
     {
         if (digits)
         {
-            for (int i = 0; i < 6; i++)
-                if (Key(UnityEngine.InputSystem.Key.Digit1 + i)) { Close(); OpenPalette((Tab)i); return true; }
+            for (int i = 0; i < Tabs.Length; i++)
+                if (Key(UnityEngine.InputSystem.Key.Digit1 + i)) { Close(); OpenPalette(Tabs[i]); return true; }
             return false;
         }
         if (control)
@@ -810,8 +879,8 @@ public sealed partial class StageEditorController
         else if (Key(UnityEngine.InputSystem.Key.V)) FlipHand(false);
         else
         {
-            for (int i = 0; i < 6; i++)
-                if (Key(UnityEngine.InputSystem.Key.Digit1 + i)) { OpenPalette((Tab)i); return true; }
+            for (int i = 0; i < Tabs.Length; i++)
+                if (Key(UnityEngine.InputSystem.Key.Digit1 + i)) { OpenPalette(Tabs[i]); return true; }
             return false;
         }
         workbench.Refresh();
@@ -1005,7 +1074,7 @@ public sealed partial class StageEditorController
     static Tab LayerTab(StageLayer layer) => layer switch
     {
         StageLayer.Ground => Tab.Ground, StageLayer.Wall => Tab.Walls, StageLayer.Block => Tab.Blocks,
-        StageLayer.Gimmick => Tab.Gimmicks, _ => Tab.Starts
+        StageLayer.Gimmick => Tab.Gimmicks, StageLayer.Enemy => Tab.Enemies, _ => Tab.Starts
     };
 
     // ----- Actions -----
@@ -1035,8 +1104,8 @@ public sealed partial class StageEditorController
     // The wheel walks through the last pieces without leaving the board.
     void StepBrush(int amount)
     {
-        int index = Array.FindIndex(recent, item => Alike(item, brush));
-        Choose(recent[index < 0 ? 0 : (index + amount + Recent) % Recent]);
+        int index = Array.FindIndex(recent, 0, RecentShown, item => Alike(item, brush));
+        Choose(recent[index < 0 ? 0 : (index + amount + RecentShown) % RecentShown]);
         Play(moveSound, 0.5f);
     }
 
@@ -1152,13 +1221,18 @@ public sealed partial class StageEditorController
     {
         int[] wanted = preset switch
         {
+            // The boss waits in the middle of the players.
+            "Corners" when stage.InAdventure => new[] { 0, 12, 130, 142, 71, 75 },
+            "Bottom" => new[] { 134, 138, 132, 140, 32, 75 },
             "Corners" => new[] { 0, 12, 130, 142, 67, 75 },
             "Ring" => new[] { 2, 10, 65, 77, 132, 140 },
             _ => StageTemplates.RandomStarts(stage)
         };
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 6; i++) stage.spawns[i] = wanted[i];
+        for (int i = 0; i < stage.Starts; i++)
         {
-            stage.spawns[i] = wanted[i];
+            stage.SetFoe(wanted[i], null);
+            if (stage.portal == wanted[i]) stage.portal = -1;
             stage.wallCells = CustomStage.Set(stage.wallCells, wanted[i], CustomStage.Empty);
             if (stage.blockCells[wanted[i]] != CustomStage.Clear) stage.blockCells = CustomStage.Set(stage.blockCells, wanted[i], CustomStage.Empty);
         }
@@ -1167,10 +1241,14 @@ public sealed partial class StageEditorController
     bool Save(bool silent = false)
     {
         FinishHand();
-        if (!SaveSystem.StoreCustomStage(draft.Stage)) { Refuse(string.Format(StageText.Get("ListFull"), SaveSystem.MaxCustomStages)); return false; }
+        if (draft.Stage.InAdventure)
+        {
+            if (!SaveSystem.StoreAdventureStage(draft.Stage)) { Refuse(string.Format(StageText.Get("AdventureFull"), CustomAdventure.MaxStages)); return false; }
+        }
+        else if (!SaveSystem.StoreCustomStage(draft.Stage)) { Refuse(string.Format(StageText.Get("ListFull"), SaveSystem.MaxCustomStages)); return false; }
         draft.MarkSaved();
         SaveSystem.StageEditorDraft = "";
-        if (!silent) Toast(StageText.Get("Saved"));
+        if (!silent) Toast(StageText.Get(draft.Stage.InAdventure ? "SavedAdventure" : "Saved"));
         workbench?.Refresh();
         return true;
     }
@@ -1192,7 +1270,20 @@ public sealed partial class StageEditorController
             Refuse(IssueText(issue));
             return;
         }
-        FadeAway(() => StageTestPlay.Start(draft.Stage));
+        if (!draft.Stage.InAdventure) { FadeAway(() => StageTestPlay.Start(draft.Stage)); return; }
+        // Only this stage, under the name of its adventure.
+        var alone = CustomAdventure.Create(SaveSystem.FindAdventure(draft.Stage.adventure)?.name ?? draft.Stage.name);
+        var only = draft.Stage.Copy();
+        if (!only.customStart && SaveSystem.FindAdventure(only.adventure) is { } whole && whole.StartOf(whole.IndexOf(only.id)) is { } start)
+        {
+            // What an earlier stage gives is still in their pockets here.
+            only.customStart = true;
+            only.startItems = start.startItems;
+            only.startLife = start.startLife;
+            only.startMount = start.startMount;
+        }
+        alone.stages.Add(only);
+        FadeAway(() => StageTestPlay.StartAdventure(alone.Normalize(), 0, StageTestPlay.Difficulty));
     }
 
     void OpenIssues()
@@ -1224,7 +1315,7 @@ public sealed partial class StageEditorController
         var options = new List<Option>
         {
             Choice("Test", StageIcon.Play, () => { Close(); TestPlay(); }, color: StageUi.Good),
-            new Option
+            draft.Stage.InAdventure ? DifficultyOption() : new Option
             {
                 text = StageText.Get("Opponents"), icon = StageIcon.Start2, value = () => StageTestPlay.Opponents.ToString(),
                 adjust = amount => StageTestPlay.Opponents = (StageTestPlay.Opponents + amount + 6) % 6
@@ -1258,21 +1349,24 @@ public sealed partial class StageEditorController
     void OpenClear()
     {
         Option Layer(StageLayer layer, StageIcon icon) => Choice("Clear" + layer, icon, () => { Close(); draft.Clear(layer); });
-        OpenMenu(StageText.Get("ClearLayer"), new[]
+        var options = new List<Option>
         {
             Layer(StageLayer.Ground, StageIcon.Ground), Layer(StageLayer.Wall, StageIcon.Wall),
             Layer(StageLayer.Block, StageIcon.Block), Layer(StageLayer.Gimmick, StageIcon.Gimmick)
-        }, StageText.Get("ClearHelp"));
+        };
+        if (draft.Stage.InAdventure) options.Add(Layer(StageLayer.Enemy, StageIcon.Enemy));
+        OpenMenu(StageText.Get("ClearLayer"), options, StageText.Get("ClearHelp"));
     }
 
     void LeaveWorkbench()
     {
+        bool inAdventure = draft.Stage.InAdventure;
+        if (inAdventure) openAdventure = draft.Stage.adventure;
         void Go()
         {
             draft = null;
             SaveSystem.StageEditorDraft = "";
-            while (pages.Count > 0) Close();
-            OpenShelf();
+            Reopen(inAdventure ? OpenAdventure : OpenShelf);
         }
         if (!draft.Dirty) { Go(); return; }
         OpenMenu(StageText.Get("Unsaved"), new[]

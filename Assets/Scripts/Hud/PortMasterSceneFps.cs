@@ -20,7 +20,7 @@ public sealed class PortMasterSceneFps : MonoBehaviour
     internal static bool MeasureWithoutRefraction { get; private set; }
     internal static bool RefractionCopy { get; private set; }
     [Flags]
-    internal enum Effect { Rain = 1, Heat = 2, Ripple = 4, Sand = 8, Darkness = 16, Snow = 32, ShadowSpans = 64, ParticleMesh = 128 }
+    internal enum Effect { Rain = 1, Heat = 2, Sand = 8, Darkness = 16, Snow = 32, ShadowSpans = 64, ParticleMesh = 128 }
     internal static Effect ObservedEffects { get; set; }
     public static int LastBlastFrame = -1;
     bool placeBlastBomb;

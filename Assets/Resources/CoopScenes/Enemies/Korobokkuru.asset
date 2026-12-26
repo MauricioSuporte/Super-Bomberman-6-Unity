@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Korobokkuru
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 0C9C026E448F39AE20879713E53D12EC692C5F6E2910FB72B73C6F7C63E972F8
+  sprites:
+  - {fileID: -1928489519793611128, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -2546119725752273715, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -3150124816572242309, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -4958667976879369647, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -5088421507425030678, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -5226118642927525411, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -5356325206090795498, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -5746092582278702142, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -6402728371089597408, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -7041517460900086492, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -7592601570321935501, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -7645836590256597744, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -7715362132563535663, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -7890544758791109790, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -8072924237224431813, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -8180673872778749113, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -84911064971091056, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -8594822894215953719, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -8657926934486610726, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -877043802566044629, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 1586524352179943795, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 2142799645955277869, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 258910082661886100, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 4145458580820943329, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 5083314166595220226, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 5230910901055653415, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 5764120353673754868, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 5947595665885206145, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 6385524322954671459, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 6794233326249070515, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 6954826347552592906, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 7284879888971249617, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 8460498926261183087, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 8945455828719053704, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: 9086007953000189749, guid: 2f17ee9e88c24c24bbbc49a37f7bbc58, type: 3}
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

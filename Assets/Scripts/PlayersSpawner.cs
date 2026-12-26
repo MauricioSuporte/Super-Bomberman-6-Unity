@@ -222,7 +222,7 @@ public sealed class PlayersSpawner : MonoBehaviour
         if (playerObject == null)
             return;
 
-        bool isBattleModeScene = IsBattleModeScene();
+        bool isBattleModeScene = IsBattleModeScene() || AdventureSession.Active;
         BattleModePlayerControlMode controlMode = isBattleModeScene
             ? SaveSystem.GetBattleModePlayerControlMode(playerId)
             : BattleModePlayerControlMode.Off;
@@ -259,6 +259,13 @@ public sealed class PlayersSpawner : MonoBehaviour
 
         if (results.Count <= 0)
             results.Add(GameSession.MinPlayerId);
+
+        if (AdventureSession.Active)
+        {
+            results.RemoveAll(id => id > CustomStage.BossStart);
+            if (results.Count == 0) results.Add(GameSession.MinPlayerId);
+            if (AdventureSession.HasBomberBoss) results.Add(StageBoss.PlayerId);
+        }
 
 #if ENABLE_NORMAL_GAME_AI
         TryFillNormalGameAiPlayers(results);

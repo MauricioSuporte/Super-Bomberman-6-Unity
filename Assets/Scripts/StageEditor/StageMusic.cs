@@ -18,6 +18,26 @@ public static class StageMusic
     // Named after the screen where each one normally plays.
     public static readonly string[] Menus = { "Title", "Normal", "World", "Battle", "Online", "Achievements", "Controls", "BossRush" };
 
+    // What a stage of an adventure may play. The last ones belong to bosses.
+    public const string CampaignPrefix = "Stage ";
+    public static readonly string[] Campaign =
+        { "1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-5", "3-2", "3-3", "3-4", "3-5", "3-6", "1-6", "2-6", "1-7", "2-7", "3-8" };
+
+    public static bool IsStageSong(string song) => song != null && song.StartsWith(CampaignPrefix, StringComparison.Ordinal) &&
+        Array.IndexOf(Campaign, song.Substring(CampaignPrefix.Length)) >= 0;
+
+    // A stage without a choice plays along with its place in the adventure, or with its boss.
+    public static StageSong OfStage(CustomStage stage, int index)
+    {
+        string song = IsStageSong(stage.song) ? stage.song : CampaignPrefix + (StageBoss.Kind)stage.boss switch
+        {
+            StageBoss.Kind.Bomber => index % 2 == 0 ? "1-6" : "2-6",
+            StageBoss.Kind.ClownMask => "1-7", StageBoss.Kind.SunMask => "2-7", StageBoss.Kind.FreezerVenus => "3-8",
+            _ => Campaign[index % 12]
+        };
+        return Resources.Load<StageSong>("StageEditor/Songs/" + song);
+    }
+
     static readonly string[] extensions = { ".ogg", ".mp3", ".wav" };
     static AudioClip ownClip;
     static string playing;
@@ -60,6 +80,7 @@ public static class StageMusic
     {
         if (song == None) return StageText.Get("MusicNone");
         if (song.StartsWith(UserPrefix)) return Path.GetFileNameWithoutExtension(song.Substring(1));
+        if (IsStageSong(song)) return StageText.Get("Stage") + " " + song.Substring(CampaignPrefix.Length);
         int dash = song.IndexOf(" - ", StringComparison.Ordinal);
         return dash > 0 ? song.Substring(dash + 3) : StageText.Get("Music" + song);
     }

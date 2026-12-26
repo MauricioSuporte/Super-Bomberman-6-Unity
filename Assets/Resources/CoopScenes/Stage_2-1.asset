@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: Stage_2-1
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: 1BE79A0B72F49C975CB8284F4567132B60C0C28A94F2C81A70E9F5B56229EDA2
+  contentHash: 65CFCD4C76FCE181CC42012F2FA7A359CBCA56D5454AE8B95237D38FD6FA3E36
   sprites:
   - {fileID: 21300000, guid: 0071492598ef6b242b83c5d0e2f81927, type: 3}
   - {fileID: -1392867020, guid: 0251e3fe92a60d149b792f2e7d4e5d0e, type: 3}
@@ -2236,6 +2236,7 @@ MonoBehaviour:
   - Sounds/36 Try Harder!
   - Sounds/37 Good Job!
   - Sounds/38 Perfect Score! (1)
+  - Sounds/Battle Start
   - Sounds/BattleModeMusics/SB1 - Battle
   - Sounds/BattleModeMusics/SB2 - Battle3 Loop
   - Sounds/BattleModeMusics/SB2 - Battle3
@@ -2289,11 +2290,18 @@ MonoBehaviour:
   - Sounds/MountYellowLouie
   - Sounds/OnlineChat/player_join
   - Sounds/OnlineChat/player_leave
+  - Sounds/Portal Appear
   - Sounds/Portal Unlock
   - Sounds/RubberBombBounce
   - Sounds/SB5 Sound Effects (48)
   - Sounds/Skin/change
   - Sounds/Space
+  - Sounds/StageEditor/Lofi 1 - Blueprint Morning
+  - Sounds/StageEditor/Lofi 2 - Soft Block Cafe
+  - Sounds/StageEditor/Lofi 3 - Midnight Fuse
+  - Sounds/StageEditor/Lofi 4 - Pixel Sandbox
+  - Sounds/StageEditor/Lofi 5 - Louie Nap
+  - Sounds/StageEditor/Lofi 6 - Rainy Workshop
   - Sounds/Stage_World3HallStageClear
   - Sounds/Worm Attack
   - Sounds/blocked

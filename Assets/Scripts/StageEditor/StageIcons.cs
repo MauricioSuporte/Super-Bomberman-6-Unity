@@ -11,7 +11,8 @@ public enum StageIcon
     Gimmick, Start, Rain, Snow, Heat, Sandstorm, Darkness, Underwater,
     Fish, FallingBombs, Tractors, Regrow, WallJump, Dice, Clear, Help,
     Star, Random, Exit, Start1, Start2, Start3, Start4, Start5,
-    Start6, Night, Thunder, Wind, Quake, FireGrows, Farewell, ItemRain
+    Start6, Night, Thunder, Wind, Quake, FireGrows, Farewell, ItemRain,
+    Enemy, Portal, Boss, Adventure, Bomb, Heart
 }
 
 public static class StageIcons

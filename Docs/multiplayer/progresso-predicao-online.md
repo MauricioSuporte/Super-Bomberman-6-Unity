@@ -6277,3 +6277,15 @@ Sem mudança de protocolo (91), predição ou rollback. O piso frágil e o bloco
 ### Dano de arena em montaria e GrampaBomber (26/12/2026)
 
 Sem mudança de protocolo (91), predição ou rollback. A minhoca da fase 21 matava a montaria sem avisar o jogador, causa principal do Louie invisível; o dano de arena agora passa por `PlayerMountCompanion.HurtPlayer`, no servidor. GrampaBomber ocupa o último bit da máscara de personagens. Execuções e limites no fim de [evidencias/criador-de-fases-2026-12-24.md](evidencias/criador-de-fases-2026-12-24.md).
+
+### Criador de aventuras do Normal Game (26/12/2026)
+
+Protocolo 92, sem mudança de predição ou rollback. O jogador cria sequências de fases com inimigos, portal, chefes grandes ou duelo, e joga offline ou numa sala Normal Game. O servidor decide tudo; os peers recebem a fase por `AdventureSession.CaptureOnlineState`. Execuções, papéis e limites estão em [evidencias/criador-de-aventuras-2026-12-26.md](evidencias/criador-de-aventuras-2026-12-26.md).
+
+### Comunidade de fases e recife novo (26/12/2026)
+
+Protocolo 92, sem mudança de predição ou rollback. Os jogadores publicam fases de batalha e aventuras no servidor das salas e jogam as dos outros, offline ou online; a contagem de partidas e conclusões online parte da sala, uma vez por partida. As fases da água trocaram só a arte, com as mesmas células sólidas. Execuções, papéis e limites estão em [evidencias/comunidade-de-fases-2026-12-26.md](evidencias/comunidade-de-fases-2026-12-26.md).
+
+### Itens iniciais, chefes no difícil e água (26/12/2026)
+
+Protocolo 92, sem mudança de predição ou rollback. A fase criada carrega itens, vidas e montaria iniciais, aplicados pelo servidor; chefes seguem a dificuldade da partida; a comunidade passou para dentro de cada modo e, em sala, a lista é a do dono; a distorção da água virou desenho local de luz. Execuções, papéis e limites estão em [evidencias/itens-iniciais-e-agua-2026-12-26.md](evidencias/itens-iniciais-e-agua-2026-12-26.md).

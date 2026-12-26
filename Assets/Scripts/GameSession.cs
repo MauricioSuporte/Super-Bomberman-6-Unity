@@ -154,6 +154,7 @@ public sealed class GameSession : MonoBehaviour
         battleMatchSceneName = sceneName ?? string.Empty;
         battleMatchUsesTeams = usesTeams;
         ClearBattleMatchWins();
+        CommunityPlay.BattleStarted();
     }
 
     public void EndBattleMatch()

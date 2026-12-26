@@ -77,6 +77,18 @@ namespace Assets.Scripts.Netcode
             SetStyle(browseCreateButton, ButtonStyle.Primary);
         }
 
+        // Somebody chose a stage of the community and wants to play it with others: the form is ready to go.
+        void OpenCommunityRoom(bool inRoom)
+        {
+            if (CommunityPlay.RoomMode is not { } mode || inRoom || browser == null || !browser.CanUseOnline) return;
+            CommunityPlay.RoomMode = null;
+            selectedMode = mode;
+            selectedMaxPlayers = Mathf.Min(selectedMaxPlayers, OnlineRoomRules.Capacity(mode));
+            if (!HasPlayerName()) { OpenName(); return; }
+            creationOpen = true;
+            cursorButton = hostButton;
+        }
+
         static void PlaceArrows(TextMeshProUGUI left, TextMeshProUGUI right)
         {
             Position(left.rectTransform, ArrowLeftX, 0, 8, 14);

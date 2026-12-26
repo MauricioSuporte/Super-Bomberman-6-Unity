@@ -12481,6 +12481,9 @@ public sealed class BattleModeComController : MonoBehaviour
 
     private BattleModeComputerLevel ResolveDifficulty()
     {
+        if (AdventureSession.HasBomberBoss)
+            return AdventureSession.BossLevel;
+
         return BattleModeRules.Instance != null
             ? BattleModeRules.Instance.CurrentComputerLevel
             : SaveSystem.GetBattleModeComputerLevel();
@@ -12567,7 +12570,8 @@ public sealed class BattleModeComController : MonoBehaviour
         if (!scene.IsValid() || scene != battleModeSceneKey)
         {
             battleModeSceneKey = scene;
-            battleModeSceneResult = scene.name.StartsWith("BattleMode_", StringComparison.OrdinalIgnoreCase);
+            // The rival of an adventure thinks like the ones of Battle Mode.
+            battleModeSceneResult = scene.name.StartsWith("BattleMode_", StringComparison.OrdinalIgnoreCase) || scene.name == AdventureSession.SceneName;
         }
 
         return battleModeSceneResult;

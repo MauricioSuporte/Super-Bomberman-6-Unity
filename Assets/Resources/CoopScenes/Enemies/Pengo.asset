@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: Pengo
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: A930AA024594B934A99C5F378A3461184CD98C91863B14398468F9240BB16A13
+  sprites:
+  - {fileID: -1934001917265337440, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -6026495694725396871, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -7498098951255080088, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -7515700247778222092, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -7651093318302700810, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 1838611874682933736, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 3988719518344946634, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 5625203360983413074, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: 7157461244647499458, guid: 3447473daac0bc54e9ed8cacc4d5fa5b, type: 3}
+  - {fileID: -2703369221538711723, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -2956212793109838849, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -3334712780995569791, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -4356493999094966838, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -5170642530102360969, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -6024491792710709525, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -6094939296848194206, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -6312187792658241447, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -6841699309412577466, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -6999350236695730881, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -7206690371904727216, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -7430908481242402098, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -81042318062059303, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: -8737106014920619657, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 1360744595, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 1401257502842547354, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 201367134, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 4285365615706385739, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 4371253246850340039, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 6257904444371528800, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 6744022963872104871, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 6817694617725566507, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 787675861, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 8462872658961467400, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  - {fileID: 9057575538883662985, guid: 4338932ed81356c468a8df32c38be9f9, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

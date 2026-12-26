@@ -3,7 +3,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Draws a blue atmospheric fade at the top and bottom of the Stage 3-3 and reef arena cameras.
+/// Puts the stage under water: a blue tone with the light of the surface moving over everything, and a
+/// blue fade at the top and bottom. One tiled picture, one draw, and the stage itself never moves, so
+/// no art is cut at the borders and weak devices keep their frame rate.
 /// The overlay is fitted to the same final pixel-perfect viewport as the
 /// gameplay camera, leaving letterbox bars and HUD elements untouched.
 /// </summary>
@@ -18,6 +20,9 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
     const float ReferenceScreenHeight = 224f;
     const float NormalGameHudHeight = 23f;
     const float BattleModeHudHeight = 27f;
+    const float PixelsPerUnit = 16f;
+    const float LightFramesPerSecond = 6f;
+    const string LightResources = "StageAssets/Underwater";
 
     static BlueCameraEdgeOverlay instance;
 
@@ -25,6 +30,11 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
     CanvasGroup canvasGroup;
     RectTransform safeFrame;
     RectTransform topGradient;
+    RawImage light;
+    Texture2D[] lightFrames;
+    int lightFrame = -1;
+    float hudHeight;
+    Camera view;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Bootstrap()
@@ -71,14 +81,24 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.overrideSorting = true;
         canvas.sortingOrder = -1000;
-        canvasGroup = gameObject.AddComponent<CanvasGroup>();
-
         GameObject frame = new GameObject("PixelPerfectViewport", typeof(RectTransform), typeof(UICameraViewportFitter));
         safeFrame = frame.GetComponent<RectTransform>();
         safeFrame.SetParent(transform, false);
 
-        topGradient = CreateGradient("Top", true);
-        CreateGradient("Bottom", false);
+        light = new GameObject("Light", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+        light.rectTransform.SetParent(safeFrame, false);
+        light.raycastTarget = false;
+        light.enabled = false;
+
+        // Only the fades pulse.
+        RectTransform fades = new GameObject("Fades", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
+        fades.SetParent(safeFrame, false);
+        fades.anchorMin = Vector2.zero;
+        fades.anchorMax = Vector2.one;
+        fades.offsetMin = fades.offsetMax = Vector2.zero;
+        canvasGroup = fades.GetComponent<CanvasGroup>();
+        topGradient = CreateGradient("Top", true, fades);
+        CreateGradient("Bottom", false, fades);
     }
 
     void Update()
@@ -91,11 +111,53 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         canvasGroup.alpha = Mathf.SmoothStep(0f, 1f, pulse);
     }
 
-    RectTransform CreateGradient(string name, bool top)
+    // After the camera moved.
+    void LateUpdate()
+    {
+        if (!light.enabled || !canvas.enabled) return;
+        int frame = (int)(Time.unscaledTime * LightFramesPerSecond) % lightFrames.Length;
+        if (frame != lightFrame) light.texture = lightFrames[lightFrame = frame];
+        if (!view) view = Camera.main;
+        if (!view) return;
+        Rect area = LightArea(view.transform.position, view.orthographicSize, view.aspect, hudHeight, lightFrames[0].width);
+        if (light.uvRect != area) light.uvRect = area;
+    }
+
+    // The light lies on the stage, not on the screen, in whole pixels of the original resolution.
+    public static Rect LightArea(Vector2 camera, float halfHeight, float aspect, float hud, int size)
+    {
+        float height = Mathf.Round(halfHeight * 2f * PixelsPerUnit), width = Mathf.Round(height * aspect);
+        float x = Mathf.Floor(camera.x * PixelsPerUnit - width * 0.5f + 0.01f), y = Mathf.Floor(camera.y * PixelsPerUnit - height * 0.5f + 0.01f);
+        return new Rect(Mathf.Repeat(x, size) / size, Mathf.Repeat(y, size) / size, width / size, height * (1f - hud / ReferenceScreenHeight) / size);
+    }
+
+    void ShowLight(bool on)
+    {
+        on &= !Application.isBatchMode;
+        if (on && lightFrames == null)
+        {
+            lightFrames = Resources.LoadAll<Texture2D>(LightResources);
+            foreach (Texture2D picture in lightFrames) picture.wrapMode = TextureWrapMode.Repeat;
+            System.Array.Sort(lightFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
+        }
+        else if (!on)
+        {
+            light.texture = null;
+            lightFrames = null; // The scene change that follows gives the memory back.
+        }
+        lightFrame = -1;
+        view = null;
+        light.enabled = on && lightFrames.Length > 0;
+        light.rectTransform.anchorMin = Vector2.zero;
+        light.rectTransform.anchorMax = new Vector2(1f, 1f - hudHeight / ReferenceScreenHeight);
+        light.rectTransform.offsetMin = light.rectTransform.offsetMax = Vector2.zero;
+    }
+
+    RectTransform CreateGradient(string name, bool top, Transform parent)
     {
         GameObject gradientObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(BlueEdgeGradientGraphic));
         RectTransform rectTransform = gradientObject.GetComponent<RectTransform>();
-        rectTransform.SetParent(safeFrame, false);
+        rectTransform.SetParent(parent, false);
         rectTransform.anchorMin = new Vector2(0f, top ? 0.5f : 0f);
         rectTransform.anchorMax = new Vector2(1f, top ? 1f : EdgeCoverage);
         rectTransform.offsetMin = Vector2.zero;
@@ -118,6 +180,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
                 System.StringComparison.OrdinalIgnoreCase);
 
         ApplyTopGradientLayout(arena);
+        ShowLight(canvas != null && canvas.enabled);
     }
 
     void ApplyTopGradientLayout(bool isBattleModeScene)
@@ -125,7 +188,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         if (topGradient == null)
             return;
 
-        float hudHeight = isBattleModeScene ? BattleModeHudHeight : NormalGameHudHeight;
+        hudHeight = isBattleModeScene ? BattleModeHudHeight : NormalGameHudHeight;
         topGradient.anchorMin = new Vector2(0f, 0.5f);
         topGradient.anchorMax = new Vector2(1f, 1f - hudHeight / ReferenceScreenHeight);
         topGradient.offsetMin = Vector2.zero;

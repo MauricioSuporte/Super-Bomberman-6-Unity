@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: StarSea
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 2A9B6EB649637054E69CFDF81F700CFF634AEEE1B39D31EF97500903570D0565
+  sprites:
+  - {fileID: -1221277013, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -1337145957, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -1626709894, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -1777063835, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -1913287607, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -436838582, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -453765571, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -820992533, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: -991445099, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: 1757751931, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: 1796302901, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: 2135193417, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: 647662507, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  - {fileID: 711081189, guid: e4d01c6346594f4e878cdb1c09437820, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

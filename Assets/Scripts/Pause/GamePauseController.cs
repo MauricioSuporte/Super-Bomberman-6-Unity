@@ -474,6 +474,16 @@ public partial class GamePauseController : MonoBehaviour
                 return;
             }
 
+            if (confirmTarget == PauseExitTarget.WorldMap && AdventureSession.Active)
+            {
+                exitingToScene = true;
+                PlaySelectSfx();
+                if (GameMusicController.Instance != null) GameMusicController.Instance.StopMusic();
+                ForceUnpause(resumeMusic: false);
+                AdventureSession.Leave();
+                return;
+            }
+
             if (confirmTarget == PauseExitTarget.WorldMap)
             {
                 BeginExitToScene(
@@ -580,7 +590,11 @@ public partial class GamePauseController : MonoBehaviour
         if (!string.IsNullOrEmpty(sceneName) && sceneName == titleSceneName)
             TitleScreenBootstrap.SkipNextIntroSequence();
 
-        if (sceneName == StageTestPlay.EditorScene || sceneName == titleSceneName) StageTestPlay.End();
+        if (sceneName == StageTestPlay.EditorScene || sceneName == titleSceneName)
+        {
+            AdventureSession.End();
+            StageTestPlay.End();
+        }
 
         if (sceneName == bossRushSceneName)
         {

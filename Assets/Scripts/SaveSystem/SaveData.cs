@@ -33,6 +33,15 @@ public class PersonalAchievementData
 }
 
 [Serializable]
+public sealed class AdventureProgress
+{
+    public string id = "";
+    public int reached; // Index of the last stage that was opened.
+    public int cleared; // One bit for each difficulty.
+    public float bestTime;
+}
+
+[Serializable]
 public sealed class SaveData : PersonalAchievementData
 {
     public SavedTouchControls touchControls = new();
@@ -54,6 +63,11 @@ public sealed class SaveData : PersonalAchievementData
     // The stage file in play. Travels with the match settings, so every peer builds the same arena.
     public string battleCustomStage = "";
     public List<CustomStage> customStages = new();
+    // Adventures are kept as their sharing codes. They are many times smaller than the plain text.
+    public List<string> customAdventures = new();
+    public List<AdventureProgress> adventureProgress = new();
+    public List<CommunityPick> communityPicks = new(); // The last stages of other players that were played here.
+    public string communityChosen = "";
     public string stageEditorMusic = "";
     public bool stageEditorTourSeen;
     public int stageEditorTouchButtons; // 0 = when the screen has room beside the picture, 1 = on, 2 = off

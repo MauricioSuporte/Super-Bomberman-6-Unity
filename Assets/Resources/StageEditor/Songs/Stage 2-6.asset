@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: debb2a650c4b010449b735ae8687ebbf, type: 3}
+  m_Name: Stage 2-6
+  m_EditorClassIdentifier: Assembly-CSharp::StageSong
+  intro: {fileID: 8300000, guid: 39222c1aa326b324ea00ed5f545341b3, type: 3}
+  loop: {fileID: 8300000, guid: 1c4d08c31d6a5fd4ea34c594233098b4, type: 3}
+  volume: 1
