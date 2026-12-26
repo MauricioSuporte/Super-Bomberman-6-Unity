@@ -309,6 +309,7 @@ class CommunityStore:
         self.db.executescript("""
             PRAGMA journal_mode = WAL;
             PRAGMA synchronous = FULL;
+            BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS stages (
                 serial INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, owner TEXT NOT NULL, author TEXT NOT NULL,
                 name TEXT NOT NULL, search TEXT NOT NULL, kind TEXT NOT NULL, code TEXT NOT NULL, digest TEXT NOT NULL UNIQUE,
@@ -324,6 +325,7 @@ class CommunityStore:
             CREATE TABLE IF NOT EXISTS runs (
                 token TEXT PRIMARY KEY, stage TEXT NOT NULL, player TEXT NOT NULL, started REAL NOT NULL) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS banned (player TEXT PRIMARY KEY) WITHOUT ROWID;
+            COMMIT;
         """)
 
     def close(self):
@@ -683,7 +685,7 @@ class Handler(BaseHTTPRequestHandler):
     def community(self, method):
         store, ip, key = self.server.community, self.visitor(), self.headers.get("X-Player-Key", "")
         if store is None:
-            return self.reply(404, {"error": "not found"})
+            return self.reply(503, {"error": "storage"})
         url = urlsplit(self.path)
         parts = url.path.strip("/").split("/")[1:]
         try:
@@ -796,6 +798,17 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(503, {"error": "room launch failed"})
 
 
+def open_community(server, folder, stopping, retry=30):
+    while not stopping.is_set():
+        try:
+            server.community = CommunityStore(folder)
+            log.info("community storage ready")
+            return
+        except (OSError, sqlite3.Error):
+            log.exception("community storage unavailable")
+        stopping.wait(retry)
+
+
 def main():
     if sys.argv[1:2] == ["community"]:
         store = CommunityStore(Path(__file__).resolve().parent / "community")
@@ -820,13 +833,10 @@ def main():
     logging.basicConfig(level=logging.INFO, handlers=[handler, logging.StreamHandler()],
                         format="%(asctime)sZ %(levelname)s %(message)s")
     pool = RoomPool(args.binary, args.host, first_port=args.first_port, capacity=args.capacity, logs=args.logs)
-    try:
-        community = CommunityStore(args.community)
-    except (OSError, sqlite3.Error):
-        # Rooms must still open when the list of stages cannot.
-        log.exception("community storage unavailable")
-        community = None
     stopping = threading.Event()
+    server = Server((args.bind, args.port), pool)
+    # Rooms must still open when the list of stages cannot, or while a slow disk is still opening it.
+    threading.Thread(target=open_community, args=(server, args.community, stopping), daemon=True).start()
     def monitor():
         next_report = 0
         next_prune = 0
@@ -836,8 +846,8 @@ def main():
                 if time.monotonic() >= next_prune:
                     next_prune = time.monotonic() + 60
                     pool.prune_history()
-                    if community is not None:
-                        community.backup()
+                    if server.community is not None:
+                        server.community.backup()
                 if time.monotonic() >= next_report:
                     next_report = time.monotonic() + 10
                     memory = {}
@@ -857,7 +867,7 @@ def main():
         raise KeyboardInterrupt()
     signal.signal(signal.SIGTERM, stop)
     try:
-        with Server((args.bind, args.port), pool, community) as server:
+        with server:
             log.info("room service ready capacity=%s", args.capacity)
             server.timeout = 1
             while not args.stop_file or not Path(args.stop_file).exists():

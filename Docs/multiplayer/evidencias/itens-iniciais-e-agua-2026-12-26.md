@@ -58,3 +58,9 @@ Python: 38/38 RoomDirectory e 245/245 Ci. EditMode completo: 3257 de 3285 passar
 - Removidas da sala 3 da 3-3 duas plantas quebráveis que estavam dentro de um bloco sólido de coral.
 - Conferido offline no jogo: três salas da 3-3 e arena 20. Pendente: online e R36H com esta arte.
 - Pipeline: após publicar, os pacotes de versões anteriores saem do servidor. As fases da comunidade ficam em `community`, ao lado do supervisor, fora dessa limpeza. Python Ci: 246/246.
+
+## Publicação que falhou por disco lento
+
+- Apagar 35 GB de pacotes antigos deixou o disco da VPS com gravações de 9 a 24 s. O serviço de salas esperava o banco da comunidade abrir e passou do prazo da ativação; o rollback voltou à versão anterior.
+- O serviço agora responde antes, e a comunidade abre em segundo plano, com nova tentativa a cada 30 s. Enquanto isso ela responde 503 `storage`.
+- Conferido com um atraso simulado de 6 s: salas em 0,6 s, comunidade em 6,2 s. Python: 39/39 do RoomDirectory e 246/246 do Ci.

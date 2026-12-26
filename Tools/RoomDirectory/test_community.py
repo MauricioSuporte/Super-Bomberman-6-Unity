@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import zlib
 
-from supervisor import CommunityRefusal, CommunityStore, RoomPool, Server
+from supervisor import CommunityRefusal, CommunityStore, RoomPool, Server, open_community
 
 ANA, BIA, CAIO = "a" * 64, "b" * 64, "c" * 64
 
@@ -246,6 +246,28 @@ class CommunityHttpTests(unittest.TestCase):
         self.assertEqual(200, self.call(f"stages/{stage}/report", {}, CAIO)[0])
         self.assertEqual((403, 200, 404), (self.call(f"stages/{stage}/delete", {}, BIA)[0], self.call(f"stages/{stage}/delete", {})[0], self.call(f"stages/{stage}")[0]))
 
+    def test_rooms_answer_while_a_slow_disk_opens_the_list_of_stages(self):
+        self.server.community = None
+        disk, stopping, tries = threading.Event(), threading.Event(), []
+
+        def slow(folder):
+            tries.append(folder)
+            disk.wait(5)
+            if len(tries) == 1:
+                raise sqlite3.OperationalError("disk I/O error")
+            return self.store
+
+        with patch("supervisor.CommunityStore", slow), self.assertLogs("rooms", "INFO"):
+            opening = threading.Thread(target=open_community, args=(self.server, "x", stopping, 0.01), daemon=True)
+            opening.start()
+            with urlopen(f"http://127.0.0.1:{self.server.server_port}/health", timeout=2) as response:
+                self.assertTrue(json.load(response)["ok"])
+            self.assertEqual((503, {"error": "storage"}), self.call("stages"))
+            disk.set()
+            opening.join(5)
+        self.assertEqual(2, len(tries))
+        self.assertEqual(200, self.call("stages")[0])
+
     def test_errors_have_a_reason_the_game_can_show(self):
         self.assertEqual((403, {"error": "player"}), self.call("publish", entry(), key=""))
         self.assertEqual((400, {"error": "invalid"}), self.call("publish", dict(entry(), code="x")))
@@ -264,7 +286,7 @@ class CommunityHttpTests(unittest.TestCase):
 
     def test_rooms_still_work_without_the_storage(self):
         self.server.community = None
-        self.assertEqual(404, self.call("stages")[0])
+        self.assertEqual((503, {"error": "storage"}), self.call("stages"))
         with urlopen(f"http://127.0.0.1:{self.server.server_port}/rooms", timeout=5) as response:
             self.assertEqual({"rooms": []}, json.load(response))
 
