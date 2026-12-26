@@ -754,6 +754,10 @@ public sealed partial class BattleSuddenDeathController : MonoBehaviour
 
             if (hit.TryGetComponent<MountWorldPickup>(out var mountPickup))
             {
+                // Somebody is already jumping on it. The landing decides what the block does.
+                if (!mountPickup.isActiveAndEnabled)
+                    continue;
+
                 GameObject mountGo = mountPickup.gameObject;
 
                 LogVisual($"ClearOnlyCurrentCellIfNeeded: montaria solta atingida pela queda em {cell}. mount={mountGo.name}");

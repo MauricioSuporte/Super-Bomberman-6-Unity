@@ -319,6 +319,19 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
 
     bool Occupied(Vector3Int cell, float size = 0.5f) => Physics2D.OverlapBox(Center(cell), Vector2.one * size, 0f, occupants, hits) > 0;
 
+    // A cell may only turn solid when no body reaches into it. A step asks for a free
+    // box of 0.6 tiles around the player, so a wall closer than 0.8 refuses every step and holds the player.
+    // The fragile floor of the campaign waits the same way.
+    internal static bool Clears(Vector2 player, Vector2 cell) => Mathf.Abs(player.x - cell.x) >= 0.82f || Mathf.Abs(player.y - cell.y) >= 0.82f;
+
+    bool PlayerInTheWay(Vector3Int cell)
+    {
+        foreach (var player in World3RoomProgressionController.GetPlayers())
+            if (player && !player.isDead && player.CompareTag("Player") && player.gameObject.activeInHierarchy &&
+                !Clears(Position(player), Center(cell))) return true;
+        return false;
+    }
+
     void TryPush(Vector3Int cell, Vector2 hitFrom)
     {
         var away = (Vector2)Center(cell) - hitFrom;
@@ -329,7 +342,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (!InBounds(to) || blocks.HasTile(to) || !floor.HasTile(to)) return;
         var wall = walls.GetTile(to);
         // Devices on the floor keep working, so nothing may stop on them.
-        if (wall ? wall != hole : Gimmick(to) is not (CustomStage.Empty or StageGimmick.Push or StageGimmick.Hole) || Occupied(to)) return;
+        if (wall ? wall != hole : Gimmick(to) is not (CustomStage.Empty or StageGimmick.Push or StageGimmick.Hole) || Occupied(to) || PlayerInTheWay(to)) return;
         Raise(Act.Slide, cell, (Vector2Int)step);
     }
 
@@ -395,7 +408,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         foreach (var pair in floors)
         {
             var thin = pair.Value;
-            if (thin.sinking) { if (!walls.HasTile(pair.Key) && !Occupied(pair.Key, 0.96f)) { scratch.Clear(); Raise(Act.Sink, pair.Key); return; } }
+            if (thin.sinking) { if (!walls.HasTile(pair.Key) && !Occupied(pair.Key, 0.96f) && !PlayerInTheWay(pair.Key)) { scratch.Clear(); Raise(Act.Sink, pair.Key); return; } }
             else if (thin.mendAt > 0f && Time.time >= thin.mendAt)
             {
                 // A block that fell in closes the hole for good, and so does Sudden Death.

@@ -65,3 +65,20 @@ O avaliador jogou as peças e regras novas sem travamentos. Sete sinais que conf
 - Tiles próprios não são enviados: os outros veem o tile padrão.
 - Desempenho no R36H não medido.
 - As músicas novas não foram ouvidas por uma pessoa.
+
+## Toque, piso frágil e Louie invisível (25/12/2026)
+
+- **Botões de toque no editor.** Os botões do jogo agora aparecem no criador de fases. Em telas largas ou em pé ficam fora da imagem. Em telas próximas de 4:3, onde a cobririam, começam desligados. O menu da fase tem BOTÕES DE TOQUE para ligar e desligar. O dedo que está num botão não desenha.
+- **Rolagem.** Arrastar em qualquer ponto de uma lista longa (dedo ou mouse) move a lista, e a barra também pode ser puxada. A peça só é escolhida ao soltar sem ter arrastado.
+- **Piso frágil.** O buraco ficava sólido com o jogador a menos de 0,8 tile, e o teste de passo passava a recusar qualquer direção. Agora espera o jogador sair, como na campanha. O bloco empurrado segue a mesma regra. Quem decide é o servidor (`StageHazards`), sem mudar mensagem nem protocolo (91).
+- **Louie invisível.** Uma montaria solta podia morrer (bloco da morte súbita, carrinho) durante o pulo de montar, e o jogador terminava montado em nada. Durante o pulo ela não é mais alvo como montaria solta, e se mesmo assim morrer o jogador cai a pé.
+
+Execuções:
+
+- Jogo, toque simulado por `Touchscreen` virtual: 2400x1080, 1600x720, 1280x720, 1280x960 e 540x1080. Conferidos direcional, A, B, START, menu, lista por dedo e mouse, barra e escolha por toque.
+- Jogo: 18 paradas a distâncias de 0,06 a 1,06 tile do piso que quebra; o jogador saiu em todas.
+- Online, servidor dedicado e dois clientes com quatro COMs, na mesma máquina: 22 (variantes 1 e 3, até 0:32) e fase criada na posição 0. Paredes, blocos e piso iguais nos três nas leituras finais das partidas longas, sem exceções.
+- Suíte EditMode completa no código final: 3219 aprovados e 1 falha já conhecida (`OldSaveKeepsPixelPerfectFullscreenAndBlackBars`); Python 245 e 19.
+- Testes novos: `MountThatDiesUnderTheJumpLeavesTheRiderOnFoot` e `BrokenFloorWaitsUntilThePlayerCanStillWalkAway`.
+
+Limites: sem aparelho Android real, R36H, controle físico ou rede com perda. O caso do Louie foi reproduzido em teste automático, não numa partida online ao vivo; nela a posição do jogador diante do piso também não foi forçada.

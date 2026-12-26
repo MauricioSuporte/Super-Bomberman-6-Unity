@@ -737,6 +737,20 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void BrokenFloorWaitsUntilThePlayerCanStillWalkAway()
+    {
+        // The box of 0.6 tiles that every step needs must be free of the new wall.
+        for (float away = 0f; away <= 1f; away += 0.05f)
+        {
+            bool free = away - 0.3f > 0.5f;
+            foreach (var side in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
+                if (StageHazards.Clears(side * away, Vector2.zero)) Assert.IsTrue(free, $"{side} {away}");
+        }
+        foreach (var side in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
+            Assert.IsTrue(StageHazards.Clears(side, Vector2.zero), "The next tile is always far enough.");
+    }
+
+    [Test]
     public void SnowmenTakeTurnsAndStandOnTheFloorBelow()
     {
         var stage = CustomStage.Blank("");

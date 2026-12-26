@@ -109,6 +109,13 @@ public static partial class SaveSystem
         set { EnsureLoaded(); if (data.stageEditorDraft == value) return; data.stageEditorDraft = value; Save(); }
     }
 
+    // Only the buttons inside the stage creator. The rest of the game has its own setting.
+    public static int StageEditorTouchButtons
+    {
+        get { EnsureLoaded(); return data.stageEditorTouchButtons; }
+        set { EnsureLoaded(); if (data.stageEditorTouchButtons == value) return; data.stageEditorTouchButtons = value; Save(); }
+    }
+
     public static bool StageEditorTourSeen
     {
         get { EnsureLoaded(); return data.stageEditorTourSeen; }

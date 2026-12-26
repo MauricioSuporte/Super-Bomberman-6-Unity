@@ -42,6 +42,22 @@ This file gives repository-specific guidance for AI coding agents working on
   the final output rectangle. The current scene baseline is PPU 16 with a
   256x224 reference resolution and integer scaling.
 
+## Closing the user's Unity Editor
+
+- Do not leave a task waiting for the user to close Unity. If a gate, test or
+  build needs the Editor closed (this PC has no memory for two instances, and
+  the pipeline uses the same Unity) and the user is not using the PC, close it
+  and go on.
+- "Not using the PC" means no keyboard or mouse input for at least 10 minutes
+  (Windows `GetLastInputInfo`). If the user is active, ask and meanwhile do the
+  work that does not need Unity.
+- Only close the Editor that has this project open. Ask it to close normally
+  first, so it can finish its work. If it stops at the "save changes?" window,
+  save the open scene to a separate copy when possible, never discard edits
+  silently, and keep the edits out of the commit unless the user asked.
+- Tell the user in the next message that Unity was closed, and what was open or
+  unsaved.
+
 ## Source of truth
 
 - Treat `Assets/`, `Packages/`, and `ProjectSettings/` as the main project

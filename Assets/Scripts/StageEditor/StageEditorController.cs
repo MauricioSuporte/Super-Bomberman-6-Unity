@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Assets.Scripts.MenuBackgrounds;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -41,6 +42,9 @@ public sealed partial class StageEditorController : MonoBehaviour
         ui = new StageUi(transform);
         board = new StageBoard(transform, Camera.main);
         BuildToast();
+        // The touch buttons of the game listen through an event system.
+        if (MobileControlsRoot.Instance && !EventSystem.current)
+            new GameObject("Touch events", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
         SwallowHeldInput();
         if (draft == null && CustomStage.FromJson(SaveSystem.StageEditorDraft) is { } open) draft = new StageDraft(open.Normalize(), true);
         if (StageTestPlay.Returned && draft != null) OpenWorkbench();
@@ -114,8 +118,47 @@ public sealed partial class StageEditorController : MonoBehaviour
         Top?.Refresh();
     }
 
+    enum Slide { None, Wait, List, Bar }
+    Slide slide;
+    StagePage slidePage;
+    float slideFrom, slideScroll;
+
+    // A finger or the mouse drags a long list from anywhere, or its bar. A piece is only chosen on
+    // release, and only when the list did not move.
+    bool SlideList(StagePage page)
+    {
+        if (slide != Slide.None && (slidePage != page || !pointerHeld && !pointerUp || pointerDown)) slide = Slide.None;
+        if (slide == Slide.None)
+        {
+            if (!pointerDown || !page.CanScroll || page.Focus is { grabbed: true }) return false;
+            if (page.OverBar(pointer)) slide = Slide.Bar;
+            else if (page.OverScroll(pointer)) slide = Slide.Wait;
+            else return false;
+            slidePage = page;
+            slideFrom = pointer.y;
+            slideScroll = page.ScrollValue;
+            if (slide == Slide.Wait && page.At(pointer) is { } under) page.SetFocus(under);
+        }
+        if (slide == Slide.Wait && Mathf.Abs(pointer.y - slideFrom) > 5f) slide = Slide.List;
+        if (slide == Slide.List) page.DragTo(slideScroll + slideFrom - pointer.y);
+        if (slide == Slide.Bar) page.DragBar(pointer.y);
+        if (!pointerUp) return true;
+        bool tapped = slide == Slide.Wait;
+        slide = Slide.None;
+        if (tapped && page.At(pointer) is { } chosen) Click(page, chosen);
+        return true;
+    }
+
+    void Click(StagePage page, StageWidget under)
+    {
+        page.SetFocus(under);
+        if (under.adjust != null && under.enabled) Adjust(page, under, pointer.x < under.area.center.x ? -1 : 1);
+        else Press(page, under);
+    }
+
     void Navigate(StagePage page)
     {
+        if (pointing && SlideList(page)) return;
         if (pointing)
         {
             var under = page.At(pointer);
@@ -124,9 +167,7 @@ public sealed partial class StageEditorController : MonoBehaviour
             {
                 if (under != null)
                 {
-                    page.SetFocus(under);
-                    if (under.adjust != null && under.enabled) Adjust(page, under, pointer.x < under.area.center.x ? -1 : 1);
-                    else Press(page, under);
+                    Click(page, under);
                     return;
                 }
                 if (page.dismissible && !page.window.Contains(pointer)) { Back(page); return; }
@@ -231,6 +272,8 @@ public sealed partial class StageEditorController : MonoBehaviour
 
     Vector2 pointer, lastPointer = new(-1f, -1f);
     static bool pointing; // Kept while a test runs.
+    static bool touching;       // The last pointer was a finger.
+    int finger;                 // The touch that draws. The others may hold the buttons.
     bool pointerMoved, pointerDown, pointerHeld, pointerUp, rightDown, rightHeld, rightUp, middleDown;
     bool acceptDown, acceptHeld, acceptUp, backDown, backHeld, backUp, turnDown, undoDown, pickDown, selectDown, startDown;
     bool control, shift, typing;
@@ -260,20 +303,9 @@ public sealed partial class StageEditorController : MonoBehaviour
     {
         pointerDown = pointerUp = rightDown = rightUp = middleDown = pointerMoved = false;
         wheel = 0;
-        if (Touchscreen.current is { } screen && (screen.primaryTouch.press.isPressed || pointerHeld && Mouse.current is not { leftButton: { isPressed: true } }))
-        {
-            bool held = screen.primaryTouch.press.isPressed;
-            if (held)
-            {
-                pointer = ui.FromScreen(screen.primaryTouch.position.ReadValue());
-                pointing = pointerMoved = true;
-            }
-            pointerDown = held && !pointerHeld;
-            pointerUp = !held && pointerHeld;
-            pointerHeld = held;
-            return;
-        }
+        if (Touchscreen.current is { } screen && ReadTouch(screen)) return;
         if (Mouse.current is not { } mouse) return;
+        if (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) touching = false;
         var position = mouse.position.ReadValue();
         pointerMoved = lastPointer.x >= 0f && (position - lastPointer).sqrMagnitude > 0.5f;
         lastPointer = position;
@@ -289,6 +321,34 @@ public sealed partial class StageEditorController : MonoBehaviour
         wheel = roll > 0.01f ? 1 : roll < -0.01f ? -1 : 0;
         if (pointerMoved || pointerDown || rightDown || wheel != 0) pointing = true;
         if (pointing && !Cursor.visible) Cursor.visible = true;
+    }
+
+    bool ReadTouch(Touchscreen screen)
+    {
+        UnityEngine.InputSystem.Controls.TouchControl found = null;
+        foreach (var touch in screen.touches)
+        {
+            if (!touch.press.isPressed) continue;
+            int id = touch.touchId.ReadValue();
+            if (finger == id) { found = touch; break; }
+            if (finger != 0 || found != null || !touch.press.wasPressedThisFrame) continue;
+            if (MobileControlsRoot.Instance && MobileControlsRoot.Instance.Covers(touch.startPosition.ReadValue())) continue;
+            found = touch;
+        }
+        if (found == null)
+        {
+            bool lifted = finger != 0;
+            finger = 0;
+            pointerUp = lifted;
+            if (lifted) pointerHeld = false;
+            // On a phone some systems repeat the touch as a mouse, also the one on a button.
+            return lifted || screen.primaryTouch.press.isPressed;
+        }
+        pointerDown = finger == 0;
+        finger = found.touchId.ReadValue();
+        pointer = ui.FromScreen(found.position.ReadValue());
+        touching = pointing = pointerMoved = pointerHeld = true;
+        return true;
     }
 
     void ReadButtons()

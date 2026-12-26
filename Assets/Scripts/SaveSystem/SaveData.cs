@@ -56,6 +56,7 @@ public sealed class SaveData : PersonalAchievementData
     public List<CustomStage> customStages = new();
     public string stageEditorMusic = "";
     public bool stageEditorTourSeen;
+    public int stageEditorTouchButtons; // 0 = when the screen has room beside the picture, 1 = on, 2 = off
     // Work that was still open when the game closed.
     public string stageEditorDraft = "";
     public int battleModeMusicSelectionMask = 0;

@@ -278,9 +278,27 @@ public sealed class StagePage
     public bool OverScroll(Vector2 point) => bar && new Rect(scrollArea.x, scrollArea.y, scrollArea.width + 6f, scrollArea.height).Contains(point);
     public void ScrollRows(int rows) => ScrollTo(scroll + rows * rowHeight);
 
+    // The bar is thin, so a finger may also land beside it.
+    public bool OverBar(Vector2 point) => bar && new Rect(scrollArea.xMax, scrollArea.y - 4f, 11f, scrollArea.height + 8f).Contains(point);
+
+    // Follows a finger. The list still moves by whole rows.
+    public void DragTo(float value)
+    {
+        if (Mathf.Abs(value - scroll) >= rowHeight * 0.5f) ScrollTo(value);
+    }
+
+    // Puts the middle of the bar at this height.
+    public void DragBar(float y)
+    {
+        float size = bar.rectTransform.sizeDelta.y, way = scrollArea.height - size;
+        if (way > 0f) DragTo(Mathf.Clamp01((y - scrollArea.y - size * 0.5f) / way) * MaxScroll);
+    }
+
+    float MaxScroll => Mathf.Max(0f, Mathf.Ceil((contentHeight - scrollArea.height) / Mathf.Max(1f, rowHeight)) * rowHeight);
+
     void ScrollTo(float value)
     {
-        float max = Mathf.Max(0f, Mathf.Ceil((contentHeight - scrollArea.height) / Mathf.Max(1f, rowHeight)) * rowHeight);
+        float max = MaxScroll;
         scroll = Mathf.Clamp(Mathf.Round(value / Mathf.Max(1f, rowHeight)) * rowHeight, 0f, max);
         foreach (var widget in widgets)
         {
@@ -293,7 +311,7 @@ public sealed class StagePage
         if (bar)
         {
             float size = scrollArea.height * scrollArea.height / (max + scrollArea.height);
-            StageUi.Place(bar.rectTransform, new Rect(scrollArea.xMax + 1f, scrollArea.y + (scrollArea.height - size) * (max > 0 ? scroll / max : 0f), 2f, size));
+            StageUi.Place(bar.rectTransform, new Rect(scrollArea.xMax + 1f, scrollArea.y + (scrollArea.height - size) * (max > 0 ? scroll / max : 0f), 4f, size));
         }
         PlaceFrame();
         ShowMore();

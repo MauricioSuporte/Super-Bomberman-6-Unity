@@ -767,13 +767,22 @@ public class PlayerMountCompanion : MonoBehaviour
                 finalPlayerPos.z = transform.position.z;
                 transform.position = finalPlayerPos;
 
-                AttachExistingLouieForMountAtLanding(louieWorldInstance, louieType, facing);
-                FinalizeMount(louieType, facing);
+                bool alive = IsMountAlive(louieWorldInstance);
+                if (alive)
+                {
+                    AttachExistingLouieForMountAtLanding(louieWorldInstance, louieType, facing);
+                    FinalizeMount(louieType, facing);
+                }
                 AdoptWorldQueueIfAny();
 
                 pendingWorldMountLouie = null;
                 pendingWorldMountType = MountedType.None;
                 pendingWorldMountQueue = null;
+
+                if (alive) return;
+                // The mount died during the jump: land on foot instead of riding nothing.
+                mountedType = MountedType.None;
+                FinishLoseMountAfterRidingWithoutLouie(facing);
             },
             onStart: () =>
             {
@@ -800,6 +809,10 @@ public class PlayerMountCompanion : MonoBehaviour
     }
 
 
+    static bool IsMountAlive(GameObject louie) => louie != null && louie.activeSelf &&
+        !(louie.TryGetComponent<MovementController>(out var mover) && mover.isDead) &&
+        !(louie.TryGetComponent<CharacterHealth>(out var health) && health.life <= 0);
+
     void PrepareWorldLouieForStationaryMount(
             GameObject louieWorldInstance,
             MountedType type,
@@ -817,9 +830,13 @@ public class PlayerMountCompanion : MonoBehaviour
         louieWorldInstance.transform.SetParent(null, true);
         louieWorldInstance.transform.position = pos;
 
+        // Destroy only happens at the end of the frame. Until then nothing may hit it as a loose mount.
         var pickup = louieWorldInstance.GetComponent<MountWorldPickup>();
         if (pickup != null)
+        {
+            pickup.enabled = false;
             Destroy(pickup);
+        }
 
         DisableLouieRidingVisualForWorld(louieWorldInstance);
         RestoreDetachedLouieWorldVisual(louieWorldInstance, facingDirection);

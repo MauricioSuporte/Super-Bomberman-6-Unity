@@ -172,6 +172,50 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [UnityEngine.TestTools.UnityTest]
+    public System.Collections.IEnumerator MountThatDiesUnderTheJumpLeavesTheRiderOnFoot()
+    {
+        yield return new UnityEngine.TestTools.EnterPlayMode();
+        yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("TitleScreen");
+        var oldMode = NetSync.Mode; NetSync.Mode = NetSync.NetMode.Offline;
+        try
+        {
+            // 0 lives, 1 dies during the jump, 2 is gone before the landing.
+            for (int fate = 0; fate < 3; fate++)
+            {
+                GameObject actor = null, mount = null;
+                try
+                {
+                    var at = new Vector3(1000, 1000, 0);
+                    actor = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab"), at, Quaternion.identity);
+                    var companion = actor.GetComponent<PlayerMountCompanion>();
+                    companion.ClearMountedStateForForcedArenaRemoval();
+                    var rider = actor.GetComponent<PlayerRidingController>(); rider.ridingSeconds = 0.2f;
+                    mount = Object.Instantiate(companion.GetMountPrefabForType(MountedType.Blue), at + Vector3.right, Quaternion.identity);
+                    var pickup = mount.AddComponent<MountWorldPickup>(); pickup.Init(MountedType.Blue);
+                    Assert.IsTrue(companion.TryMountExistingLouieFromWorldWithArc(mount, MountedType.Blue, null, at, at + Vector3.right));
+                    Assert.IsFalse(pickup.isActiveAndEnabled, "A falling block of this same frame must not take it for a loose mount.");
+                    if (fate == 1)
+                    {
+                        var health = mount.GetComponent<CharacterHealth>(); health.StopInvulnerability();
+                        health.TakeDamage(health.life, false);
+                        Assert.IsTrue(mount.GetComponent<MovementController>().isDead);
+                    }
+                    if (fate == 2) Object.Destroy(mount);
+                    float deadline = Time.realtimeSinceStartup + 5f;
+                    while (rider.IsPlaying && Time.realtimeSinceStartup < deadline) yield return null;
+                    Assert.IsFalse(rider.IsPlaying);
+                    Assert.AreEqual(fate == 0, companion.HasMountedLouie(), "fate " + fate);
+                    Assert.AreEqual(fate == 0, actor.GetComponent<MovementController>().IsMounted, "fate " + fate);
+                    Assert.AreEqual(fate == 0 ? MountedType.Blue : MountedType.None, companion.GetMountedLouieType());
+                }
+                finally { if (actor != null) Object.DestroyImmediate(actor); if (mount != null) Object.DestroyImmediate(mount); }
+            }
+        }
+        finally { NetSync.Mode = oldMode; }
+        yield return new UnityEngine.TestTools.ExitPlayMode();
+    }
+
+    [UnityEngine.TestTools.UnityTest]
     public System.Collections.IEnumerator VisualRepairNativeMountDeathPreservesExplosionCauseAndAdvancesTheSelectedFrames()
     {
         yield return new UnityEngine.TestTools.EnterPlayMode();

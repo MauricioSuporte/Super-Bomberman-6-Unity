@@ -83,6 +83,7 @@ public static partial class SaveSystem
             saved.videoSettings = coopOfflineData.videoSettings; saved.language = coopOfflineData.language;
             saved.customStages = coopOfflineData.customStages; saved.battleCustomStage = coopOfflineData.battleCustomStage;
             saved.stageEditorMusic = coopOfflineData.stageEditorMusic; saved.stageEditorTourSeen = coopOfflineData.stageEditorTourSeen;
+            saved.stageEditorTouchButtons = coopOfflineData.stageEditorTouchButtons;
             saved.stageEditorDraft = coopOfflineData.stageEditorDraft;
             coopOfflineData.CopyAchievementsTo(saved);
             saved.player1SelectedCharacter = coopOfflineData.player1SelectedCharacter;

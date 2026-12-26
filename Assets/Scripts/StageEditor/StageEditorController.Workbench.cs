@@ -678,7 +678,7 @@ public sealed partial class StageEditorController
             text ??= Controls(StageText.Get(latched ? "OtherCorner" : stamp != null ? pointing ? "StampMouse" : "StampPad"
                 : !active && !pointing ? "HintPanel"
                 : tool != Tool.Brush ? "Tool" + tool + (!pointing && tool is (Tool.Select or Tool.Rectangle) ? "Pad" : "")
-                : pointing ? "HintMouse" : "HintPad"));
+                : pointing ? touching ? "HintTouch" : "HintMouse" : "HintPad"));
         }
         statusVersion = active ? draft.Version : -1;
         statusCell = hover;
@@ -1224,7 +1224,7 @@ public sealed partial class StageEditorController
     {
         FinishHand();
         StagePage page = null;
-        page = OpenMenu(draft.Stage.name, new[]
+        var options = new List<Option>
         {
             Choice("Test", StageIcon.Play, () => { Close(); TestPlay(); }, color: StageUi.Good),
             new Option
@@ -1239,7 +1239,15 @@ public sealed partial class StageEditorController
             Choice("EditorMusic", StageIcon.Music, () => { Close(); OpenMusic(); }),
             Choice("Help", StageIcon.Help, () => { Close(); OpenHelp(); }),
             Choice("Exit", StageIcon.Exit, () => { Close(); LeaveWorkbench(); })
-        });
+        };
+        if (MobileControlsRoot.Instance && MobileControlsRoot.Instance.Available)
+            options.Insert(options.Count - 1, new Option
+            {
+                text = StageText.Get("TouchButtons"), icon = StageIcon.Settings,
+                value = () => StageText.Get(MobileControlsRoot.ShownInStageEditor ? "TouchOn" : "TouchOff"),
+                adjust = _ => SaveSystem.StageEditorTouchButtons = MobileControlsRoot.ShownInStageEditor ? 2 : 1
+            });
+        page = OpenMenu(draft.Stage.name, options);
         page.SetFocus(page.widgets[1]);
     }
 

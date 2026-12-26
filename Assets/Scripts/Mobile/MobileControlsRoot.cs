@@ -121,14 +121,26 @@ public class MobileControlsRoot : MonoBehaviour
                 target.position = parent.TransformPoint(new Vector2(
                     Mathf.Lerp(parent.rect.xMin, parent.rect.xMax, layout[i].x),
                     Mathf.Lerp(parent.rect.yMin, parent.rect.yMax, layout[i].y)));
+            if (InStageEditor && Roomy && !Portrait) MoveOffPicture(target);
             ClampToSafeArea(target);
         }
         joystick.RefreshVisual();
         // A full-screen transparent hit area supports the dynamic stick. It is first
         // in sibling order so all action buttons retain priority.
         var image = area.GetComponent<UnityEngine.UI.Image>();
-        image.raycastTarget = !Editing && settings.analog && settings.dynamicAnalog;
+        // The stage creator needs the rest of the glass for drawing.
+        image.raycastTarget = !Editing && !InStageEditor && settings.analog && settings.dynamicAnalog;
         joystick.Visual.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+    }
+
+    // In the stage creator every part of the picture can be touched.
+    static void MoveOffPicture(RectTransform target)
+    {
+        var corners = new Vector3[4];
+        target.GetWorldCorners(corners);
+        float middle = Screen.width * 0.5f, half = Screen.height * 256f / 224f * 0.5f;
+        float dx = target.position.x < middle ? Mathf.Min(0f, middle - half - corners[2].x) : Mathf.Max(0f, middle + half - corners[0].x);
+        target.position += new Vector3(dx, 0f, 0f);
     }
 
     static void ClampToSafeArea(RectTransform target)
@@ -173,12 +185,29 @@ public class MobileControlsRoot : MonoBehaviour
         ApplyPlatformVisibility();
     }
 
+    static bool InStageEditor => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == StageTestPlay.EditorScene;
+
+    // Below this shape (tablets) the buttons lie on top of the picture.
+    static bool Roomy => Mathf.Max(Screen.width, Screen.height) >= Mathf.Min(Screen.width, Screen.height) * 1.7f;
+    public static bool ShownInStageEditor => SaveSystem.StageEditorTouchButtons switch { 1 => true, 2 => false, _ => Roomy };
+
+    // Buttons this device can show at all, before the choice made inside the stage creator.
+    public bool Available => (!showOnlyOnMobile || Application.isMobilePlatform) && SaveSystem.GetMobileTouchButtonsVisible();
+
+    // The stage creator reads the glass by itself and leaves these fingers to the buttons.
+    public bool Covers(Vector2 point)
+    {
+        if (visibility == null || !visibility.blocksRaycasts) return false;
+        foreach (var target in targets)
+            if (target != null && target.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(target, point, null)) return true;
+        return false;
+    }
+
     void ApplyPlatformVisibility()
     {
         if (visibility == null) return;
-        bool show = Editing || ((!showOnlyOnMobile || Application.isMobilePlatform) &&
-            SaveSystem.GetMobileTouchButtonsVisible() && !settingsOpen &&
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != StageTestPlay.EditorScene);
+        bool show = Editing || (Available && !settingsOpen &&
+            (!InStageEditor || ShownInStageEditor));
         // Auto-hide still needs hit testing so the first touch can wake the controls.
         if (touchCanvas.enabled != show) touchCanvas.enabled = show;
         if (touchRaycaster != null && touchRaycaster.enabled != show) touchRaycaster.enabled = show;
@@ -206,6 +235,7 @@ public class MobileControlsRoot : MonoBehaviour
         foreach (var button in GetComponentsInChildren<MobileButton>(true)) button.Release();
         MobileInputBridge.Instance?.ClearAll();
         NotifyTouch();
+        ApplyLayout();
     }
 
     void OnDestroy()

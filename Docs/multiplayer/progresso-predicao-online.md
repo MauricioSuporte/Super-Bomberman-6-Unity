@@ -6269,3 +6269,7 @@ As fases criadas entram no Battle Mode na posição 22, offline e online (protoc
 ### Fases 22 e 23, gelo e elétrica (25/12/2026)
 
 Frozen Zone e Electric Zone entram no Battle Mode, offline e online (protocolo 90 e, com os ajustes do mesmo dia, 91), e as fases dos jogadores passam da posição 22 para a 0. São desenhos embutidos que usam `StageHazards`, sem mudar predição ou rollback. Execuções, papéis e limites estão em [evidencias/fases-22-23-2026-12-25.md](evidencias/fases-22-23-2026-12-25.md).
+
+### Toque no criador, piso frágil e montaria morta no pulo (25/12/2026)
+
+Sem mudança de protocolo (91), predição ou rollback. O piso frágil e o bloco empurrado esperam o jogador sair antes de ficarem sólidos, decisão do servidor. A montaria que morre durante o pulo de montar deixa o jogador a pé. Botões e rolagem por toque são só da tela local. Execuções e limites no fim de [evidencias/criador-de-fases-2026-12-24.md](evidencias/criador-de-fases-2026-12-24.md).

@@ -2303,7 +2303,7 @@ public sealed partial class BattleMode9MinecartController : MonoBehaviour
             hit.GetComponentInParent<MountWorldPickup>() ??
             hit.GetComponentInChildren<MountWorldPickup>();
 
-        if (pickup == null)
+        if (pickup == null || !pickup.isActiveAndEnabled)
             return;
 
         CharacterHealth health =
