@@ -55,11 +55,12 @@ public partial class MovementController : MonoBehaviour, IKillable
     [Tooltip("Enable the zig-zag behaviour when two directional buttons are held.")]
     [SerializeField] private bool enableDualInput = true;
 
-    [Tooltip("Fixed distance (world units) from the intended tile centre on the perpendicular axis that triggers the axis swap. This does not change with movement speed.")]
-    [SerializeField, Range(0.01f, 0.75f)] private float dualInputCentreSnapTolerance = 0.75f;
-
-    [Tooltip("Extra speed used only to finish the lateral alignment while the requested movement keeps its normal speed.")]
-    [SerializeField, Range(1f, 2f)] private float turnAssistLateralSpeedMultiplier = 1.5f;
+    // How far from the middle of a tile a turn still works, in tiles. The far one only counts when nothing closer
+    // is open: in front of a pillar there is then always a way to slide into, instead of a spot where the button
+    // does nothing. The same for every character and every speed.
+    const float TurnAssistNear = 0.75f, TurnAssistFar = 1f;
+    // Extra speed used only to finish the lateral alignment while the requested movement keeps its normal speed.
+    const float TurnAssistLateralSpeed = 1.75f;
 
     [Tooltip("Seconds to wait after a switch before the next switch can happen. Prevents rapid toggling on the same tile centre.")]
     [SerializeField, Range(0f, 0.5f)] private float dualInputSwitchCooldown = 0.08f;
@@ -1110,7 +1111,7 @@ public partial class MovementController : MonoBehaviour, IKillable
             : Mathf.Abs(pos.y - center.y);
 
         return offsetFromCenter > alignEpsilon &&
-               offsetFromCenter <= dualInputCentreSnapTolerance + alignEpsilon;
+               offsetFromCenter <= TurnAssistNear * tileSize + alignEpsilon;
     }
 
     private bool IsAtTileCenterForBlockedMovement(Vector2 moveDir)
@@ -1153,9 +1154,9 @@ public partial class MovementController : MonoBehaviour, IKillable
         return withinTolerance;
     }
 
-    private bool IsWithinTurnAssistTolerance(float distance)
+    private bool IsWithinTurnAssistTolerance(float distance, float tiles = TurnAssistNear)
     {
-        return distance <= dualInputCentreSnapTolerance;
+        return distance <= tiles * tileSize + alignEpsilon;
     }
 
     private float GetApproachTileCentre(float coordinate, float approachDirection)
@@ -1202,24 +1203,15 @@ public partial class MovementController : MonoBehaviour, IKillable
             ? upperCoordinate
             : lowerCoordinate;
 
-        bool preferredValid = EvaluateTurnAssistCandidate(
-            pos,
-            newDir,
-            turningToHorizontal,
-            coordinate,
-            preferredCoordinate);
-
         bool hasDistinctAlternate = !Mathf.Approximately(alternateCoordinate, preferredCoordinate);
-        bool alternateValid = false;
+        bool preferredValid = false, alternateValid = false;
 
-        if (!preferredValid && hasDistinctAlternate)
+        for (int look = 0; look < 2 && !preferredValid && !alternateValid; look++)
         {
-            alternateValid = EvaluateTurnAssistCandidate(
-                pos,
-                newDir,
-                turningToHorizontal,
-                coordinate,
-                alternateCoordinate);
+            float tiles = look == 0 ? TurnAssistNear : TurnAssistFar;
+            preferredValid = EvaluateTurnAssistCandidate(pos, newDir, turningToHorizontal, coordinate, preferredCoordinate, tiles);
+            if (!preferredValid && hasDistinctAlternate)
+                alternateValid = EvaluateTurnAssistCandidate(pos, newDir, turningToHorizontal, coordinate, alternateCoordinate, tiles);
         }
 
         if (!preferredValid && !alternateValid)
@@ -1238,10 +1230,11 @@ public partial class MovementController : MonoBehaviour, IKillable
         Vector2 requestedDirection,
         bool turningToHorizontal,
         float coordinate,
-        float targetCoordinate)
+        float targetCoordinate,
+        float tiles)
     {
         float distance = Mathf.Abs(coordinate - targetCoordinate);
-        if (!IsWithinTurnAssistTolerance(distance))
+        if (!IsWithinTurnAssistTolerance(distance, tiles))
             return false;
 
         Vector2 targetPosition = turningToHorizontal
@@ -1261,7 +1254,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (hasTurnAssistAlignmentTarget && turnAssistTargetAxis == moveAxis)
         {
             float coordinate = axisIsHorizontal ? position.y : position.x;
-            if (Mathf.Abs(coordinate - turnAssistAlignmentCoordinate) <= dualInputCentreSnapTolerance + alignEpsilon)
+            if (Mathf.Abs(coordinate - turnAssistAlignmentCoordinate) <= TurnAssistFar * tileSize + alignEpsilon)
                 return turnAssistAlignmentCoordinate;
 
             hasTurnAssistAlignmentTarget = false;
@@ -2266,7 +2259,7 @@ public partial class MovementController : MonoBehaviour, IKillable
 
         Vector2 beforeAlign = position;
         float alignmentBudget = wasApplyingTurnAssist
-            ? moveWorld * turnAssistLateralSpeedMultiplier
+            ? moveWorld * TurnAssistLateralSpeed
             : moveWorld;
 
         AlignPerpendicularForCurrentAxis(ref position, alignmentBudget);

@@ -39,7 +39,7 @@ e é isso que deixa plantar e fugir em qualquer lugar. As arenas do modo batalha
 4. **Chefe luta em arena**, não em praça: ao menos 26 pilares. Os dois lados são bombers e os dois precisam de cobertura.
 5. **Blocos não são desenhados.** O jogo espalha 35% das casas livres, metade da arena padrão do modo batalha, em pares espelhados. Dão uso à Pierce e não escondem itens. Início, inimigos, prêmio e portas ficam livres, e sempre sobra um caminho aberto até eles.
 6. **Intenção em uma frase**, com uma escolha dentro. Se a frase servir para outra sala, uma das duas sobra.
-7. **Entrada segura**: quatro inícios juntos, num canto ou no centro de um lado, com inimigo a 5 passos ou mais.
+7. **Entrada segura**: desenhe os quatro inícios juntos, num canto ou no centro de um lado, com inimigo a 5 passos ou mais. No jogo cada jogador vai para um canto só dele (`RogueRooms.TakeCorners`): o jogador 1 no canto mais perto do `1` do desenho, o 2 no canto oposto. Os inimigos que ficariam a menos de 5 passos de um canto usado mudam de casa, e a rota até um abrigo fica sem blocos, como no criador de fases.
 8. **Prêmio no eixo**, com 2 casas livres de cada lado e sem mecanismo embaixo. **Portas** na borda, longe da entrada e entre si.
 9. **Pesado à vista.** `h`, `E` e `B` nunca sob copa ou iglu.
 10. **Um mecanismo principal.** O clima só acompanha, exceto quando ele é o mecanismo.

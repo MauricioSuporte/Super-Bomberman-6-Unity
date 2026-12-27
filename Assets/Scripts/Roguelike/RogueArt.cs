@@ -7,9 +7,9 @@ public static class RogueArt
     public const int Columns = 10;
     public enum Mark
     {
-        Portal = 70, Skull = 74, Lock = 75, Spark = 76, Damage = 77, Unknown = 78, Chest = 79,
+        Portal = 70, Boss = 74, Lock = 75, Spark = 76, Damage = 77, Unknown = 78, Chest = 79,
         Fill = 80, Frame = 81, Warning = 82, Frost = 84, Bubble = 85, Arrow = 86, Curse = 87, Plate = 88, Star = 89,
-        FirstBare = 133, FirstBomb = 90, Crown = 96, Check = 97, Book = 98, Hammer = 99
+        FirstBare = 133, Skull = 139, FirstBomb = 90, Elite = 96, Check = 97, Book = 98, Hammer = 99
     }
 
     static Sprite[] sheet;
@@ -46,7 +46,7 @@ public static class RogueArt
     };
 
     // Columns of the first two rows: bomb, fire, skate, glove, kick...
-    static Sprite Skill(int skill) => Cell(RogueRun.SkillItem(skill) switch
+    public static Sprite Skill(int skill) => Cell(RogueRun.SkillItem(skill) switch
     {
         ItemType.BombKick => SkillKick, ItemType.BombPunch => SkillPunch, ItemType.PowerGlove => SkillGlove,
         ItemType.LineBomb => SkillLine, ItemType.DestructiblePass => SkillBlockPass, _ => SkillBombPass
@@ -65,6 +65,12 @@ public static class RogueArt
     {
         RoguePrize.Bomb or RoguePrize.Basics => Get(Mark.FirstBare), RoguePrize.Fire => Get(Mark.FirstBare, 1), RoguePrize.Speed => Get(Mark.FirstBare, 2),
         RoguePrize.Heart => Get(Mark.FirstBare, 3), RoguePrize.Damage => Get(Mark.FirstBare, 4), RoguePrize.Special => Bomb(RogueBombs.Kind.Power), _ => Prize(door.Prize)
+    };
+
+    // What waits behind the doors when it is more than a common room.
+    public static Sprite Ahead(RogueOffer door) => (RogueRun.State.room % RogueRun.RoomsPerWorld + 2) switch
+    {
+        RogueRun.EliteRoom => Get(Mark.Elite), RogueRun.RoomsPerWorld => Get(Mark.Boss), _ => door.danger ? Get(Mark.Skull) : null
     };
 
     // A drawing in the arena. Plain renderers, because those are what the online rooms copy to everybody.

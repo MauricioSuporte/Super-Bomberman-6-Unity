@@ -205,6 +205,12 @@ public class TitleScreenBootstrap : MonoBehaviour
                 yield break;
             }
 
+            if (titleScreen.EndlessRequested)
+            {
+                SceneManager.LoadScene(EndlessRun.HubScene);
+                yield break;
+            }
+
             if (titleScreen.BattleModeRequested)
             {
                 if (!string.IsNullOrEmpty(battleModeMenuSceneName))

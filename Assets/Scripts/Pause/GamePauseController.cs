@@ -21,7 +21,7 @@ public partial class GamePauseController : MonoBehaviour
     }
 
     [Header("Pause Availability")]
-    private readonly string[] blockedSceneNames = { "TitleScreen", "WorldMap", "Stage_World3Hall", "SkinSelect", "ControlsMenu", "BossRush", "SaveFileMenu", "BattleModeMenu", "Achievements", "StageEditor", RogueRun.HubScene };
+    private readonly string[] blockedSceneNames = { "TitleScreen", "WorldMap", "Stage_World3Hall", "SkinSelect", "ControlsMenu", "BossRush", "SaveFileMenu", "BattleModeMenu", "Achievements", "StageEditor", RogueRun.HubScene, EndlessRun.HubScene };
 
     [Header("SFX (Pause toggle)")]
     public AudioClip pauseSfx;
@@ -140,7 +140,7 @@ public partial class GamePauseController : MonoBehaviour
             return;
         }
 
-        if (exitingToScene)
+        if (exitingToScene || DebugMenu.IsOpen)
             return;
 
         var input = PlayerInputManager.Instance;
@@ -687,6 +687,13 @@ public partial class GamePauseController : MonoBehaviour
         v %= count;
         if (v < 0) v += count;
         return v;
+    }
+
+    // The debug menu stops the game without the window of the pause.
+    internal static void HoldForDebug(bool hold)
+    {
+        IsPaused = hold;
+        Time.timeScale = hold ? 0f : 1f;
     }
 
     public static void ClearPauseFlag()

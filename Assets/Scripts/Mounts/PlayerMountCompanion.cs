@@ -2115,7 +2115,7 @@ public class PlayerMountCompanion : MonoBehaviour
 
     static void EnsureWorld3WaterSubmersionEffect(GameObject mount, MountedType type)
     {
-        if (mount == null ||
+        if (mount == null || !QuickRooms.Swamp &&
             !string.Equals(
                 SceneManager.GetActiveScene().name,
                 "Stage_3-1",
@@ -2128,7 +2128,7 @@ public class PlayerMountCompanion : MonoBehaviour
             waterEffect = mount.AddComponent<PlayerWaterSubmersionEffect>();
 
         if (type >= MountedType.Blue && type <= MountedType.Red)
-            waterEffect.SetWaterSurfaceYOffset(0.125f);
+            waterEffect.SetWaterSurfaceYOffset(QuickRooms.Swamp ? QuickRooms.MountKnees : 0.125f);
     }
 
     #endregion

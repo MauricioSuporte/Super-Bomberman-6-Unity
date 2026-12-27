@@ -130,6 +130,7 @@ public sealed class OnlineRoomText
     public string DescMode(Assets.Scripts.Netcode.OnlineRoomMode mode) => mode switch
     {
         Assets.Scripts.Netcode.OnlineRoomMode.NormalGame => LanguageText("CO-OP STORY: CLEAR STAGES TOGETHER", "協力プレイでステージを進もう", "COOP: SUPEREN LAS FASES JUNTOS", "COOP: AVANCEM JUNTOS NAS FASES"),
+        Assets.Scripts.Netcode.OnlineRoomMode.Endless => LanguageText("CO-OP: ROUNDS WITHOUT END", "協力プレイ：終わりのないラウンド", "COOP: RONDAS SIN FIN", "COOP: RODADAS SEM FIM"),
         Assets.Scripts.Netcode.OnlineRoomMode.Roguelike => LanguageText("CO-OP: A NEW RUN EVERY TIME", "協力プレイ：毎回変わる冒険", "COOP: CADA PARTIDA ES DISTINTA", "COOP: CADA PARTIDA É DIFERENTE"),
         Assets.Scripts.Netcode.OnlineRoomMode.BossRush => LanguageText("CO-OP: DEFEAT THE BOSSES IN A ROW", "協力してボスを連続撃破", "COOP: DERROTEN A LOS JEFES SEGUIDOS", "COOP: DERROTEM OS CHEFES EM SEQUÊNCIA"),
         _ => LanguageText("LAST BOMBER STANDING WINS", "最後まで残った人の勝ち", "GANA EL ÚLTIMO BOMBER EN PIE", "VENCE O ÚLTIMO BOMBER DE PÉ")
@@ -161,6 +162,7 @@ public sealed class OnlineRoomText
     public string IdleTimeout => LanguageText("NO INPUT: ROOM CLOSES IN {0}", "操作なし: あと{0}で終了", "SIN ACTIVIDAD: CIERRE EN {0}", "SEM INPUTS: SALA ENCERRA EM {0}");
     public string TableModeName(Assets.Scripts.Netcode.OnlineRoomMode mode) => mode switch
     {
+        Assets.Scripts.Netcode.OnlineRoomMode.Endless => EndlessText.Get("Title"),
         Assets.Scripts.Netcode.OnlineRoomMode.Roguelike => LanguageText("ROGUELIKE", "ローグライク", "ROGUELIKE", "ROGUELIKE"),
         Assets.Scripts.Netcode.OnlineRoomMode.NormalGame => LanguageText("NORMAL", "ノーマル", "NORMAL", "NORMAL"),
         Assets.Scripts.Netcode.OnlineRoomMode.BossRush => LanguageText("BOSS RUSH", "ボスラッシュ", "BOSS RUSH", "BOSS RUSH"),
@@ -169,6 +171,7 @@ public sealed class OnlineRoomText
     public string ModeName(Assets.Scripts.Netcode.OnlineRoomMode mode) => mode switch
     {
         Assets.Scripts.Netcode.OnlineRoomMode.Roguelike => RogueText.Get("Title"),
+        Assets.Scripts.Netcode.OnlineRoomMode.Endless => EndlessText.Get("Title"),
         Assets.Scripts.Netcode.OnlineRoomMode.NormalGame => LanguageText("NORMAL GAME", "ノーマルゲーム", "JUEGO NORMAL", "JOGO NORMAL"),
         Assets.Scripts.Netcode.OnlineRoomMode.BossRush => LanguageText("BOSS RUSH", "ボスラッシュ", "BOSS RUSH", "BOSS RUSH"),
         _ => BattleMode

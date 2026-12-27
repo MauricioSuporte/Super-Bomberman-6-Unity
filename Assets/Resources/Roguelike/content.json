@@ -146,8 +146,8 @@
    ],
    "desc": [
     "1 extra relic option. 2 rerolls per run.",
-    "1 opção extra de artefato. 2 trocas por run.",
-    "1 opción extra de reliquia. 2 cambios por run.",
+    "1 opção extra de artefato. 2 trocas por partida.",
+    "1 opción extra de reliquia. 2 cambios por partida.",
     "レリックの選択肢+1。1ランに2回引き直し可能。"
    ],
    "effects": "choices:1;rerolls:2",
@@ -399,8 +399,8 @@
    ],
    "desc": [
     "+25% rare prizes. 1 reroll per run.",
-    "+25% de prêmios raros. 1 troca por run.",
-    "+25% de premios raros. 1 cambio por run.",
+    "+25% de prêmios raros. 1 troca por partida.",
+    "+25% de premios raros. 1 cambio por partida.",
     "レア報酬+25%。1ランに1回引き直し可能。"
    ],
    "effects": "luck:25;rerolls:1",
@@ -759,8 +759,8 @@
    ],
    "desc": [
     "Revive once per run.",
-    "Revive uma vez por run.",
-    "Revive una vez por run.",
+    "Revive uma vez por partida.",
+    "Revive una vez por partida.",
     "1ランに1回復活する。"
    ],
    "effects": "revive:1",
@@ -956,8 +956,8 @@
    ],
    "desc": [
     "Revive once this run.",
-    "Revive uma vez nesta run.",
-    "Revive una vez en esta run.",
+    "Revive uma vez nesta partida.",
+    "Revive una vez en esta partida.",
     "このラン中、1回復活する。"
    ],
    "effects": "revive:1",
@@ -1385,8 +1385,8 @@
    ],
    "desc": [
     "+1 reroll per run, per level.",
-    "+1 troca por run, por nível.",
-    "+1 cambio por run, por nivel.",
+    "+1 troca por partida, por nível.",
+    "+1 cambio por partida, por nivel.",
     "レベルごとに1ランの引き直し+1回。"
    ],
    "effects": "rerolls:1",
@@ -1450,8 +1450,8 @@
    ],
    "desc": [
     "Start each run with a random relic.",
-    "Começa cada run com um artefato sorteado.",
-    "Empieza cada run con una reliquia al azar.",
+    "Começa cada partida com um artefato sorteado.",
+    "Empieza cada partida con una reliquia al azar.",
     "ランダムなレリックを1つ持って開始。"
    ],
    "effects": "startRelic:1",

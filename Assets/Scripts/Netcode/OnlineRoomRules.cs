@@ -9,15 +9,15 @@ namespace Assets.Scripts.Netcode
         public const string LocalDirectory = "http://127.0.0.1:18081";
 
         public static bool IsValid(OnlineRoomMode mode) => mode is OnlineRoomMode.BattleMode or
-            OnlineRoomMode.NormalGame or OnlineRoomMode.BossRush or OnlineRoomMode.Roguelike;
+            OnlineRoomMode.NormalGame or OnlineRoomMode.BossRush or OnlineRoomMode.Roguelike or OnlineRoomMode.Endless;
 
         // How the form for a new room goes through them, like the title menu.
-        public static readonly OnlineRoomMode[] Order = { OnlineRoomMode.BattleMode, OnlineRoomMode.Roguelike, OnlineRoomMode.NormalGame, OnlineRoomMode.BossRush };
+        public static readonly OnlineRoomMode[] Order = { OnlineRoomMode.BattleMode, OnlineRoomMode.Roguelike, OnlineRoomMode.Endless, OnlineRoomMode.NormalGame, OnlineRoomMode.BossRush };
 
         public static int Capacity(OnlineRoomMode mode) => mode switch
         {
             OnlineRoomMode.BattleMode => 6,
-            OnlineRoomMode.NormalGame or OnlineRoomMode.BossRush or OnlineRoomMode.Roguelike => 4,
+            OnlineRoomMode.NormalGame or OnlineRoomMode.BossRush or OnlineRoomMode.Roguelike or OnlineRoomMode.Endless => 4,
             _ => throw new ArgumentOutOfRangeException(nameof(mode))
         };
 
@@ -27,7 +27,7 @@ namespace Assets.Scripts.Netcode
             if (index < 0) return OnlineRoomMode.BattleMode;
             if (index + 1 < args.Length && Enum.TryParse(args[index + 1], out OnlineRoomMode mode) && IsValid(mode))
                 return mode;
-            throw new ArgumentException("-room-mode must be BattleMode, NormalGame, BossRush or Roguelike.");
+            throw new ArgumentException("-room-mode must be BattleMode, NormalGame, BossRush, Roguelike or Endless.");
         }
 
         public static string DirectoryUrl(string configured)

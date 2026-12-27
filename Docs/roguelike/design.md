@@ -17,16 +17,21 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 - Ar dos mundos: calor em todo o Fogo e neve em todo o Gelo. Na luta contra o chefe passam tratores (mundo 1), há terremoto (mundo 2) e vento (mundo 3). O chefe usa paleta verde, vermelha/quente ou fria, conforme o mundo.
 - Elites perseguem o jogador mais perto pelo caminho mais curto. Quem não é chefe morre com a fumaça e o som dos mundos 1 e 2 do Normal Game.
 - Barra de vida: acima do sprite mais alto do dono, sem arredondar a posição; tamanho fixo, uma camada = 40 pontos. Camadas da última à primeira: vermelho, laranja, verde-limão, verde-água, azul, anil, violeta.
-- Bombas: 2 tipos no máximo, 3 níveis cada. Com duas no nível 3, vencer elite ou chefe funde as duas.
+- Bombas: 2 tipos no máximo, 3 níveis cada. Os dois tipos valem em toda bomba desde que são pegos; o visual alterna entre eles. A exceção é a Power: antes da fusão ela só vale na primeira bomba em campo. Com duas no nível 3, vencer elite ou chefe funde as duas: a Power passa a valer em todas e a Rubber deixa cópias. Search e Magnet também perseguem o bomber chefe.
+- Portas: a sala de elite mostra uma máscara, a do chefe do mundo mostra um bomber coroado, e a perigosa mostra a caveira do modo batalha. Os prêmios aparecem a 3 casas ou mais de quem está em pé, se houver lugar. O que mesmo assim surgir sob alguém só é pego depois que a pessoa sair e voltar.
+- Ritmo dos inimigos (`EnemyTemper`): todos andam 50% mais rápido, como no Hard do Normal Game. No mundo 2 viram em toda bifurcação. No mundo 3 também perseguem quem está a até 4 casas.
+- Chefe do mundo 1: usa a IA Easy, que percebe bombas tarde e por isso é fácil de acertar, com agressividade própria (`MakeDuelist`). Em toda luta de chefe surgem 2 itens, aos 8 e aos 24 s, longe de todos. O chefe também pode pegá-los.
+- Perigo marcado no chão sempre mostra o que vai cair e tem som: foguete para o fogo, bomba para a trilha, gelo para o frio. O aviso dura 1,2 s ou mais.
+- Pausa: esquerda e direita percorrem tudo o que o jogador carrega, com a descrição de cada item e os três níveis de cada bomba. É local em cada peer.
 
 | Bomba | Nv 1 | Nv 2 | Nv 3 |
 |---|---|---|---|
-| Power | alcance 5 | 10 | 15 (só a primeira bomba em campo, até fundir) |
+| Power | alcance 5 | 10 | 15 (até fundir, só a primeira bomba em campo) |
 | Pierce | atravessa 1 bloco | 2 | 3 (dano não cai ao atravessar inimigos) |
 | Control | atraso 1,0 s | 0,75 s | 0,5 s |
 | Rubber | 1 quique | 2 | 3 (fundida: quiques originais, cada quique livre deixa uma cópia) |
 | Magnet | puxa de 3 casas | 5 | 8 |
-| Search | persegue por 3 casas | 5 | 8 |
+| Search | persegue por 2 casas | 3 | 4 |
 
 ## Alvo de progressão
 

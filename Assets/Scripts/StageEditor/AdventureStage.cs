@@ -25,11 +25,13 @@ public sealed class AdventureStage : MonoBehaviour
         // Under the stage, like the enemies that are placed by hand.
         var parent = game.groundTilemap.transform.parent.parent;
         if (RogueRun.Active) RogueDirector.Create(game, map, parent);
+        if (EndlessRun.Active) EndlessDirector.Create(game);
         foreach (int cell in map.EnemyCells)
         {
             var kind = StageFoe.Load(map.Stage.Foe(cell));
             if (!kind || !kind.prefab) continue;
-            Spawn(kind.prefab, BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width), parent);
+            var enemy = Spawn(kind.prefab, BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width), parent);
+            if (EndlessRun.Active && EndlessRun.ExtraLife > 0 && enemy.TryGetComponent<CharacterHealth>(out var health)) health.life += EndlessRun.ExtraLife;
         }
     }
 
@@ -69,7 +71,7 @@ public sealed class AdventureStage : MonoBehaviour
     // A stage with blocks hides its portal under one of them. The others open it in the end.
     void ShowExit()
     {
-        if (RogueRun.Active || exitShown || game.PortalIsHidden || FindAnyObjectByType<EndStagePortal>()) return;
+        if (QuickRooms.Active || exitShown || game.PortalIsHidden || FindAnyObjectByType<EndStagePortal>()) return;
         exitShown = true;
         StartCoroutine(OpenExit());
     }
@@ -79,8 +81,10 @@ public sealed class AdventureStage : MonoBehaviour
         // Some enemies split when they fall. Their halves arrive a moment later and count too.
         do yield return new WaitForSeconds(1f);
         while (!game.AreAllEnemiesCleared());
-        game.PlacePortal(ExitCell());
+        PlaceExit();
     }
+
+    internal void PlaceExit() => game.PlacePortal(ExitCell());
 
     Vector3Int ExitCell()
     {

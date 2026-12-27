@@ -1,0 +1,41 @@
+# Modo infinito (Endless)
+
+Rodadas sem fim: o objetivo é chegar o mais longe possível. É um modo separado do Roguelike, com cena própria (`EndlessHub`), estado, HUD e recorde próprios. Funciona offline com 1 a 4 jogadores e online como sala cooperativa (`OnlineRoomMode.Endless`).
+
+## Regras
+
+- Valem as regras do Normal Game: uma explosão tira uma vida, os blocos escondem itens e o que foi coletado fica para a rodada seguinte.
+- O jogo começa com o básico e uma vida. Quem cai volta na rodada seguinte com o que tinha ao entrar. A partida acaba quando todos caem.
+- Quando o último inimigo cai, o portal abre no centro da arena (ou na casa livre mais perto, longe de quem está em pé). O jogador recolhe os itens com calma e entra quando quiser. Não há dança nem apresentação: a tela apaga em 0,25 s e a próxima rodada já começa jogando. Em grupo, o primeiro a entrar leva todos.
+- Morrer depois de vencer a rodada encerra a partida, mas a rodada conta.
+- A cada 10 rodadas há um bomber rival. A cada 5 muda o cenário. A rodada 8 de cada dezena é no escuro, quando o desenho da sala permite.
+
+## Dificuldade (`EndlessRooms`, `EndlessRun`)
+
+| O quê | Como cresce |
+| --- | --- |
+| Orçamento de inimigos | 4 + 1,1 por rodada, mais 45% por amigo |
+| Quantidade | 4 + 1 a cada 3 rodadas, mais 1 por amigo, até 12 |
+| Tipos | 3 por rodada; os caros e os de outros mundos entram aos poucos |
+| Velocidade | +4% por rodada, até +75% |
+| Comportamento (`EnemyTemper`) | rodada 9: viram em toda bifurcação; rodada 17: perseguem quem está a até 4 casas |
+| Vida | +1 a cada 20 rodadas, até +3 |
+| Rival | níveis Easy, Normal e Hard, com mais vida a cada vez |
+
+Os desenhos vêm de `rooms.txt`, do Roguelike, com `RogueRooms.Raise`. A semente define tudo.
+
+## Pântano
+
+No chão da arena 8 (`QuickRooms.Swamp`), nos dois modos, jogadores, montarias, bombas e inimigos ficam com água até o joelho. É o mesmo efeito da fase 3-1; a altura está em `QuickRooms.Knees`.
+
+## Recorde
+
+`EndlessRecord`, no perfil pessoal, guarda separadamente o melhor resultado sozinho e em grupo: rodadas vencidas e, no empate, o menor tempo. Online, cada jogador grava no próprio perfil.
+
+## Online
+
+`EndlessRun.State` viaja em `CoopSessionState.endless` e só o servidor escreve nele. O dono da sala escolhe entre jogar de novo e sair, com a mesma mensagem do Roguelike (`RogueChoice`).
+
+## Validar
+
+`RoguePlayCheck -rogueMode endless -roguePlayers N` joga rodadas iniciais, com rival e tardias. `python Tools/Roguelike/smoke_online.py --mode Endless` usa um servidor e dois clientes. `EndlessEditModeTests` cobre 40 rodadas por semente.

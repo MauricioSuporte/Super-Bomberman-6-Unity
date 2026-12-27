@@ -39,7 +39,10 @@ Leia o AGENTS.md, o [contrato offline/online](../../../Docs/multiplayer/contrato
 - Chave de efeito nova: acrescente em `RogueStat`, aplique em um só lugar e descreva no design.
 
 - Inimigo escolhe o primeiro passo no `Start`, antes de os blocos terem colisão. `EnemyMovementController.CheckFirstStep` olha de novo; mantenha isso para inimigos novos.
-- Som da run é local em cada peer. `PlaySfx` seria reenviado pelo servidor e soaria duas vezes.
+- Som que nasce do estado da run é local em cada peer (`RogueHud`). Som de um golpe no chão, que só o servidor conhece, sai por `RogueDirector.Hear` e o servidor o reenvia. Nunca use os dois para o mesmo som.
+- Nunca cause dano sem figura e som antes. Uma marca no chão sozinha não explica nada.
+- Em português e espanhol a palavra é "partida", nunca "run". O teste `OnlyEnglishSaysRun` cobra isso.
+- `RogueRooms.Raise` e `SetBoss` também servem ao modo infinito ([design](../../../Docs/endless/design.md)). `QuickRooms.Active` vale para os dois modos; `RogueRun.Active` só para este.
 - O bomber chefe relê vida e velocidade do estado salvo. Mude os dois lugares.
 - O chefe não pisca nem se divide: truque novo só recebe `"boss": true` se funcionar nele.
 
@@ -62,3 +65,9 @@ Barril e porta da caldeira não funcionam espelhados na vertical. Inimigos com m
 5. Peça a nota do agente `rogue-judge` e corrija o que ele apontar antes de entregar.
 
 Novo recurso visual em `Assets/Resources/Roguelike` ou inimigo novo: regenere os catálogos em Tools > Super Bomberman 6 > Online > Refresh Co-op Scene Catalogs. Mudança em `RogueState` ou em mensagens exige subir `ProtocolVersion` e `PROTOCOL` juntos.
+
+## Armadilhas dos dois modos
+
+- Uma cena sem `EventSystem` deixa os botões da tela do Android mortos. Toda cena nova de menu chama `MobileControlsRoot.EnsureEvents()`. Confira com `-rogueMode touch`, que toca nos botões desenhados.
+- As salas do Roguelike também servem ao modo infinito (`EndlessRooms`). Mexer em `RogueRooms.Raise` muda os dois.
+- Recompilar com o Editor em Play interrompe um `RoguePlayCheck`. Não edite `Assets` enquanto ele roda.

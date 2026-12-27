@@ -185,6 +185,14 @@ public class MobileControlsRoot : MonoBehaviour
         ApplyPlatformVisibility();
     }
 
+    // The touch buttons hear the fingers through an event system. A scene without its own calls this,
+    // or its menus do not answer to the buttons on a phone.
+    public static void EnsureEvents()
+    {
+        if (Instance && !UnityEngine.EventSystems.EventSystem.current && !FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>())
+            new GameObject("Touch events", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+    }
+
     static bool InStageEditor => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == StageTestPlay.EditorScene;
 
     // Below this shape (tablets) the buttons lie on top of the picture.

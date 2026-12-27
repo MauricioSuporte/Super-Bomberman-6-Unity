@@ -1202,7 +1202,11 @@ public sealed class BattleModeComController : MonoBehaviour
                 nextDecisionTime = Time.time;
         }
 
-        if (difficulty == BattleModeComputerLevel.Hard)
+        if (QuickRooms.Active && difficulty == BattleModeComputerLevel.Easy)
+        {
+            settings.MakeDuelist();
+        }
+        else if (difficulty == BattleModeComputerLevel.Hard)
         {
             ApplyHardAggressionSettings(settings);
         }
@@ -4507,7 +4511,7 @@ public sealed class BattleModeComController : MonoBehaviour
         }
 
         // Easy only approaches nearby opponents instead of hunting across the arena.
-        if ((settings.difficulty != BattleModeComputerLevel.Easy || targetDistance <= 4) &&
+        if ((settings.difficulty != BattleModeComputerLevel.Easy || settings.hunts || targetDistance <= 4) &&
             targetDistance <= settings.searchDepth + radius + 2 &&
             TryFindPath(myTile, targetTile, settings.searchDepth + 3, true, settings, null, out PathResult path) &&
             path.Distance > 0)

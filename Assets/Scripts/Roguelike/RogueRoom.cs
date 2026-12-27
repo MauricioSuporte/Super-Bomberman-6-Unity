@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 // One room drawn by hand, in the format of Docs/roguelike/design.md, and the variations a run may show of it.
@@ -124,7 +125,7 @@ public static class RogueRooms
 
     static T Any<T>(System.Random dice, IReadOnlyList<T> list) => list[dice.Next(list.Count)];
 
-    static void Shuffle<T>(System.Random dice, IList<T> list)
+    internal static void Shuffle<T>(System.Random dice, IList<T> list)
     {
         for (int i = list.Count - 1; i > 0; i--)
         {
@@ -167,22 +168,45 @@ public static class RogueRooms
         if (choices.Count == 0) return null;
         var drawing = Any(dice, choices).Mirrored(dice.Next(2) == 0, attempt < 12 && dice.Next(2) == 0);
 
+        var stage = Raise(drawing, dice, seed, world, players);
+        stage.id = stage.adventure = "rogue";
+        if (dark) stage.effects = (stage.effects | (int)CustomStage.Effect.Night) & ~(int)CustomStage.Effect.Darkness;
+        // The rival of each world brings the danger that goes with it.
+        if (kind == "boss" && world == 1) stage.rules |= (int)CustomStage.Rule.Tractors;
+        if (kind == "boss" && world == 2) stage.rules |= (int)CustomStage.Rule.Quake;
+        if (kind == "boss" && world == 3) stage.effects |= (int)CustomStage.Effect.Wind;
+
+        var plan = new Plan { stage = stage, room = drawing.id, reward = drawing.Cell('R'), doors = drawing.Cells('D').ToArray() };
+        if (kind == "boss") SetBoss(stage, dice, seed, world);
+        else Cast(plan, drawing, dice, index, world, place, danger, players, moreEnemies);
+
+        stage.Normalize();
+        var issues = new CustomLayout(stage).Issues;
+        foreach (var issue in issues)
+        {
+            // Enemies are placed by hand at a fair distance. The editor only asks for more than that.
+            if (issue.key is "EnemyNear") continue;
+            if (attempt == 23) Debug.LogError($"Room {drawing.id}: {issue.key} at {issue.cell}");
+            return null;
+        }
+        return plan;
+    }
+
+    // A drawing with the walls, blocks, pieces and air of a world. Nobody is inside yet.
+    // Everybody starts in a corner of their own, so the marks of the drawing move.
+    internal static CustomStage Raise(RogueRoom drawing, System.Random dice, int seed, int world, int players)
+    {
         var stage = CustomStage.Blank(drawing.id);
-        stage.id = "rogue";
-        stage.adventure = "rogue";
+        stage.adventure = drawing.id; // Four starts, not the six of a battle.
         var (look, wall, frame, block) = Look(seed, world);
         stage.ground = StageTiles.HasGround(look) ? look : "1";
         stage.wall = StageTiles.HasWall(wall) ? wall : "1";
         stage.block = StageTiles.HasBlock(block) ? block : "1";
         stage.frame = StageTiles.HasFrame(frame) ? frame : "1";
         stage.density = 0;
-        stage.effects = drawing.effects | (dark ? (int)CustomStage.Effect.Night : 0);
-        // The air of each world. Its rival brings the danger that goes with it.
+        stage.effects = drawing.effects;
         if (world == 2) stage.effects |= (int)CustomStage.Effect.Heat;
         if (world == 3) stage.effects |= (int)CustomStage.Effect.Snow;
-        if (kind == "boss" && world == 1) stage.rules |= (int)CustomStage.Rule.Tractors;
-        if (kind == "boss" && world == 2) stage.rules |= (int)CustomStage.Rule.Quake;
-        if (kind == "boss" && world == 3) stage.effects |= (int)CustomStage.Effect.Wind;
         if (stage.Has(CustomStage.Effect.Night)) stage.effects &= ~(int)CustomStage.Effect.Darkness;
         stage.customItems = true; // Blocks are only part of the scenery here.
         stage.items = new int[GameManager.BattleModeHiddenDropEntries.Length];
@@ -198,24 +222,82 @@ public static class RogueRooms
         stage.wallCells = new string(walls);
         stage.blockCells = new string(blocks);
         stage.gimmicks = new string(drawing.pieces);
+        TakeCorners(stage, drawing, dice, players);
+        // The layout keeps the closest shelter of every start free, as in the stage creator.
         Scatter(stage, drawing, dice);
+        return stage;
+    }
 
-        var plan = new Plan { stage = stage, room = drawing.id, reward = drawing.Cell('R'), doors = drawing.Cells('D').ToArray() };
-        int[] starts = { drawing.Cell('1'), drawing.Cell('2'), drawing.Cell('3'), drawing.Cell('4'), drawing.Cell('B'), -1 };
-        stage.spawns = starts;
-        if (kind == "boss") SetBoss(stage, dice, seed, world);
-        else Cast(plan, drawing, dice, index, world, place, danger, players, moreEnemies);
+    static int Steps(int one, int other) => Mathf.Abs(one % W - other % W) + Mathf.Abs(one / W - other / W);
 
-        stage.Normalize();
-        var issues = new CustomLayout(stage).Issues;
-        foreach (var issue in issues)
+    // How far enemies wait from a corner: one where somebody starts, or one that stays empty.
+    public const int FoeGap = 5, EmptyGap = 3;
+    internal static bool FarFromStarts(CustomStage stage, int cell, int players, int extra)
+    {
+        for (int slot = 0; slot < CustomStage.BossStart; slot++)
+            if (Steps(stage.spawns[slot], cell) < (slot < players ? FoeGap + extra : EmptyGap)) return false;
+        return true;
+    }
+
+    // Open floor that players can reach, with nothing on it.
+    static bool OpenFloor(CustomLayout layout, int cell)
+    {
+        int x = cell % W, y = cell / W;
+        return !layout.IsWall(x, y) && !layout.HasFootprint(x, y) && layout.Gimmick(x, y) == CustomStage.Empty && layout.Reaches(x, y) && layout.Stage.blockCells[cell] == CustomStage.Empty;
+    }
+
+    static void TakeCorners(CustomStage stage, RogueRoom drawing, System.Random dice, int players)
+    {
+        const int H = CustomStage.Height;
+        int from = drawing.Cell('1'), boss = drawing.Cell('B');
+        stage.spawns = new[] { from, drawing.Cell('2'), drawing.Cell('3'), drawing.Cell('4'), boss, -1 };
+        var floor = new CustomLayout(stage);
+        for (int i = 0; i < CustomStage.Cells; i++) if (drawing.map[i] is '1' or '2' or '3' or '4') drawing.map[i] = '.';
+
+        // The first player takes the corner closest to the drawn start, the second one the opposite corner.
+        int near = (from % W * 2 >= W ? 1 : 0) + (from / W * 2 >= H ? 2 : 0);
+        var corners = new[] { near, 3 - near, near ^ 1, near ^ 2 };
+        for (int slot = 0; slot < CustomStage.BossStart; slot++)
         {
-            // Enemies are placed by hand at a fair distance. The editor only asks for more than that.
-            if (issue.key is "EnemyNear") continue;
-            if (attempt == 23) Debug.LogError($"Room {drawing.id}: {issue.key} at {issue.cell}");
-            return null;
+            int corner = (corners[slot] & 2) / 2 * (H - 1) * W + (corners[slot] & 1) * (W - 1);
+            var places = new List<int>();
+            for (int i = 0; i < CustomStage.Cells; i++) if (drawing.map[i] is '.' or 'e' or 'h' && OpenFloor(floor, i)) places.Add(i);
+            places.Sort((one, two) => Steps(one, corner) != Steps(two, corner) ? Steps(one, corner).CompareTo(Steps(two, corner)) : one.CompareTo(two));
+            foreach (int cell in places)
+            {
+                if (Array.IndexOf(stage.spawns, cell, 0, slot) >= 0) continue;
+                stage.spawns[slot] = cell;
+                // A bomb at the start always leaves a way to hide.
+                if (!new CustomLayout(stage).Issues.Any(issue => issue.cell == cell && issue.key.StartsWith("Spawn", StringComparison.Ordinal))) break;
+            }
         }
-        return plan;
+        for (int slot = 0; slot < CustomStage.BossStart; slot++) drawing.map[stage.spawns[slot]] = (char)('1' + slot);
+
+        // Whoever would wait too close to a corner waits somewhere else.
+        var moved = new List<char>();
+        int posts = 0;
+        for (int i = 0; i < CustomStage.Cells; i++)
+        {
+            if (drawing.map[i] is not ('e' or 'h' or 'E')) continue;
+            posts++;
+            if (FarFromStarts(stage, i, players, 0)) continue;
+            moved.Add(drawing.map[i]);
+            drawing.map[i] = '.';
+        }
+        // The marks that a start took.
+        for (; posts < drawing.size; posts++) moved.Add('e');
+        var free = new List<int>();
+        for (int i = 0; i < CustomStage.Cells; i++)
+            if (drawing.map[i] == '.' && OpenFloor(floor, i) && FarFromStarts(stage, i, players, 1)) free.Add(i);
+        Shuffle(dice, free);
+        foreach (char mark in moved)
+        {
+            int cell = free.FindIndex(place => !Array.Exists(new[] { -1, 1, -W, W }, step => place + step is >= 0 and < CustomStage.Cells && drawing.map[place + step] is 'e' or 'h' or 'E' or 'B'));
+            if (cell < 0) cell = free.Count - 1;
+            if (cell < 0) break;
+            drawing.map[free[cell]] = mark;
+            free.RemoveAt(cell);
+        }
     }
 
     // Half of the blocks of a battle arena. Both sides receive the same ones, so the room still looks drawn and not spilled.
@@ -313,7 +395,7 @@ public static class RogueRooms
         return Array.FindAll(colours[Mathf.Clamp(world, 1, 3) - 1], skin => BomberSkinResourceCatalog.IsGeneratedSkin(bomber, (BomberSkin)skin));
     }
 
-    static void SetBoss(CustomStage stage, System.Random dice, int seed, int world)
+    internal static void SetBoss(CustomStage stage, System.Random dice, int seed, int world)
     {
         stage.boss = (int)StageBoss.Kind.Bomber;
         var balance = RogueContent.Balance;
@@ -326,7 +408,8 @@ public static class RogueRooms
         var colours = BossColours((BomberCharacter)stage.bossCharacter, world);
         stage.bossSkin = colours.Length > 0 ? Any(dice, colours) : StageBoss.NextSkin(stage.bossCharacter, 1, 1);
         var items = new int[StageBoss.Items.Length];
-        items[0] = world;          // Bombs, fire and speed grow with the world.
+        // More bombs, fire and speed with every world. With fewer bombs the first rival would only wait for its own.
+        items[0] = Mathf.Max(2, world);
         items[1] = 1 + world;
         items[2] = world;
         items[3] = 1;

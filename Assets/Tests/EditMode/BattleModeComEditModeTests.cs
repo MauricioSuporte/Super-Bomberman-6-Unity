@@ -3174,6 +3174,7 @@ public abstract class BattleModeComEditModeTests
         {
             expected[i] = fields[i].GetValue(playerTwo);
             object changed = fields[i].FieldType == typeof(float) ? (object)(-123f) :
+                fields[i].FieldType == typeof(bool) ? !(bool)expected[i] :
                 fields[i].FieldType == typeof(int) ? -123 : (object)(BattleModeComputerLevel)(-123);
             fields[i].SetValue(playerOne, changed);
         }

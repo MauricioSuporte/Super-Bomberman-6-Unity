@@ -49,3 +49,8 @@ MonoBehaviour:
   fusion: {fileID: 8300000, guid: f5ec32b08ca2c39d394a0f35f3225045, type: 3}
   lost: {fileID: 8300000, guid: 3baefb052f7e7e8c4ae393dcef7ff99f, type: 3}
   won: {fileID: 8300000, guid: 47ce6d56094193cc3753c85fdc1f6b70, type: 3}
+  relic: {fileID: 8300000, guid: 3cbb3a4c73de469e8563a13950dd4853, type: 3}
+  curse: {fileID: 8300000, guid: 6723f11820fa45e7be0dca5c92d75104, type: 3}
+  bombSet: {fileID: 8300000, guid: da95ad1eaf576a54599d96cc59b94c11, type: 3}
+  iceWarning: {fileID: 8300000, guid: 29d5d8cb38794f31815bf00ff9b9d7b4, type: 3}
+  ice: {fileID: 8300000, guid: b5434ed8d4b64c70ae88831a72a8f8f8, type: 3}

@@ -202,6 +202,7 @@ public class TitleScreenController : MonoBehaviour
     public bool BossRushRequested { get; private set; }
     public bool BattleModeRequested { get; private set; }
     public bool RogueRequested { get; private set; }
+    public bool EndlessRequested { get; private set; }
     public bool StageCreatorRequested { get; private set; }
     public bool OnlineRequested { get; private set; }
     public bool AchievementsRequested { get; private set; }
@@ -251,9 +252,10 @@ public class TitleScreenController : MonoBehaviour
     const int GAME_MODE_IDX_NORMAL = 0;
     const int GAME_MODE_IDX_BATTLE = 1;
     const int GAME_MODE_IDX_ROGUE = 2;
-    const int GAME_MODE_IDX_BOSS_RUSH = 3;
-    const int GAME_MODE_IDX_STAGE_CREATOR = 4;
-    const int GAME_MODE_IDX_ONLINE = 5;
+    const int GAME_MODE_IDX_ENDLESS = 3;
+    const int GAME_MODE_IDX_BOSS_RUSH = 4;
+    const int GAME_MODE_IDX_STAGE_CREATOR = 5;
+    const int GAME_MODE_IDX_ONLINE = 6;
 
     const int OPTIONS_IDX_CONTROLS = 0;
     const int OPTIONS_IDX_LANGUAGE = 1;
@@ -318,7 +320,7 @@ public class TitleScreenController : MonoBehaviour
     float ScaledFloat(float baseValue) => baseValue * _currentUiScale;
     Vector2 ScaledVec(Vector2 v) => v * _currentUiScale;
 
-    int MenuFontSizeScaled => ScaledFont(Mathf.Max(10, menuFontSize - (menuMode == MenuMode.GameModes ? 7 : menuMode == MenuMode.Video ? 4 : 0)));
+    int MenuFontSizeScaled => ScaledFont(Mathf.Max(10, menuFontSize - (menuMode == MenuMode.GameModes ? 12 : menuMode == MenuMode.Video ? 4 : 0)));
     int PushStartFontSizeScaled => ScaledFont(pushStartFontSize);
     float PushStartYOffsetScaled => ScaledFloat(pushStartYOffset);
     Vector2 MenuAnchoredPosScaled => ScaledVec(menuAnchoredPos);
@@ -861,6 +863,8 @@ public class TitleScreenController : MonoBehaviour
             pos.x = 0f;
 
         pos.y += menuExtraYOffset * relY;
+        // The longest list goes a little up, away from the heads below it.
+        if (menuMode == MenuMode.GameModes) pos.y += 20f * relY;
 
         menuRect.anchorMin = new Vector2(0.5f, 0.5f);
         menuRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -1252,7 +1256,7 @@ public class TitleScreenController : MonoBehaviour
 
         NormalGameRequested = false;
         BossRushRequested = false;
-        BattleModeRequested = RogueRequested = StageCreatorRequested = false;
+        BattleModeRequested = RogueRequested = EndlessRequested = StageCreatorRequested = false;
         OnlineRequested = false;
         AchievementsRequested = false;
         ExitRequested = false;
@@ -1583,7 +1587,7 @@ public class TitleScreenController : MonoBehaviour
 
         NormalGameRequested = false;
         BossRushRequested = false;
-        BattleModeRequested = RogueRequested = StageCreatorRequested = false;
+        BattleModeRequested = RogueRequested = EndlessRequested = StageCreatorRequested = false;
         OnlineRequested = false;
         AchievementsRequested = false;
         ExitRequested = false;
@@ -2067,10 +2071,11 @@ public class TitleScreenController : MonoBehaviour
                     if (cursorRenderer != null)
                         yield return PlayCursorConfirm();
 
-                    if (menuIndex is GAME_MODE_IDX_BATTLE or GAME_MODE_IDX_ROGUE or GAME_MODE_IDX_STAGE_CREATOR)
+                    if (menuIndex is GAME_MODE_IDX_BATTLE or GAME_MODE_IDX_ROGUE or GAME_MODE_IDX_ENDLESS or GAME_MODE_IDX_STAGE_CREATOR)
                     {
                         BattleModeRequested = menuIndex == GAME_MODE_IDX_BATTLE;
                         RogueRequested = menuIndex == GAME_MODE_IDX_ROGUE;
+                        EndlessRequested = menuIndex == GAME_MODE_IDX_ENDLESS;
                         StageCreatorRequested = menuIndex == GAME_MODE_IDX_STAGE_CREATOR;
                         yield return StartSelectedGameFlow();
                         yield break;
@@ -2545,6 +2550,7 @@ public class TitleScreenController : MonoBehaviour
                 $"<size={size}>{normal}</size>\n" +
                 $"<size={size}>{battleMode}</size>\n" +
                 $"<size={size}><color=#{baseRgb}FF>{RogueText.Get("Title")}</color></size>\n" +
+                $"<size={size}><color=#{baseRgb}FF>{EndlessText.Get("Title")}</color></size>\n" +
                 $"<size={size}>{bossRush}</size>\n" +
                 $"<size={size}><color=#{baseRgb}FF>{StageText.StageCreator}</color></size>\n" +
                 $"<size={size}>{online}</size>" +

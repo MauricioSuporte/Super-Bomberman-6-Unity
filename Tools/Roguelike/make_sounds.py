@@ -101,6 +101,14 @@ def main():
     s.add(.55, kick(), 1).add(.55, crash(), .7).add(.55, brass([60, 67, 72, 76], 1.0, 3400), 1)
     for i, k in enumerate((84, 88, 91, 96)): s.add(.6 + i * .08, bell(k), .5, .4 * (-1) ** i)
     s.save("Fusion")
+    # An artefact: a soft knock, then a small bright figure that opens.
+    s = Sound(1.3); s.add(0, kick(), .35).add(0, sweep(900, 7000, .3), .22)
+    for i, k in enumerate((76, 83, 88, 95)): s.add(.06 + i * .075, spark(k), .6, .35 * (-1) ** i)
+    s.add(.42, bell(100), .3).add(.42, brass([64, 71, 76], .55, 2600), .5); s.save("Relic")
+    # A curse: something good on top and something wrong under it.
+    s = Sound(1.7); s.add(0, sweep(5000, 260, .6, .8), .5).add(.05, brass([40, 46, 52], .5, 1300), 1).add(.05, kick(), .9)
+    for i, k in enumerate((87, 81, 84, 78)): s.add(.12 + i * .1, spark(k), .42, .5 * (-1) ** i)
+    s.add(.62, brass([39, 45, 51, 54], .75, 1100), 1.1).add(.62, kick(), 1).add(.66, bell(69), .3); s.save("Curse")
     # The end of a run, twice. The bad one still looks up at the end: there is always another run.
     s = Sound(2.6)
     for i, k in enumerate((67, 63, 60, 55)): s.add(i * .2, spark(k + 12), .7, .2 * (-1) ** i)

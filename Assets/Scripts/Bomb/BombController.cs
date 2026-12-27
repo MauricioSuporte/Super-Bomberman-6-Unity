@@ -1256,7 +1256,7 @@ public partial class BombController : MonoBehaviour
     {
         if (!bomb.Rogue.Fused || bomb.IsExtra || !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
         var charge = bomb.Rogue;
-        twinOf = new RogueBombs.Charge { first = charge.first, second = charge.second, levels = charge.levels, player = charge.player };
+        twinOf = new RogueBombs.Charge { first = charge.first, second = charge.second, Fused = true, levels = charge.levels, player = charge.player };
         try
         {
             TryPlaceBombAtIgnoringInputLock(place, out _, consumeBomb: false, playSfx: false, trackOwnerBombTraversal: false);

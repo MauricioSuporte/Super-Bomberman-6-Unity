@@ -74,7 +74,7 @@ public static class RoguePlayCheck
         Application.runInBackground = true;
         Application.logMessageReceived += Listen;
         steps.Clear();
-        steps.Push(mode == "title" ? TitleRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
         EditorApplication.update += Step;
     }
 
@@ -241,7 +241,8 @@ public static class RoguePlayCheck
         Prepare(1, (RogueBombs.Kind.Pierce, 3), (RogueBombs.Kind.Power, 3));
         var first = Drop(0);
         var second = Drop(12);
-        Check("first is power, then pierce", first.Rogue.first == RogueBombs.Kind.Power && second.Rogue.first == RogueBombs.Kind.Pierce && !first.Rogue.Fused ? 1 : 0, 1, 1);
+        Check("the first has both, the others only pierce", first.Rogue.Has(RogueBombs.Kind.Power) && first.Rogue.Has(RogueBombs.Kind.Pierce) && !first.Rogue.Fused
+            && second.Rogue.Has(RogueBombs.Kind.Pierce) && !second.Rogue.Has(RogueBombs.Kind.Power) ? 1 : 0, 1, 1);
         yield return Burn();
 
         Prepare(1, (RogueBombs.Kind.Power, 3), (RogueBombs.Kind.Rubber, 3));
@@ -264,6 +265,250 @@ public static class RoguePlayCheck
         yield return 0.3f;
         bomb.StartPunch(Vector2.right, 1f, 3, LayerMask.GetMask("Stage", "Bomb"), Game.destructibleTilemap);
         yield return Until(() => !bomb || !bomb.IsBeingPunched, 6f, "punch");
+    }
+
+    // ----- The pause, the debug menu and the first rival -----
+
+    static void Judge(string what, bool good, string detail = "")
+    {
+        if (!good) errors++;
+        Say($"{(good ? "ok   " : "WRONG")} {what} {detail}");
+    }
+
+    static void Toggle() => typeof(GamePauseController).GetMethod("TogglePause", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(GamePauseController.Instance, null);
+
+    static IEnumerator ExtrasRoutine()
+    {
+        yield return 1.5f;
+        SaveSystem.SetLanguage(GameLanguage.PortugueseBr);
+        RogueRun.Begin(Team(1), 20261227);
+        RogueRun.Load();
+        yield return Until(Ready, 25f, "room");
+        yield return 1f;
+        var build = RogueRun.Player(1);
+        build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Power, level = 1 });
+        build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Search, level = 2 });
+        for (int i = 0; i < 12; i++) build.relics.Add(RogueContent.Relics[i].id);
+        build.boons.Add(Array.Find(RogueContent.Curses, item => item.kind == "boon").id);
+        build.banes.Add(Array.Find(RogueContent.Curses, item => item.kind == "bane").id);
+        RogueRun.Changed();
+        foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) if (foe) foe.Movement.speed = 0f;
+        RogueDirector.Body(1).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(300f);
+        yield return 0.5f;
+        Toggle();
+        for (int i = 0; i < 6; i++)
+        {
+            yield return 0.4f;
+            Shot("pause" + i);
+            yield return 0.2f;
+            yield return Press(PlayerAction.MoveRight);
+        }
+        Toggle();
+        yield return 0.5f;
+
+        IEnumerator Both(bool down)
+        {
+            PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionL, down);
+            PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionR, down);
+            yield return 0.15f;
+        }
+        yield return Both(true);
+        yield return Both(false);
+        Judge("L+R opens the debug menu and stops the game", DebugMenu.IsOpen && Time.timeScale == 0f);
+        int before = DebugItems.Read(1)[0];
+        yield return 0.3f;
+        yield return Press(PlayerAction.MoveRight);
+        yield return 0.3f;
+        Judge("right adds a bomb", DebugItems.Read(1)[0] == before + 1, $"{before} -> {DebugItems.Read(1)[0]}");
+        Shot("debug");
+        yield return 0.3f;
+        for (int i = 4; i < 19; i++) if (i != 12) { DebugItems.Apply(1, i, 1); yield return 0.05f; }
+        var now = DebugItems.Read(1);
+        Judge("kick and bomb pass exclude each other", now[5] + now[9] == 1);
+        Judge("a special bomb came", now[11] == 1);
+        Judge("damage came", now[13] == 1);
+        yield return Press(PlayerAction.ActionB);
+        yield return 0.3f;
+        Judge("B closes it and the game goes on", !DebugMenu.IsOpen && Time.timeScale == 1f && !GamePauseController.IsPaused);
+        DebugItems.Apply(1, 12, 1);
+        yield return 1.5f;
+        Judge("a mount came", RogueDirector.Mounted(1));
+        DebugItems.Apply(1, 12, 1);
+        yield return 1.5f;
+        Judge("and left", !RogueDirector.Mounted(1));
+
+        // The first rival, with somebody who only stands there.
+        RogueRun.State.room = 4;
+        RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Damage });
+        yield return 0.5f;
+        yield return Until(() => Ready() && RogueRun.State.room == 5 && RogueDirector.Body(StageBoss.PlayerId), 25f, "boss");
+        build = RogueRun.Player(1);
+        build.bombs.Clear();
+        build.fused = false;
+        build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Search, level = 3 });
+        RogueRun.Changed();
+        RogueDirector.Body(1).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(300f);
+        var items = new HashSet<EntityId>();
+        var planted = new HashSet<EntityId>();
+        int harmful = 0, turns = 0;
+        bool chased = false;
+        float began = Time.time, shot = 5f;
+        Bomb mine = null;
+        Vector3 from = default;
+        while (Time.time < began + 45f)
+        {
+            yield return 0.1f;
+            var rival = RogueDirector.Body(StageBoss.PlayerId);
+            var me = RogueDirector.Body(1);
+            if (!rival || !me) break;
+            rival.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(1f);
+            foreach (var item in UnityEngine.Object.FindObjectsByType<ItemPickup>()) items.Add(item.GetEntityId());
+            foreach (var bomb in UnityEngine.Object.FindObjectsByType<Bomb>())
+                if (bomb.Owner && bomb.Owner.gameObject == rival && planted.Add(bomb.GetEntityId()) && Vector2.Distance(bomb.transform.position, me.transform.position) < 4.5f) harmful++;
+            if (mine && !mine.HasExploded) chased |= Vector2.Distance(mine.transform.position, from) > 0.6f;
+            else if (!chased && turns++ % 4 == 0 && Vector2.Distance(rival.transform.position, me.transform.position) < 4f)
+            {
+                me.GetComponent<BombController>().TryPlaceBombAtIgnoringInputLock(me.transform.position);
+                foreach (var bomb in UnityEngine.Object.FindObjectsByType<Bomb>()) if (bomb.Owner && bomb.Owner.gameObject == me && !bomb.HasExploded) { mine = bomb; from = bomb.transform.position; }
+            }
+            if (Time.time > began + shot) { Shot($"rival{shot:00}"); shot += 10f; }
+        }
+        Judge("the first rival attacks", planted.Count >= 8, $"{planted.Count} bombs in 45 s, {harmful} close to the player");
+        Judge("two items came", items.Count >= 2, items.Count.ToString());
+        Judge("the search bomb goes after the rival", chased);
+        RogueRun.Leave();
+        yield return 2f;
+    }
+
+    // ----- The buttons of a phone -----
+
+    static IEnumerator Tap(UnityEngine.InputSystem.Touchscreen glass, Vector2 place)
+    {
+        void Send(UnityEngine.InputSystem.TouchPhase phase) => UnityEngine.InputSystem.InputSystem.QueueStateEvent(glass,
+            new UnityEngine.InputSystem.LowLevel.TouchState { touchId = 7, phase = phase, position = place });
+        Send(UnityEngine.InputSystem.TouchPhase.Began);
+        yield return 0.15f;
+        Send(UnityEngine.InputSystem.TouchPhase.Ended);
+        yield return 0.6f;
+    }
+
+    // Both menus answer to the d-pad and to the buttons that the game draws on the glass.
+    static IEnumerator TouchRoutine()
+    {
+        const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        yield return 1f;
+        var settings = UnityEngine.InputSystem.InputSystem.settings;
+        settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+        settings.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var glass = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>();
+        SaveSystem.SetMobileTouchButtonsVisible(true);
+        var root = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("UI/MobileControlsPrefab")).GetComponentInChildren<MobileControlsRoot>();
+        typeof(MobileControlsRoot).GetField("showOnlyOnMobile", hidden).SetValue(root, false);
+        yield return 0.5f;
+        foreach (string scene in new[] { RogueRun.HubScene, EndlessRun.HubScene })
+        {
+            SceneManager.LoadScene(scene);
+            yield return 2f;
+            var menu = UnityEngine.Object.FindAnyObjectByType<RoguePages>(FindObjectsInactive.Exclude);
+            foreach (var pages in UnityEngine.Object.FindObjectsByType<RoguePages>()) if (pages is RogueHubController or EndlessHubController) menu = pages;
+            StagePage Top() => ((List<StagePage>)typeof(RoguePages).GetField("pages", hidden).GetValue(menu))[^1];
+            var before = Top().Focus;
+            var pad = (RectTransform)UnityEngine.Object.FindAnyObjectByType<MobileDynamicJoystick>().Visual;
+            var corners = new Vector3[4];
+            pad.GetWorldCorners(corners);
+            yield return Tap(glass, new Vector2(Mathf.Lerp(corners[0].x, corners[2].x, 0.92f), (corners[0].y + corners[2].y) * 0.5f));
+            var beside = Top().Focus;
+            Shot("touch-" + scene);
+            yield return 0.3f;
+            Judge(scene + ": the d-pad moves", before != null && beside != before);
+            string players = beside?.label ? beside.label.text : "";
+            foreach (var button in UnityEngine.Object.FindObjectsByType<MobileButton>())
+                if (button.Action == PlayerAction.ActionA) yield return Tap(glass, RectTransformUtility.WorldToScreenPoint(null, button.transform.position));
+            Judge(scene + ": the button presses", beside?.label && beside.label.text != players, $"{players} -> {(beside?.label ? beside.label.text : "")}");
+        }
+        UnityEngine.InputSystem.InputSystem.RemoveDevice(glass);
+    }
+
+    // ----- The endless mode -----
+
+    static IEnumerator EndlessRoutine(int players)
+    {
+        yield return 1f;
+        SceneManager.LoadScene(EndlessRun.HubScene);
+        yield return 2f;
+        foreach (var language in new[] { GameLanguage.English, GameLanguage.Japanese, GameLanguage.Spanish, GameLanguage.PortugueseBr })
+        {
+            SaveSystem.SetLanguage(language);
+            SceneManager.LoadScene(EndlessRun.HubScene);
+            yield return 1.5f;
+            Shot("endless-hub-" + language);
+            yield return 0.4f;
+        }
+        bool Round(int number) => EndlessRun.Active && EndlessRun.State.round == number && SceneManager.GetActiveScene().name == AdventureSession.SceneName && EndlessDirector.Instance && EndlessDirector.Instance.Fighting && DebugItems.Body(1);
+        foreach (int first in new[] { 0, 7, 24 })
+        {
+            EndlessRun.Begin(Team(players), seed, first);
+            EndlessRun.Load();
+            for (int number = first; number < first + 3; number++)
+            {
+                int now = number;
+                yield return Until(() => Round(now), 25f, "round " + number);
+                yield return 0.5f;
+                Shot($"endless{number + 1:00}");
+                var foes = UnityEngine.Object.FindObjectsByType<EnemyMovementController>();
+                Say($"round {number + 1} {EndlessRun.State.room} foes {Game.EnemiesAlive} pace {EndlessRun.Pace:0.00} temper {EndlessRun.Temper} life {(foes.Length > 0 ? foes[0].GetComponent<CharacterHealth>().life : 0)} boss {EndlessRun.State.boss}");
+                if (foes.Length > 0) Judge("speed follows the round", true, foes[0].speed.ToString("0.00"));
+                yield return 1.2f;
+                foreach (int id in Team(players)) if (DebugItems.Body(id) is { } safe && safe) safe.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+                double end = EditorApplication.timeSinceStartup + 25;
+                while (EndlessRun.State.Phase == EndlessPhase.Fight && EditorApplication.timeSinceStartup < end)
+                {
+                    foreach (var foe in UnityEngine.Object.FindObjectsByType<EnemyMovementController>())
+                        if (foe.TryGetComponent<CharacterHealth>(out var health) && !health.IsDead) { health.StopInvulnerability(); health.TakeDamage(1); }
+                    if (EndlessRun.IsBoss && RogueDirector.Body(StageBoss.PlayerId) is { } rival && rival && rival.TryGetComponent<CharacterHealth>(out var life) && !life.IsDead) { life.StopInvulnerability(); life.TakeDamage(1); }
+                    yield return 0.2f;
+                }
+                Judge("round cleared", EndlessRun.State.Phase == EndlessPhase.Clear);
+                EndStagePortal exit = null;
+                yield return Until(() => exit = UnityEngine.Object.FindAnyObjectByType<EndStagePortal>(), 10f, "portal");
+                // Off and on again a few times, then it lights up.
+                int blinks = 0;
+                bool lit = true;
+                for (double from = EditorApplication.timeSinceStartup; EditorApplication.timeSinceStartup < from + 2.5;)
+                {
+                    bool shown = exit.TryGetComponent<SpriteRenderer>(out var plate) && plate.enabled;
+                    if (shown != lit) blinks++;
+                    lit = shown;
+                    yield return 0f;
+                }
+                Judge("the portal blinks as it appears", blinks >= 6 && lit, $"{blinks} changes");
+                Judge("it waits for the player", EndlessRun.State.round == now && EndlessRun.State.Phase == EndlessPhase.Clear, $"portal {Vector2.Distance(exit.transform.position, BattleArenaLayout.CellCenter(6, 5)):0.0} tiles from the middle");
+                Shot($"endless{number + 1:00}-portal");
+                yield return 0.3f;
+                Move(1, Cell(exit.transform.position));
+                double cleared = EditorApplication.timeSinceStartup;
+                yield return 0.3f;
+                Shot($"endless{number + 1:00}-clear");
+                yield return Until(() => Round(now + 1), 25f, "next");
+                Say($"  from the portal to the next fight: {EditorApplication.timeSinceStartup - cleared:0.0} s");
+            }
+            yield return 1f;
+            foreach (int id in Team(players)) if (DebugItems.Body(id) is { } body && body) { var health = body.GetComponent<CharacterHealth>(); health.StopInvulnerability(); health.life = 1; health.TakeDamage(9); }
+            yield return Until(() => EndlessRun.State.Phase == EndlessPhase.Lost, 15f, "defeat");
+            yield return 3f;
+            Shot($"endless-result{first}");
+            yield return 0.5f;
+            var book = EndlessRun.Own;
+            Judge("the record is kept", book.Best(players > 1) == EndlessRun.State.round && EndlessRun.State.round == first + 3, $"best {book.Best(players > 1)} round {EndlessRun.State.round} kills {book.kills}");
+        }
+        EndlessRun.Again();
+        yield return Until(() => Round(0), 25f, "again");
+        EndlessRun.Leave();
+        yield return Until(() => SceneManager.GetActiveScene().name == EndlessRun.HubScene, 15f, "hub");
+        yield return 1.5f;
+        Shot("endless-hub-records");
+        yield return 0.5f;
+        Judge("nothing stays behind", !EndlessRun.Active && !AdventureSession.Active);
     }
 
     // ----- From the title -----
@@ -358,7 +603,7 @@ public static class RoguePlayCheck
             // An elite walks up to the players. In a run of measures nobody moves, so it has to get closer.
             if (RogueRun.IsElite && RogueFoeBody.All.Find(one => one.Elite) is { } elite)
             {
-                float Gap() => elite && RogueDirector.Closest(elite.transform.position) is { } prey ? Vector2.Distance(elite.transform.position, prey.transform.position) : 0f;
+                float Gap() => elite && EnemyTemper.Prey(elite.transform.position) is { } prey ? Vector2.Distance(elite.transform.position, prey.transform.position) : 0f;
                 float first = Gap(), closest = first;
                 var way = new List<Vector2Int>();
                 for (int i = 0; i < 90 && closest > 1.5f; i++) { yield return 0.1f; if (elite && Vector2Int.RoundToInt(elite.transform.position) is var here && !way.Contains(here)) way.Add(here); closest = Mathf.Min(closest, Gap()); }

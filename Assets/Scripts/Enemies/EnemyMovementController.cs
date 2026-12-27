@@ -109,6 +109,14 @@ public class EnemyMovementController : MonoBehaviour, IKillable
     protected void ApplyCampaignDifficultyModifiers(CharacterHealth targetHealth)
     {
         RogueFoeBody.Adopt(this);
+        QuickRooms.Wade(this);
+        if (!campaignDifficultyModifiersApplied && EnemyTemper.Hurries(this))
+        {
+            campaignDifficultyModifiersApplied = true;
+            campaignDifficultySpeedMultiplier = EnemyTemper.Pace;
+            speed *= campaignDifficultySpeedMultiplier;
+        }
+
         if (campaignDifficultyModifiersApplied || !UsesHardCampaignModifiers())
             return;
 
@@ -228,15 +236,20 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         DecideNextTile();
     }
 
-    // An elite of the Roguelike mode looks for the closest player instead of wandering. A charge keeps its line.
+    // An elite of the Roguelike mode looks for the closest player instead of wandering, and so does everybody
+    // close to one in the last world. A charge keeps its line.
     protected virtual bool CanHunt => true;
     static readonly Queue<Vector2> huntQueue = new();
     static readonly Dictionary<Vector2Int, Vector2> huntSteps = new();
+    float huntedAt = -1f;
 
-    void Hunt()
+    protected void Hunt()
     {
-        if (!RogueFoeBody.Hunts(this) || !CanHunt || (targetTile - rb.position).sqrMagnitude < 0.25f) return;
-        Vector2 step = HuntStep();
+        if (huntedAt == Time.fixedTime || !CanHunt || (targetTile - rb.position).sqrMagnitude < 0.25f) return;
+        int reach = EnemyTemper.Reach(this, rb.position);
+        if (reach == 0) return;
+        huntedAt = Time.fixedTime;
+        Vector2 step = HuntStep(reach);
         if (step == Vector2.zero) return;
         direction = step;
         UpdateSpriteDirection(direction);
@@ -244,9 +257,9 @@ public class EnemyMovementController : MonoBehaviour, IKillable
     }
 
     // First step of the shortest way. When blocks or bombs close every way, of the one that ends closest to the player.
-    Vector2 HuntStep()
+    Vector2 HuntStep(int reach)
     {
-        var prey = RogueDirector.Closest(rb.position);
+        var prey = EnemyTemper.Prey(rb.position);
         if (!prey) return Vector2.zero;
         Vector2 goal = prey.transform.position;
         huntQueue.Clear();
@@ -265,6 +278,8 @@ public class EnemyMovementController : MonoBehaviour, IKillable
             float gap = (goal - here).sqrMagnitude;
             if (gap < bestGap - 0.01f) { bestGap = gap; best = first; }
             if (gap < 0.3f) break;
+            var gone = here - rb.position;
+            if (Mathf.Abs(gone.x) + Mathf.Abs(gone.y) >= reach) continue;
             foreach (var dir in Dirs)
             {
                 Vector2 next = here + dir * tileSize;
@@ -587,6 +602,9 @@ public class EnemyMovementController : MonoBehaviour, IKillable
     {
         isStuck = false;
 
+        if (EnemyTemper.Turns(this) && TurnAtCrossing())
+            return;
+
         Vector2 forwardTile = rb.position + direction * tileSize;
 
         if (!IsTileBlocked(forwardTile))
@@ -633,6 +651,25 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         direction = freeDirs[Random.Range(0, freeDirs.Count)];
         UpdateSpriteDirection(direction);
         targetTile = rb.position + direction * tileSize;
+    }
+
+    // For the ones that only know how to walk ahead. Three open ways make a crossing.
+    bool TurnAtCrossing()
+    {
+        int open = 0, ahead = 0;
+        Vector2 pick = Vector2.zero;
+        foreach (var dir in Dirs)
+        {
+            if (IsTileBlocked(rb.position + dir * tileSize)) continue;
+            open++;
+            // Not back, and every other way with the same chance.
+            if (dir != -direction && Random.Range(0, ++ahead) == 0) pick = dir;
+        }
+        if (open < 3 || pick == Vector2.zero) return false;
+        direction = pick;
+        UpdateSpriteDirection(direction);
+        targetTile = rb.position + direction * tileSize;
+        return true;
     }
 
     protected virtual bool IsTileBlocked(Vector2 tileCenter)

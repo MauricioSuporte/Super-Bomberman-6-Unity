@@ -2183,7 +2183,7 @@ public static class BattleArenaLayout
                 roof.ConfigureArena(variant, Origin);
         }
 
-        if ((stage is 18 or 19 or 21 || RogueRun.Active) && Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+        if ((stage is 18 or 19 or 21 || QuickRooms.Active) && Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
             game.ArenaWarnings = new BattleArenaWarnings(Vector2Int.RoundToInt(floor.GetCellCenterWorld(Origin)));
 
         if (stage == 20 && floor.GetComponentInParent<BattleMode20ReefController>() is { } reef)

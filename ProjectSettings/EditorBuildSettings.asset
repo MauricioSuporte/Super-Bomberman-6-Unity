@@ -168,6 +168,9 @@ EditorBuildSettings:
     path: Assets/Scenes/RogueHub.unity
     guid: 23b695f922e88501368593173291e779
   - enabled: 1
+    path: Assets/Scenes/EndlessHub.unity
+    guid: 722b6c1b131847d3a41c7de755b02ad6
+  - enabled: 1
     path: Assets/Scenes/BattleMode_23.unity
     guid: 31a36aa13a0c4da4683b1bdb511d9702
   - enabled: 1

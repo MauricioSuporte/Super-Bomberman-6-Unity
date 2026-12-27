@@ -36,7 +36,9 @@ namespace Assets.Scripts.Netcode
         IEnumerator Start()
         {
             while (!NetSync.IsOnline) yield return null;
-            yield return NetSync.IsServer ? Decide() : Report();
+            bool endless = BombermanNetworkManager.RoomMode == OnlineRoomMode.Endless;
+            if (!NetSync.IsServer) StartCoroutine(ReportEndless());
+            yield return NetSync.IsServer ? endless ? DecideEndless() : Decide() : Report();
         }
 
         // ----- Server -----
@@ -110,7 +112,96 @@ namespace Assets.Scripts.Netcode
             Application.Quit(0);
         }
 
+        static bool RoundReady(int round) => EndlessRun.Active && EndlessRun.State.round == round && SceneManager.GetActiveScene().name == AdventureSession.SceneName &&
+            EndlessDirector.Instance && EndlessDirector.Instance.Fighting && EndlessRun.State.players.TrueForAll(id => DebugItems.Body(id));
+
+        IEnumerator DecideEndless()
+        {
+            EndlessRun.CheckSeed = 77; // The first rounds are in the swamp.
+            yield return Until(() => EndlessRun.Active, 180f, "start");
+            for (int round = 0; round < rooms; round++)
+            {
+                int now = round;
+                yield return Until(() => RoundReady(now), 40f, "round " + round);
+                yield return new WaitForSecondsRealtime(2f);
+                float end = Time.realtimeSinceStartup + 25f;
+                while (EndlessRun.State.Phase == EndlessPhase.Fight && Time.realtimeSinceStartup < end)
+                {
+                    foreach (int id in EndlessRun.State.players) if (DebugItems.Body(id) is { } safe && safe) safe.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(5f);
+                    foreach (var foe in FindObjectsByType<EnemyMovementController>())
+                        if (foe.TryGetComponent<CharacterHealth>(out var health) && !health.IsDead) { health.StopInvulnerability(); health.TakeDamage(9); }
+                    if (EndlessRun.IsBoss && RogueDirector.Body(StageBoss.PlayerId) is { } rival && rival && rival.TryGetComponent<CharacterHealth>(out var life) && !life.IsDead) { life.StopInvulnerability(); life.TakeDamage(9); }
+                    yield return new WaitForSecondsRealtime(0.2f);
+                }
+                EndStagePortal exit = null;
+                yield return Until(() => EndlessRun.State.Phase == EndlessPhase.Clear && (exit = FindAnyObjectByType<EndStagePortal>()), 10f, "portal " + round);
+                yield return new WaitForSecondsRealtime(2f);
+                // Somebody may have fallen to a last blast.
+                MovementController body = null;
+                foreach (int id in EndlessRun.State.players) if (DebugItems.Body(id) is { } alive && alive) body = alive;
+                if (!body) { Say("FAILED timeout body"); break; }
+                if (body.TryGetComponent<NetworkTransformReliable>(out var sync)) sync.ServerTeleport(exit.transform.position, Quaternion.identity);
+                else body.transform.position = exit.transform.position;
+            }
+            for (int run = 0; run < 2; run++)
+            {
+                int seed = EndlessRun.State.seed;
+                yield return Until(() => EndlessRun.Active && EndlessDirector.Instance && EndlessDirector.Instance.Fighting, 40f, "last round");
+                yield return new WaitForSecondsRealtime(2f);
+                Say("server party falls");
+                EndlessRun.Fail(0);
+                if (run == 0) yield return Until(() => EndlessRun.Active && EndlessRun.State.seed != seed && RoundReady(0), 40f, "second run");
+            }
+            yield return Until(() => SceneManager.GetActiveScene().name == EndlessRun.HubScene, 30f, "hub");
+            yield return new WaitForSecondsRealtime(3f);
+            Say("server done");
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit(0);
+        }
+
         // ----- Clients -----
+
+        IEnumerator ReportEndless()
+        {
+            int runs = 0;
+            string seen = "";
+            bool debugged = false;
+            NetworkClient.ReplaceHandler<DebugItemView>(view => Say("client debug bombs=" + view.values[0]));
+            while (true)
+            {
+                yield return new WaitForSecondsRealtime(0.1f);
+                if (!EndlessRun.Active || SceneManager.GetActiveScene().name != AdventureSession.SceneName) continue;
+                var state = EndlessRun.State;
+                string key = $"{state.seed}/{state.round}/{state.phase}";
+                if (key == seen) continue;
+                seen = key;
+                yield return new WaitForSecondsRealtime(state.Phase == EndlessPhase.Clear ? 1f : 0.4f);
+                // The room draws copies, so the pictures tell what they are.
+                int foes = 0, exits = 0, wet = 0;
+                var looks = new HashSet<Texture>();
+                foreach (string foe in AdventureSession.Stage.foes)
+                    if (StageFoe.Load(foe) is { } kind && kind && kind.prefab)
+                        foreach (var picture in kind.prefab.GetComponentsInChildren<SpriteRenderer>(true)) if (picture.sprite) looks.Add(picture.sprite.texture);
+                var door = Resources.Load<GameObject>("Portal/EndStagePortal").GetComponentInChildren<SpriteRenderer>(true).sprite;
+                foreach (var sprite in FindObjectsByType<SpriteRenderer>())
+                {
+                    if (!sprite.enabled || !sprite.sprite) continue;
+                    if (looks.Contains(sprite.sprite.texture)) foes++;
+                    if (door && sprite.sprite.texture == door.texture) exits++;
+                    if (sprite.sharedMaterial && sprite.sharedMaterial.shader.name.EndsWith("PlayerWaterSubmersion")) wet++;
+                }
+                Say($"client round={state.round} phase={state.Phase} stage={Hash(AdventureSession.Stage.ToJson())} hud={FindAnyObjectByType<EndlessHud>() != null} foes={foes} portal={exits > 0} swamp={QuickRooms.Swamp} wet={wet}");
+                Shoot($"round{state.round + 1:00}-{state.Phase}");
+                if (!debugged && state.Phase == EndlessPhase.Fight) { debugged = true; NetworkClient.Send(new DebugItemRequest { item = 0, step = 1 }); }
+                if (state.Phase != EndlessPhase.Lost) continue;
+                runs++;
+                yield return new WaitForSecondsRealtime(3f);
+                Say($"client result counted={EndlessRun.Counted} best={EndlessRun.Own.team} runs={EndlessRun.Own.runs}");
+                Shoot("result" + runs);
+                yield return new WaitForSecondsRealtime(1f);
+                if (BombermanNetworkManager.IsRoomAdmin) NetworkClient.Send(new RogueChoice { again = runs == 1 });
+            }
+        }
 
         IEnumerator Report()
         {

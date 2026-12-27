@@ -18,18 +18,17 @@ public abstract class RoguePages : MonoBehaviour
     Vector2Int heading;
     float nextStep;
     bool swallow = true, wasTouching;
-    static RogueSounds sounds;
 
-    protected enum Sound { Move, Select, Back, Denied, Prize, Clear, Doors, Enter, Armor, Danger, Fusion, Lost, Won }
+    protected enum Sound { Move, Select, Back, Denied, Prize, Relic, Curse, Clear, Doors, Enter, Armor, Danger, Fusion, Lost, Won }
 
     protected static void Play(Sound sound)
     {
-        if (!sounds) sounds = Resources.Load<RogueSounds>("Roguelike/Sounds");
+        var sounds = RogueSounds.All;
         if (!sounds) return;
         var clip = sound switch { Sound.Move => sounds.move, Sound.Select => sounds.select, Sound.Back => sounds.back, Sound.Denied => sounds.denied,
             Sound.Clear => RogueRun.IsBoss || sounds.clear.Length == 0 ? sounds.bossClear : sounds.clear[Mathf.Min(RogueRun.State.room - RogueRun.World + 1, sounds.clear.Length - 1)],
             Sound.Doors => InTune(sounds.doors), Sound.Enter => InTune(sounds.enter), Sound.Armor => sounds.armor, Sound.Danger => sounds.danger, Sound.Fusion => sounds.fusion,
-            Sound.Lost => sounds.lost, Sound.Won => sounds.won, _ => sounds.prize };
+            Sound.Lost => sounds.lost, Sound.Won => sounds.won, Sound.Relic => sounds.relic, Sound.Curse => sounds.curse, _ => sounds.prize };
         if (clip && GameMusicController.Instance) GameMusicController.Instance.PlayLocalSfxIgnoringListenerPause(clip, sound == Sound.Move ? 0.6f : 0.9f);
     }
 
@@ -38,6 +37,7 @@ public abstract class RoguePages : MonoBehaviour
 
     protected StagePage Open(string name, bool dim = false)
     {
+        MobileControlsRoot.EnsureEvents();
         var page = new StagePage(ui, name, dim) { back = Close };
         pages.Add(page);
         return page;
@@ -181,7 +181,4 @@ public abstract class RoguePages : MonoBehaviour
             if (text.text != words) text.text = words;
         }
     }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() => sounds = null;
 }

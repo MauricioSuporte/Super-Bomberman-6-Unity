@@ -1,7 +1,44 @@
-"""Two real clients and a dedicated server go through a roguelike run: elite, boss, curses, defeat, another run, the menu.
+"""Two real clients and a dedicated server go through a roguelike run (elite, boss, curses, defeat, another run, the menu)
+or through endless rounds.
 Needs a Development player (OnlineClientBuild.BuildPerformancePlayer). Writes only inside --output."""
 import argparse, json, os, re, secrets, subprocess, sys, time
 from pathlib import Path
+
+
+def check_rogue(args, logs, problems, seen):
+    for name in ("client-1", "client-2"):
+        seen[name] = {}
+        for room, phase, state, stage, hud, sprites in re.findall(r"\[RogueSmoke\] client room=(\d+) phase=(\w+) hash=(\w+) stage=(\w+) hud=(\w+) rogueSprites=(\d+)", logs[name]):
+            seen[name].setdefault((int(room), phase), []).append(stage)
+            if hud != "True": problems.append(f"{name} room {room}: no HUD")
+            if phase in ("Fight", "Prize") and int(sprites) == 0: problems.append(f"{name} room {room} {phase}: nothing of the mode is drawn")
+        for room in range(args.rooms):
+            for phase in ("Fight", "Prize"):
+                if (room, phase) not in seen[name]: problems.append(f"{name} never saw room {room} {phase}")
+        if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
+        if "client characters" not in logs[name]: problems.append(f"{name} never came back to the characters")
+    for key in set(seen["client-1"]) & set(seen["client-2"]):
+        if set(seen["client-1"][key]) != set(seen["client-2"][key]): problems.append(f"room {key}: the peers have different drawings")
+
+
+def check_endless(args, logs, problems):
+    drawings = {}
+    for name in ("client-1", "client-2"):
+        for number, phase, stage, hud, foes, portal, swamp, wet in re.findall(r"client round=(\d+) phase=(\w+) stage=(\w+) hud=(\w+) foes=(\d+) portal=(\w+) swamp=(\w+) wet=(\d+)", logs[name]):
+            drawings.setdefault((int(number), phase), {}).setdefault(name, []).append(stage)
+            if hud != "True": problems.append(f"{name} round {number}: no HUD")
+            if phase == "Clear" and portal != "True": problems.append(f"{name} round {number}: no portal")
+            if swamp == "True" and int(wet) < 2: problems.append(f"{name} round {number} {phase}: nobody stands in the water")
+            if phase == "Fight" and int(foes) == 0 and (int(number) + 1) % 10: problems.append(f"{name} round {number}: no enemies are drawn")
+        for number in range(args.rooms):
+            for phase in ("Fight", "Clear"):
+                if name not in drawings.get((number, phase), {}): problems.append(f"{name} never saw round {number} {phase}")
+        if not re.search(r"swamp=True", logs[name]): problems.append(f"{name} never saw the swamp")
+        if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both games")
+        # A build without the updater channel is not a test build, so the server must ignore the debug menu.
+        if "client debug" in logs[name]: problems.append(f"{name}: the debug menu works outside the test environment")
+    for key, both in drawings.items():
+        if len({tuple(stages) for stages in both.values()}) > 1: problems.append(f"round {key}: the peers have different drawings")
 
 
 def main():
@@ -9,6 +46,7 @@ def main():
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rooms", type=int, default=7)
+    parser.add_argument("--mode", choices=("Roguelike", "Endless"), default="Roguelike")
     parser.add_argument("--port", type=int, default=7961)
     parser.add_argument("--rendered", action="store_true", help="draw the clients and keep pictures")
     args = parser.parse_args()
@@ -28,7 +66,7 @@ def main():
         return process
 
     try:
-        server = launch("server", ["-server", "-room-mode", "Roguelike", "-port", str(args.port), "-server-idle-seconds", "0", "-load-test-server",
+        server = launch("server", ["-server", "-room-mode", args.mode, "-port", str(args.port), "-server-idle-seconds", "0", "-load-test-server",
                                    "-load-test-players", "2", "-load-test-duration", "900"],
                         dict(SB6_ROOM_ID="rogue", SB6_ROOM_TOKEN=secrets.token_hex(32), SB6_ROOM_STATUS=str(out / "status.json")))
         for _ in range(240):
@@ -50,19 +88,8 @@ def main():
     logs = {name: (out / f"{name}.log").read_text(encoding="utf-8", errors="replace") for name in ("server", "client-1", "client-2")}
     problems = [] if code == 0 else [f"server ended with {code}"]
     seen = {}
-    for name in ("client-1", "client-2"):
-        seen[name] = {}
-        for room, phase, state, stage, hud, sprites in re.findall(r"\[RogueSmoke\] client room=(\d+) phase=(\w+) hash=(\w+) stage=(\w+) hud=(\w+) rogueSprites=(\d+)", logs[name]):
-            seen[name].setdefault((int(room), phase), []).append(stage)
-            if hud != "True": problems.append(f"{name} room {room}: no HUD")
-            if phase in ("Fight", "Prize") and int(sprites) == 0: problems.append(f"{name} room {room} {phase}: nothing of the mode is drawn")
-        for room in range(args.rooms):
-            for phase in ("Fight", "Prize"):
-                if (room, phase) not in seen[name]: problems.append(f"{name} never saw room {room} {phase}")
-        if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
-        if "client characters" not in logs[name]: problems.append(f"{name} never came back to the characters")
-    for key in set(seen["client-1"]) & set(seen["client-2"]):
-        if set(seen["client-1"][key]) != set(seen["client-2"][key]): problems.append(f"room {key}: the peers have different drawings")
+    if args.mode == "Endless": check_endless(args, logs, problems)
+    else: check_rogue(args, logs, problems, seen)
     for name, text in logs.items():
         for line in sorted(set(re.findall(r"^(?:\w*Exception: .*|\[Coop\] Missing.*|.*FAILED timeout.*)$", text, re.M)))[:8]: problems.append(f"{name}: {line}")
     (out / "result.json").write_text(json.dumps(dict(problems=problems, rooms=args.rooms), indent=2), encoding="utf-8")

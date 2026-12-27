@@ -119,7 +119,7 @@ namespace Assets.Scripts.Netcode
                 }
             }
             // Keep combat running rather than measuring an empty arena after bot deaths.
-            if (loadTestStarted && !InLobbyScene() && RoomMode != OnlineRoomMode.Roguelike && Time.unscaledTime >= loadTestNextHealth)
+            if (loadTestStarted && !InLobbyScene() && RoomMode is not (OnlineRoomMode.Roguelike or OnlineRoomMode.Endless) && Time.unscaledTime >= loadTestNextHealth)
             {
                 loadTestNextHealth = Time.unscaledTime + 1;
                 foreach (var health in FindObjectsByType<CharacterHealth>())

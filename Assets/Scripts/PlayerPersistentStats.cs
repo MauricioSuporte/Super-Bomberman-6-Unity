@@ -319,7 +319,7 @@ public static partial class PlayerPersistentStats
 
     public static void StageResetTemporaryPowerupsOnDeath(int playerId)
     {
-        if (RogueRun.Active) return; // Who falls comes back in the next room as they entered this one.
+        if (QuickRooms.Active) return; // Who falls comes back in the next room as they entered this one.
         playerId = Mathf.Clamp(playerId, 1, 6);
 
         BeginStage();
@@ -1625,6 +1625,25 @@ public static partial class PlayerPersistentStats
         stageActive = false;
         sessionBooted = true;
         BootSession();
+    }
+
+    // What a living player carries right now.
+    internal static PlayerState Capture(MovementController movement, BombController bomb)
+    {
+        int id = GetPlayerIdFrom(movement);
+        if (stageActive) StageCaptureFromRuntime(movement, bomb);
+        else SaveFrom(id, movement, bomb);
+        return GetRuntime(id);
+    }
+
+    // Changes a living player, and what they come back with.
+    internal static void Rewrite(MovementController movement, BombController bomb, System.Action<PlayerState> change)
+    {
+        var state = Capture(movement, bomb);
+        change(state);
+        int id = GetPlayerIdFrom(movement);
+        if (!ReferenceEquals(state, _p[id - 1])) CopyState(state, _p[id - 1]);
+        LoadInto(id, movement, bomb);
     }
 
     public static PlayerState GetRuntime(int playerId)

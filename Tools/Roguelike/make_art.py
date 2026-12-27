@@ -123,7 +123,10 @@ def portal(frame):
 def marks():
     result = {70 + f: portal(f) for f in range(4)}
     I = Icon
-    result[74] = I().el(3, 2, 12, 10, 'w').box(5, 9, 10, 13, 'w').dot('r', (5, 6), (6, 6), (9, 6), (10, 6), (5, 7), (6, 7), (9, 7), (10, 7)).dot('k', (6, 12), (8, 12), (7, 9)).done()
+    # The rival at the end of a world: a bomber head under a golden crown.
+    result[74] = (I().poly((2, 0), (5, 4), (8, 0), (10, 4), (13, 0), (13, 6), (2, 6), c='y').box(2, 5, 13, 6, 'o').dot('r', (4, 5), (7, 5), (8, 5), (11, 5))
+                  .el(1, 6, 14, 14, 'r').box(3, 9, 12, 12, 't').box(5, 9, 6, 11, 'k').box(9, 9, 10, 11, 'k').dot('w', (5, 9), (9, 9))
+                  .dot('k', (3, 8), (4, 8), (11, 8), (12, 8)).done())
     result[75] = I().ring(4, 1, 11, 9, 'g', 2).box(3, 7, 12, 14, 'y').box(3, 12, 12, 14, 'o').dot('k', (7, 9), (8, 9), (7, 10), (8, 10), (7, 11)).done()
     result[76] = I().poly((8, 0), (10, 6), (15, 8), (10, 9), (8, 15), (6, 9), (1, 8), (6, 6), c='y').poly((8, 4), (9, 7), (11, 8), (9, 8), (8, 11), (7, 8), (5, 8), (7, 7), c='w').done()
     # Bigger blasts: a bomb inside a burst.
@@ -145,7 +148,10 @@ def marks():
     result[88] = I().el(0, 8, 15, 15, 'd').el(1, 8, 14, 13, 'g').el(3, 9, 12, 12, 'w').done()
     result[89] = I().poly((8, 0), (10, 5), (15, 6), (11, 9), (13, 15), (8, 11), (3, 15), (5, 9), (1, 6), (6, 5), c='y').dot('w', (8, 4), (7, 6)).done()
     for n, place in enumerate(((20, 2), (20, 1), (22, 2), (24, 0), (26, 4), (22, 1))): result[90 + n] = cell(*place)
-    result[96] = I().poly((1, 4), (5, 8), (8, 2), (11, 8), (15, 4), (13, 13), (3, 13), c='y').box(3, 11, 13, 13, 'o').dot('r', (5, 12), (8, 12), (11, 12)).done()
+    # An elite: a horned mask with teeth.
+    result[96] = (I().poly((0, 1), (3, 3), (5, 7), (2, 7), c='w').poly((15, 1), (12, 3), (10, 7), (13, 7), c='w').el(2, 4, 13, 14, 'p').el(4, 5, 11, 10, 'v')
+                  .poly((3, 7), (7, 9), (4, 10), c='y').poly((12, 7), (8, 9), (11, 10), c='y').dot('k', (5, 8), (10, 8), (5, 9), (10, 9))
+                  .box(5, 12, 10, 13, 'k').dot('w', (5, 12), (7, 12), (8, 12), (10, 12)).done())
     result[97] = I().line(2, 8, 6, 12, 13, 3, c='l', w=3).done()
     result[98] = I().box(2, 2, 13, 13, 'm').box(4, 2, 13, 11, 'r').box(3, 12, 12, 13, 'w').el(6, 4, 11, 9, 'y').done()
     result[99] = I().line(4, 14, 9, 7, c='n', w=2).poly((5, 3), (9, 1), (14, 6), (12, 9), c='g').dot('w', (8, 3), (9, 4)).done()
@@ -227,6 +233,16 @@ def bare(column, row, through_all=False):
     return im
 
 
+def skull():
+    """The Skull of the Battle Mode without its square, for the doors that lead to danger."""
+    im = Image.open(ROOT / 'Assets/Sprites/Itens/SkullItem.png').convert('RGBA').crop((0, 0, 16, 16)); px = im.load()
+    square = {px[0, 0], px[1, 1]}  # The border and the ground. The eyes are of another red.
+    for y in range(16):
+        for x in range(16):
+            if px[x, y] in square: px[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def main():
     sheet = Image.new('RGBA', (160, 224))
     def put(index, picture): sheet.alpha_composite(picture, (index % 10 * 16, index // 10 * 16))
@@ -244,7 +260,7 @@ def main():
         item['icon'] = f'{(100 + n) % 10},{(100 + n) // 10}' if draw else ''
     (OUT / 'content.json').write_text(json.dumps(content, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
     for n, (column, row) in enumerate(((32, 0), (33, 0), (34, 0), (33, 1))): put(133 + n, bare(column, row, row == 1))
-    put(137, marks()[77]); put(138, bare(38, 6, True))
+    put(137, marks()[77]); put(138, bare(38, 6, True)); put(139, skull())
     sheet.save(OUT / 'RogueSheet.png')
     bombs = Image.new('RGBA', (48, 240)); row = 0
     for a in range(6):

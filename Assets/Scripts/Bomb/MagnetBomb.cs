@@ -300,7 +300,7 @@ public sealed class MagnetBomb : MonoBehaviour
 
         BattleModeRules rules = BattleModeRules.Instance;
         if (rules == null)
-            return true;
+            return AdventureSession.IsBoss(targetPlayerId) != AdventureSession.IsBoss(owner.PlayerId);
 
         if (targetPlayerId == owner.PlayerId)
         {
@@ -324,7 +324,7 @@ public sealed class MagnetBomb : MonoBehaviour
 
     private static bool IsBattleModeActive()
     {
-        return BattleModeRules.Instance != null;
+        return BattleModeRules.Instance != null || AdventureSession.HasBomberBoss;
     }
 
     private static bool TryGetPlayerId(Collider2D target, out int playerId)
@@ -395,6 +395,9 @@ public sealed class MagnetBomb : MonoBehaviour
         targetMask = resolvedTargetLayer >= 0
             ? (1 << resolvedTargetLayer)
             : LayerMask.GetMask(targetLayerName);
+        // The helpers of a bomber rival are targets of the players as well.
+        if (BattleModeRules.Instance == null && AdventureSession.HasBomberBoss && enemyLayer >= 0 && owner != null && !AdventureSession.IsBoss(owner.PlayerId))
+            targetMask |= 1 << enemyLayer;
 
         int m = 0;
 

@@ -97,7 +97,7 @@ public sealed class HudPushStartInGridLayout : MonoBehaviour
                 continue;
 
             bool playerAtivo = IsPlayerAtivo(i + 1);
-            bool shouldShow = !playerAtivo && blinkVisible && !RogueRun.Active;
+            bool shouldShow = !playerAtivo && blinkVisible && !QuickRooms.Active;
 
             if (pushStartSprite != null)
                 image.sprite = pushStartSprite;

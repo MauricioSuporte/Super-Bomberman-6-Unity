@@ -260,14 +260,14 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
 
         if (sceneName.StartsWith("Stage_", StringComparison.Ordinal))
         {
-            activity.Details = RogueRun.Active ? "Roguelike" : AdventureSession.Active
+            activity.Details = RogueRun.Active ? "Roguelike" : EndlessRun.Active ? "Endless" : AdventureSession.Active
                 ? "Custom Adventure - " + FormatNormalGameDifficulty(AdventureSession.Difficulty)
                 : BossRushSession.IsActive
                 ? "Boss Rush - " + FormatBossRushDifficulty(BossRushSession.CurrentDifficulty)
                 : "Normal Game - " + FormatNormalGameDifficulty(SaveSystem.GetActiveNormalGameDifficulty());
-            activity.State = (RogueRun.Active ? $"World {RogueRun.World}-{RogueRun.Place}" : AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
+            activity.State = (RogueRun.Active ? $"World {RogueRun.World}-{RogueRun.Place}" : EndlessRun.Active ? $"Round {EndlessRun.Round}" : AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
             activity.LargeImageKey = PictureOf(sceneName);
-            activity.LargeImageText = RogueRun.Active ? "Roguelike" : AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
+            activity.LargeImageText = RogueRun.Active ? "Roguelike" : EndlessRun.Active ? "Endless" : AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
             return WithRoom(activity);
         }
 
@@ -329,6 +329,11 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
                 activity.State = "Preparing a run";
                 break;
 
+            case EndlessRun.HubScene:
+                activity.Details = "Endless";
+                activity.State = "Getting ready";
+                break;
+
             case "Achievements":
                 activity.Details = "Checking achievements";
                 activity.State = "Viewing progress";
@@ -343,6 +348,7 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
         OnlineRoomMode.NormalGame => "Normal Game",
         OnlineRoomMode.BossRush => "Boss Rush",
         OnlineRoomMode.Roguelike => "Roguelike",
+        OnlineRoomMode.Endless => "Endless",
         _ => "Battle Mode"
     };
 

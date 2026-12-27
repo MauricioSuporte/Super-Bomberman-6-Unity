@@ -92,7 +92,7 @@ public class JunctionTurningEnemyMovementController : EnemyMovementController
         {
             Vector2 chosenDir = direction;
 
-            if (preferTurnAtJunction)
+            if (preferTurnAtJunction || EnemyTemper.Turns(this))
             {
                 var turningDirs = new List<Vector2>(freeDirs.Count);
 
@@ -116,10 +116,12 @@ public class JunctionTurningEnemyMovementController : EnemyMovementController
             direction = chosenDir;
             UpdateSpriteDirection(direction);
             targetTile = rb.position + direction * tileSize;
+            Hunt();
             return;
         }
 
         base.DecideNextTile();
+        Hunt();
     }
 
     protected override bool IsTileBlocked(Vector2 tileCenter)

@@ -144,11 +144,11 @@ public static class RogueRun
         saved.BombAmount = Mathf.Clamp(1 + stats.Whole(RogueStat.bombs), 1, PlayerPersistentStats.MaxBombAmount);
         saved.ExplosionRadius = Mathf.Clamp(1 + stats.Whole(RogueStat.fire), 1, PlayerPersistentStats.MaxExplosionRadius);
         saved.SpeedInternal = PlayerPersistentStats.ClampSpeedInternal(PlayerPersistentStats.BaseSpeedNormal + PlayerPersistentStats.SpeedStep * stats.Whole(RogueStat.speed));
-        foreach (var (stat, item) in Skills)
+        foreach (var (stat, item) in skillStats)
             if (stats.Has(stat)) PlayerPersistentStats.Take(saved, item);
     }
 
-    static readonly (RogueStat stat, ItemType item)[] Skills =
+    static readonly (RogueStat stat, ItemType item)[] skillStats =
     {
         (RogueStat.kick, ItemType.BombKick), (RogueStat.punch, ItemType.BombPunch), (RogueStat.glove, ItemType.PowerGlove), (RogueStat.line, ItemType.LineBomb),
         (RogueStat.blockPass, ItemType.DestructiblePass), (RogueStat.bombPass, ItemType.BombPass), (RogueStat.fullFire, ItemType.FullFire)
@@ -197,6 +197,7 @@ public static class RogueRun
     public static void Load() => AdventureSession.Load();
 
     static readonly Dictionary<string, StageSong> songs = new();
+    internal static StageSong SongNamed(string name) => Find(name);
     static StageSong Find(string name) => songs.TryGetValue(name, out var found) && found ? found : songs[name] = Resources.Load<StageSong>("Roguelike/" + name);
     public static StageSong HubSong => Find("Song");
     // One song for each world and one for the rivals at the end.
@@ -406,7 +407,8 @@ public static class RogueRun
         OpenDoors(dice);
     }
 
-    static bool HasSkill(int id, int skill)
+    public static int Skills => skillItems.Length;
+    public static bool HasSkill(int id, int skill)
     {
         var state = PlayerPersistentStats.GetRuntime(id);
         return skillItems[skill] switch
@@ -581,6 +583,14 @@ public static class RogueRun
         ApplyFlat(build, body, RogueContent.Find(RogueContent.Relics, relic)?.effects);
     }
 
+    // The debug menu hands out relics and curses one side at a time.
+    internal static void Carry(RoguePlayer build, RogueItem thing, List<string> bag)
+    {
+        bag.Add(thing.id);
+        build.stats = null;
+        ApplyFlat(build, RogueDirector.Body(build.id), thing.effects);
+    }
+
     // Things that change the player at once instead of being read when they matter.
     static void ApplyFlat(RoguePlayer build, GameObject body, string effects)
     {
@@ -592,7 +602,7 @@ public static class RogueRun
             else if (stat == RogueStat.shield) build.shield += amount;
             else RogueDirector.Shift(build.id, body, stat, amount);
         }
-        foreach (var (stat, item) in Skills)
+        foreach (var (stat, item) in skillStats)
             foreach (var (given, value) in RogueStats.Read(effects))
                 if (given == stat && value > 0f)
                 {

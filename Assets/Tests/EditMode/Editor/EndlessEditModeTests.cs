@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+using Assets.Scripts.Netcode;
+using NUnit.Framework;
+using UnityEngine;
+
+public sealed class EndlessEditModeTests
+{
+    static CustomStage Build(int seed, int round, int players, List<string> recent)
+    {
+        var stage = EndlessRooms.Build(seed, round, players, recent, out string room);
+        Assert.That(stage, Is.Not.Null, $"seed {seed} round {round}");
+        recent.Add(room);
+        if (recent.Count > 12) recent.RemoveAt(0);
+        return stage;
+    }
+
+    [Test]
+    public void FortyRoundsCanBePlayedByOneToFour()
+    {
+        for (int seed = 1; seed <= 4; seed++)
+        for (int players = 1; players <= 4; players += 3)
+        {
+            var recent = new List<string>();
+            for (int round = 0; round < 40; round++)
+            {
+                var stage = Build(seed, round, players, recent);
+                bool boss = (round + 1) % 10 == 0;
+                Assert.That(stage.boss != 0, Is.EqualTo(boss), $"round {round + 1}");
+                if (boss) continue;
+                Assert.That(stage.EnemyCount, Is.InRange(2, EndlessRun.MostFoes), $"round {round + 1}");
+                Assert.That(CustomStage.FromJson(stage.ToJson()).InAdventure, Is.True, "the drawing travels to the peers");
+            }
+        }
+    }
+
+    [Test]
+    public void TheSameSeedDrawsTheSameRound()
+    {
+        for (int round = 0; round < 20; round++)
+            Assert.That(Build(7, round, 2, new List<string>()).ToJson(), Is.EqualTo(Build(7, round, 2, new List<string>()).ToJson()));
+    }
+
+    [Test]
+    public void LaterRoundsAreHarder()
+    {
+        int First(int from)
+        {
+            int sum = 0;
+            for (int seed = 1; seed <= 10; seed++)
+            for (int round = from; round < from + 5; round++)
+            {
+                var stage = Build(seed, round, 1, new List<string>());
+                foreach (char piece in stage.enemies) if (piece != CustomStage.Empty) sum += System.Array.Find(RogueContent.Enemies, foe => foe.id == stage.Foe(stage.enemies.IndexOf(piece)))?.cost ?? 1;
+            }
+            return sum;
+        }
+        int early = First(0), middle = First(10), late = First(20);
+        Assert.That(middle, Is.GreaterThan(early));
+        Assert.That(late, Is.GreaterThan(middle));
+        Assert.That(EndlessRun.PaceOf(0), Is.EqualTo(1f));
+        Assert.That(EndlessRun.PaceOf(200), Is.EqualTo(1.75f));
+    }
+
+    [Test]
+    public void OnlyABetterGameIsARecord()
+    {
+        var book = new EndlessRecord();
+        var alone = new List<int> { 1 };
+        Assert.That(EndlessRun.Write(book, new EndlessState { round = 5, seconds = 100f, players = alone }), Is.True);
+        Assert.That(EndlessRun.Write(book, new EndlessState { round = 4, seconds = 10f, players = alone }), Is.False);
+        Assert.That(book.solo, Is.EqualTo(5));
+        Assert.That(EndlessRun.Write(book, new EndlessState { round = 5, seconds = 80f, players = alone }), Is.False);
+        Assert.That(book.soloTime, Is.EqualTo(80f));
+        Assert.That(EndlessRun.Write(book, new EndlessState { round = 2, players = new List<int> { 1, 2 } }), Is.True);
+        Assert.That((book.solo, book.team, book.runs), Is.EqualTo((5, 2, 4)));
+        Assert.That(EndlessRun.Write(new EndlessRecord(), new EndlessState { players = alone }), Is.False, "no round cleared");
+    }
+
+    [Test]
+    public void TheWordsExistInFourLanguages()
+    {
+        foreach (string key in EndlessText.Keys)
+            foreach (var language in new[] { GameLanguage.English, GameLanguage.PortugueseBr, GameLanguage.Spanish, GameLanguage.Japanese })
+                Assert.That(EndlessText.Get(key, language), Is.Not.Empty, key);
+    }
+
+    [Test]
+    public void TheModeIsAnOnlineRoom()
+    {
+        Assert.That(OnlineRoomRules.IsValid(OnlineRoomMode.Endless), Is.True);
+        Assert.That(OnlineRoomRules.Capacity(OnlineRoomMode.Endless), Is.EqualTo(4));
+        Assert.That(OnlineRoomRules.Order, Does.Contain(OnlineRoomMode.Endless));
+        Assert.That(OnlineRoomRules.ReadMode(new[] { "-room-mode", "Endless" }), Is.EqualTo(OnlineRoomMode.Endless));
+        Assert.That(BombermanNetworkManager.IsOwnerMenuScene(EndlessRun.HubScene), Is.True);
+    }
+
+    [Test]
+    public void TheDebugMenuNamesEverythingItChanges()
+    {
+        for (int item = 0; item < DebugItems.Count; item++) Assert.That(DebugItems.Name(item), Is.Not.Empty);
+    }
+}

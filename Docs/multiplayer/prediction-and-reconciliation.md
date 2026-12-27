@@ -1971,4 +1971,10 @@ Para a cadeia com Invincible Suit, o servidor guarda por 100 ms as células em q
 
 ## Modo Roguelike
 
-Desde o protocolo 93 (94 com `leaving` e os blocos sorteados). `RogueRun.State` viaja inteiro com a sessão cooperativa e os clientes só o leem. A bomba leva `RogueBombs.Charge` no servidor; o cliente recebe o visual pelo valor `Look`. Tudo que um peer precisa prever sai de `RogueRooms.Dice`. `leaving` avisa que alguém entrou numa porta. Cada peer toca os sons do modo sozinho, a partir do estado, sem mensagem própria. Inimigos chamados durante a luta vêm de `RogueDirector.Helpers()`, para o catálogo já ter os sprites. Um bomber chefe relê vida e velocidade de `PlayerPersistentStats`; quem muda um desses números no corpo precisa mudar também no estado salvo.
+Desde o protocolo 93 (94 com `leaving` e os blocos sorteados; 95 com o modo infinito, o menu de debug e as duas bombas juntas no `Look`). `RogueRun.State` viaja inteiro com a sessão cooperativa e os clientes só o leem. A bomba leva `RogueBombs.Charge` no servidor; o cliente recebe o visual pelo valor `Look`. Tudo que um peer precisa prever sai de `RogueRooms.Dice`. `leaving` avisa que alguém entrou numa porta. Cada peer toca os sons do modo sozinho, a partir do estado, sem mensagem própria. Inimigos chamados durante a luta vêm de `RogueDirector.Helpers()`, para o catálogo já ter os sprites. Um bomber chefe relê vida e velocidade de `PlayerPersistentStats`; quem muda um desses números no corpo precisa mudar também no estado salvo.
+
+## Modo infinito e menu de debug
+
+O modo infinito segue o mesmo contrato: `EndlessRun.State` viaja em `CoopSessionState.endless`, o servidor decide e cada peer desenha a sua HUD. O tempo mostrado no cliente é contado localmente entre dois estados e corrigido pelo próximo.
+
+O menu de debug (L+R) só existe no Editor e em builds com o canal de atualização de homologação. Online, o cliente envia `DebugItemRequest` e o servidor altera apenas o jogador daquela conexão, se o próprio servidor também for de homologação; a resposta `DebugItemView` traz os valores atuais. Offline o jogo para enquanto o menu está aberto; online ele segue e só as teclas de quem abriu deixam de chegar à arena.

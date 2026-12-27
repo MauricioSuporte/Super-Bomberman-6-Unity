@@ -129,7 +129,62 @@ public sealed class RoguelikeEditModeTests
         Assert.That(new[] { RogueBombs.PowerReach(1), RogueBombs.PowerReach(2), RogueBombs.PowerReach(3) }, Is.EqualTo(new[] { 5, 10, 15 }));
         Assert.That(new[] { RogueBombs.PierceBlocks(1), RogueBombs.PierceBlocks(2), RogueBombs.PierceBlocks(3) }, Is.EqualTo(new[] { 1, 2, 3 }));
         Assert.That(new[] { RogueBombs.ControlDelay(1), RogueBombs.ControlDelay(2), RogueBombs.ControlDelay(3) }, Is.EqualTo(new[] { 1f, 0.75f, 0.5f }));
+        Assert.That(new[] { RogueBombs.SearchReach(1), RogueBombs.SearchReach(2), RogueBombs.SearchReach(3) }, Is.EqualTo(new[] { 2, 3, 4 }));
         Assert.That(new[] { RogueBombs.RubberBounces(1), RogueBombs.RubberBounces(2), RogueBombs.RubberBounces(3) }, Is.EqualTo(new[] { 1, 2, 3 }));
+    }
+
+    [Test]
+    public void PrizesPreferPlacesAwayFromThePlayers()
+    {
+        var player = new List<Vector2> { BattleArenaLayout.CellCenter(6, 5) };
+        int Cell(int x, int y) => y * CustomStage.Width + x;
+        Assert.That(RogueDirector.Crowd(Cell(6, 5), player), Is.GreaterThan(RogueDirector.Crowd(Cell(7, 5), player)));
+        Assert.That(RogueDirector.Crowd(Cell(8, 5), player), Is.GreaterThan(0f));
+        Assert.That(RogueDirector.Crowd(Cell(9, 5), player), Is.Zero);
+        Assert.That(RogueDirector.Crowd(Cell(6, 5), new List<Vector2>()), Is.Zero);
+    }
+
+    [Test]
+    public void OnlyEnglishSaysRun()
+    {
+        var word = new System.Text.RegularExpressions.Regex(@"\b[Rr][Uu][Nn]s?\b");
+        foreach (var list in new[] { RogueContent.Characters, RogueContent.Relics, RogueContent.Curses, RogueContent.Upgrades, RogueContent.Modifiers })
+            foreach (var item in list)
+                for (int language = 1; language < 4; language++)
+                {
+                    if (language < item.name.Length) Assert.That(word.IsMatch(item.name[language]), Is.False, item.id);
+                    if (language < item.desc.Length) Assert.That(word.IsMatch(item.desc[language]), Is.False, item.id);
+                }
+        foreach (string key in RogueText.Keys)
+            foreach (var language in new[] { GameLanguage.PortugueseBr, GameLanguage.Spanish, GameLanguage.Japanese })
+                Assert.That(word.IsMatch(RogueText.Get(key, language)), Is.False, key);
+    }
+
+    [Test]
+    public void DoorsToTheEliteAndTheRivalHaveTheirOwnIcons()
+    {
+        var elite = RogueArt.Get(RogueArt.Mark.Elite);
+        var boss = RogueArt.Get(RogueArt.Mark.Boss);
+        Assert.That(elite && boss, Is.True);
+        Assert.That(elite.rect, Is.Not.EqualTo(boss.rect));
+        var skull = AutoItemDatabase.Get(ItemType.Skull);
+        Assert.That(skull && skull.idleRenderer && skull.idleRenderer.idleSprite, Is.True, "the skull of the battle mode");
+    }
+
+    [Test]
+    public void TheFirstRivalAttacksMoreThanAnEasyOneAndStillNoticesBombsLate()
+    {
+        var easy = new BattleModeComDifficultySettings();
+        easy.ResetFor(BattleModeComputerLevel.Easy);
+        var rival = new BattleModeComDifficultySettings();
+        rival.ResetFor(BattleModeComputerLevel.Easy);
+        rival.MakeDuelist();
+        Assert.That(rival.combatPlantWeight, Is.GreaterThan(easy.combatPlantWeight * 2));
+        Assert.That(rival.decisionInterval, Is.LessThan(easy.decisionInterval));
+        Assert.That(rival.hunts, Is.True);
+        Assert.That(rival.difficulty, Is.EqualTo(BattleModeComputerLevel.Easy));
+        rival.ResetFor(BattleModeComputerLevel.Easy);
+        Assert.That(rival.hunts, Is.False);
     }
 
     [Test]
@@ -139,11 +194,14 @@ public sealed class RoguelikeEditModeTests
         for (int a = 0; a < RogueBombs.All.Length; a++)
         for (int b = a + 1; b < RogueBombs.All.Length; b++)
         {
-            int look = RogueBombs.Encode(RogueBombs.All[a], RogueBombs.All[b]);
+            int look = RogueBombs.Encode(RogueBombs.All[a], RogueBombs.All[b]) + RogueBombs.FusedLook;
             Assert.That(RogueBombs.Decode(look), Is.EqualTo((RogueBombs.All[a], RogueBombs.All[b])));
             var frames = RogueBombs.Frames(look);
             Assert.That(frames, Is.Not.Null.And.Length.EqualTo(4));
             Assert.That(seen.Add(frames[0].rect), $"{RogueBombs.All[a]} + {RogueBombs.All[b]}");
+            // Before the fusion both bombs are seen in turns.
+            Assert.That(RogueBombs.Frames(look - RogueBombs.FusedLook), Has.Length.EqualTo(4).And.All.Not.Null);
+            Assert.That(look, Is.LessThanOrEqualTo(255), "the look travels as one byte");
         }
         Assert.That(RogueBombs.Arming, Has.Length.EqualTo(3));
     }
@@ -217,6 +275,41 @@ public sealed class RoguelikeEditModeTests
             if (plan.elite >= 0) Assert.That(seen, Does.Contain(plan.elite), $"seed {seed} {plan.room} elite");
         }
         Assert.That(total / (float)places, Is.InRange(0.27f, 0.37f));
+    }
+
+    static void CheckCorners(CustomStage stage, int players, string room)
+    {
+        var layout = new CustomLayout(stage);
+        int Steps(int one, int other) => Mathf.Abs(one % CustomStage.Width - other % CustomStage.Width) + Mathf.Abs(one / CustomStage.Width - other / CustomStage.Width);
+        var corners = new List<int> { 0, CustomStage.Width - 1, CustomStage.Cells - CustomStage.Width, CustomStage.Cells - 1 };
+        for (int slot = 0; slot < 4; slot++)
+        {
+            int start = stage.spawns[slot], corner = corners.Find(cell => Steps(cell, start) <= 3);
+            Assert.That(corners.RemoveAll(cell => cell == corner && Steps(cell, start) <= 3), Is.EqualTo(1), $"{room}: start {slot + 1} at {start} has a corner of its own");
+            for (int cell = 0; cell < CustomStage.Cells; cell++)
+            {
+                if (layout.IsSafe(cell % CustomStage.Width, cell / CustomStage.Width)) Assert.That(stage.blockCells[cell], Is.Not.EqualTo(CustomStage.Always), $"{room}: block on the way out at {cell}");
+                if (stage.enemies[cell] != CustomStage.Empty) Assert.That(Steps(cell, start), Is.GreaterThanOrEqualTo(slot < players ? RogueRooms.FoeGap : RogueRooms.EmptyGap), $"{room}: enemy at {cell}, start {slot + 1}");
+            }
+            if (stage.boss != 0) Assert.That(Steps(stage.spawns[CustomStage.BossStart], start), Is.GreaterThanOrEqualTo(RogueRooms.FoeGap), room);
+        }
+    }
+
+    [Test]
+    public void EverybodyStartsSafeInACornerOfTheirOwn()
+    {
+        for (int seed = 1; seed <= 8; seed++)
+        for (int players = 1; players <= 4; players++)
+        {
+            for (int room = 0; room < RogueRun.Rooms; room++)
+            {
+                var plan = RogueRooms.Build(seed, room, false, players, 0, false, null);
+                CheckCorners(plan.stage, players, $"seed {seed} {plan.room} x{players}");
+                Assert.That(plan.doors, Has.No.Member(plan.stage.spawns[0]), plan.room + ": the star needs its place");
+            }
+            for (int round = 0; round < 20; round++)
+                CheckCorners(EndlessRooms.Build(seed, round, players, new List<string>(), out string id), players, $"endless {seed} {id} x{players}");
+        }
     }
 
     [Test]

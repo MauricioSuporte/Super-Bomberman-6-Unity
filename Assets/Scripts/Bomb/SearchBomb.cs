@@ -5,7 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(Bomb))]
 public sealed class SearchBomb : MonoBehaviour
 {
-    [SerializeField, Range(1, 3)] private int detectionRangeTiles = 3;
+    [SerializeField, Range(1, 4)] private int detectionRangeTiles = 3;
     [SerializeField, Min(0.01f)] private float scanInterval = 0.08f;
     [SerializeField, Min(0.01f)] private float movementSpeedMultiplier = 0.3f;
 
@@ -276,7 +276,7 @@ public sealed class SearchBomb : MonoBehaviour
     private Collider2D FindTarget(Vector2Int origin, float tileSize)
     {
         bool enemyOwner = bomb.Owner != null && bomb.Owner.gameObject.layer == LayerMask.NameToLayer("Enemy");
-        int mask = enemyOwner ? LayerMask.GetMask("Player") : BattleModeRules.Instance != null
+        int mask = enemyOwner ? LayerMask.GetMask("Player") : BattleModeRules.Instance != null || AdventureSession.HasBomberBoss
             ? LayerMask.GetMask("Enemy", "Player") : LayerMask.GetMask("Enemy");
         Vector2 center = (Vector2)origin * tileSize;
         Collider2D[] hits = Physics2D.OverlapBoxAll(center,
@@ -323,13 +323,17 @@ public sealed class SearchBomb : MonoBehaviour
         if (candidate.gameObject.layer == LayerMask.NameToLayer("Enemy"))
             return true;
         BattleModeRules rules = BattleModeRules.Instance;
-        if (rules == null || candidate.gameObject.layer != LayerMask.NameToLayer("Player"))
+        bool duel = rules == null && AdventureSession.HasBomberBoss;
+        if (rules == null && !duel || candidate.gameObject.layer != LayerMask.NameToLayer("Player"))
             return false;
         BombController opponent = candidate.GetComponentInParent<BombController>();
         PlayerIdentity identity = opponent == null ? candidate.GetComponentInParent<PlayerIdentity>() : null;
         int opponentId = opponent != null ? opponent.PlayerId : identity != null ? identity.playerId : 0;
         if (!GameSession.IsValidPlayerId(opponentId) || opponentId == owner.PlayerId)
             return false;
+        // The rival at the end of an adventure is a bomber too. Friends are never a target.
+        if (duel)
+            return AdventureSession.IsBoss(opponentId) != AdventureSession.IsBoss(owner.PlayerId);
         return !rules.UsesTeams || rules.GetTeamForPlayer(opponentId) != rules.GetTeamForPlayer(owner.PlayerId);
     }
 

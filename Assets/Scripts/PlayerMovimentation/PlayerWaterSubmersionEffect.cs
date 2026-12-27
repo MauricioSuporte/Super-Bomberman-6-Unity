@@ -75,6 +75,7 @@ public sealed class PlayerWaterSubmersionEffect : MonoBehaviour
 
     private void Awake()
     {
+        if (QuickRooms.Swamp && waterSurfaceYOffset == 0f) waterSurfaceYOffset = QuickRooms.Knees;
         bombLayerMask = LayerMask.GetMask("Bomb");
         TryGetComponent(out coreMechanisms);
 

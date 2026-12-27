@@ -386,6 +386,7 @@ public sealed class PlayersSpawner : MonoBehaviour
 
     internal static bool IsWorld3WaterStage()
     {
+        if (QuickRooms.Swamp) return true;
         string scene = SceneManager.GetActiveScene().name;
         return string.Equals(scene, "Stage_3-1", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(scene, "BattleMode_8", StringComparison.OrdinalIgnoreCase);

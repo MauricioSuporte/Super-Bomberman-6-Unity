@@ -46,6 +46,21 @@ Windows 11, Unity 6000.7.1f1, árvore de trabalho sobre `aa379c568`, tudo em loo
 
 Online, os tratores foram vistos na tela de um cliente. O terremoto e a rajada de vento não: o chefe cai antes deles na sonda. Os dois usam as mensagens que as fases criadas já usavam.
 
+## Terceira rodada: duelo, cantos, água e toque
+
+Árvore de trabalho sobre `e97672602`, protocolo 95.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline, 4 jogadores | `RoguePlayCheck -rogueMode tour`, 18 salas com os quatro nos cantos | Atendido |
+| Offline, 1 jogador | `-rogueMode extras`: menu de debug, montaria, primeiro chefe (11 a 13 bombas em 45 s), 2 itens na luta, Search atrás do chefe | Atendido |
+| Offline, toque | `-rogueMode touch`: toques sintéticos no direcional e no botão A desenhados na tela, nos menus do Roguelike e do infinito | Atendido no Editor. Antes os menus não tinham `EventSystem` e nenhum botão respondia no Android |
+| Offline | `-rogueMode title`: o menu com sete modos | Atendido |
+| Online | Servidor dedicado e dois clientes, 12 salas, elite, chefe, derrota, nova run, saída | Atendido em loopback |
+| Testes | EditMode completo: 3326 testes, 3296 aprovados. Três falhas vinham de um teste que não conhecia o campo novo do chefe e foram corrigidas. `OldSaveKeepsPixelPerfectFullscreenAndBlackBars` já falhava antes, fora deste trabalho. `Tools/RoomDirectory` 39, `Tools/Ci` 249, `check_rooms.py` e `simulate.py --check` | Atendido, com a falha anterior anotada |
+
+O menu de debug online só é aceito por um servidor de homologação. Não foi exercitado num servidor de homologação real.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

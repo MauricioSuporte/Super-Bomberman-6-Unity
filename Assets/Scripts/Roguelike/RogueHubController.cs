@@ -24,6 +24,7 @@ public sealed class RogueHubController : RoguePages
         Time.timeScale = 1f;
         PlayerPersistentStats.EnsureSessionBooted();
         ui = new StageUi(transform);
+        MobileControlsRoot.EnsureEvents();
         BuildCurtain();
         if (RogueRun.HubSong is { } song && song && GameMusicController.Instance)
         {
@@ -360,7 +361,7 @@ public sealed class RogueHubController : RoguePages
         {
             RogueBombs.Kind one = RogueBombs.All[a], two = RogueBombs.All[b];
             bool found = Mine.found.Contains("fusion/" + RogueBombs.FusedRow(one, two));
-            var widget = page.Add(new Rect(12f + n % 5 * 47f, 50f + n / 5 * 36f, 44f, 33f), null, RogueBombs.Frames(RogueBombs.Encode(one, two))?[1], () => { }, StageUi.Panel);
+            var widget = page.Add(new Rect(12f + n % 5 * 47f, 50f + n / 5 * 36f, 44f, 33f), null, RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1], () => { }, StageUi.Panel);
             StageUi.Place(widget.icon.rectTransform, new Rect(10f, 4f, 24f, 24f));
             if (!found) widget.icon.color = new Color(0f, 0f, 0f, 0.8f);
             string text = RogueText.BombDetail(one, 3) + " " + RogueText.BombDetail(two, 3);

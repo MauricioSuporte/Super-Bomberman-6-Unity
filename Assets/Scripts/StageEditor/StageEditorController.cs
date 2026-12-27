@@ -44,9 +44,7 @@ public sealed partial class StageEditorController : MonoBehaviour
         BuildToast();
         BuildCurtain();
         fadeIn = StartCoroutine(Fade(0f));
-        // The touch buttons of the game listen through an event system.
-        if (MobileControlsRoot.Instance && !EventSystem.current)
-            new GameObject("Touch events", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+        MobileControlsRoot.EnsureEvents();
         SwallowHeldInput();
         if (draft == null && CustomStage.FromJson(SaveSystem.StageEditorDraft) is { } open) draft = new StageDraft(open.Normalize(), true);
         string visit = OpenCommunityNext;

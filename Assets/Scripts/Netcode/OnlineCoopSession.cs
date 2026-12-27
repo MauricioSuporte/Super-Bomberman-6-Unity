@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Assets.Scripts.Netcode
 {
-    public struct CoopSessionState : NetworkMessage { public string bossRush, adventure, rogue; }
+    public struct CoopSessionState : NetworkMessage { public string bossRush, adventure, rogue, endless; }
 
     public partial class BombermanNetworkManager
     {
@@ -44,8 +44,15 @@ namespace Assets.Scripts.Netcode
         // After a run the owner of the room picks between another one and the menu.
         void HandleRogueChoice(NetworkConnectionToClient connection, RogueChoice choice)
         {
-            if (!playerIdByConnection.TryGetValue(connection.connectionId, out int id) || id != RoomAdminPlayerId || !RogueRun.Active ||
-                RogueRun.State.Phase is not (RoguePhase.Lost or RoguePhase.Won)) return;
+            if (!playerIdByConnection.TryGetValue(connection.connectionId, out int id) || id != RoomAdminPlayerId) return;
+            if (EndlessRun.Active)
+            {
+                if (EndlessRun.State.Phase != EndlessPhase.Lost) return;
+                if (choice.again) EndlessRun.Again();
+                else EndlessRun.Leave();
+                return;
+            }
+            if (!RogueRun.Active || RogueRun.State.Phase is not (RoguePhase.Lost or RoguePhase.Won)) return;
             if (choice.again) RogueRun.Again();
             else RogueRun.Leave();
         }
@@ -53,10 +60,12 @@ namespace Assets.Scripts.Netcode
         void InitializeCoopSessionClient()
         {
             InitializeCoopClient();
+            NetworkClient.RegisterHandler<DebugItemView>(message => DebugMenu.Receive(message.values));
             NetworkClient.RegisterHandler<CoopSessionState>(message =>
             {
                 BossRushSession.ApplyOnlineState(message.bossRush);
                 RogueRun.Apply(message.rogue);
+                EndlessRun.Apply(message.endless);
                 AdventureSession.ApplyOnlineState(message.adventure);
             });
         }
@@ -74,6 +83,7 @@ namespace Assets.Scripts.Netcode
             PlayerPersistentStats.RollbackStage();
             BossRushSession.CancelRun();
             RogueRun.End();
+            EndlessRun.End();
             AdventureSession.End();
             if (RoomMode == OnlineRoomMode.BossRush)
                 BossRushSession.StartRun(BossRushDifficulty.NORMAL, new BossRushLoadoutPreset
@@ -85,13 +95,20 @@ namespace Assets.Scripts.Netcode
                 RogueRun.Load();
                 return;
             }
+            if (RoomMode == OnlineRoomMode.Endless)
+            {
+                EndlessRun.Begin(RoomPlayers);
+                BroadcastRoom();
+                EndlessRun.Load();
+                return;
+            }
             BroadcastCoopSession();
             BroadcastRoom();
             ServerChangeScene(initialScene ?? (RoomMode == OnlineRoomMode.BossRush ? BossRushSession.GetCurrentStageSceneName() : "Stage_1-1"));
         }
 
         static CoopSessionState CaptureCoopSession() => new()
-            { bossRush = BossRushSession.CaptureOnlineState(), adventure = AdventureSession.CaptureOnlineState(), rogue = RogueRun.Capture() };
+            { bossRush = BossRushSession.CaptureOnlineState(), adventure = AdventureSession.CaptureOnlineState(), rogue = RogueRun.Capture(), endless = EndlessRun.Capture() };
 
         // The prizes, the doors and the builds of a roguelike run change in the middle of a room.
         public static void ServerSendCoopSession()
@@ -119,7 +136,7 @@ namespace Assets.Scripts.Netcode
                 if (StageIntroTransition.Instance != null && !StageIntroTransition.Instance.EndingRunning)
                     StageIntroTransition.Instance.StartEndingScreenSequence();
             }
-            else if (target is "TitleScreen" or "BossRush" or "WorldMap" or "SkinSelect" or "SaveFileMenu" or RogueRun.HubScene)
+            else if (target is "TitleScreen" or "BossRush" or "WorldMap" or "SkinSelect" or "SaveFileMenu" or RogueRun.HubScene or EndlessRun.HubScene)
                 RouteOnlineMenuScene(target);
             else
             {

@@ -37,7 +37,7 @@ public static class AdventureSession
     public static bool HardGiant => HasGiantBoss && (Stage.bossLevel > 1 || HardRun);
     public static BattleModeComputerLevel BossLevel => HardRun ? BattleModeComputerLevel.Hard : (BattleModeComputerLevel)Stage.bossLevel;
     public static bool IsBoss(int playerId) => playerId == StageBoss.PlayerId && HasBomberBoss;
-    public static StageSong Song => RogueRun.Active ? RogueRun.Song : Active ? StageMusic.OfStage(Stage, Index) : null;
+    public static StageSong Song => RogueRun.Active ? RogueRun.Song : EndlessRun.Active ? EndlessRun.Song : Active ? StageMusic.OfStage(Stage, Index) : null;
     public static bool IsLast => Index >= Count - 1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -81,8 +81,10 @@ public static class AdventureSession
         bossLent = true;
     }
 
-    // The roguelike mode draws its rooms one at a time and plays them here.
-    public static void OpenRogueRoom(CustomStage room, int index)
+    // The roguelike and the endless mode draw their rooms one at a time and play them here.
+    public static void OpenRogueRoom(CustomStage room, int index) => OpenQuickRoom(room, index, RogueRun.Rooms, "Roguelike");
+
+    public static void OpenQuickRoom(CustomStage room, int index, int count, string name)
     {
         if (!Active)
         {
@@ -93,9 +95,9 @@ public static class AdventureSession
         }
         adventure = null;
         Cleared = fromFirst = false;
-        Name = "Roguelike";
+        Name = name;
         Index = index;
-        Count = RogueRun.Rooms;
+        Count = count;
         Retries = 0;
         Seconds = 0f;
         Difficulty = NormalGameDifficulty.Normal;
@@ -172,6 +174,7 @@ public static class AdventureSession
     public static void Leave()
     {
         if (RogueRun.Active) { RogueRun.Leave(); return; }
+        if (EndlessRun.Active) { EndlessRun.Leave(); return; }
         bool testing = CustomArena.Testing;
         PlayerPersistentStats.RollbackStage();
         End();
@@ -285,7 +288,7 @@ public static class AdventureSession
         bool begins = !Active, ends = state.cleared && !Cleared;
         Active = true;
         Cleared = state.cleared;
-        Count = Mathf.Clamp(state.count, 1, Mathf.Max(CustomAdventure.MaxStages, RogueRun.Rooms));
+        Count = EndlessRun.Active ? Mathf.Max(1, state.count) : Mathf.Clamp(state.count, 1, Mathf.Max(CustomAdventure.MaxStages, RogueRun.Rooms));
         Index = Mathf.Clamp(state.index, 0, Count - 1);
         Retries = Mathf.Max(0, state.retries);
         Seconds = Mathf.Max(0f, state.seconds);

@@ -373,8 +373,8 @@ public class GameManager : MonoBehaviour
             var drawing = AdventureSession.Stage;
             ApplyBattleModeHiddenItemAmounts(drawing.customItems ? drawing.items : AdventureSession.UsualItems());
             // A boss keeps the way out until it falls.
-            portalAmount = drawing.boss == 0 && !RogueRun.Active ? 1 : 0;
-            if (RogueRun.Active) clockAmount = 0; // Nothing hides in those blocks.
+            portalAmount = drawing.boss == 0 && !QuickRooms.Active ? 1 : 0;
+            if (QuickRooms.Active) clockAmount = 0; // Nothing hides in the blocks of one, and the other never stops.
         }
 
         if (BossRushSession.IsActive && BossRushSession.IsBossRushScene(currentSceneName))
@@ -1275,7 +1275,7 @@ public class GameManager : MonoBehaviour
         StartCoroutine(LoadNextStageRoutine());
     }
 
-    // A room of the roguelike mode ends as soon as somebody chooses the next one.
+    // A room of the quick modes ends as soon as somebody chooses the next one.
     public void EndRogueRoom(Action next)
     {
         if (endStageTriggered) return;
@@ -1928,11 +1928,12 @@ public class GameManager : MonoBehaviour
                 return;
             }
 
-            if (RogueRun.Active)
+            if (QuickRooms.Active)
             {
                 restartingRound = true;
                 if (GameMusicController.Instance != null) GameMusicController.Instance.PlayMusic(GameMusicController.Instance.deathMusic, 1f, false);
                 RogueRun.Fail();
+                EndlessRun.Fail(EndlessDirector.Instance ? EndlessDirector.Instance.Fallen : 0);
                 return;
             }
 

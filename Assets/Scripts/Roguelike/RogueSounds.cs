@@ -7,5 +7,13 @@ public sealed class RogueSounds : ScriptableObject
     // Five for each world, in the key of its song. Every clear sounds one step higher than the one before.
     public AudioClip[] clear;
     public AudioClip[] doors, enter; // World 1, 2, 3 and the rivals.
-    public AudioClip bossClear, armor, danger, fusion, lost, won;
+    public AudioClip bossClear, armor, danger, fusion, lost, won, relic, curse;
+    // What the elites and the rivals throw. Everybody hears them from the arena.
+    public AudioClip bombSet, iceWarning, ice;
+
+    static RogueSounds all;
+    public static RogueSounds All => all ? all : all = Resources.Load<RogueSounds>("Roguelike/Sounds");
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => all = null;
 }

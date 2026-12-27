@@ -16,6 +16,9 @@ public sealed class BattleModeComDifficultySettings
     [Range(0f, 1f)] public float postPlantActionChance = 1f;
     [Range(0f, 1f)] public float advancedBombPlanChance = 1f;
 
+    // Goes across the arena after an opponent instead of waiting for one to come close.
+    public bool hunts;
+
     public int stoppedWeight;
     public int patrolWeight;
     public int collectItemWeight;
@@ -32,6 +35,7 @@ public sealed class BattleModeComDifficultySettings
     // Reset every field before applying per-player, mount or arena modifiers.
     public void ResetFor(BattleModeComputerLevel level)
     {
+        hunts = false;
         switch (level)
         {
             case BattleModeComputerLevel.Easy:
@@ -92,5 +96,22 @@ public sealed class BattleModeComDifficultySettings
                 combatPlantWeight = 25;
                 break;
         }
+    }
+
+    // The first rival of a run: it presses the attack like the better ones,
+    // but it still notices a bomb as late as an easy one, so it remains fair to hit.
+    public void MakeDuelist()
+    {
+        hunts = true;
+        decisionInterval = 0.2f;
+        searchDepth = 10;
+        hesitationChance = 0.01f;
+        postPlantActionChance = 1f;
+        advancedBombPlanChance = 1f;
+        stoppedWeight = 1;
+        patrolWeight = 4;
+        collectItemWeight = 36;
+        farmDestructibleWeight = 20;
+        combatPlantWeight = 70;
     }
 }
