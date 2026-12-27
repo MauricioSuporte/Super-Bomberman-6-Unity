@@ -53,7 +53,7 @@ public sealed class CoopSceneCatalogBuilder : IPreprocessBuildWithReport
     const string Creator = "Assets/Resources/StageEditor/";
 
     // Every look and gimmick a drawn stage may use. Its enemies and songs come apart.
-    static string[] CreatorParts() => AssetDatabase.FindAssets("", new[] { Creator + "Themes", Creator + "Frames", Creator + "Mechanics" })
+    static string[] CreatorParts() => AssetDatabase.FindAssets("", new[] { Creator + "Themes", Creator + "Frames", Creator + "Mechanics", "Assets/Resources/Roguelike" })
         .Select(AssetDatabase.GUIDToAssetPath).Append(Creator + "Gimmick Art.asset").Distinct().ToArray();
 
     static void Write(string path, string[] dependencies, string[] soundPaths)

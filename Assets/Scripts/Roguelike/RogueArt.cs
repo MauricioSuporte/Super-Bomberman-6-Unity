@@ -1,0 +1,76 @@
+using System;
+using UnityEngine;
+
+// Pictures of the mode. All of them come from one imported sheet, so the peers of an online room can name them.
+public static class RogueArt
+{
+    public const int Columns = 10;
+    public enum Mark
+    {
+        Portal = 70, Skull = 74, Lock = 75, Spark = 76, Damage = 77, Unknown = 78, Chest = 79,
+        Fill = 80, Frame = 81, Warning = 82, Frost = 84, Bubble = 85, Arrow = 86, Curse = 87, Plate = 88, Star = 89,
+        FirstBomb = 90, Crown = 96, Check = 97, Book = 98, Hammer = 99
+    }
+
+    static Sprite[] sheet;
+
+    public static Sprite Cell(int index)
+    {
+        if (sheet == null || sheet.Length == 0 || !sheet[0])
+        {
+            sheet = Resources.LoadAll<Sprite>("Roguelike/RogueSheet");
+            static int Number(Sprite sprite) => int.TryParse(sprite.name.Substring(sprite.name.LastIndexOf('_') + 1), out int number) ? number : 0;
+            Array.Sort(sheet, (a, b) => Number(a).CompareTo(Number(b)));
+        }
+        return index >= 0 && index < sheet.Length ? sheet[index] : null;
+    }
+
+    public static Sprite Get(Mark mark, int frame = 0) => Cell((int)mark + frame);
+    public static Sprite Bomb(RogueBombs.Kind kind) => kind == RogueBombs.Kind.None ? Cell(0) : Cell((int)Mark.FirstBomb + (int)kind - 1);
+
+    // The icons of the items of the game keep their place: column and row of the original sheet.
+    public static Sprite Icon(string place)
+    {
+        int comma = place?.IndexOf(',') ?? -1;
+        return comma > 0 && int.TryParse(place.Substring(0, comma), out int column) && int.TryParse(place.Substring(comma + 1), out int row)
+            ? Cell(row * Columns + column) : Get(Mark.Chest);
+    }
+
+    public static Sprite Prize(RogueOffer offer) => offer.Prize switch
+    {
+        RoguePrize.Relic when offer.item.Length > 0 => Icon(RogueContent.Find(RogueContent.Relics, offer.item)?.icon),
+        RoguePrize.Special when offer.bomb > 0 => Bomb((RogueBombs.Kind)offer.bomb),
+        RoguePrize.Skill when offer.cell >= 0 && offer.item == "" && offer.bomb >= 0 && RogueRun.State.prizes.Contains(offer) => Skill(offer.bomb),
+        RoguePrize.Curse when offer.item.Length > 0 => Icon(RogueContent.Find(RogueContent.Curses, offer.item)?.icon),
+        _ => Prize(offer.Prize)
+    };
+
+    // Columns of the first two rows: bomb, fire, skate, glove, kick...
+    static Sprite Skill(int skill) => Cell(RogueRun.SkillItem(skill) switch
+    {
+        ItemType.BombKick => SkillKick, ItemType.BombPunch => SkillPunch, ItemType.PowerGlove => SkillGlove,
+        ItemType.LineBomb => SkillLine, ItemType.DestructiblePass => SkillBlockPass, _ => SkillBombPass
+    });
+    const int SkillKick = 36, SkillPunch = 38, SkillGlove = 39, SkillLine = 37, SkillBlockPass = 10, SkillBombPass = 9;
+
+    public static Sprite Prize(RoguePrize prize) => prize switch
+    {
+        RoguePrize.Bomb or RoguePrize.Basics => Cell(0), RoguePrize.Fire => Cell(1), RoguePrize.Speed => Cell(2), RoguePrize.Heart => Cell(11),
+        RoguePrize.Damage => Get(Mark.Damage), RoguePrize.Egg => Cell(34), RoguePrize.Relic => Get(Mark.Chest), RoguePrize.Special => Cell(21),
+        RoguePrize.Skill => Cell(38), RoguePrize.Sparks => Get(Mark.Spark), RoguePrize.Curse => Get(Mark.Curse), _ => Get(Mark.Unknown)
+    };
+
+    // A drawing in the arena. Plain renderers, because those are what the online rooms copy to everybody.
+    public static SpriteRenderer Draw(string name, Transform parent, Vector3 place, Sprite sprite, int order)
+    {
+        var drawing = new GameObject(name, typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+        drawing.transform.SetParent(parent, false);
+        drawing.transform.position = place;
+        drawing.sprite = sprite;
+        drawing.sortingOrder = order;
+        return drawing;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => sheet = null;
+}

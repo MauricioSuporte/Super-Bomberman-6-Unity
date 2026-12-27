@@ -96,6 +96,7 @@ public static partial class SaveSystem
             saved.stageEditorMusic = coopOfflineData.stageEditorMusic; saved.stageEditorTourSeen = coopOfflineData.stageEditorTourSeen;
             saved.stageEditorTouchButtons = coopOfflineData.stageEditorTouchButtons;
             saved.stageEditorDraft = coopOfflineData.stageEditorDraft;
+            saved.rogue = coopOfflineData.rogue; // Every player keeps their own book of runs.
             coopOfflineData.CopyAchievementsTo(saved);
             saved.player1SelectedCharacter = coopOfflineData.player1SelectedCharacter;
             saved.player1SelectedSkin = coopOfflineData.player1SelectedSkin;

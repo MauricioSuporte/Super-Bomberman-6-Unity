@@ -1,0 +1,153 @@
+using System.Collections.Generic;
+using Assets.Scripts.Netcode;
+using UnityEngine;
+
+// How hard things hit in the roguelike mode. Every damage of the game passes through here while a run is on.
+public static class RogueCombat
+{
+    // Set while a hazard of the enemies strikes. Its fire belongs to them.
+    public static bool Hostile { get; set; }
+    static bool passing; // A decided amount on its way to the health.
+
+    public static void Kill(CharacterHealth health)
+    {
+        passing = true;
+        try { health.TakeDamage(Mathf.Max(1, health.life)); }
+        finally { passing = false; }
+    }
+
+    // Returns the points that reach the life. Zero means that nothing happens.
+    public static int Filter(CharacterHealth target, int amount)
+    {
+        if (passing || amount >= 9999) { Fall(target, amount); return amount; }
+        if (target.TryGetComponent<RogueFoeBody>(out var foe) && foe.Health) return Hit(foe, target, amount);
+        if (target.TryGetComponent<PlayerIdentity>(out var identity) && RogueRun.Player(identity.playerId) is { } build) return Suffer(target, build, amount);
+        return amount;
+    }
+
+    static void Fall(CharacterHealth target, int amount)
+    {
+        if (amount < target.life || !target.TryGetComponent<RogueFoeBody>(out var foe)) return;
+        RogueRun.State.tally.kills++;
+        foe.Fell();
+    }
+
+    // ----- Players -----
+
+    static int Suffer(CharacterHealth target, RoguePlayer build, int amount)
+    {
+        if (RogueRun.State.Phase != RoguePhase.Fight || RogueDirector.Instance is { Clearing: true }) return 0; // The fight is over. Nobody dies choosing a prize.
+        if (RogueDirector.Instance) RogueDirector.Instance.Harmed = true;
+        float thorns = RogueRun.Stats(build.id)[RogueStat.thorns];
+        if (thorns > 0f)
+            foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All))
+                if (((Vector2)(foe.transform.position - target.transform.position)).sqrMagnitude < 1.7f) foe.Hurt(Mathf.RoundToInt(thorns * RogueRun.HpScale));
+        if (build.shield > 0)
+        {
+            build.shield--;
+            target.StartTemporaryInvulnerability(1.5f);
+            RogueRun.Changed();
+            return 0;
+        }
+        if (target.life - amount <= 0 && build.revives > 0)
+        {
+            build.revives--;
+            target.life = 1;
+            target.StartTemporaryInvulnerability(3f);
+            RogueRun.Changed();
+            return 0;
+        }
+        return amount;
+    }
+
+    // ----- Enemies -----
+
+    static int Hit(RogueFoeBody foe, CharacterHealth target, int amount)
+    {
+        var blast = Nearest(target.transform.position, out bool onlyHostile);
+        if (onlyHostile) return 0;
+        float points, armorBreak = 0f;
+        if (blast == null || blast.player == 0)
+            points = RogueRun.BasePoints * Mathf.Max(1, amount) * RogueRun.HpScale; // Barrels and carts stay useful in every world.
+        else
+        {
+            var build = RogueRun.Player(blast.player);
+            var stats = RogueRun.Stats(blast.player);
+            points = Points(build, stats, blast, foe);
+            armorBreak = stats[RogueStat.armorBreak];
+            if (stats.Has(RogueStat.burn)) foe.Burn(stats[RogueStat.burn]);
+            if (stats.Has(RogueStat.chill) && Random.value * 100f < stats[RogueStat.chill]) foe.TryStun(foe.Boss ? 0.5f : 1f);
+        }
+        int left = foe.Absorb(points, armorBreak);
+        if (left <= 0)
+        {
+            target.StartTemporaryInvulnerability(Mathf.Clamp(target.hitInvulnerableDuration, 0.3f, 1f));
+            return 0;
+        }
+        if (left >= target.life)
+        {
+            var tally = RogueRun.State.tally;
+            tally.kills++;
+            if (blast is { moved: true }) tally.movedKills++;
+            if (blast is { crit: true }) tally.critKills++;
+            foe.Fell();
+        }
+        return left;
+    }
+
+    // Everything that adds, adds together. Only a critical hit multiplies.
+    public static float Points(RoguePlayer build, RogueStats stats, RogueBlast blast, RogueFoeBody foe)
+    {
+        float more = build.damage * RogueContent.Balance.damageStep + stats[RogueStat.damage] + stats[RogueStat.chain] * blast.chain;
+        if (foe)
+        {
+            if (foe.Elite) more += stats[RogueStat.eliteDamage];
+            if (foe.Boss) more += stats[RogueStat.bossDamage];
+            if (foe.Health && foe.Health.life >= foe.FullLife) more += stats[RogueStat.opener];
+            var way = (Vector2)foe.transform.position - blast.origin;
+            int tiles = Mathf.RoundToInt(Mathf.Max(Mathf.Abs(way.x), Mathf.Abs(way.y)));
+            if (tiles <= 1) more += stats[RogueStat.close];
+            more += stats[RogueStat.far] * tiles;
+        }
+        if (blast.moved) more += stats[RogueStat.moved];
+        if (blast.solo) more += stats[RogueStat.solo];
+        if (stats.Has(RogueStat.lastStand) && RogueDirector.Life(blast.player) <= 1) more += stats[RogueStat.lastStand];
+        if (stats.Has(RogueStat.mounted) && RogueDirector.Mounted(blast.player)) more += stats[RogueStat.mounted];
+        return RogueRun.BasePoints * Mathf.Max(0.2f, 1f + more / 100f) * (blast.crit ? 2f : 1f);
+    }
+
+    // The fire over the target. Flames of the enemies do not hurt their friends.
+    static RogueBlast Nearest(Vector2 place, out bool onlyHostile)
+    {
+        RogueBlast best = null;
+        bool friendly = false, hostile = false;
+        float bestScore = float.MaxValue;
+        foreach (var part in ComSceneObjects<BombExplosion>.Get())
+        {
+            if (!part || !part.IsLive) continue;
+            var way = (Vector2)part.transform.position - place;
+            if (Mathf.Abs(way.x) > 1.1f || Mathf.Abs(way.y) > 1.1f) continue;
+            var blast = part.Blast;
+            if (blast is { hostile: true } || part.OwnerPlayerId == StageBoss.PlayerId) { hostile = true; continue; }
+            friendly = true;
+            if (way.sqrMagnitude >= bestScore) continue;
+            bestScore = way.sqrMagnitude;
+            best = blast;
+        }
+        onlyHostile = hostile && !friendly;
+        return best;
+    }
+
+    // Marks a new bomb with who planted it.
+    public static RogueBlast NewBlast(int player, bool solo)
+    {
+        if (RogueRun.Player(player) == null) return new RogueBlast { hostile = player == StageBoss.PlayerId };
+        float crit = RogueRun.Stats(player)[RogueStat.crit];
+        return new RogueBlast { player = player, solo = solo, crit = crit > 0f && Random.value * 100f < crit };
+    }
+
+    public static float Fuse(int player, float seconds) =>
+        RogueRun.Player(player) == null ? seconds : Mathf.Max(0.9f, seconds * (1f + RogueRun.Stats(player)[RogueStat.fuse] / 100f));
+
+    public static bool Decides => RogueRun.Active && NetSync.ShouldSimulateLocally;
+}

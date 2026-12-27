@@ -65,6 +65,7 @@ public sealed class SaveData : PersonalAchievementData
     public List<CustomStage> customStages = new();
     // Adventures are kept as their sharing codes. They are many times smaller than the plain text.
     public List<string> customAdventures = new();
+    public RogueProfile rogue = new();
     public List<AdventureProgress> adventureProgress = new();
     public List<CommunityPick> communityPicks = new(); // The last stages of other players that were played here.
     public string communityChosen = "";

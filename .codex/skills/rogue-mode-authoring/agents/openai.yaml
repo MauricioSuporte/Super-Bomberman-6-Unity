@@ -1,0 +1,4 @@
+interface:
+  display_name: "SB6 Roguelike Mode"
+  short_description: "Desenvolva salas, inimigos, artefatos, bombas e progressão do modo Roguelike"
+  default_prompt: "Use $rogue-mode-authoring para criar uma sala nova do mundo de gelo e validar offline e online."

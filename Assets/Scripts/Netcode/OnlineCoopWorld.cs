@@ -328,7 +328,9 @@ namespace Assets.Scripts.Netcode
             var catalog = Resources.Load<CoopSceneCatalog>("CoopScenes/" + scene);
             if (catalog == null || !AdventureSession.Active || scene != AdventureSession.SceneName) return catalog;
             var parts = new List<CoopSceneCatalog> { catalog };
-            foreach (string id in AdventureSession.Layout.Foes())
+            var foes = new List<string>(AdventureSession.Layout.Foes());
+            if (RogueRun.Active) foes.AddRange(RogueDirector.Helpers());
+            foreach (string id in foes)
             {
                 var part = Resources.Load<CoopSceneCatalog>("CoopScenes/Enemies/" + id);
                 if (part != null) parts.Add(part);

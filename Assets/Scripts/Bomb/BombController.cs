@@ -676,6 +676,7 @@ public partial class BombController : MonoBehaviour
         }
 
         explosion.SetSource(ownerController, sourcePlayerId, isRevengeBomb);
+        if (sourceBomb != null && sourceBomb.Rogue != null) explosion.Blast = sourceBomb.Rogue.blast;
     }
 
     // Online (host): quando não-nulo, SpawnExplosionVisual coleta as células
@@ -770,6 +771,12 @@ public partial class BombController : MonoBehaviour
         bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
     }
 
+    public void RemoveBombs(int amount)
+    {
+        bombAmout = Mathf.Max(1, bombAmout - amount);
+        bombsRemaining = Mathf.Min(bombsRemaining, bombAmout);
+    }
+
     public void RefundBombSlot()
     {
         bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
@@ -795,6 +802,7 @@ public partial class BombController : MonoBehaviour
 
     private bool IsControlEnabled()
     {
+        if (RogueRun.Active && RogueRun.Player(playerId) is { } build) return build.Bomb(RogueBombs.Kind.Control) != null;
         var abilitySystem = GetAbilitySystem();
         return abilitySystem != null && abilitySystem.IsEnabled(ControlBombAbility.AbilityId);
     }
@@ -824,6 +832,12 @@ public partial class BombController : MonoBehaviour
     /// </summary>
     public int GetPlannedExplosionRadius()
     {
+        if (nextRogue != null)
+        {
+            int reach = IsFullFireEnabled() ? PlayerPersistentStats.MaxExplosionRadius : Mathf.Max(1, explosionRadius);
+            return nextRogue.Has(RogueBombs.Kind.Power) ? Mathf.Max(reach, RogueBombs.PowerReach(nextRogue.Level(RogueBombs.Kind.Power))) : reach;
+        }
+
         if (CanUsePowerBombNow())
             return Mathf.Max(1, powerBombRadius);
 
@@ -1221,10 +1235,69 @@ public partial class BombController : MonoBehaviour
             : GetPlannedExplosionRadius();
     }
 
+    // ----- Roguelike mode -----
+
+    RogueBombs.Charge nextRogue, twinOf;
+
+    // Called once the bomb is complete and before the other peers hear of it.
+    void PrepareRogueBomb(Bomb bomb)
+    {
+        if (!RogueRun.Active) return;
+        bomb.SetFuseSeconds(RogueCombat.Fuse(playerId, bomb.FuseSeconds));
+        if (nextRogue == null) return;
+        bomb.Rogue = nextRogue;
+        bomb.IsExtra = twinOf != null;
+        if (bomb.TryGetComponent<MagnetBomb>(out var magnet)) magnet.SetReach(RogueBombs.MagnetReach(nextRogue.Level(RogueBombs.Kind.Magnet)));
+        if (bomb.TryGetComponent<SearchBomb>(out var search)) search.SetReach(RogueBombs.SearchReach(nextRogue.Level(RogueBombs.Kind.Search)));
+        RogueBombs.Dress(bomb, nextRogue.Look);
+    }
+
+    internal void LeaveRogueTwin(Bomb bomb, Vector2 place)
+    {
+        if (!bomb.Rogue.Fused || bomb.IsExtra || !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+        var charge = bomb.Rogue;
+        twinOf = new RogueBombs.Charge { first = charge.first, second = charge.second, levels = charge.levels, player = charge.player };
+        try
+        {
+            TryPlaceBombAtIgnoringInputLock(place, out _, consumeBomb: false, playSfx: false, trackOwnerBombTraversal: false);
+        }
+        finally { twinOf = null; }
+    }
+
+    // The button only wakes the bomb up. It blinks for a moment and then goes off.
+    IEnumerator ArmRogueBomb(Bomb bomb)
+    {
+        bomb.Rogue.arming = true;
+        RogueBombs.Dress(bomb, bomb.Rogue.Look);
+        yield return new WaitForSeconds(RogueBombs.ControlDelay(bomb.Rogue.Level(RogueBombs.Kind.Control)));
+        while (bomb && !bomb.HasExploded && bomb.IsBeingPunched) yield return null;
+        if (bomb && !bomb.HasExploded) ExplodeBomb(bomb.gameObject);
+    }
+
     private GameObject ResolvePlacementPrefab(out bool canUsePowerNow, out bool controlEnabled,
         out bool pierceEnabled, out bool rubberEnabled, out bool shouldMakeBombMagnetic, out bool shouldMakeBombSearch,
         bool assumeActiveBomb = false)
     {
+        nextRogue = null;
+        if (RogueRun.Active && RogueRun.Player(playerId) is { } build)
+        {
+            // A twin repeats the bomb that left it. Everything else asks the build of the player.
+            nextRogue = twinOf ?? RogueBombs.Next(build, assumeActiveBomb || HasAnyAliveBombOwnedByMe());
+            nextRogue.blast = RogueCombat.NewBlast(playerId, !HasAnyAliveBombOwnedByMe());
+            canUsePowerNow = nextRogue.Has(RogueBombs.Kind.Power);
+            controlEnabled = nextRogue.Has(RogueBombs.Kind.Control);
+            pierceEnabled = nextRogue.Has(RogueBombs.Kind.Pierce);
+            rubberEnabled = nextRogue.Has(RogueBombs.Kind.Rubber);
+            shouldMakeBombMagnetic = nextRogue.Has(RogueBombs.Kind.Magnet);
+            shouldMakeBombSearch = nextRogue.Has(RogueBombs.Kind.Search);
+            return shouldMakeBombSearch ? searchBombPrefab != null ? searchBombPrefab : Resources.Load<GameObject>("Bombs/SearchBomb")
+                : shouldMakeBombMagnetic && magnetBombPrefab != null ? magnetBombPrefab
+                : canUsePowerNow && powerBombPrefab != null ? powerBombPrefab
+                : controlEnabled && controlBombPrefab != null ? controlBombPrefab
+                : pierceEnabled && pierceBombPrefab != null ? pierceBombPrefab
+                : rubberEnabled && rubberBombPrefab != null ? rubberBombPrefab : bombPrefab;
+        }
+
         canUsePowerNow = !assumeActiveBomb && CanUsePowerBombNow();
 
         controlEnabled = !canUsePowerNow && IsControlEnabled();
@@ -1388,6 +1461,8 @@ public partial class BombController : MonoBehaviour
 
             magnetBomb.SetTargetLayer("Enemy");
         }
+
+        PrepareRogueBomb(bombComponent);
 
         if (!bomb.TryGetComponent<BombAtGroundTileNotifier>(out var notifier))
             notifier = bomb.AddComponent<BombAtGroundTileNotifier>();
@@ -1825,6 +1900,11 @@ public partial class BombController : MonoBehaviour
                 : explosionRadius;
 
         bool pierce = bombComp != null && bombComp.IsPierceBomb;
+        if (bombComp != null && bombComp.Rogue != null)
+        {
+            bombComp.Rogue.blast.origin = snapped;
+            bombComp.Rogue.blast.moved = bombComp.WasMovedByKickOrPunch;
+        }
 
         TryApplyGroundExplosionModifiers(snapped, ref effectiveRadius, ref pierce);
 
@@ -1921,7 +2001,7 @@ public partial class BombController : MonoBehaviour
             Assets.Scripts.Netcode.NetSpawn.Despawn(bomb);
         else
             Destroy(bomb, destroyDelay);
-        bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
+        if (bombComp == null || !bombComp.IsExtra) bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
     }
 
     /// <summary>
@@ -2025,6 +2105,8 @@ public partial class BombController : MonoBehaviour
             Reach = 0,
             Explosions = new List<(Vector2 position, BombExplosion.ExplosionPart part)>(length)
         };
+        // How many blocks the fire still goes through.
+        int through = !pierce ? 0 : sourceBomb != null && sourceBomb.Rogue != null ? RogueBombs.PierceBlocks(sourceBomb.Rogue.Level(RogueBombs.Kind.Pierce)) : int.MaxValue;
 
         if (length <= 0)
             return result;
@@ -2117,7 +2199,7 @@ public partial class BombController : MonoBehaviour
                 if (!handled)
                     ClearDestructibleForEffect(position);
 
-                if (!pierce)
+                if (through-- <= 0)
                     break;
 
                 continue;
@@ -2148,6 +2230,12 @@ public partial class BombController : MonoBehaviour
                         otherBombGo,
                         position,
                         $"origin:{FormatBombChainTile(origin)} dir:{direction} sourceOwner:P{playerId}");
+
+                    if (sourceBomb != null && sourceBomb.Rogue != null && otherBombGo.TryGetComponent<Bomb>(out var linked) && linked.Rogue != null && !linked.HasExploded)
+                    {
+                        linked.Rogue.blast.chain = Mathf.Max(linked.Rogue.blast.chain, sourceBomb.Rogue.blast.chain + 1);
+                        RogueRun.State.tally.chain = Mathf.Max(RogueRun.State.tally.chain, linked.Rogue.blast.chain + 1);
+                    }
 
                     if (otherBombGo.TryGetComponent<Bomb>(out var otherBomb) && otherBomb != null && otherBomb.Owner != null)
                         otherBomb.Owner.ExplodeBombChained(otherBombGo, position);
@@ -2870,7 +2958,8 @@ public partial class BombController : MonoBehaviour
 
             TraceControlledDetonation(bombComp, "oldest", true);
             plantedBombs.RemoveAt(i);
-            ExplodeBomb(b);
+            if (bombComp.Rogue != null) StartSafeCoroutine(ArmRogueBomb(bombComp));
+            else ExplodeBomb(b);
             return true;
         }
 
@@ -3628,6 +3717,8 @@ public partial class BombController : MonoBehaviour
                 magnetBomb.SetTargetLayer("Enemy");
             }
         }
+
+        PrepareRogueBomb(bombComponent);
 
         if (!bomb.TryGetComponent<BombAtGroundTileNotifier>(out var notifier))
             notifier = bomb.AddComponent<BombAtGroundTileNotifier>();

@@ -118,6 +118,7 @@ public class GameManager : MonoBehaviour
         IsBattleModeScene() && (restartingRound || endStageTriggered || battleTimerExpired);
 
     public event Action OnAllEnemiesDefeated;
+    public bool IntroIsRunning => StageIntroTransition.Instance && (StageIntroTransition.Instance.IntroRunning || StageIntroTransition.Instance.EndingRunning);
 
     [Header("Auto Prefab Loading (Resources)")]
     [SerializeField] private string portalResourcesPath = "Portal/EndStagePortal";
@@ -372,7 +373,8 @@ public class GameManager : MonoBehaviour
             var drawing = AdventureSession.Stage;
             ApplyBattleModeHiddenItemAmounts(drawing.customItems ? drawing.items : AdventureSession.UsualItems());
             // A boss keeps the way out until it falls.
-            portalAmount = drawing.boss == 0 ? 1 : 0;
+            portalAmount = drawing.boss == 0 && !RogueRun.Active ? 1 : 0;
+            if (RogueRun.Active) clockAmount = 0; // Nothing hides in those blocks.
         }
 
         if (BossRushSession.IsActive && BossRushSession.IsBossRushScene(currentSceneName))
@@ -1273,6 +1275,26 @@ public class GameManager : MonoBehaviour
         StartCoroutine(LoadNextStageRoutine());
     }
 
+    // A room of the roguelike mode ends as soon as somebody chooses the next one.
+    public void EndRogueRoom(Action next)
+    {
+        if (endStageTriggered) return;
+        endStageTriggered = true;
+        CaptureAllPlayersForStageEnd();
+        PlayerPersistentStats.CommitStage();
+        if (next == null) return;
+        if (StageIntroTransition.Instance != null) StageIntroTransition.Instance.StartFadeOut(RogueDoorSeconds);
+        StartCoroutine(Go());
+
+        IEnumerator Go()
+        {
+            yield return new WaitForSecondsRealtime(RogueDoorSeconds + (Assets.Scripts.Netcode.NetSync.IsOnline ? 0.15f : 0.02f));
+            next();
+        }
+    }
+
+    const float RogueDoorSeconds = 0.25f;
+
     IEnumerator NextAdventureStageRoutine()
     {
         yield return waitNextStageDelay;
@@ -1903,6 +1925,14 @@ public class GameManager : MonoBehaviour
             if (IsBattleModeScene())
             {
                 TriggerBattleDrawSequence(showTimeUp: false);
+                return;
+            }
+
+            if (RogueRun.Active)
+            {
+                restartingRound = true;
+                if (GameMusicController.Instance != null) GameMusicController.Instance.PlayMusic(GameMusicController.Instance.deathMusic, 1f, false);
+                RogueRun.Fail();
                 return;
             }
 

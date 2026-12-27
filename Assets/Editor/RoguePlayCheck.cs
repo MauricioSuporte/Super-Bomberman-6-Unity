@@ -1,0 +1,597 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// Walks through the roguelike mode in Play Mode and writes what happened, with pictures. Two ways:
+//   tour  sees every room of a run, enemies fall at once;
+//   play  a simple bot fights with its own bombs, to measure how long rooms take and how hard they hit.
+// Set SB6_SAVE_DIRECTORY before opening the Editor, so the save of a player stays alone.
+[InitializeOnLoad]
+public static class RoguePlayCheck
+{
+    const string Mode = "RoguePlayCheck.Mode", Folder = "RoguePlayCheck.Folder", Players = "RoguePlayCheck.Players", Runs = "RoguePlayCheck.Runs", Quit = "RoguePlayCheck.Quit";
+
+    static readonly Stack<IEnumerator> steps = new();
+    static StreamWriter log;
+    static double waitUntil;
+    static int errors;
+
+    static RoguePlayCheck()
+    {
+        EditorApplication.playModeStateChanged += change =>
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetString(Mode, "") != "") Begin();
+        };
+    }
+
+    [MenuItem("Tools/Super Bomberman 6/Roguelike/Tour of a Run")] static void Tour() => Open("tour", 1, 1, false);
+    [MenuItem("Tools/Super Bomberman 6/Roguelike/Let a Bot Play")] static void Play() => Open("play", 1, 3, false);
+
+    // -executeMethod RoguePlayCheck.Run -rogueMode title|bombs|tour|play -roguePlayers 1 -rogueRuns 3 -rogueFolder D:/out
+    public static void Run()
+    {
+        var args = Environment.GetCommandLineArgs();
+        string Value(string name, string other) => Array.IndexOf(args, name) is var i && i >= 0 && i + 1 < args.Length ? args[i + 1] : other;
+        SessionState.SetString(Folder, Value("-rogueFolder", ""));
+        SessionState.SetString("RoguePlayCheck.rooms", Value("-rogueRooms", ""));
+        SessionState.SetInt("RoguePlayCheck.hearts", int.Parse(Value("-rogueHearts", "0")));
+        SessionState.SetInt("RoguePlayCheck.seed", int.Parse(Value("-rogueSeed", "20261227")));
+        Open(Value("-rogueMode", "tour"), int.Parse(Value("-roguePlayers", "1")), int.Parse(Value("-rogueRuns", "1")), true);
+    }
+
+    static void Open(string mode, int players, int runs, bool quit)
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SB6_SAVE_DIRECTORY")))
+        {
+            Debug.LogError("Set SB6_SAVE_DIRECTORY to an empty folder first. This check writes to the save.");
+            if (quit) EditorApplication.Exit(2);
+            return;
+        }
+        SessionState.SetString(Mode, mode);
+        SessionState.SetInt(Players, players);
+        SessionState.SetInt(Runs, runs);
+        SessionState.SetBool(Quit, quit);
+        EditorSceneManager.OpenScene($"Assets/Scenes/{(mode == "title" ? "TitleScreen" : "RogueHub")}.unity");
+        EditorApplication.EnterPlaymode();
+    }
+
+    static void Begin()
+    {
+        string mode = SessionState.GetString(Mode, "");
+        SessionState.EraseString(Mode);
+        folder = SessionState.GetString(Folder, "");
+        if (folder.Length == 0) folder = Path.GetFullPath("Temp/RoguePlayCheck");
+        Directory.CreateDirectory(folder);
+        log = new StreamWriter(Path.Combine(folder, mode + ".log")) { AutoFlush = true };
+        errors = 0;
+        hearts = SessionState.GetInt("RoguePlayCheck.hearts", 0);
+        seed = SessionState.GetInt("RoguePlayCheck.seed", 20261227);
+        Application.runInBackground = true;
+        Application.logMessageReceived += Listen;
+        steps.Clear();
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        EditorApplication.update += Step;
+    }
+
+    static string folder;
+
+    static void Listen(string text, string trace, LogType type)
+    {
+        if (type is LogType.Log) return;
+        if (type is not LogType.Warning) errors++;
+        log?.WriteLine($"{type}: {text}\n{(type == LogType.Warning ? "" : trace)}");
+    }
+
+    static void Say(string text) => log.WriteLine($"[{Time.time:0.0}] {text}");
+
+    static void Step()
+    {
+        if (!EditorApplication.isPlaying) { Finish(); return; }
+        if (EditorApplication.timeSinceStartup < waitUntil) return;
+        try
+        {
+            while (steps.Count > 0)
+            {
+                var step = steps.Peek();
+                if (!step.MoveNext()) { steps.Pop(); continue; }
+                if (step.Current is IEnumerator inner) { steps.Push(inner); continue; }
+                if (step.Current is float seconds) waitUntil = EditorApplication.timeSinceStartup + seconds;
+                return;
+            }
+        }
+        catch (Exception error) { errors++; log.WriteLine("CHECK FAILED " + error); }
+        Finish();
+    }
+
+    static void Finish()
+    {
+        EditorApplication.update -= Step;
+        Application.logMessageReceived -= Listen;
+        Time.timeScale = 1f;
+        log?.WriteLine("errors " + errors);
+        log?.Dispose();
+        log = null;
+        if (SessionState.GetBool(Quit, false)) EditorApplication.Exit(errors == 0 ? 0 : 1);
+        else if (EditorApplication.isPlaying) EditorApplication.ExitPlaymode();
+    }
+
+    static void Shot(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
+
+    static IEnumerator Until(Func<bool> done, float limit, string what)
+    {
+        double end = EditorApplication.timeSinceStartup + limit;
+        while (!done())
+        {
+            if (EditorApplication.timeSinceStartup > end) throw new TimeoutException(what);
+            yield return null;
+        }
+    }
+
+    static List<int> Team(int players)
+    {
+        var ids = new List<int>();
+        for (int id = 1; id <= players; id++) ids.Add(id);
+        return ids;
+    }
+
+    static bool Ready() => SceneManager.GetActiveScene().name == AdventureSession.SceneName && RogueDirector.Instance && !Game.IntroIsRunning && RogueDirector.Body(1);
+    static GameManager Game => UnityEngine.Object.FindAnyObjectByType<GameManager>();
+
+    // ----- Every bomb, thrown for real -----
+
+    const int Lane = 6 * CustomStage.Width;
+
+    static IEnumerator BombsRoutine()
+    {
+        yield return 1.5f;
+        RogueRun.Begin(Team(1), 20261227);
+        RogueRun.Load();
+        yield return Until(Ready, 25f, "room");
+        yield return 1f;
+        foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) foe.gameObject.SetActive(false); // The room stays open without them.
+        var build = RogueRun.Player(1);
+        var body = RogueDirector.Body(1);
+        var bombs = body.GetComponent<BombController>();
+        var game = Game;
+        UnityEngine.Tilemaps.TileBase block = null;
+        foreach (var place in game.destructibleTilemap.cellBounds.allPositionsWithin) block = block ? block : game.destructibleTilemap.GetTile(place);
+
+        Vector3Int Tile(int cell) => game.destructibleTilemap.WorldToCell(BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width));
+        void Prepare(int fire, params (RogueBombs.Kind kind, int level)[] kinds)
+        {
+            for (int x = 0; x < CustomStage.Width; x++) { game.destructibleTilemap.SetTile(Tile(Lane + x), null); game.indestructibleTilemap.SetTile(Tile(Lane + x), null); }
+            body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+            build.bombs.Clear();
+            build.fused = false;
+            foreach (var (kind, level) in kinds) build.bombs.Add(new RogueOwnedBomb { kind = (int)kind, level = level });
+            RogueRun.Changed();
+            bombs.explosionRadius = fire;
+            for (; bombs.bombAmout < 3;) bombs.AddBomb();
+            Move(1, 0);
+        }
+        Bomb Drop(int x)
+        {
+            bombs.TryPlaceBombAtIgnoringInputLock(BattleArenaLayout.CellCenter(x, 6));
+            foreach (var bomb in UnityEngine.Object.FindObjectsByType<Bomb>()) if (!bomb.HasExploded && Cell(bomb.transform.position) == Lane + x) return bomb;
+            throw new Exception("no bomb");
+        }
+        int reached = 0;
+        IEnumerator Burn()
+        {
+            reached = 0;
+            double end = EditorApplication.timeSinceStartup + 7;
+            bool seen = false;
+            while (EditorApplication.timeSinceStartup < end)
+            {
+                bool any = false;
+                foreach (var flame in UnityEngine.Object.FindObjectsByType<BombExplosion>())
+                    if (flame.IsLive) { any = seen = true; int cell = Cell(flame.transform.position); if (cell / CustomStage.Width == 6) reached = Mathf.Max(reached, cell % CustomStage.Width); }
+                if (seen && !any && UnityEngine.Object.FindObjectsByType<Bomb>().Length == 0) yield break;
+                yield return null;
+            }
+        }
+        void Check(string what, float value, float low, float high)
+        {
+            bool good = value >= low && value <= high;
+            if (!good) errors++;
+            Say($"{(good ? "ok   " : "WRONG")} {what}: {value:0.##} (expected {low:0.##} to {high:0.##})");
+        }
+
+        for (int level = 1; level <= 3; level++)
+        {
+            Prepare(1, (RogueBombs.Kind.Power, level));
+            Drop(0);
+            yield return Burn();
+            Check("power " + level, reached, Mathf.Min(level * 5, 12), Mathf.Min(level * 5, 12));
+
+            Prepare(9, (RogueBombs.Kind.Pierce, level));
+            for (int x = 2; x <= 10; x += 2) game.destructibleTilemap.SetTile(Tile(Lane + x), block);
+            Drop(0);
+            yield return Burn();
+            yield return 0.6f;
+            int broken = 0;
+            for (int x = 2; x <= 10; x += 2) if (!game.destructibleTilemap.HasTile(Tile(Lane + x))) broken++;
+            Check("pierce " + level + " blocks gone", broken, level + 1, level + 1);
+
+            Prepare(1, (RogueBombs.Kind.Control, level));
+            var held = Drop(3);
+            yield return 0.4f;
+            PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionB, true);
+            float pressed = Time.time;
+            yield return 0.1f;
+            PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionB, false);
+            Shot("arming" + level);
+            yield return Until(() => !held || held.HasExploded, 5f, "control");
+            float wanted = level switch { 1 => 1f, 2 => 0.75f, _ => 0.5f };
+            Check("control " + level + " delay", Time.time - pressed, wanted - 0.05f, wanted + 0.15f);
+            yield return Burn();
+
+            Prepare(1, (RogueBombs.Kind.Rubber, level));
+            var ball = Drop(1);
+            yield return Punch(ball);
+            Check("rubber " + level + " bounces", ball.RubberBounceIndex + 1, level, level + 4); // More only over an occupied tile.
+            yield return Burn();
+        }
+
+        Prepare(1, (RogueBombs.Kind.Pierce, 3), (RogueBombs.Kind.Power, 3));
+        var first = Drop(0);
+        var second = Drop(12);
+        Check("first is power, then pierce", first.Rogue.first == RogueBombs.Kind.Power && second.Rogue.first == RogueBombs.Kind.Pierce && !first.Rogue.Fused ? 1 : 0, 1, 1);
+        yield return Burn();
+
+        Prepare(1, (RogueBombs.Kind.Power, 3), (RogueBombs.Kind.Rubber, 3));
+        RogueBombs.Evolve(build, null);
+        Check("fused by an elite", build.fused ? 1 : 0, 1, 1);
+        var twin = Drop(1);
+        yield return Punch(twin);
+        int count = 0;
+        var places = new HashSet<int>();
+        foreach (var bomb in UnityEngine.Object.FindObjectsByType<Bomb>()) if (!bomb.HasExploded) { count++; places.Add(Cell(bomb.transform.position)); }
+        Shot("twins");
+        Check("fused rubber leaves twins", count, 2, 9);
+        Check("never two on one tile", places.Count, count, count);
+        yield return Burn();
+        Check("fused reach", reached, 12, 12);
+    }
+
+    static IEnumerator Punch(Bomb bomb)
+    {
+        yield return 0.3f;
+        bomb.StartPunch(Vector2.right, 1f, 3, LayerMask.GetMask("Stage", "Bomb"), Game.destructibleTilemap);
+        yield return Until(() => !bomb || !bomb.IsBeingPunched, 6f, "punch");
+    }
+
+    // ----- From the title -----
+
+    // Presses the buttons a player would, until the mode opens by itself.
+    static IEnumerator TitleRoutine()
+    {
+        const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        SaveSystem.SetLanguage(GameLanguage.PortugueseBr);
+        yield return 2f;
+        for (int step = 0; step < 45 && SceneManager.GetActiveScene().name != RogueRun.HubScene; step++)
+        {
+            var title = UnityEngine.Object.FindAnyObjectByType<TitleScreenController>();
+            string menu = title ? typeof(TitleScreenController).GetField("menuMode", hidden).GetValue(title).ToString() : "";
+            int index = title ? (int)typeof(TitleScreenController).GetField("menuIndex", hidden).GetValue(title) : -1;
+            Say($"{SceneManager.GetActiveScene().name} {menu} {index}");
+            Shot($"title{step:00}");
+            yield return 0.2f;
+            yield return Press(menu == "GameModes" && index != 2 ? PlayerAction.MoveDown : PlayerAction.Start);
+            yield return 1f;
+        }
+        yield return 2f;
+        Shot("title-end");
+        yield return 0.5f;
+        if (SceneManager.GetActiveScene().name != RogueRun.HubScene) { errors++; Say("WRONG: the mode did not open"); }
+    }
+
+    static IEnumerator Press(PlayerAction key)
+    {
+        PlayerInputManager.Instance.SetSyntheticHeld(1, key, true);
+        yield return 0.12f;
+        PlayerInputManager.Instance.SetSyntheticHeld(1, key, false);
+    }
+
+    // ----- Tour -----
+
+    static IEnumerator TourRoutine(int players)
+    {
+        yield return 1.5f;
+        var hub = UnityEngine.Object.FindAnyObjectByType<RogueHubController>();
+        yield return 1.2f;
+        Shot("hub");
+        yield return 0.3f;
+        foreach (var (method, argument) in new (string, object)[] { ("OpenCharacters", 1), ("OpenWorkshop", null), ("OpenCollection", 0), ("OpenCollection", 1), ("OpenCollection", 2), ("OpenCollection", 3) })
+        {
+            foreach (var language in new[] { GameLanguage.English, GameLanguage.Japanese, GameLanguage.Spanish, GameLanguage.PortugueseBr })
+            {
+                SaveSystem.SetLanguage(language);
+                typeof(RogueHubController).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(hub, argument == null ? null : new[] { argument });
+                yield return 0.4f;
+                Shot($"hub-{method}{argument}-{language}");
+                yield return 0.3f;
+            }
+        }
+        Prefer();
+        RogueRun.Begin(Team(players), seed);
+        RogueRun.Load();
+        for (int room = 0; room < RogueRun.Rooms; room++)
+        {
+            int now = room;
+            yield return Until(() => Ready() && RogueRun.State.room == now, 25f, "room " + room);
+            yield return RogueRun.IsBoss ? 1.6f : 0.7f;
+            Say($"room {room + 1} {RogueRun.Plan.room} foes {RogueFoeBody.All.Count} mods {string.Join(",", RogueRun.State.modifiers)}");
+            foreach (int id in Team(players)) if (RogueDirector.Body(id) is { } safe && safe) safe.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+            if (Team(players).Exists(id => !RogueDirector.Alive(id))) { errors++; Say("  WRONG: not everybody came"); }
+            foreach (var foe in RogueFoeBody.All) if (foe.Health.life != foe.FullLife) { errors++; Say($"  WRONG LIFE {foe.Health.life}"); }
+            foreach (var foe in RogueFoeBody.All) Say($"  {foe.name} life {foe.FullLife} armor {foe.Armor} elite {foe.Elite} boss {foe.Boss}");
+            Shot($"room{room + 1:00}");
+            yield return 0.3f;
+            if (room is 9 or 16 or 14)
+            {
+                yield return Press(PlayerAction.Start);
+                yield return 0.5f;
+                Shot($"room{room + 1:00}pause");
+                yield return 0.3f;
+                yield return Press(PlayerAction.Start);
+                yield return Until(() => !GamePauseController.IsPaused, 3f, "pause");
+            }
+            // The first room proves that a real bomb takes the points it should.
+            if (room == 0) yield return RealBomb();
+            double limit = EditorApplication.timeSinceStartup + 25;
+            while (RogueRun.State.Phase == RoguePhase.Fight)
+            {
+                if (EditorApplication.timeSinceStartup > limit) throw new TimeoutException("clear " + RogueRun.Plan.room);
+                foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All))
+                    if (foe && foe.Health && !foe.Health.IsDead) { foe.Health.StopInvulnerability(); RogueCombat.Kill(foe.Health); }
+                yield return 0.1f;
+            }
+            if (RogueRun.State.Phase == RoguePhase.Won) break;
+            yield return 0.7f;
+            Shot($"room{room + 1:00}prize");
+            yield return 0.3f;
+            foreach (int id in Team(players))
+            {
+                var prizes = RogueRun.State.prizes;
+                if (prizes.Count == 0) break;
+                var offer = prizes[(room + id) % prizes.Count];
+                Move(id, offer.cell);
+                if (id == 1) { yield return 0.25f; }
+                yield return Until(() => RogueRun.Player(id).picked, 5f, "prize");
+            }
+            Say("  build " + JsonUtility.ToJson(RogueRun.Player(1)));
+            yield return Until(() => RogueRun.State.doors.Count > 0, 5f, "doors");
+            yield return 0.3f;
+            Shot($"room{room + 1:00}doors");
+            yield return 0.3f;
+            int door = RogueRun.State.doors.FindIndex(offer => offer.Prize is RoguePrize.Special);
+            if (door < 0) door = room % RogueRun.State.doors.Count;
+            int cell = RogueRun.State.doors[door].cell;
+            Prefer();
+            foreach (int id in Team(players)) Move(id, cell);
+        }
+        yield return 4f;
+        Shot("won");
+        yield return 0.5f;
+        Say($"wallet {RogueRun.Own.wallet} opened {RogueRun.Opened.Count} counted {RogueRun.Counted}");
+        RogueRun.Leave();
+        yield return Until(() => SceneManager.GetActiveScene().name == RogueRun.HubScene, 15f, "hub");
+        yield return 1.5f;
+        Shot("hub2");
+        yield return 0.5f;
+    }
+
+    // -rogueRooms a,b,c: these come first wherever they fit, because all the others count as already seen.
+    static void Prefer()
+    {
+        string wanted = SessionState.GetString("RoguePlayCheck.rooms", "");
+        if (wanted.Length == 0) return;
+        var visited = RogueRun.State.recent.FindAll(id => Array.IndexOf(wanted.Split(','), id) >= 0);
+        RogueRun.State.recent.Clear();
+        foreach (var room in RogueContent.Rooms) if (Array.IndexOf(wanted.Split(','), room.id) < 0 || visited.Contains(room.id)) RogueRun.State.recent.Add(room.id);
+        RogueRun.State.recent.Insert(0, "");
+    }
+
+    static void Move(int id, int cell)
+    {
+        if (RogueDirector.Body(id) is not { } body || !body) return;
+        var place = BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width);
+        body.transform.position = place;
+        if (body.TryGetComponent<Rigidbody2D>(out var solid)) solid.position = place;
+    }
+
+    static IEnumerator RealBomb()
+    {
+        var foe = RogueFoeBody.All.Find(one => !one.name.Contains("Birdlump")) ?? RogueFoeBody.All[0]; // That one is often in the air.
+        var bombs = RogueDirector.Body(1).GetComponent<BombController>();
+        int before = foe.Health.life, plate = foe.Armor, left = 15 + Mathf.Min(10, plate);
+        foe.Health.life = 25;
+        float speed = foe.Movement.speed;
+        foe.Movement.speed = 0f;
+        bombs.TryPlaceBombAtIgnoringInputLock(foe.transform.position);
+        yield return 4f;
+        Say($"  bomb: 25 -> {(foe && foe.Health ? foe.Health.life : 0)} (expected {left})");
+        if (!foe || foe.Health.life != left) { errors++; Say("  WRONG DAMAGE"); }
+        if (foe) { foe.Health.life = Mathf.Max(1, before); foe.Movement.speed = speed; }
+    }
+
+    // ----- Bot -----
+
+    const float Speed = 3f;
+    static int hearts, seed;
+
+    static readonly Vector2Int[] ways = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+    static readonly PlayerAction[] keys = { PlayerAction.MoveDown, PlayerAction.MoveUp, PlayerAction.MoveLeft, PlayerAction.MoveRight };
+
+    static IEnumerator PlayRoutine(int players, int runs)
+    {
+        yield return 1f;
+        Time.timeScale = Speed;
+        for (int run = 0; run < runs; run++)
+        {
+            RogueRun.Begin(Team(players), 1000 + run);
+            // A bot is no judge of the difficulty. With more hearts it shows whether the late rooms can be fought.
+            if (hearts > 0) foreach (int id in Team(players)) { var saved = PlayerPersistentStats.Get(id); saved.Life = hearts; saved.ExplosionRadius = 4; saved.BombAmount = 3; }
+            RogueRun.Load();
+            int room = -1;
+            float began = 0f, life = 0f;
+            double limit = 0;
+            while (true)
+            {
+                yield return null;
+                if (RogueRun.State.Phase is RoguePhase.Lost or RoguePhase.Won) break;
+                if (!Ready()) continue;
+                Time.timeScale = GamePauseController.IsPaused ? 0f : Speed;
+                if (room != RogueRun.State.room)
+                {
+                    room = RogueRun.State.room;
+                    yield return 0.5f; // The curtain is still opening.
+                    began = Time.time;
+                    life = 0f;
+                    foreach (var foe in RogueFoeBody.All) life += foe.FullLife + foe.Armor;
+                    limit = EditorApplication.timeSinceStartup + 45;
+                    Shot($"run{run + 1}_room{room + 1:00}");
+                    Say($"run {run + 1} room {room + 1} {RogueRun.Plan.room} alive {string.Join("", Team(players).FindAll(RogueDirector.Alive))} foes {RogueFoeBody.All.Count} points {life} mods {string.Join(",", RogueRun.State.modifiers)}");
+                }
+                if (EditorApplication.timeSinceStartup > limit)
+                {
+                    Shot($"run{run + 1}_room{room + 1:00}_stuck");
+                    Say($"  STUCK: {RogueFoeBody.All.Count} foes left, phase {RogueRun.State.Phase}");
+                    foreach (var foe in RogueFoeBody.All) Say($"    {foe.name} at {foe.transform.position} life {foe.Health.life}/{foe.FullLife} armor {foe.Armor} dead {foe.Health.IsDead}");
+                    foreach (int id in Team(players)) if (RogueDirector.Alive(id)) RogueCombat.Kill(RogueDirector.Body(id).GetComponent<CharacterHealth>());
+                    limit = double.MaxValue;
+                }
+                foreach (int id in Team(players)) Think(id);
+                if (RogueRun.State.Phase == RoguePhase.Prize && began > 0f) { Say($"  cleared in {Time.time - began:0.0}s life {RogueDirector.Life(1)}"); began = 0f; }
+            }
+            foreach (int id in Team(players)) for (int i = 0; i < 4; i++) PlayerInputManager.Instance.SetSyntheticHeld(id, keys[i], false);
+            Say($"run {run + 1} ended {RogueRun.State.Phase} at room {RogueRun.State.room + 1} after {RogueRun.State.seconds:0}s kills {RogueRun.State.tally.kills} build {JsonUtility.ToJson(RogueRun.Player(1))}");
+            yield return 4f;
+            Shot($"run{run + 1}_result");
+            yield return 0.5f;
+            Say("  opened " + string.Join(", ", RogueRun.Opened.ConvertAll(entry => entry.item.id)) + $" wallet {RogueRun.Own.wallet}");
+            foreach (var item in RogueContent.Upgrades) while (RogueRun.Own.Buy(item)) Say("  bought " + item.id);
+        }
+    }
+
+    static int Cell(Vector3 place)
+    {
+        var way = place - BattleArenaLayout.CellCenter(0, 0);
+        return Mathf.Clamp(-Mathf.RoundToInt(way.y), 0, CustomStage.Height - 1) * CustomStage.Width + Mathf.Clamp(Mathf.RoundToInt(way.x), 0, CustomStage.Width - 1);
+    }
+
+    static int Beside(int cell, Vector2Int way)
+    {
+        int x = cell % CustomStage.Width + way.x, y = cell / CustomStage.Width + way.y;
+        return x < 0 || y < 0 || x >= CustomStage.Width || y >= CustomStage.Height ? -1 : y * CustomStage.Width + x;
+    }
+
+    static void Think(int id)
+    {
+        if (RogueDirector.Body(id) is not { } body || !body || body.GetComponent<MovementController>().isDead) return;
+        var game = Game;
+        var controller = body.GetComponent<BombController>();
+        int here = Cell(body.transform.position);
+        var solid = new bool[CustomStage.Cells];
+        for (int i = 0; i < solid.Length; i++)
+        {
+            var tile = game.indestructibleTilemap.WorldToCell(BattleArenaLayout.CellCenter(i % CustomStage.Width, i / CustomStage.Width));
+            solid[i] = game.indestructibleTilemap.HasTile(tile) || game.destructibleTilemap.HasTile(tile);
+        }
+        var fire = new bool[CustomStage.Cells];
+        void Burn(int from, int reach)
+        {
+            fire[from] = true;
+            foreach (var way in ways)
+                for (int cell = Beside(from, way), step = 0; step < reach && cell >= 0 && !solid[cell]; cell = Beside(cell, way), step++) fire[cell] = true;
+        }
+        var blocked = (bool[])solid.Clone();
+        foreach (var bomb in UnityEngine.Object.FindObjectsByType<Bomb>())
+        {
+            int cell = Cell(bomb.transform.position);
+            Burn(cell, Mathf.Max(2, controller.explosionRadius + 1));
+            if (cell != here) blocked[cell] = true;
+        }
+        foreach (var flame in UnityEngine.Object.FindObjectsByType<BombExplosion>()) if (flame.IsLive) fire[Cell(flame.transform.position)] = true;
+        var foes = new List<int>();
+        var near = new bool[CustomStage.Cells];
+        foreach (var foe in RogueFoeBody.All)
+        {
+            if (!foe || !foe.Health || foe.Health.IsDead) continue;
+            int cell = Cell(foe.transform.position);
+            foes.Add(cell);
+            near[cell] = true;
+            foreach (var way in ways) if (Beside(cell, way) is var next and >= 0) near[next] = true;
+        }
+
+        int FirstStep(Func<int, bool> goal, Func<int, bool> pass, out int length)
+        {
+            var from = new int[CustomStage.Cells];
+            Array.Fill(from, -1);
+            var queue = new Queue<int>();
+            queue.Enqueue(here);
+            from[here] = here;
+            length = 0;
+            while (queue.Count > 0)
+            {
+                int cell = queue.Dequeue();
+                if (cell != here && goal(cell) || cell == here && goal(cell))
+                {
+                    int step = cell;
+                    for (; from[step] != here; step = from[step]) length++;
+                    return step;
+                }
+                foreach (var way in ways)
+                    if (Beside(cell, way) is var next and >= 0 && from[next] < 0 && !blocked[next] && pass(next)) { from[next] = cell; queue.Enqueue(next); }
+            }
+            return -1;
+        }
+
+        int target = here;
+        if (RogueRun.State.Phase == RoguePhase.Prize)
+        {
+            var state = RogueRun.State;
+            var build = RogueRun.Player(id);
+            int goal = state.prizes.Count > 0 && !build.picked ? state.prizes[id % state.prizes.Count].cell : state.doors.Count > 0 ? Best(state.doors).cell : here;
+            target = FirstStep(cell => cell == goal, cell => !fire[cell] && (cell == goal || !state.doors.Exists(door => door.cell == cell)), out _);
+        }
+        else if (fire[here] || near[here])
+        {
+            target = FirstStep(cell => !fire[cell] && !near[cell], cell => !near[cell] || near[here], out _);
+            if (target < 0) target = FirstStep(cell => !fire[cell], _ => true, out _);
+        }
+        else if (foes.Count > 0)
+        {
+            var before = (bool[])fire.Clone();
+            Burn(here, controller.explosionRadius);
+            int aim = foes[0];
+            foreach (int cell in foes) if (Distance(cell, here) < Distance(aim, here)) aim = cell;
+            // With short fire a bomb is a trap for whoever follows.
+            bool hits = foes.Exists(cell => fire[cell]) || Distance(aim, here) <= controller.explosionRadius + 2;
+            bool escape = FirstStep(cell => !fire[cell] && !near[cell], cell => !near[cell], out int far) >= 0 && far < 5;
+            fire = before;
+            if (hits && escape && controller.BombsRemaining > 0) { controller.TryPlaceBombAtIgnoringInputLock(body.transform.position); return; }
+            if (!hits) target = FirstStep(cell => Distance(cell, aim) <= controller.explosionRadius + 2 && !near[cell], cell => !fire[cell] && !near[cell], out _);
+        }
+        int want = target < 0 ? here : target;
+        // The middle of the lane first, then on.
+        var center = BattleArenaLayout.CellCenter(want % CustomStage.Width, want / CustomStage.Width) - body.transform.position;
+        int key = center.sqrMagnitude < 0.01f ? -1 : Mathf.Abs(center.x) > Mathf.Abs(center.y) ? center.x < 0f ? 2 : 3 : center.y > 0f ? 1 : 0;
+        for (int i = 0; i < 4; i++) PlayerInputManager.Instance.SetSyntheticHeld(id, keys[i], i == key);
+    }
+
+    static RogueOffer Best(List<RogueOffer> doors)
+    {
+        RoguePrize[] order = { RoguePrize.Heart, RoguePrize.Special, RoguePrize.Damage, RoguePrize.Relic, RoguePrize.Fire, RoguePrize.Bomb };
+        foreach (var prize in order) if (doors.Find(door => door.Prize == prize && !door.danger) is { } found) return found;
+        return doors.Find(door => !door.danger) ?? doors[0];
+    }
+
+    static int Distance(int a, int b) => Mathf.Abs(a % CustomStage.Width - b % CustomStage.Width) + Mathf.Abs(a / CustomStage.Width - b / CustomStage.Width);
+}

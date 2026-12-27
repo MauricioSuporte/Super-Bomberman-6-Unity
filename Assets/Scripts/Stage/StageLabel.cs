@@ -171,7 +171,7 @@ public class StageLabel : MonoBehaviour
 
     // An adventure counts its stages from first to last instead of naming a world.
     static string StageNumber(int world, int stage) =>
-        AdventureSession.Active ? $"{AdventureSession.Index + 1}/{AdventureSession.Count}" : $"{world}-{stage}";
+        RogueRun.Active ? $"{RogueRun.World}-{RogueRun.Place}" : AdventureSession.Active ? $"{AdventureSession.Index + 1}/{AdventureSession.Count}" : $"{world}-{stage}";
 
     public void SetAdventureClear()
     {
@@ -223,6 +223,7 @@ public class StageLabel : MonoBehaviour
 
         string secondOptionText = isBossRush
             ? NoWrap(text.ReturnToBossRush)
+            : RogueRun.Active ? NoWrap(RogueText.Get("LeaveRun"))
             : AdventureSession.Active ? NoWrap(CustomArena.Testing ? StageText.LeaveTest : StageText.Get("LeaveAdventure"))
             : NoWrap(text.ReturnToWorldMap);
 
@@ -249,7 +250,7 @@ public class StageLabel : MonoBehaviour
 
     public void SetPauseConfirmReturnToWorldMap(int world, int stage, int selectedIndex)
     {
-        SetPauseConfirmQuestion(world, stage, selectedIndex, AdventureSession.Active ? StageText.Get("LeaveAdventureAsk") : GameTextDatabase.Pause.ReturnToWorldMapQuestion, true);
+        SetPauseConfirmQuestion(world, stage, selectedIndex, RogueRun.Active ? RogueText.Get("LeaveRunAsk") : AdventureSession.Active ? StageText.Get("LeaveAdventureAsk") : GameTextDatabase.Pause.ReturnToWorldMapQuestion, true);
     }
 
     public void SetPauseConfirmReturnToBossRush(int world, int stage, int selectedIndex)

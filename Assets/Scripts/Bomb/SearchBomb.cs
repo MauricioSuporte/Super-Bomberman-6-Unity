@@ -29,7 +29,9 @@ public sealed class SearchBomb : MonoBehaviour
     private readonly Dictionary<Vector2Int, bool> scanWalkability = new();
     private float nextScanTime;
 
-    public int DetectionRangeTiles => Mathf.Min(3, detectionRangeTiles);
+    public int DetectionRangeTiles => Mathf.Min(limit, detectionRangeTiles);
+    int limit = 3;
+    public void SetReach(int tiles) => limit = detectionRangeTiles = Mathf.Max(1, tiles);
     public float PursuitTilesPerSecond(float tileSize) =>
         bomb.SearchMovementSpeed * Mathf.Max(0.05f, movementSpeedMultiplier) / Mathf.Max(0.0001f, tileSize);
 
@@ -269,7 +271,7 @@ public sealed class SearchBomb : MonoBehaviour
     }
 
     private bool IsWithinDetectionRange(Vector2Int origin, Vector2Int destination) =>
-        Mathf.Abs(destination.x - origin.x) + Mathf.Abs(destination.y - origin.y) <= Mathf.Min(3, detectionRangeTiles);
+        Mathf.Abs(destination.x - origin.x) + Mathf.Abs(destination.y - origin.y) <= Mathf.Min(limit, detectionRangeTiles);
 
     private Collider2D FindTarget(Vector2Int origin, float tileSize)
     {

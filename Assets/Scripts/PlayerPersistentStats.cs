@@ -319,6 +319,7 @@ public static partial class PlayerPersistentStats
 
     public static void StageResetTemporaryPowerupsOnDeath(int playerId)
     {
+        if (RogueRun.Active) return; // Who falls comes back in the next room as they entered this one.
         playerId = Mathf.Clamp(playerId, 1, 6);
 
         BeginStage();
@@ -336,7 +337,7 @@ public static partial class PlayerPersistentStats
         => internalSpeed / (float)SpeedDivisor;
 
     public static int ClampSpeedInternal(int internalSpeed)
-        => Mathf.Clamp(internalSpeed, MinSpeedInternal, MaxSpeedInternal);
+        => Mathf.Clamp(internalSpeed, RogueRun.Active ? MinSpeedInternal - 2 * SpeedStep : MinSpeedInternal, MaxSpeedInternal); // Some deals of the roguelike cost speed.
 
     public static int SpeedLevelToInternal(int speedLevel)
     {
@@ -1144,7 +1145,7 @@ public static partial class PlayerPersistentStats
         bool hasCampaignProgress = !bossRush && scene != null &&
             scene.StartsWith("Stage_", System.StringComparison.Ordinal) &&
             StageUnlockProgress.GetClearedCampaignStageCount(slot) > 0;
-        return Mathf.Clamp(radius, hasCampaignProgress || AdventureSession.Active ? 2 : 1, MaxExplosionRadius);
+        return Mathf.Clamp(radius, hasCampaignProgress || AdventureSession.Active && !RogueRun.Active ? 2 : 1, MaxExplosionRadius);
     }
 
     public static void BeginStage()

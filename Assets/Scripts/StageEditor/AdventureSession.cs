@@ -13,7 +13,7 @@ public static class AdventureSession
     static CustomAdventure adventure;
     static CustomLayout layout;
     static string stageJson;
-    static bool fromFirst;
+    static bool fromFirst, bossLent;
     static BomberCharacter lentCharacter;
     static BomberSkin lentSkin;
 
@@ -37,7 +37,7 @@ public static class AdventureSession
     public static bool HardGiant => HasGiantBoss && (Stage.bossLevel > 1 || HardRun);
     public static BattleModeComputerLevel BossLevel => HardRun ? BattleModeComputerLevel.Hard : (BattleModeComputerLevel)Stage.bossLevel;
     public static bool IsBoss(int playerId) => playerId == StageBoss.PlayerId && HasBomberBoss;
-    public static StageSong Song => Active ? StageMusic.OfStage(Stage, Index) : null;
+    public static StageSong Song => RogueRun.Active && !HasBomberBoss ? RogueRun.Song : Active ? StageMusic.OfStage(Stage, Index) : null;
     public static bool IsLast => Index >= Count - 1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -54,9 +54,7 @@ public static class AdventureSession
         if (source == null || source.stages.Count == 0) return;
         End();
         PlayerPersistentStats.EnsureSessionBooted();
-        var boss = PlayerPersistentStats.Get(StageBoss.PlayerId);
-        lentCharacter = boss.Character;
-        lentSkin = boss.Skin;
+        LendBoss();
         adventure = source.Copy();
         Name = adventure.name;
         Count = adventure.stages.Count;
@@ -73,6 +71,36 @@ public static class AdventureSession
         CommunityPlay.Started(Stage.community, fromFirst);
         SceneManager.sceneLoaded -= SceneLoaded;
         SceneManager.sceneLoaded += SceneLoaded;
+    }
+
+    static void LendBoss()
+    {
+        var boss = PlayerPersistentStats.Get(StageBoss.PlayerId);
+        lentCharacter = boss.Character;
+        lentSkin = boss.Skin;
+        bossLent = true;
+    }
+
+    // The roguelike mode draws its rooms one at a time and plays them here.
+    public static void OpenRogueRoom(CustomStage room, int index)
+    {
+        if (!Active)
+        {
+            LendBoss();
+            Active = true;
+            SceneManager.sceneLoaded -= SceneLoaded;
+            SceneManager.sceneLoaded += SceneLoaded;
+        }
+        adventure = null;
+        Cleared = fromFirst = false;
+        Name = "Roguelike";
+        Index = index;
+        Count = RogueRun.Rooms;
+        Retries = 0;
+        Seconds = 0f;
+        Difficulty = NormalGameDifficulty.Normal;
+        stageJson = room.ToJson();
+        layout = new CustomLayout(CustomStage.FromJson(stageJson));
     }
 
     static void Open(int index)
@@ -143,6 +171,7 @@ public static class AdventureSession
     // Back to where the adventure started.
     public static void Leave()
     {
+        if (RogueRun.Active) { RogueRun.Leave(); return; }
         bool testing = CustomArena.Testing;
         PlayerPersistentStats.RollbackStage();
         End();
@@ -170,8 +199,9 @@ public static class AdventureSession
         SceneManager.sceneLoaded -= SceneLoaded;
         if (!Active) return;
         Active = false;
-        if (adventure != null)
+        if (bossLent)
         {
+            bossLent = false;
             Refresh();
             var boss = PlayerPersistentStats.Get(StageBoss.PlayerId);
             boss.Character = lentCharacter;
@@ -255,7 +285,7 @@ public static class AdventureSession
         bool begins = !Active, ends = state.cleared && !Cleared;
         Active = true;
         Cleared = state.cleared;
-        Count = Mathf.Clamp(state.count, 1, CustomAdventure.MaxStages);
+        Count = Mathf.Clamp(state.count, 1, Mathf.Max(CustomAdventure.MaxStages, RogueRun.Rooms));
         Index = Mathf.Clamp(state.index, 0, Count - 1);
         Retries = Mathf.Max(0, state.retries);
         Seconds = Mathf.Max(0f, state.seconds);

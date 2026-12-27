@@ -21,7 +21,7 @@ public partial class GamePauseController : MonoBehaviour
     }
 
     [Header("Pause Availability")]
-    private readonly string[] blockedSceneNames = { "TitleScreen", "WorldMap", "Stage_World3Hall", "SkinSelect", "ControlsMenu", "BossRush", "SaveFileMenu", "BattleModeMenu", "Achievements", "StageEditor" };
+    private readonly string[] blockedSceneNames = { "TitleScreen", "WorldMap", "Stage_World3Hall", "SkinSelect", "ControlsMenu", "BossRush", "SaveFileMenu", "BattleModeMenu", "Achievements", "StageEditor", RogueRun.HubScene };
 
     [Header("SFX (Pause toggle)")]
     public AudioClip pauseSfx;

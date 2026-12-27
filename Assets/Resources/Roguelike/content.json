@@ -1,0 +1,1772 @@
+{
+ "characters": [
+  {
+   "id": "Bomberman",
+   "name": [
+    "Bomberman",
+    "Bomberman",
+    "Bomberman",
+    "ボンバーマン"
+   ],
+   "desc": [
+    "No gift, no flaw. Any build fits.",
+    "Sem dom, sem defeito. Aceita qualquer build.",
+    "Sin don ni defecto. Le va cualquier build.",
+    "能力も弱点もなし。どんなビルドも似合う。"
+   ],
+   "effects": "",
+   "unlock": ""
+  },
+  {
+   "id": "LadyBomber",
+   "name": [
+    "Lady Bomber",
+    "Lady Bomber",
+    "Lady Bomber",
+    "レディボンバー"
+   ],
+   "desc": [
+    "Starts with an egg. +30% damage while riding.",
+    "Começa com um ovo. +30% de dano montada.",
+    "Empieza con un huevo. +30% de daño montada.",
+    "タマゴを持って開始。乗っている間ダメージ+30%。"
+   ],
+   "effects": "startEgg:1;mounted:30",
+   "unlock": "deaths:1"
+  },
+  {
+   "id": "TinyBomber",
+   "name": [
+    "Tiny Bomber",
+    "Tiny Bomber",
+    "Tiny Bomber",
+    "タイニーボンバー"
+   ],
+   "desc": [
+    "+1 speed. +40% damage within 1 tile of the bomb.",
+    "+1 velocidade. +40% de dano a até 1 casa da bomba.",
+    "+1 velocidad. +40% de daño a 1 casilla de la bomba.",
+    "スピード+1。爆心から1マス以内はダメージ+40%。"
+   ],
+   "effects": "speed:1;close:40",
+   "unlock": "best:5"
+  },
+  {
+   "id": "CossackBomber",
+   "name": [
+    "Cossack Bomber",
+    "Cossack Bomber",
+    "Cossack Bomber",
+    "コサックボンバー"
+   ],
+   "desc": [
+    "Can kick bombs. +35% damage with moved bombs.",
+    "Chuta bombas. +35% de dano com bombas movidas.",
+    "Patea bombas. +35% de daño con bombas movidas.",
+    "ボムキック可能。動かしたボムのダメージ+35%。"
+   ],
+   "effects": "kick:1;moved:35",
+   "unlock": "movedKills:6"
+  },
+  {
+   "id": "GrampaBomber",
+   "name": [
+    "Grampa Bomber",
+    "Grampa Bomber",
+    "Grampa Bomber",
+    "じいちゃんボンバー"
+   ],
+   "desc": [
+    "+60% damage if it is your only bomb on the field.",
+    "+60% de dano se for sua única bomba em campo.",
+    "+60% de daño si es tu única bomba en el campo.",
+    "場のボムが自分の1個だけならダメージ+60%。"
+   ],
+   "effects": "solo:60",
+   "unlock": "refused:3"
+  },
+  {
+   "id": "MinerBomber",
+   "name": [
+    "Miner Bomber",
+    "Miner Bomber",
+    "Miner Bomber",
+    "マイナーボンバー"
+   ],
+   "desc": [
+    "Lays bombs in a line. +50% damage to armor.",
+    "Põe bombas em linha. +50% de dano em armadura.",
+    "Pone bombas en línea. +50% de daño a la armadura.",
+    "ボムを一列に置ける。アーマーへのダメージ+50%。"
+   ],
+   "effects": "line:1;armorBreak:50",
+   "unlock": "armorBreaks:12"
+  },
+  {
+   "id": "BigBomber",
+   "name": [
+    "Big Bomber",
+    "Big Bomber",
+    "Big Bomber",
+    "ビッグボンバー"
+   ],
+   "desc": [
+    "+1 heart, -1 speed. Touching him deals 15 damage.",
+    "+1 coração, -1 velocidade. Encostar nele causa 15.",
+    "+1 corazón, -1 velocidad. Tocarlo causa 15 de daño.",
+    "ハート+1、スピード-1。触れた敵に15ダメージ。"
+   ],
+   "effects": "hearts:1;speed:-1;thorns:15",
+   "unlock": "hearts:5"
+  },
+  {
+   "id": "KamikazeBomber",
+   "name": [
+    "Kamikaze Bomber",
+    "Kamikaze Bomber",
+    "Kamikaze Bomber",
+    "カミカゼボンバー"
+   ],
+   "desc": [
+    "+30% damage with 1 heart or less.",
+    "+30% de dano com 1 coração ou menos.",
+    "+30% de daño con 1 corazón o menos.",
+    "ハート1個以下でダメージ+30%。"
+   ],
+   "effects": "lastStand:30",
+   "unlock": "deaths:5"
+  },
+  {
+   "id": "Bookworm",
+   "name": [
+    "Bookworm",
+    "Bookworm",
+    "Bookworm",
+    "ブックワーム"
+   ],
+   "desc": [
+    "1 extra relic option. 2 rerolls per run.",
+    "1 opção extra de artefato. 2 trocas por run.",
+    "1 opción extra de reliquia. 2 cambios por run.",
+    "レリックの選択肢+1。1ランに2回引き直し可能。"
+   ],
+   "effects": "choices:1;rerolls:2",
+   "unlock": "relics:30"
+  },
+  {
+   "id": "MechaBomber",
+   "name": [
+    "Mecha Bomber",
+    "Mecha Bomber",
+    "Mecha Bomber",
+    "メカボンバー"
+   ],
+   "desc": [
+    "Starts with a random special bomb. Fuse 10% faster.",
+    "Começa com bomba especial sorteada. Pavio 10% menor.",
+    "Empieza con bomba especial al azar. Mecha 10% menor.",
+    "特殊ボムをランダムで1つ所持。爆発が10%早い。"
+   ],
+   "effects": "startBomb:1;fuse:-10",
+   "unlock": "maxLevel:1"
+  },
+  {
+   "id": "BonsaberBomber",
+   "name": [
+    "Bonsaber Bomber",
+    "Bonsaber Bomber",
+    "Bonsaber Bomber",
+    "ボンセイバー"
+   ],
+   "desc": [
+    "20% chance to deal double damage.",
+    "20% de chance de causar dano dobrado.",
+    "20% de probabilidad de causar el doble de daño.",
+    "20%の確率でダメージ2倍。"
+   ],
+   "effects": "crit:20",
+   "unlock": "bosses:10"
+  }
+ ],
+ "relics": [
+  {
+   "id": "rude_welcome",
+   "name": [
+    "Rude Welcome",
+    "Boas-Vindas Rudes",
+    "Bienvenida Ruda",
+    "手荒な歓迎"
+   ],
+   "desc": [
+    "+40% damage to enemies at full health.",
+    "+40% de dano em inimigos com vida cheia.",
+    "+40% de daño a enemigos con la vida llena.",
+    "体力満タンの敵へのダメージ+40%。"
+   ],
+   "effects": "opener:40",
+   "unlock": "rooms:1",
+   "rarity": 1,
+   "icon": "0,10",
+   "art": "red welcome mat with a scorch mark"
+  },
+  {
+   "id": "bear_hug",
+   "name": [
+    "Bear Hug",
+    "Abraço de Urso",
+    "Abrazo de Oso",
+    "ベアハグ"
+   ],
+   "desc": [
+    "+45% damage within 1 tile of the bomb.",
+    "+45% de dano a até 1 casa da bomba.",
+    "+45% de daño a 1 casilla de la bomba.",
+    "爆心から1マス以内はダメージ+45%。"
+   ],
+   "effects": "close:45",
+   "unlock": "kills:8",
+   "rarity": 1,
+   "icon": "1,10",
+   "art": "brown bear paw holding a bomb"
+  },
+  {
+   "id": "steel_toe",
+   "name": [
+    "Steel-Toe Boot",
+    "Bota de Aço",
+    "Bota de Acero",
+    "鋼のつま先"
+   ],
+   "desc": [
+    "Can kick bombs. +20% damage with moved bombs.",
+    "Chuta bombas. +20% de dano com bombas movidas.",
+    "Patea bombas. +20% de daño con bombas movidas.",
+    "ボムキック可能。動かしたボムのダメージ+20%。"
+   ],
+   "effects": "kick:1;moved:20",
+   "unlock": "deaths:1",
+   "rarity": 1,
+   "icon": "2,10",
+   "art": "leather boot with shiny steel toe"
+  },
+  {
+   "id": "one_bomb_vow",
+   "name": [
+    "One-Bomb Vow",
+    "Voto da Bomba Só",
+    "Voto de Una Bomba",
+    "一球入魂"
+   ],
+   "desc": [
+    "+50% damage if it is your only bomb on the field.",
+    "+50% de dano se for sua única bomba em campo.",
+    "+50% de daño si es tu única bomba en el campo.",
+    "場のボムが自分の1個だけならダメージ+50%。"
+   ],
+   "effects": "solo:50",
+   "unlock": "refused:1",
+   "rarity": 1,
+   "icon": "3,10",
+   "art": "single black bomb wrapped in prayer beads"
+  },
+  {
+   "id": "domino_fuse",
+   "name": [
+    "Domino Fuse",
+    "Pavio Dominó",
+    "Mecha Dominó",
+    "ドミノ導火線"
+   ],
+   "desc": [
+    "Chain reaction: +20% damage per earlier bomb.",
+    "Reação em cadeia: +20% de dano por bomba anterior.",
+    "Reacción en cadena: +20% de daño por bomba previa.",
+    "誘爆するたび、次のボムのダメージ+20%。"
+   ],
+   "effects": "chain:20",
+   "unlock": "chain:2",
+   "rarity": 1,
+   "icon": "4,10",
+   "art": "white domino tile with lit fuse"
+  },
+  {
+   "id": "short_temper",
+   "name": [
+    "Short Temper",
+    "Pavio Curto",
+    "Mecha Corta",
+    "短気の導火線"
+   ],
+   "desc": [
+    "Bombs explode 25% sooner, but deal 10% less damage.",
+    "Bombas explodem 25% antes, com 10% menos dano.",
+    "Las bombas explotan 25% antes, con 10% menos daño.",
+    "爆発が25%早いが、ダメージ-10%。"
+   ],
+   "effects": "fuse:-25;damage:-10",
+   "unlock": "deaths:2",
+   "rarity": 1,
+   "icon": "5,10",
+   "art": "angry bomb face with tiny fuse"
+  },
+  {
+   "id": "can_opener",
+   "name": [
+    "Can Opener",
+    "Abridor de Latas",
+    "Abrelatas",
+    "缶切り"
+   ],
+   "desc": [
+    "+75% damage to armor.",
+    "+75% de dano em armadura.",
+    "+75% de daño a la armadura.",
+    "アーマーへのダメージ+75%。"
+   ],
+   "effects": "armorBreak:75",
+   "unlock": "armorBreaks:3",
+   "rarity": 1,
+   "icon": "6,10",
+   "art": "can opener biting a steel helmet"
+  },
+  {
+   "id": "spring_fist",
+   "name": [
+    "Spring Fist",
+    "Punho de Mola",
+    "Puño de Resorte",
+    "バネパンチ"
+   ],
+   "desc": [
+    "Can punch bombs. +25% damage with moved bombs.",
+    "Soca bombas. +25% de dano com bombas movidas.",
+    "Golpea bombas. +25% de daño con bombas movidas.",
+    "ボムパンチ可能。動かしたボムのダメージ+25%。"
+   ],
+   "effects": "punch:1;moved:25",
+   "unlock": "kills:45",
+   "rarity": 1,
+   "icon": "7,10",
+   "art": "red boxing glove on coiled spring"
+  },
+  {
+   "id": "saddle_bells",
+   "name": [
+    "Saddle Bells",
+    "Guizos de Sela",
+    "Cascabeles",
+    "鞍の鈴"
+   ],
+   "desc": [
+    "+35% damage while riding. Enemies touching you take 10.",
+    "+35% de dano montado. Quem encosta em você leva 10.",
+    "+35% de daño montado. Quien te toca recibe 10.",
+    "騎乗中ダメージ+35%。触れた敵に10ダメージ。"
+   ],
+   "effects": "mounted:35;thorns:10",
+   "unlock": "rooms:7",
+   "rarity": 1,
+   "icon": "8,10",
+   "art": "small saddle with two golden bells"
+  },
+  {
+   "id": "golden_slug",
+   "name": [
+    "Golden Slug",
+    "Lesma Dourada",
+    "Babosa Dorada",
+    "黄金ナメクジ"
+   ],
+   "desc": [
+    "+50% sparks, but -1 speed.",
+    "+50% de faíscas, mas -1 velocidade.",
+    "+50% de chispas, pero -1 velocidad.",
+    "スパーク+50%、ただしスピード-1。"
+   ],
+   "effects": "sparks:50;speed:-1",
+   "unlock": "sparks:60",
+   "rarity": 1,
+   "icon": "9,10",
+   "art": "smiling golden slug with coin shell"
+  },
+  {
+   "id": "four_leaf_fuse",
+   "name": [
+    "Four-Leaf Fuse",
+    "Pavio de Trevo",
+    "Mecha de Trébol",
+    "四つ葉の導火線"
+   ],
+   "desc": [
+    "+25% rare prizes. 1 reroll per run.",
+    "+25% de prêmios raros. 1 troca por run.",
+    "+25% de premios raros. 1 cambio por run.",
+    "レア報酬+25%。1ランに1回引き直し可能。"
+   ],
+   "effects": "luck:25;rerolls:1",
+   "unlock": "relics:6",
+   "rarity": 1,
+   "icon": "0,11",
+   "art": "four-leaf clover with burning stem"
+  },
+  {
+   "id": "last_candle",
+   "name": [
+    "Last Candle",
+    "Última Vela",
+    "Última Vela",
+    "最後のロウソク"
+   ],
+   "desc": [
+    "+30% damage with 1 heart or less.",
+    "+30% de dano com 1 coração ou menos.",
+    "+30% de daño con 1 corazón o menos.",
+    "ハート1個以下でダメージ+30%。"
+   ],
+   "effects": "lastStand:30",
+   "unlock": "deaths:3",
+   "rarity": 2,
+   "icon": "1,11",
+   "art": "nearly melted candle with fierce flame"
+  },
+  {
+   "id": "soap_bubble",
+   "name": [
+    "Soap Bubble",
+    "Bolha de Sabão",
+    "Pompa de Jabón",
+    "シャボン玉"
+   ],
+   "desc": [
+    "Absorbs 1 hit in every room.",
+    "Absorve 1 golpe em cada sala.",
+    "Absorbe 1 golpe en cada sala.",
+    "部屋ごとに1回、攻撃を防ぐ。"
+   ],
+   "effects": "shield:1",
+   "unlock": "flawless:10",
+   "rarity": 2,
+   "icon": "2,11",
+   "art": "rainbow soap bubble around tiny heart"
+  },
+  {
+   "id": "cactus_cape",
+   "name": [
+    "Cactus Cape",
+    "Capa de Cacto",
+    "Capa de Cactus",
+    "サボテンマント"
+   ],
+   "desc": [
+    "+1 heart. Enemies that touch you take 20 damage.",
+    "+1 coração. Quem encosta em você leva 20 de dano.",
+    "+1 corazón. Quien te toca recibe 20 de daño.",
+    "ハート+1。触れた敵に20ダメージ。"
+   ],
+   "effects": "hearts:1;thorns:20",
+   "unlock": "hearts:3",
+   "rarity": 2,
+   "icon": "3,11",
+   "art": "green cape covered with cactus spines"
+  },
+  {
+   "id": "long_goodbye",
+   "name": [
+    "Long Goodbye",
+    "Longo Adeus",
+    "Largo Adiós",
+    "長いお別れ"
+   ],
+   "desc": [
+    "+6% damage per tile of distance from the bomb.",
+    "+6% de dano por casa de distância da bomba.",
+    "+6% de daño por casilla de distancia a la bomba.",
+    "爆心から1マス離れるごとにダメージ+6%。"
+   ],
+   "effects": "far:6",
+   "unlock": "rooms:24",
+   "rarity": 2,
+   "icon": "4,11",
+   "art": "waving white handkerchief on brass telescope"
+  },
+  {
+   "id": "crown_biter",
+   "name": [
+    "Crown Biter",
+    "Mordedor de Coroa",
+    "Muerdecoronas",
+    "王冠かじり"
+   ],
+   "desc": [
+    "+40% damage to elites. +10% rare prizes.",
+    "+40% de dano em elites. +10% de prêmios raros.",
+    "+40% de daño a élites. +10% de premios raros.",
+    "エリートへのダメージ+40%。レア報酬+10%。"
+   ],
+   "effects": "eliteDamage:40;luck:10",
+   "unlock": "elites:1",
+   "rarity": 2,
+   "icon": "5,11",
+   "art": "golden crown with bite marks"
+  },
+  {
+   "id": "throne_termite",
+   "name": [
+    "Throne Termite",
+    "Cupim do Trono",
+    "Termita del Trono",
+    "玉座シロアリ"
+   ],
+   "desc": [
+    "+30% damage to bosses and +30% to armor.",
+    "+30% de dano em chefes e +30% em armadura.",
+    "+30% de daño a jefes y +30% a la armadura.",
+    "ボスとアーマーへのダメージ+30%。"
+   ],
+   "effects": "bossDamage:30;armorBreak:30",
+   "unlock": "bosses:1",
+   "rarity": 2,
+   "icon": "6,11",
+   "art": "termite chewing a royal red throne"
+  },
+  {
+   "id": "ember_jar",
+   "name": [
+    "Ember Jar",
+    "Pote de Brasas",
+    "Tarro de Brasas",
+    "残り火の壺"
+   ],
+   "desc": [
+    "Explosions burn for 2 damage per second for 3 s.",
+    "Explosões queimam: 2 de dano por segundo por 3 s.",
+    "Las explosiones queman: 2 de daño por segundo, 3 s.",
+    "爆発で炎上。3秒間、毎秒2ダメージ。"
+   ],
+   "effects": "burn:2",
+   "unlock": "best:8",
+   "rarity": 2,
+   "icon": "7,11",
+   "art": "glass jar full of glowing embers"
+  },
+  {
+   "id": "snow_globe",
+   "name": [
+    "Snow Globe",
+    "Globo de Neve",
+    "Bola de Nieve",
+    "スノードーム"
+   ],
+   "desc": [
+    "Explosions have a 20% chance to stun for 1 s.",
+    "Explosões têm 20% de chance de atordoar por 1 s.",
+    "Las explosiones tienen 20% de aturdir por 1 s.",
+    "爆発が20%の確率で敵を1秒スタンさせる。"
+   ],
+   "effects": "chill:20",
+   "unlock": "best:13",
+   "rarity": 2,
+   "icon": "8,11",
+   "art": "snow globe with tiny frozen bomb"
+  },
+  {
+   "id": "butterfly_mitts",
+   "name": [
+    "Butterfly Mitts",
+    "Luvas Borboleta",
+    "Guantes Mariposa",
+    "ちょうちょ手袋"
+   ],
+   "desc": [
+    "Can carry and throw bombs. +30% with moved bombs.",
+    "Carrega e lança bombas. +30% com bombas movidas.",
+    "Carga y lanza bombas. +30% con bombas movidas.",
+    "ボムを持って投げられる。動かすとダメージ+30%。"
+   ],
+   "effects": "glove:1;moved:30",
+   "unlock": "movedKills:20",
+   "rarity": 2,
+   "icon": "9,11",
+   "art": "blue gloves shaped like butterfly wings"
+  },
+  {
+   "id": "powder_line",
+   "name": [
+    "Powder Line",
+    "Linha de Pólvora",
+    "Línea de Pólvora",
+    "火薬ライン"
+   ],
+   "desc": [
+    "Lays bombs in a line. Chains: +15% per earlier bomb.",
+    "Põe bombas em linha. Cadeia: +15% por bomba anterior.",
+    "Pone bombas en línea. Cadena: +15% por bomba previa.",
+    "ボムを一列に置ける。誘爆ごとにダメージ+15%。"
+   ],
+   "effects": "line:1;chain:15",
+   "unlock": "chain:4",
+   "rarity": 2,
+   "icon": "0,12",
+   "art": "three small bombs joined by gunpowder"
+  },
+  {
+   "id": "ghost_slippers",
+   "name": [
+    "Ghost Slippers",
+    "Pantufas Fantasma",
+    "Pantuflas Fantasma",
+    "おばけスリッパ"
+   ],
+   "desc": [
+    "Walk through bombs. +1 speed.",
+    "Atravessa bombas. +1 velocidade.",
+    "Atraviesa bombas. +1 velocidad.",
+    "ボムをすり抜ける。スピード+1。"
+   ],
+   "effects": "bombPass:1;speed:1",
+   "unlock": "flawless:26",
+   "rarity": 2,
+   "icon": "1,12",
+   "art": "pale floating slippers with ghost faces"
+  },
+  {
+   "id": "loaded_die",
+   "name": [
+    "Loaded Die",
+    "Dado Viciado",
+    "Dado Cargado",
+    "イカサマダイス"
+   ],
+   "desc": [
+    "15% chance of double damage. +10% rare prizes.",
+    "15% de chance de dano dobrado. +10% prêmios raros.",
+    "15% de daño doble. +10% de premios raros.",
+    "15%の確率でダメージ2倍。レア報酬+10%。"
+   ],
+   "effects": "crit:15;luck:10",
+   "unlock": "elites:5",
+   "rarity": 2,
+   "icon": "2,12",
+   "art": "tilted red die with bomb pips"
+  },
+  {
+   "id": "twin_clutch",
+   "name": [
+    "Twin Clutch",
+    "Ninhada Dupla",
+    "Nidada Doble",
+    "双子のタマゴ"
+   ],
+   "desc": [
+    "+2 bombs, but 15% less damage.",
+    "+2 bombas, mas 15% menos dano.",
+    "+2 bombas, pero 15% menos daño.",
+    "ボム+2、ただしダメージ-15%。"
+   ],
+   "effects": "bombs:2;damage:-15",
+   "unlock": "kills:220",
+   "rarity": 2,
+   "icon": "3,12",
+   "art": "two bombs hatching from one egg"
+  },
+  {
+   "id": "siege_candle",
+   "name": [
+    "Siege Candle",
+    "Vela de Cerco",
+    "Vela de Asedio",
+    "攻城ロウソク"
+   ],
+   "desc": [
+    "+3 fire and +25% damage, but -1 bomb.",
+    "+3 de fogo e +25% de dano, mas -1 bomba.",
+    "+3 de fuego y +25% de daño, pero -1 bomba.",
+    "火力+3、ダメージ+25%、ただしボム-1。"
+   ],
+   "effects": "fire:3;damage:25;bombs:-1",
+   "unlock": "refused:6",
+   "rarity": 2,
+   "icon": "4,12",
+   "art": "huge candle strapped to wooden cart"
+  },
+  {
+   "id": "picnic_basket",
+   "name": [
+    "Picnic Basket",
+    "Cesta Piquenique",
+    "Cesta de Picnic",
+    "ピクニックかご"
+   ],
+   "desc": [
+    "Gain 1 heart every 4 rooms cleared.",
+    "Ganha 1 coração a cada 4 salas vencidas.",
+    "Gana 1 corazón cada 4 salas superadas.",
+    "4部屋クリアするごとにハート+1。"
+   ],
+   "effects": "healRooms:4",
+   "unlock": "rooms:60",
+   "rarity": 2,
+   "icon": "5,12",
+   "art": "wicker basket with heart-shaped sandwich"
+  },
+  {
+   "id": "cracked_mirror",
+   "name": [
+    "Cracked Mirror",
+    "Espelho Rachado",
+    "Espejo Roto",
+    "割れた鏡"
+   ],
+   "desc": [
+    "10% chance of double damage. +15% with 1 heart or less.",
+    "10% de dano dobrado. +15% com 1 coração ou menos.",
+    "10% de daño doble. +15% con 1 corazón o menos.",
+    "10%でダメージ2倍。ハート1個以下で+15%。"
+   ],
+   "effects": "crit:10;lastStand:15",
+   "unlock": "curses:2",
+   "rarity": 2,
+   "icon": "6,12",
+   "art": "cracked hand mirror with purple glow"
+  },
+  {
+   "id": "bottomless_bag",
+   "name": [
+    "Bottomless Bag",
+    "Saco Sem Fundo",
+    "Saco Sin Fondo",
+    "底なし袋"
+   ],
+   "desc": [
+    "1 extra relic option.",
+    "1 opção extra de artefato.",
+    "1 opción extra de reliquia.",
+    "レリックの選択肢+1。"
+   ],
+   "effects": "choices:1",
+   "unlock": "relics:20",
+   "rarity": 3,
+   "icon": "7,12",
+   "art": "patched bag with starry void inside"
+  },
+  {
+   "id": "spare_halo",
+   "name": [
+    "Spare Halo",
+    "Auréola Reserva",
+    "Aureola Extra",
+    "予備の光輪"
+   ],
+   "desc": [
+    "Revive once per run.",
+    "Revive uma vez por run.",
+    "Revive una vez por run.",
+    "1ランに1回復活する。"
+   ],
+   "effects": "revive:1",
+   "unlock": "deaths:6",
+   "rarity": 3,
+   "icon": "8,12",
+   "art": "golden halo with a price tag"
+  },
+  {
+   "id": "mole_map",
+   "name": [
+    "Mole's Map",
+    "Mapa da Toupeira",
+    "Mapa del Topo",
+    "モグラの地図"
+   ],
+   "desc": [
+    "Walk through blocks. +30% damage within 1 tile.",
+    "Atravessa blocos. +30% de dano a até 1 casa.",
+    "Atraviesa bloques. +30% de daño a 1 casilla.",
+    "ブロックをすり抜ける。1マス以内はダメージ+30%。"
+   ],
+   "effects": "blockPass:1;close:30",
+   "unlock": "armorBreaks:45",
+   "rarity": 3,
+   "icon": "9,12",
+   "art": "dirt-stained map with mole pawprint"
+  },
+  {
+   "id": "dragon_canister",
+   "name": [
+    "Dragon Canister",
+    "Galão de Dragão",
+    "Bidón de Dragón",
+    "ドラゴン燃料"
+   ],
+   "desc": [
+    "Maximum fire, but the fuse is 20% longer.",
+    "Fogo máximo, mas o pavio é 20% mais longo.",
+    "Fuego máximo, pero la mecha es 20% más larga.",
+    "火力最大、ただし爆発が20%遅い。"
+   ],
+   "effects": "fullFire:1;fuse:20",
+   "unlock": "kills:300",
+   "rarity": 3,
+   "icon": "0,13",
+   "art": "red fuel can with dragon mouth"
+  },
+  {
+   "id": "needle_pin",
+   "name": [
+    "Needle Pin",
+    "Pino Certeiro",
+    "Aguja Certera",
+    "必中の針"
+   ],
+   "desc": [
+    "20% chance of double damage. +25% if only bomb.",
+    "20% de dano dobrado. +25% se for a única bomba.",
+    "20% de daño doble. +25% si es la única bomba.",
+    "20%でダメージ2倍。ボム1個だけなら+25%。"
+   ],
+   "effects": "crit:20;solo:25",
+   "unlock": "critKills:25",
+   "rarity": 3,
+   "icon": "1,13",
+   "art": "long silver needle piercing a bullseye"
+  },
+  {
+   "id": "steam_core",
+   "name": [
+    "Steam Core",
+    "Núcleo de Vapor",
+    "Núcleo de Vapor",
+    "スチームコア"
+   ],
+   "desc": [
+    "Burns for 3 damage/s for 3 s. 15% chance to stun 1 s.",
+    "Queima: 3 de dano/s por 3 s. 15% de atordoar por 1 s.",
+    "Quema: 3 de daño/s por 3 s. 15% de aturdir por 1 s.",
+    "3秒間毎秒3ダメージ。15%で1秒スタン。"
+   ],
+   "effects": "burn:3;chill:15",
+   "unlock": "fusions:1",
+   "rarity": 3,
+   "icon": "2,13",
+   "art": "half red half blue steaming orb"
+  }
+ ],
+ "curses": [
+  {
+   "id": "blood_ink",
+   "name": [
+    "Blood Ink",
+    "Tinta de Sangue",
+    "Tinta de Sangre",
+    "血のインク"
+   ],
+   "desc": [
+    "+35% damage.",
+    "+35% de dano.",
+    "+35% de daño.",
+    "ダメージ+35%。"
+   ],
+   "effects": "damage:35",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "7,7"
+  },
+  {
+   "id": "second_heart",
+   "name": [
+    "Second Heart",
+    "Segundo Coração",
+    "Segundo Corazón",
+    "第二の心臓"
+   ],
+   "desc": [
+    "+2 hearts.",
+    "+2 corações.",
+    "+2 corazones.",
+    "ハート+2。"
+   ],
+   "effects": "hearts:2",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "1,1"
+  },
+  {
+   "id": "overstuffed",
+   "name": [
+    "Overstuffed",
+    "Bolso Cheio",
+    "Bolsillo Lleno",
+    "詰め込みすぎ"
+   ],
+   "desc": [
+    "+2 bombs.",
+    "+2 bombas.",
+    "+2 bombas.",
+    "ボム+2。"
+   ],
+   "effects": "bombs:2",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "0,0"
+  },
+  {
+   "id": "dragon_breath",
+   "name": [
+    "Dragon Breath",
+    "Bafo de Dragão",
+    "Aliento de Dragón",
+    "竜の息吹"
+   ],
+   "desc": [
+    "+4 fire. Explosions burn for 1 damage/s for 3 s.",
+    "+4 de fogo. Explosões queimam: 1 de dano/s por 3 s.",
+    "+4 de fuego. Queman: 1 de daño/s por 3 s.",
+    "火力+4。3秒間、毎秒1ダメージの炎上。"
+   ],
+   "effects": "fire:4;burn:1",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "1,0"
+  },
+  {
+   "id": "devils_coin",
+   "name": [
+    "Devil's Coin",
+    "Moeda do Diabo",
+    "Moneda del Diablo",
+    "悪魔のコイン"
+   ],
+   "desc": [
+    "20% chance of double damage.",
+    "20% de chance de dano dobrado.",
+    "20% de probabilidad de daño doble.",
+    "20%の確率でダメージ2倍。"
+   ],
+   "effects": "crit:20",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "2,12"
+  },
+  {
+   "id": "borrowed_life",
+   "name": [
+    "Borrowed Life",
+    "Vida Emprestada",
+    "Vida Prestada",
+    "借り物の命"
+   ],
+   "desc": [
+    "Revive once this run.",
+    "Revive uma vez nesta run.",
+    "Revive una vez en esta run.",
+    "このラン中、1回復活する。"
+   ],
+   "effects": "revive:1",
+   "unlock": "curses:3",
+   "kind": "boon",
+   "icon": "8,12"
+  },
+  {
+   "id": "greedy_eye",
+   "name": [
+    "Greedy Eye",
+    "Olho Ganancioso",
+    "Ojo Codicioso",
+    "強欲の目"
+   ],
+   "desc": [
+    "1 extra relic option. +30% rare prizes.",
+    "1 opção extra de artefato. +30% de prêmios raros.",
+    "1 opción extra de reliquia. +30% de premios raros.",
+    "レリックの選択肢+1。レア報酬+30%。"
+   ],
+   "effects": "choices:1;luck:30",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "7,12"
+  },
+  {
+   "id": "glass_shell",
+   "name": [
+    "Glass Shell",
+    "Casca de Vidro",
+    "Caparazón Cristal",
+    "ガラスの殻"
+   ],
+   "desc": [
+    "Absorbs 1 hit in every room.",
+    "Absorve 1 golpe em cada sala.",
+    "Absorbe 1 golpe en cada sala.",
+    "部屋ごとに1回、攻撃を防ぐ。"
+   ],
+   "effects": "shield:1",
+   "unlock": "curses:2",
+   "kind": "boon",
+   "icon": "2,11"
+  },
+  {
+   "id": "mad_choir",
+   "name": [
+    "Mad Choir",
+    "Coro Insano",
+    "Coro Demente",
+    "狂気の合唱"
+   ],
+   "desc": [
+    "Chain reaction: +30% damage per earlier bomb.",
+    "Reação em cadeia: +30% de dano por bomba anterior.",
+    "Reacción en cadena: +30% de daño por bomba previa.",
+    "誘爆するたび、次のボムのダメージ+30%。"
+   ],
+   "effects": "chain:30",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "4,10"
+  },
+  {
+   "id": "death_waltz",
+   "name": [
+    "Death Waltz",
+    "Valsa da Morte",
+    "Vals de la Muerte",
+    "死のワルツ"
+   ],
+   "desc": [
+    "+45% damage with 1 heart or less.",
+    "+45% de dano com 1 coração ou menos.",
+    "+45% de daño con 1 corazón o menos.",
+    "ハート1個以下でダメージ+45%。"
+   ],
+   "effects": "lastStand:45",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "1,11"
+  },
+  {
+   "id": "poltergeist",
+   "name": [
+    "Poltergeist",
+    "Poltergeist",
+    "Poltergeist",
+    "ポルターガイスト"
+   ],
+   "desc": [
+    "Can kick and punch. +40% damage with moved bombs.",
+    "Chuta e soca. +40% de dano com bombas movidas.",
+    "Patea y golpea. +40% de daño con bombas movidas.",
+    "キックとパンチ可能。動かすとダメージ+40%。"
+   ],
+   "effects": "kick:1;punch:1;moved:40",
+   "unlock": "movedKills:25",
+   "kind": "boon",
+   "icon": "4,0"
+  },
+  {
+   "id": "thick_skin",
+   "name": [
+    "Thick Skin",
+    "Pele Grossa",
+    "Piel Gruesa",
+    "厚い皮"
+   ],
+   "desc": [
+    "Enemies have 25% more health.",
+    "Inimigos têm 25% mais vida.",
+    "Los enemigos tienen 25% más de vida.",
+    "敵の体力+25%。"
+   ],
+   "effects": "enemyHp:25",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "3,1"
+  },
+  {
+   "id": "restless_dead",
+   "name": [
+    "Restless",
+    "Inquietos",
+    "Inquietos",
+    "落ち着かぬ者"
+   ],
+   "desc": [
+    "Enemies are 15% faster.",
+    "Inimigos ficam 15% mais rápidos.",
+    "Los enemigos son 15% más rápidos.",
+    "敵の速さ+15%。"
+   ],
+   "effects": "enemySpeed:15",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "6,5"
+  },
+  {
+   "id": "uninvited",
+   "name": [
+    "Uninvited",
+    "Penetras",
+    "Intrusos",
+    "招かれざる客"
+   ],
+   "desc": [
+    "2 more enemies in every room.",
+    "2 inimigos a mais em cada sala.",
+    "2 enemigos más en cada sala.",
+    "各部屋の敵が2体増える。"
+   ],
+   "effects": "enemyCount:2",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "1,12"
+  },
+  {
+   "id": "rust_parade",
+   "name": [
+    "Rust Parade",
+    "Desfile de Sucata",
+    "Desfile Oxidado",
+    "さびの行進"
+   ],
+   "desc": [
+    "Every enemy gains 10 armor.",
+    "Todo inimigo ganha 10 de armadura.",
+    "Todo enemigo gana 10 de armadura.",
+    "すべての敵にアーマー10。"
+   ],
+   "effects": "enemyArmor:10",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "6,4"
+  },
+  {
+   "id": "blind_doors",
+   "name": [
+    "Blind Doors",
+    "Portas Cegas",
+    "Puertas Ciegas",
+    "盲目の扉"
+   ],
+   "desc": [
+    "Doors no longer show the prize.",
+    "As portas não mostram mais o prêmio.",
+    "Las puertas ya no muestran el premio.",
+    "扉に報酬が表示されない。"
+   ],
+   "effects": "hiddenDoors:1",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "6,6"
+  },
+  {
+   "id": "empty_chest",
+   "name": [
+    "Heartless",
+    "Sem Coração",
+    "Sin Corazón",
+    "心なし"
+   ],
+   "desc": [
+    "Hearts no longer appear.",
+    "Corações não aparecem mais.",
+    "Ya no aparecen corazones.",
+    "ハートが出現しなくなる。"
+   ],
+   "effects": "noHearts:1",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "1,1"
+  },
+  {
+   "id": "snuffed_sun",
+   "name": [
+    "Snuffed Sun",
+    "Sol Apagado",
+    "Sol Apagado",
+    "消えた太陽"
+   ],
+   "desc": [
+    "Rooms are dark.",
+    "As salas ficam escuras.",
+    "Las salas quedan a oscuras.",
+    "部屋が暗くなる。"
+   ],
+   "effects": "dark:1",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "7,8"
+  },
+  {
+   "id": "wet_fuse",
+   "name": [
+    "Wet Fuse",
+    "Pavio Molhado",
+    "Mecha Mojada",
+    "湿った導火線"
+   ],
+   "desc": [
+    "Your bombs take 30% longer to explode.",
+    "Suas bombas demoram 30% mais para explodir.",
+    "Tus bombas tardan 30% más en explotar.",
+    "自分のボムの爆発が30%遅くなる。"
+   ],
+   "effects": "fuse:30",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "8,6"
+  },
+  {
+   "id": "lead_shoes",
+   "name": [
+    "Lead Shoes",
+    "Sapatos de Chumbo",
+    "Zapatos de Plomo",
+    "鉛の靴"
+   ],
+   "desc": [
+    "-2 speed.",
+    "-2 de velocidade.",
+    "-2 de velocidad.",
+    "スピード-2。"
+   ],
+   "effects": "speed:-2",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "2,0"
+  },
+  {
+   "id": "spark_tax",
+   "name": [
+    "Spark Tax",
+    "Imposto de Faísca",
+    "Impuesto Chispa",
+    "スパーク税"
+   ],
+   "desc": [
+    "50% fewer sparks.",
+    "50% menos faíscas.",
+    "50% menos chispas.",
+    "スパーク-50%。"
+   ],
+   "effects": "sparks:-50",
+   "unlock": "curses:2",
+   "kind": "bane",
+   "icon": "6,7"
+  },
+  {
+   "id": "wild_hunt",
+   "name": [
+    "Wild Hunt",
+    "Caçada Selvagem",
+    "Cacería Salvaje",
+    "ワイルドハント"
+   ],
+   "desc": [
+    "1 more enemy per room, and all are 10% faster.",
+    "1 inimigo a mais por sala, e todos 10% mais rápidos.",
+    "1 enemigo más por sala, y todos 10% más rápidos.",
+    "各部屋の敵+1体、すべての敵の速さ+10%。"
+   ],
+   "effects": "enemyCount:1;enemySpeed:10",
+   "unlock": "curses:4",
+   "kind": "bane",
+   "icon": "1,10"
+  }
+ ],
+ "upgrades": [
+  {
+   "id": "long_match",
+   "name": [
+    "Long Match",
+    "Fósforo Longo",
+    "Cerilla Larga",
+    "長いマッチ"
+   ],
+   "desc": [
+    "Start with +1 fire.",
+    "Começa com +1 de fogo.",
+    "Empieza con +1 de fuego.",
+    "火力+1で開始。"
+   ],
+   "effects": "fire:1",
+   "unlock": "",
+   "costs": [
+    10
+   ]
+  },
+  {
+   "id": "deep_pocket",
+   "name": [
+    "Deep Pocket",
+    "Bolso Fundo",
+    "Bolsillo Hondo",
+    "深いポケット"
+   ],
+   "desc": [
+    "Start with +1 bomb.",
+    "Começa com +1 bomba.",
+    "Empieza con +1 bomba.",
+    "ボム+1で開始。"
+   ],
+   "effects": "bombs:1",
+   "unlock": "",
+   "costs": [
+    30
+   ]
+  },
+  {
+   "id": "good_soles",
+   "name": [
+    "Good Soles",
+    "Boa Sola",
+    "Buenas Suelas",
+    "良い靴底"
+   ],
+   "desc": [
+    "Start with +1 speed.",
+    "Começa com +1 de velocidade.",
+    "Empieza con +1 de velocidad.",
+    "スピード+1で開始。"
+   ],
+   "effects": "speed:1",
+   "unlock": "",
+   "costs": [
+    25
+   ]
+  },
+  {
+   "id": "dry_powder",
+   "name": [
+    "Dry Powder",
+    "Pólvora Seca",
+    "Pólvora Seca",
+    "乾いた火薬"
+   ],
+   "desc": [
+    "+5% damage per level.",
+    "+5% de dano por nível.",
+    "+5% de daño por nivel.",
+    "レベルごとにダメージ+5%。"
+   ],
+   "effects": "damage:5",
+   "unlock": "",
+   "costs": [
+    20,
+    45,
+    80,
+    130
+   ]
+  },
+  {
+   "id": "lunch_box",
+   "name": [
+    "Lunch Box",
+    "Marmita",
+    "Fiambrera",
+    "お弁当箱"
+   ],
+   "desc": [
+    "Start with +1 heart per level.",
+    "Começa com +1 coração por nível.",
+    "Empieza con +1 corazón por nivel.",
+    "レベルごとにハート+1で開始。"
+   ],
+   "effects": "hearts:1",
+   "unlock": "",
+   "costs": [
+    50,
+    150
+   ]
+  },
+  {
+   "id": "second_glance",
+   "name": [
+    "Second Glance",
+    "Segunda Olhada",
+    "Segunda Mirada",
+    "二度見"
+   ],
+   "desc": [
+    "+1 reroll per run, per level.",
+    "+1 troca por run, por nível.",
+    "+1 cambio por run, por nivel.",
+    "レベルごとに1ランの引き直し+1回。"
+   ],
+   "effects": "rerolls:1",
+   "unlock": "relics:3",
+   "costs": [
+    30,
+    80
+   ]
+  },
+  {
+   "id": "lucky_drawer",
+   "name": [
+    "Lucky Drawer",
+    "Gaveta da Sorte",
+    "Cajón de la Suerte",
+    "幸運の引き出し"
+   ],
+   "desc": [
+    "+10% rare prizes per level.",
+    "+10% de prêmios raros por nível.",
+    "+10% de premios raros por nivel.",
+    "レベルごとにレア報酬+10%。"
+   ],
+   "effects": "luck:10",
+   "unlock": "relics:6",
+   "costs": [
+    35,
+    70,
+    120
+   ]
+  },
+  {
+   "id": "boss_notes",
+   "name": [
+    "Boss Notes",
+    "Notas do Chefe",
+    "Notas del Jefe",
+    "ボス研究ノート"
+   ],
+   "desc": [
+    "+10% damage to bosses per level.",
+    "+10% de dano em chefes por nível.",
+    "+10% de daño a jefes por nivel.",
+    "レベルごとにボスへのダメージ+10%。"
+   ],
+   "effects": "bossDamage:10",
+   "unlock": "best:6",
+   "costs": [
+    40,
+    90,
+    150
+   ]
+  },
+  {
+   "id": "heirloom",
+   "name": [
+    "Heirloom",
+    "Herança",
+    "Reliquia Familiar",
+    "家宝"
+   ],
+   "desc": [
+    "Start each run with a random relic.",
+    "Começa cada run com um artefato sorteado.",
+    "Empieza cada run con una reliquia al azar.",
+    "ランダムなレリックを1つ持って開始。"
+   ],
+   "effects": "startRelic:1",
+   "unlock": "relics:10",
+   "costs": [
+    140
+   ]
+  },
+  {
+   "id": "spark_jar",
+   "name": [
+    "Spark Jar",
+    "Pote de Faíscas",
+    "Tarro de Chispas",
+    "スパークの瓶"
+   ],
+   "desc": [
+    "+10% sparks per level.",
+    "+10% de faíscas por nível.",
+    "+10% de chispas por nivel.",
+    "レベルごとにスパーク+10%。"
+   ],
+   "effects": "sparks:10",
+   "unlock": "",
+   "costs": [
+    25,
+    60
+   ]
+  }
+ ],
+ "modifiers": [
+  {
+   "id": "swift",
+   "name": [
+    "Swift",
+    "Veloz",
+    "Veloz",
+    "俊足"
+   ],
+   "desc": [
+    "Moves 30% faster.",
+    "Anda 30% mais rápido.",
+    "Se mueve 30% más rápido.",
+    "移動が30%速い。"
+   ],
+   "effects": "speed:30",
+   "unlock": "",
+   "tier": 1,
+   "boss": true
+  },
+  {
+   "id": "colossal",
+   "name": [
+    "Colossal",
+    "Colossal",
+    "Colosal",
+    "巨体"
+   ],
+   "desc": [
+    "50% more health, but 15% slower.",
+    "50% mais vida, mas 15% mais lento.",
+    "50% más de vida, pero 15% más lento.",
+    "体力+50%、ただし15%遅い。"
+   ],
+   "effects": "hp:50;speed:-15",
+   "unlock": "",
+   "tier": 1,
+   "boss": true
+  },
+  {
+   "id": "ironclad",
+   "name": [
+    "Ironclad",
+    "Encouraçado",
+    "Acorazado",
+    "鉄壁"
+   ],
+   "desc": [
+    "Wears 40 armor.",
+    "Usa 40 de armadura.",
+    "Lleva 40 de armadura.",
+    "アーマー40を持つ。"
+   ],
+   "effects": "armor:40",
+   "unlock": "",
+   "tier": 1,
+   "boss": true
+  },
+  {
+   "id": "mossy",
+   "name": [
+    "Mossy",
+    "Musgoso",
+    "Musgoso",
+    "苔むした"
+   ],
+   "desc": [
+    "Regains 1 health per second.",
+    "Recupera 1 de vida por segundo.",
+    "Recupera 1 de vida por segundo.",
+    "毎秒体力を1回復する。"
+   ],
+   "effects": "regen:1",
+   "unlock": "",
+   "tier": 1,
+   "boss": true
+  },
+  {
+   "id": "nesting",
+   "name": [
+    "Nesting",
+    "Matriosca",
+    "Matrioska",
+    "入れ子"
+   ],
+   "desc": [
+    "Splits into 2 smaller ones when defeated.",
+    "Divide-se em 2 menores ao cair.",
+    "Se divide en 2 más pequeños al caer.",
+    "倒すと小さな2体に分裂する。"
+   ],
+   "effects": "split:2",
+   "unlock": "",
+   "tier": 1,
+   "boss": false
+  },
+  {
+   "id": "short_fused",
+   "name": [
+    "Short-Fused",
+    "Esquentado",
+    "Irascible",
+    "かんしゃく持ち"
+   ],
+   "desc": [
+    "Below half health, moves 50% faster.",
+    "Abaixo de meia vida, anda 50% mais rápido.",
+    "Con menos de media vida, va 50% más rápido.",
+    "体力が半分を切ると50%速くなる。"
+   ],
+   "effects": "rage:50",
+   "unlock": "",
+   "tier": 1,
+   "boss": true
+  },
+  {
+   "id": "litterbug",
+   "name": [
+    "Litterbug",
+    "Porcalhão",
+    "Desordenado",
+    "散らかし屋"
+   ],
+   "desc": [
+    "Drops bombs as it walks.",
+    "Solta bombas enquanto anda.",
+    "Suelta bombas al andar.",
+    "歩きながらボムを落とす。"
+   ],
+   "effects": "bombTrail:1",
+   "unlock": "",
+   "tier": 1,
+   "boss": false
+  },
+  {
+   "id": "starfall",
+   "name": [
+    "Starfall",
+    "Chuva de Astros",
+    "Lluvia de Astros",
+    "星降らし"
+   ],
+   "desc": [
+    "Every 6 s, marked tiles explode.",
+    "A cada 6 s, casas marcadas explodem.",
+    "Cada 6 s explotan casillas marcadas.",
+    "6秒ごとに印の付いた床が爆発する。"
+   ],
+   "effects": "meteor:6",
+   "unlock": "",
+   "tier": 2,
+   "boss": true
+  },
+  {
+   "id": "bubble_king",
+   "name": [
+    "Bubble King",
+    "Rei das Bolhas",
+    "Rey Burbuja",
+    "泡の王"
+   ],
+   "desc": [
+    "Every 9 s, a shield blocks damage for 2 s.",
+    "A cada 9 s, um escudo bloqueia dano por 2 s.",
+    "Cada 9 s, un escudo bloquea el daño por 2 s.",
+    "9秒ごとに2秒間ダメージを防ぐ。"
+   ],
+   "effects": "shieldPhase:9",
+   "unlock": "",
+   "tier": 2,
+   "boss": true
+  },
+  {
+   "id": "flicker",
+   "name": [
+    "Flicker",
+    "Pisca-Pisca",
+    "Parpadeo",
+    "点滅"
+   ],
+   "desc": [
+    "Teleports every 7 s.",
+    "Teleporta a cada 7 s.",
+    "Se teletransporta cada 7 s.",
+    "7秒ごとにテレポートする。"
+   ],
+   "effects": "blink:7",
+   "unlock": "",
+   "tier": 2,
+   "boss": false
+  },
+  {
+   "id": "ringleader",
+   "name": [
+    "Ringleader",
+    "Cabecilha",
+    "Cabecilla",
+    "親分"
+   ],
+   "desc": [
+    "Calls help every 14 s.",
+    "Chama reforços a cada 14 s.",
+    "Llama refuerzos cada 14 s.",
+    "14秒ごとに仲間を呼ぶ。"
+   ],
+   "effects": "summon:14",
+   "unlock": "",
+   "tier": 2,
+   "boss": true
+  },
+  {
+   "id": "cold_shoulder",
+   "name": [
+    "Cold Shoulder",
+    "Gelo no Olhar",
+    "Mirada Helada",
+    "冷たい態度"
+   ],
+   "desc": [
+    "Every 6 s, freezes nearby players for 0.6 s.",
+    "A cada 6 s, congela quem está perto por 0,6 s.",
+    "Cada 6 s congela a quien esté cerca por 0,6 s.",
+    "6秒ごとに近くのプレイヤーを0.6秒凍らせる。"
+   ],
+   "effects": "frost:1",
+   "unlock": "",
+   "tier": 3,
+   "boss": true
+  },
+  {
+   "id": "night_train",
+   "name": [
+    "Night Train",
+    "Trem Noturno",
+    "Tren Nocturno",
+    "夜行列車"
+   ],
+   "desc": [
+    "20% faster. Wears 60 armor.",
+    "20% mais rápido. Usa 60 de armadura.",
+    "20% más rápido. Lleva 60 de armadura.",
+    "20%速い。アーマー60を持つ。"
+   ],
+   "effects": "speed:20;armor:60",
+   "unlock": "",
+   "tier": 3,
+   "boss": true
+  },
+  {
+   "id": "hatchery",
+   "name": [
+    "Hatchery",
+    "Incubadora",
+    "Incubadora",
+    "ふ化場"
+   ],
+   "desc": [
+    "Calls help every 16 s. Splits into 2 when defeated.",
+    "Chama reforços a cada 16 s. Divide-se em 2 ao cair.",
+    "Llama refuerzos cada 16 s. Se divide en 2 al caer.",
+    "16秒ごとに仲間を呼び、倒すと2体に分裂。"
+   ],
+   "effects": "summon:16;split:2",
+   "unlock": "",
+   "tier": 3,
+   "boss": false
+  },
+  {
+   "id": "last_comet",
+   "name": [
+    "Last Comet",
+    "Último Cometa",
+    "Último Cometa",
+    "最後の彗星"
+   ],
+   "desc": [
+    "Meteors every 5 s. Teleports every 9 s.",
+    "Meteoros a cada 5 s. Teleporta a cada 9 s.",
+    "Meteoros cada 5 s. Se teletransporta cada 9 s.",
+    "5秒ごとに隕石、9秒ごとにテレポート。"
+   ],
+   "effects": "meteor:5;blink:9",
+   "unlock": "wins:1",
+   "tier": 3,
+   "boss": false
+  }
+ ]
+}

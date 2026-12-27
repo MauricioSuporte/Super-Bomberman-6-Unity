@@ -1,0 +1,63 @@
+{
+  "looks": [
+    { "world": 1, "themes": ["16", "8", "17"], "walls": ["16", "8", "16"], "frames": ["16", "8", "16"], "blocks": ["16", "8", "20"] },
+    { "world": 2, "themes": ["19", "18", "3"], "walls": ["19", "13", "1-5"], "frames": ["19", "18", "19"] },
+    { "world": 3, "themes": ["22", "22", "22"], "walls": ["6", "2-7", "16"], "frames": ["22", "22", "22"] }
+  ],
+  "enemies": [
+    { "id": "Springer", "worlds": [1], "role": "walker", "hp": 10, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Flower", "worlds": [1], "role": "walker", "hp": 10, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Birdlump", "worlds": [1], "role": "walker", "hp": 15, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Spider", "worlds": [1], "role": "walker", "hp": 20, "armor": 0, "cost": 1, "min": 2 },
+    { "id": "Fly", "worlds": [1], "role": "trickster", "hp": 10, "armor": 0, "cost": 2, "min": 1 },
+    { "id": "GreenWing", "worlds": [1], "role": "chaser", "hp": 20, "armor": 0, "cost": 2, "min": 2 },
+    { "id": "Urouro", "worlds": [1], "role": "chaser", "hp": 20, "armor": 0, "cost": 2, "min": 2 },
+    { "id": "Matango", "worlds": [1], "role": "shooter", "hp": 20, "armor": 0, "cost": 3, "min": 2 },
+    { "id": "OwlEye", "worlds": [1], "role": "tank", "hp": 30, "armor": 10, "cost": 2, "min": 3 },
+    { "id": "Crawler", "worlds": [1], "role": "trickster", "hp": 30, "armor": 0, "cost": 2, "min": 4 },
+    { "id": "Byonkichi", "worlds": [1], "role": "chaser", "hp": 40, "armor": 0, "cost": 3, "min": 4 },
+    { "id": "Kamestone", "worlds": [1], "role": "tank", "hp": 30, "armor": 20, "cost": 3, "min": 4 },
+    { "id": "Despider", "worlds": [1], "role": "shooter", "hp": 40, "armor": 0, "cost": 4, "min": 5 },
+
+    { "id": "BaboSB3", "worlds": [2], "role": "walker", "hp": 11, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Bobo", "worlds": [2], "role": "walker", "hp": 14, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Bat", "worlds": [2], "role": "trickster", "hp": 11, "armor": 0, "cost": 2, "min": 1 },
+    { "id": "Zippo", "worlds": [2], "role": "trickster", "hp": 23, "armor": 0, "cost": 2, "min": 1 },
+    { "id": "Fireball", "worlds": [2], "role": "trickster", "hp": 18, "armor": 0, "cost": 2, "min": 1 },
+    { "id": "Fiber", "worlds": [2], "role": "shooter", "hp": 18, "armor": 0, "cost": 2, "min": 2 },
+    { "id": "Curansee", "worlds": [2], "role": "chaser", "hp": 16, "armor": 0, "cost": 2, "min": 2 },
+    { "id": "Bombawan", "worlds": [2], "role": "bomber", "hp": 14, "armor": 0, "cost": 2, "min": 2 },
+    { "id": "Rockun", "worlds": [2], "role": "tank", "hp": 23, "armor": 20, "cost": 3, "min": 3 },
+    { "id": "Grein", "worlds": [2], "role": "shooter", "hp": 32, "armor": 0, "cost": 3, "min": 4 },
+    { "id": "MechaBomb", "worlds": [2], "role": "bomber", "hp": 27, "armor": 0, "cost": 3, "min": 4 },
+    { "id": "Gashin", "worlds": [2], "role": "tank", "hp": 27, "armor": 30, "cost": 3, "min": 4 },
+    { "id": "Faroh", "worlds": [2], "role": "shooter", "hp": 41, "armor": 0, "cost": 4, "min": 5 },
+    { "id": "RedMechaBomb", "worlds": [2], "role": "bomber", "hp": 41, "armor": 20, "cost": 4, "min": 5 },
+
+    { "id": "Onil", "worlds": [3], "role": "walker", "hp": 14, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Peggi", "worlds": [3], "role": "walker", "hp": 15, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Skater", "worlds": [3], "role": "walker", "hp": 16, "armor": 0, "cost": 1, "min": 1 },
+    { "id": "Pikarin", "worlds": [3], "role": "walker", "hp": 22, "armor": 0, "cost": 2, "min": 1 },
+    { "id": "Icicle", "worlds": [3], "role": "shooter", "hp": 18, "armor": 0, "cost": 3, "min": 2 },
+    { "id": "Petan", "worlds": [3], "role": "charger", "hp": 22, "armor": 0, "cost": 3, "min": 2 },
+    { "id": "Korobokkuru", "worlds": [3], "role": "trickster", "hp": 22, "armor": 0, "cost": 2, "min": 2 },
+    { "id": "Eskimo", "worlds": [3], "role": "charger", "hp": 28, "armor": 0, "cost": 3, "min": 3 },
+    { "id": "Hogera", "worlds": [3], "role": "walker", "hp": 22, "armor": 0, "cost": 4, "min": 4, "splits": true },
+    { "id": "Pengo", "worlds": [3], "role": "trickster", "hp": 35, "armor": 0, "cost": 3, "min": 4 },
+    { "id": "Yeti93", "worlds": [3], "role": "chaser", "hp": 35, "armor": 40, "cost": 3, "min": 4 },
+    { "id": "Todora", "worlds": [3], "role": "charger", "hp": 42, "armor": 0, "cost": 4, "min": 5 },
+    { "id": "SnowMan", "worlds": [3], "role": "tank", "hp": 40, "armor": 20, "cost": 4, "min": 5 },
+    { "id": "IceTower", "worlds": [3], "role": "shooter", "hp": 30, "armor": 0, "cost": 5, "min": 5, "splits": true }
+  ],
+  "elites": [
+    { "id": "Knight", "world": 1, "hp": 90, "armor": 40 },
+    { "id": "Tree", "world": 1, "hp": 110, "armor": 20 },
+    { "id": "Despider", "world": 1, "hp": 100, "armor": 0 },
+    { "id": "Mageko", "world": 2, "hp": 95, "armor": 40 },
+    { "id": "Faroh", "world": 2, "hp": 105, "armor": 50 },
+    { "id": "Grein", "world": 2, "hp": 100, "armor": 40 },
+    { "id": "SnowMan", "world": 3, "hp": 95, "armor": 50 },
+    { "id": "Yeti93", "world": 3, "hp": 95, "armor": 60 },
+    { "id": "Todora", "world": 3, "hp": 115, "armor": 0 }
+  ]
+}

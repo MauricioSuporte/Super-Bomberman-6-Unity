@@ -318,7 +318,7 @@ namespace Assets.Scripts.Netcode
                     playback.landingDecided = true;
                     playback.landingOccupied = movingBomb.PredictsOccupiedLanding(motion.end, tile);
                 }
-                Vector2 direction = playback.landingOccupied || motion.bounceIndex + 1 < RubberBombBounceSequence.MinimumBounces(motion.bounceSeed)
+                Vector2 direction = playback.landingOccupied || motion.bounceIndex + 1 < RogueBombs.Bounces(TryGetComponent<PlayerIdentity>(out var thrower) ? thrower.playerId : 0, motion.bounceSeed)
                     ? RubberBombBounceSequence.NextDirection(motion.bounceSeed, motion.bounceIndex + 1, Heading(motion.end - motion.start), playback.landingOccupied)
                     : Vector2.zero;
                 if (movingBomb.TryPreviewNetworkPunch(motion.end, direction, tile, 1, out var next, out _) &&

@@ -105,7 +105,7 @@ public partial class StageIntroTransition : MonoBehaviour
 
         PlayerPersistentStats.EnsureSessionBooted();
 
-        if (GameMusicController.Instance != null)
+        if (GameMusicController.Instance != null && !RogueRun.Active)
             GameMusicController.Instance.StopMusic();
 
         IntroRunning = true;
@@ -270,7 +270,7 @@ public partial class StageIntroTransition : MonoBehaviour
         if (Assets.Scripts.Netcode.BombermanNetworkManager.IsCoopStage)
             yield return new WaitUntil(() => Assets.Scripts.Netcode.BombermanNetworkManager.OnlineCoopPlayersReady);
 
-        yield return PreloadIntroAudio();
+        if (!RogueRun.Active) yield return PreloadIntroAudio();
 
         LoadProbe.Begin();
         var spawner = FindAnyObjectByType<PlayersSpawner>();
@@ -411,11 +411,11 @@ public partial class StageIntroTransition : MonoBehaviour
             yield break;
         }
 
-        float duration = isBattleMode ? 0.5f : 1f;
+        float duration = RogueRun.Active ? 0.25f : isBattleMode ? 0.5f : 1f;
         float t = 0f;
         Color baseColor = fadeImage.color;
 
-        if (!isBattleMode && !hasPreIntro)
+        if (!isBattleMode && !hasPreIntro && !RogueRun.Active)
         {
             TryPlayIntroMusic();
         }
@@ -429,6 +429,16 @@ public partial class StageIntroTransition : MonoBehaviour
         }
 
         fadeImage.gameObject.SetActive(false);
+
+        // The next room begins at once, and the song goes on.
+        if (RogueRun.Active)
+        {
+            GamePauseController.ClearPauseFlag();
+            Time.timeScale = 1f;
+            EnableGameplay();
+            if (GameMusicController.Instance != null) GameMusicController.Instance.PlayDefaultMusic(false);
+            yield break;
+        }
 
         if (isBattleMode)
         {

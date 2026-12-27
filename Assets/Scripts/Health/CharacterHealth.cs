@@ -106,6 +106,12 @@ public class CharacterHealth : MonoBehaviour
 
         lastDamageWasExplosion = fromExplosion;
 
+        if (RogueRun.Active)
+        {
+            amount = RogueCombat.Filter(this, amount);
+            if (amount <= 0) return;
+        }
+
         life -= amount;
 
         Damaged?.Invoke(amount);

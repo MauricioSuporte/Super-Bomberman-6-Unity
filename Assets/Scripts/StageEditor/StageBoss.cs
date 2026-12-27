@@ -26,7 +26,7 @@ public static class StageBoss
     const int Kick = 3, BombPass = 9, FirstBomb = 10;
 
     public static int Most(int item) => item < 3 ? 8 : 1;
-    public static bool Exists(int character) => Enum.IsDefined(typeof(BomberCharacter), character);
+    public static bool Exists(int character) => BomberSkinResourceCatalog.IsAvailableCharacter((BomberCharacter)character);
     public static bool IsGiant(int kind) => kind > (int)Kind.Bomber;
 
     public static int[] FitItems(int[] items, bool used)

@@ -1,0 +1,290 @@
+using System.Collections;
+using System.Collections.Generic;
+using Assets.Scripts.Netcode;
+using UnityEngine;
+
+// The life of an enemy in points, its armor, its bar, and the tricks of the elites and bosses.
+public sealed class RogueFoeBody : MonoBehaviour
+{
+    public const int LayerPoints = 40;
+    const float BarPixels = 14f, Pixel = 1f / 16f;
+
+    // The last layer is the warmest. More life begins with colder colors.
+    static readonly Color[] layers =
+    {
+        new Color32(232, 40, 40, 255), new Color32(255, 132, 24, 255), new Color32(168, 220, 48, 255), new Color32(40, 200, 144, 255),
+        new Color32(48, 136, 248, 255), new Color32(88, 88, 232, 255), new Color32(168, 80, 224, 255)
+    };
+    static readonly Color armorColor = new Color32(255, 220, 48, 255);
+
+    public static readonly List<RogueFoeBody> All = new();
+
+    public CharacterHealth Health { get; private set; }
+    public EnemyMovementController Movement { get; private set; }
+    public bool Elite { get; private set; }
+    public bool Boss { get; private set; }
+    public int Armor { get; private set; }
+    public int FullLife { get; private set; }
+    public float Astray { get; set; } // Seconds outside the arena.
+    int fullArmor;
+    RogueStats tricks;
+    float baseSpeed, burnLeft, burnPerSecond, burnTick;
+    bool small, raging, shielded;
+    Transform bar;
+    SpriteRenderer back, under, fill, plate, bubble;
+    int shownLife = -1, shownArmor = -1;
+
+    public static void Adopt(EnemyMovementController enemy)
+    {
+        if (!RogueRun.Active || !NetSync.ShouldSimulateLocally || enemy.TryGetComponent<RogueFoeBody>(out _)) return;
+        // Louies and other things that move like enemies are not enemies.
+        if (enemy.gameObject.layer != LayerMask.NameToLayer("Enemy")) return;
+        enemy.gameObject.AddComponent<RogueFoeBody>().Movement = enemy;
+    }
+
+    public static RogueFoeBody AdoptBoss(GameObject bomber)
+    {
+        var body = bomber.AddComponent<RogueFoeBody>();
+        body.Boss = true;
+        body.Prepare(RogueBalance.At(RogueContent.Balance.bossHp, RogueRun.World - 1) / RogueBalance.At(RogueContent.Balance.hpScale, RogueRun.State.room), 0);
+        body.Health.hitInvulnerableDuration = 1f;
+        return body;
+    }
+
+    void OnEnable() => All.Add(this);
+    void OnDisable() => All.Remove(this);
+
+    void Start()
+    {
+        if (Boss || Health) return;
+        var kind = RogueDirector.KindOf(gameObject.name);
+        // The one that waits on the place of the elite is the elite.
+        Elite = RogueRun.IsElite && RogueDirector.Instance && RogueDirector.Instance.ClaimElite(transform.position, out var elite) && (kind = elite) != null;
+        if (Elite) Prepare(RogueBalance.At(RogueContent.Balance.eliteHp, RogueRun.World - 1) / RogueBalance.At(RogueContent.Balance.hpScale, RogueRun.State.room) * kind.hp / 100f, kind.armor);
+        else Prepare(kind?.hp ?? 10, (kind?.armor ?? 0) + (RogueRun.Plan?.extraArmor ?? 0));
+    }
+
+    public void BeSmall() => small = true;
+
+    // A bomber counts its speed in steps.
+    void Hurry(float percent)
+    {
+        if (percent != 0f && TryGetComponent<MovementController>(out var walk)) PlayerPersistentStats.Get(StageBoss.PlayerId).SpeedInternal = Hurried(walk, percent);
+    }
+
+    void Prepare(float life, int armor)
+    {
+        Health = GetComponent<CharacterHealth>();
+        if (!Health) return;
+        Health.hitInvulnerableDuration = Mathf.Min(Health.hitInvulnerableDuration, 1f); // Some wait three seconds. Fights here are faster.
+        var sum = RogueRun.WorldStats;
+        float scale = RogueRun.HpScale;
+        tricks = new RogueStats();
+        if (Elite || Boss)
+            foreach (string id in RogueRun.State.modifiers) tricks.Add(RogueContent.Find(RogueContent.Modifiers, id)?.effects);
+        life *= scale * (1f + tricks[RogueStat.hp] / 100f) * (small ? 0.5f : 1f);
+        // In fives: one point left after a hit is a hit wasted.
+        FullLife = Health.life = Mathf.Max(5, Mathf.FloorToInt(life / 5f + 0.01f) * 5);
+        if (Boss) PlayerPersistentStats.Get(StageBoss.PlayerId).Life = FullLife; // A bomber reads its life from there again as it settles in.
+        Armor = fullArmor = small ? 0 : Mathf.RoundToInt((armor + sum[RogueStat.enemyArmor] + tricks[RogueStat.armor]) * Mathf.Sqrt(scale));
+        if (Movement)
+        {
+            Movement.speed *= (1f + sum[RogueStat.enemySpeed] / 100f) * (1f + tricks[RogueStat.speed] / 100f);
+            baseSpeed = Movement.speed;
+        }
+        else if (Boss) Hurry(tricks[RogueStat.speed]);
+        if (Elite) Health.SetPersistentTint(new Color(1f, 0.72f, 0.3f), 0.28f);
+        BuildBar();
+        if (Elite || Boss) StartCoroutine(Tricks());
+    }
+
+    static int Hurried(MovementController walk, float percent)
+    {
+        walk.ApplySpeedInternal(Mathf.RoundToInt(walk.SpeedInternal * (1f + percent / 100f)));
+        return walk.SpeedInternal;
+    }
+
+    // ----- Damage -----
+
+    // Takes points from the armor first. Returns what is left for the life.
+    public int Absorb(float points, float armorBreak)
+    {
+        if (Armor <= 0) return Mathf.Max(1, Mathf.RoundToInt(points));
+        float hard = points * (1f + armorBreak / 100f);
+        if (hard < Armor)
+        {
+            Armor -= Mathf.Max(1, Mathf.RoundToInt(hard));
+            return 0;
+        }
+        float left = (hard - Armor) / (1f + armorBreak / 100f);
+        Armor = 0;
+        RogueRun.State.tally.armorBreaks++;
+        if (Boss || Elite) TryStun(0.8f); // The moment to press the attack.
+        return Mathf.RoundToInt(left);
+    }
+
+    public void Burn(float perSecond)
+    {
+        burnPerSecond = Mathf.Max(burnPerSecond, perSecond * RogueRun.HpScale); // As strong in the ice as in the forest.
+        burnLeft = 3f;
+    }
+
+    public void TryStun(float seconds)
+    {
+        if (TryGetComponent<StunReceiver>(out var stun)) stun.Stun(seconds);
+    }
+
+    // Harm that does not come from an explosion: fire that keeps burning, thorns.
+    public void Hurt(int points)
+    {
+        if (!Health || Health.IsDead || shielded || points <= 0) return;
+        points = Absorb(points, 0f);
+        if (points <= 0) return;
+        if (Health.life > points) { Health.life -= points; return; }
+        Health.StopInvulnerability();
+        RogueCombat.Kill(Health);
+    }
+
+    void Update()
+    {
+        if (!Health || Health.IsDead || GamePauseController.IsPaused) return;
+        if (burnLeft > 0f)
+        {
+            burnLeft -= Time.deltaTime;
+            burnTick += Time.deltaTime;
+            if (burnTick >= 0.5f)
+            {
+                burnTick -= 0.5f;
+                Hurt(Mathf.Max(1, Mathf.RoundToInt(burnPerSecond * 0.5f)));
+            }
+        }
+        if (tricks == null) return;
+        if (!raging && tricks.Has(RogueStat.rage) && Health.life * 2 < FullLife)
+        {
+            raging = true;
+            if (Movement) Movement.speed = baseSpeed * (1f + tricks[RogueStat.rage] / 100f);
+            else if (Boss) Hurry(tricks[RogueStat.rage]);
+            Health.SetPersistentTint(new Color(1f, 0.25f, 0.2f), 0.45f);
+        }
+    }
+
+    // ----- Tricks -----
+
+    IEnumerator Tricks()
+    {
+        float summon = tricks[RogueStat.summon], shield = tricks[RogueStat.shieldPhase], blink = tricks[RogueStat.blink], meteor = tricks[RogueStat.meteor];
+        float trail = tricks.Has(RogueStat.bombTrail) ? 3.2f : 0f, frost = tricks.Has(RogueStat.frost) ? 6f : 0f, regen = 0f, hurtAt = -9f;
+        int healed = 0;
+        // Each one begins a little later than the other, so they can be read one at a time.
+        float nextSummon = summon * 0.6f, nextShield = shield, nextBlink = blink + 1f, nextMeteor = meteor + 0.5f, nextTrail = trail + 1.5f, nextFrost = frost + 2f;
+        while (Health && !Health.IsDead)
+        {
+            yield return null;
+            var director = RogueDirector.Instance;
+            if (!director || !director.Fighting) continue;
+            float step = Time.deltaTime;
+            // It heals only while it is left alone.
+            if (Health.life < healed) hurtAt = Time.time;
+            healed = Health.life;
+            if (Time.time - hurtAt > 3f) regen += tricks[RogueStat.regen] * step;
+            if (regen >= 1f)
+            {
+                healed = Health.life = Mathf.Min(FullLife, Health.life + (int)regen);
+                regen -= (int)regen;
+            }
+            if (summon > 0f && (nextSummon -= step) <= 0f) { nextSummon = summon; director.Summon(transform.position, 1, false); }
+            if (blink > 0f && (nextBlink -= step) <= 0f) { nextBlink = blink; director.Blink(this); }
+            if (meteor > 0f && (nextMeteor -= step) <= 0f) { nextMeteor = meteor; director.Meteor(); }
+            if (trail > 0f && (nextTrail -= step) <= 0f) { nextTrail = trail; director.Cross(transform.position, Boss ? 2 : 1, 1.1f); }
+            if (frost > 0f && (nextFrost -= step) <= 0f) { nextFrost = frost; director.Frost(transform.position); }
+            if (shield > 0f && (nextShield -= step) <= 0f)
+            {
+                nextShield = shield;
+                yield return Shield(2f);
+            }
+        }
+    }
+
+    IEnumerator Shield(float seconds)
+    {
+        while (Health.IsInvulnerable) yield return null;
+        if (Health.IsDead) yield break;
+        shielded = true;
+        Health.SetExternalInvulnerability(true);
+        bubble.enabled = true;
+        yield return new WaitForSeconds(seconds);
+        bubble.enabled = false;
+        shielded = false;
+        if (Health && !Health.IsDead) Health.SetExternalInvulnerability(false);
+    }
+
+    // ----- Bar -----
+
+    void BuildBar()
+    {
+        int order = Boss || Elite ? 122 : 118; // Over the darkness of a night room, so the bars always show.
+        bar = new GameObject("RogueBar").transform;
+        bar.SetParent(transform.parent, false);
+        back = RogueArt.Draw("Back", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Fill), order);
+        back.color = new Color32(16, 12, 28, 255);
+        under = RogueArt.Draw("Under", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Fill), order + 1);
+        fill = RogueArt.Draw("Fill", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Fill), order + 2);
+        plate = RogueArt.Draw("Armor", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Fill), order + 2);
+        plate.color = armorColor;
+        bubble = RogueArt.Draw("Bubble", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Bubble), order - 1);
+        bubble.enabled = false;
+        LateUpdate();
+    }
+
+    // Always the same width. The color says how many bars are left under this one.
+    public static (Color front, Color behind, float part) Layer(int life, int full)
+    {
+        if (life <= 0) return (layers[0], Color.clear, 0f);
+        int layer = (life - 1) / LayerPoints;
+        // A small enemy fills its only bar, however few points that is.
+        float size = full <= LayerPoints ? full : LayerPoints;
+        float part = (life - layer * LayerPoints) / size;
+        var front = layers[Mathf.Min(layer, layers.Length - 1)];
+        return (front, layer > 0 ? layers[Mathf.Min(layer - 1, layers.Length - 2)] : new Color32(60, 24, 40, 255), Mathf.Clamp01(part));
+    }
+
+    void LateUpdate()
+    {
+        if (!bar) return;
+        if (!Health || Health.IsDead) { Destroy(bar.gameObject); return; }
+        var place = transform.position + new Vector3(0f, Boss ? 1.45f : 0.72f, 0f);
+        bar.position = new Vector3(Mathf.Round(place.x * 16f) / 16f, Mathf.Round(place.y * 16f) / 16f, 0f);
+        if (bubble.enabled) bubble.transform.position = transform.position;
+        if (shownLife == Health.life && shownArmor == Armor) return;
+        shownLife = Health.life;
+        shownArmor = Armor;
+        var (front, behind, part) = Layer(Health.life, FullLife);
+        bool armored = Armor > 0;
+        Stretch(back, BarPixels + 2f, armored ? 6f : 4f, 0f, armored ? 1f : 0f);
+        Stretch(under, BarPixels, 2f, 0f, 0f);
+        under.color = behind;
+        Stretch(fill, Mathf.Max(1f, Mathf.Round(BarPixels * part)), 2f, -1f, 0f);
+        fill.color = front;
+        plate.enabled = armored;
+        if (armored) Stretch(plate, Mathf.Max(1f, Mathf.Round(BarPixels * Armor / Mathf.Max(1, fullArmor))), 1f, -1f, 2.5f);
+    }
+
+    // In pixels. Side -1 keeps the left end in place.
+    static void Stretch(SpriteRenderer piece, float width, float height, float side, float up)
+    {
+        piece.transform.localScale = new Vector3(width * Pixel, height * Pixel, 1f);
+        piece.transform.localPosition = new Vector3(side < 0f ? (width - BarPixels) * 0.5f * Pixel : 0f, up * Pixel, 0f);
+    }
+
+    void OnDestroy()
+    {
+        if (bar) Destroy(bar.gameObject);
+    }
+
+    // The elite leaves small ones behind at the moment it falls.
+    public void Fell()
+    {
+        int pieces = tricks != null && Elite ? tricks.Whole(RogueStat.split) : 0;
+        if (pieces > 0 && RogueDirector.Instance) RogueDirector.Instance.Summon(transform.position, pieces, true);
+    }
+}

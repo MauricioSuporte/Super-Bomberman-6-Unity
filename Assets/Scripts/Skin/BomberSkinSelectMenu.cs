@@ -289,6 +289,21 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
     public static string PendingModeScene { get; set; }
     public static BomberSkinSelectMenu Embedded { get; private set; }
 
+    // The character under the cursor of a player, or the one already chosen.
+    public bool TryGetChoice(int playerId, out BomberCharacter character)
+    {
+        foreach (var player in players)
+        {
+            if (player.playerId != playerId) continue;
+            int slot = player.confirmed ? player.selectedIndex : player.index;
+            if (slot < 0 || slot >= SelectableSlotCount) break;
+            character = GetCharacterAtSlot(slot);
+            return true;
+        }
+        character = BomberCharacter.Bomberman;
+        return false;
+    }
+
     public static IEnumerator OpenModeSelection(string scene, RectTransform frame, Image fade, Sprite[] backgrounds,
         System.Action startMusic, System.Action selectionReady)
     {

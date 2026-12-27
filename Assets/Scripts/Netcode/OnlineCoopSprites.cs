@@ -156,6 +156,7 @@ namespace Assets.Scripts.Netcode
         public bool sinking;
         public Vector3 position, scale;
         public Color color;
+        public byte look; // Fused and arming bombs of the roguelike mode.
     }
 
     public struct BombAnimations : NetworkMessage
@@ -717,6 +718,7 @@ namespace Assets.Scripts.Netcode
                 while (samples.Count > 1 && samples[1].time <= bombClock) samples.RemoveAt(0);
                 if (samples.Count == 0 || samples[0].time > bombClock || !identity.TryGetComponent<AnimatedSpriteRenderer>(out var animation)) continue;
                 var frame = samples[0];
+                if (frame.look != 0) RogueBombs.Dress(animation, frame.look);
                 animation.SetManualAnimationUpdate(true);
                 animation.animationTime = frame.animationTime;
                 animation.PresentPlayback(frame.playback, (float)System.Math.Max(0, bombClock - frame.time));
@@ -799,7 +801,7 @@ namespace Assets.Scripts.Netcode
                 frames.Add(new BombAnimationFrame { id = identity.netId, time = NetworkTime.localTime,
                     animationTime = animation.animationTime, playback = animation.CapturePlayback(),
                     sinking = bomb.SinkVisualActive, position = bomb.transform.position, scale = bomb.transform.localScale,
-                    color = bomb.TryGetComponent<SpriteRenderer>(out var sprite) ? sprite.color : Color.white });
+                    color = bomb.TryGetComponent<SpriteRenderer>(out var sprite) ? sprite.color : Color.white, look = (byte)(bomb.Rogue?.Look ?? 0) });
             }
             if (frames.Count > 0) SendPresentationToRemoteReady(new BombAnimations
                 { scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, frames = frames.ToArray() });

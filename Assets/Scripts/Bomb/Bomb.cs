@@ -153,6 +153,8 @@ public class Bomb : MonoBehaviour, IMagnetPullable
     public bool IsPowerBomb { get; set; }
     public bool IsRubberBomb { get; set; }
     public bool IsRevengeBomb { get; set; }
+    public RogueBombs.Charge Rogue { get; set; } // Its powers and levels in the roguelike mode.
+    public bool IsExtra { get; set; }            // Never came out of the stock of its owner.
     public int ExplosionRadiusOverride { get; set; }
 
     public bool IsBeingMagnetPulled => magnetRoutine != null;
@@ -1038,7 +1040,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
 
         if (IsRubberBomb)
         {
-            int minBounces = RubberBombBounceSequence.MinimumBounces(RubberBounceSeed);
+            int minBounces = RogueBombs.Bounces(owner ? owner.PlayerId : 0, RubberBounceSeed);
             int bouncesDone = 0;
             int sequenceIndex = 0;
             Vector2 heading = kickDirection;
@@ -1077,6 +1079,8 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 TryPlayKickSfx_StopOthers(GetKickBounceClip(), bounceSfxVolume);
 
                 yield return PunchArcSegmentFixed(cur, next, landingBounceDuration, bounceArcHeight);
+                // Where a fused rubber bomb touched the floor, a twin stays behind.
+                if (safeNow && Rogue != null && owner) owner.LeaveRogueTwin(this, cur);
                 cur = next;
                 bouncesDone++;
 

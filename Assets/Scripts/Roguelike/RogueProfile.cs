@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+
+// What a run did. Also the sum of all runs, which opens new things. The names are the counters of content.json.
+[Serializable]
+public sealed class RogueTally
+{
+    public int runs, deaths, wins, rooms, best, kills, elites, bosses, armorBreaks, fusions, maxLevel, chain, flawless,
+        curses, relics, hearts, refused, sparks, movedKills, critKills, coopRooms;
+
+    static readonly Dictionary<string, FieldInfo> fields = Fields();
+    static Dictionary<string, FieldInfo> Fields()
+    {
+        var map = new Dictionary<string, FieldInfo>();
+        foreach (var field in typeof(RogueTally).GetFields(BindingFlags.Public | BindingFlags.Instance)) map.Add(field.Name, field);
+        return map;
+    }
+
+    public static bool Knows(string counter) => fields.ContainsKey(counter);
+    public int Get(string counter) => fields.TryGetValue(counter, out var field) ? (int)field.GetValue(this) : 0;
+
+    // Records keep the highest value. The rest adds up.
+    public void Add(RogueTally run)
+    {
+        foreach (var pair in fields)
+        {
+            int before = (int)pair.Value.GetValue(this), more = (int)pair.Value.GetValue(run);
+            pair.Value.SetValue(this, pair.Key is "best" or "chain" ? Mathf.Max(before, more) : before + more);
+        }
+    }
+
+    public RogueTally Copy() => JsonUtility.FromJson<RogueTally>(JsonUtility.ToJson(this));
+}
+
+// Kept in the profile of the player. Nothing here is ever lost by dying.
+[Serializable]
+public sealed class RogueProfile
+{
+    public RogueTally tally = new();
+    public int wallet;
+    public List<string> upgrades = new();   // One entry for each level bought.
+    public List<string> seen = new();       // Unlocks the player has already been told about.
+    public List<string> found = new();      // Relics, curses and fusions met in a run.
+    public string character = "Bomberman";
+    public float bestTime;
+
+    public static bool Opens(string unlock, RogueTally tally) => Progress(unlock, tally) >= 1f;
+
+    public static (string counter, int goal) Goal(string unlock)
+    {
+        int colon = unlock?.IndexOf(':') ?? -1;
+        return colon > 0 && int.TryParse(unlock.Substring(colon + 1), out int goal) ? (unlock.Substring(0, colon), goal) : ("", 0);
+    }
+
+    public static float Progress(string unlock, RogueTally tally)
+    {
+        var (counter, goal) = Goal(unlock);
+        return goal <= 0 ? 1f : Mathf.Clamp01((float)tally.Get(counter) / goal);
+    }
+
+    public bool Has(RogueItem item) => item != null && Opens(item.unlock, tally);
+    public int Level(RogueItem upgrade) => upgrades.FindAll(id => id == upgrade.id).Count;
+    public int Price(RogueItem upgrade) => Level(upgrade) is var level && level < upgrade.costs.Length ? upgrade.costs[level] : -1;
+
+    public bool Buy(RogueItem upgrade)
+    {
+        int price = Price(upgrade);
+        if (price < 0 || price > wallet || !Has(upgrade)) return false;
+        wallet -= price;
+        upgrades.Add(upgrade.id);
+        return true;
+    }
+
+    public static string Key(RogueItem item, string kind) => kind + "/" + item.id;
+
+    // The three shelves of the collection, with the things that open by playing.
+    public static IEnumerable<(string kind, RogueItem item)> Openable()
+    {
+        foreach (var item in RogueContent.Characters) if (item.unlock.Length > 0) yield return ("character", item);
+        foreach (var item in RogueContent.Relics) if (item.unlock.Length > 0) yield return ("relic", item);
+        foreach (var item in RogueContent.Curses) if (item.unlock.Length > 0) yield return ("curse", item);
+        foreach (var item in RogueContent.Upgrades) if (item.unlock.Length > 0) yield return ("upgrade", item);
+    }
+
+    // Adds a finished run. Returns what it opened.
+    public List<(string kind, RogueItem item)> Finish(RogueTally run, int sparks, float seconds)
+    {
+        tally.Add(run);
+        wallet += sparks;
+        if (run.wins > 0 && (bestTime <= 0f || seconds < bestTime)) bestTime = seconds;
+        var opened = new List<(string, RogueItem)>();
+        foreach (var (kind, item) in Openable())
+        {
+            string key = Key(item, kind);
+            if (seen.Contains(key) || !Has(item)) continue;
+            seen.Add(key);
+            opened.Add((kind, item));
+        }
+        return opened;
+    }
+
+    // The closed door that is nearest to opening.
+    public (string kind, RogueItem item, float progress) Nearest(int skip = 0)
+    {
+        var list = new List<(string kind, RogueItem item, float progress)>();
+        foreach (var (kind, item) in Openable())
+            if (!Has(item)) list.Add((kind, item, Progress(item.unlock, tally)));
+        list.Sort((a, b) => b.progress.CompareTo(a.progress));
+        return skip < list.Count ? list[skip] : ("", null, 0f);
+    }
+
+    public void Discover(string kind, string id)
+    {
+        string key = kind + "/" + id;
+        if (!found.Contains(key)) found.Add(key);
+    }
+}

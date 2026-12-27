@@ -874,3 +874,14 @@ Artefatos Logs/P0-final-summary.json e P0-comparacao/correlation/motion-audit-ca
 | Stage_3-3 com o efeito novo de água | Servidor e dois clientes, 60 FPS | Atendido em loopback |
 | Arena 20 oficial online com a arte deste lote | Servidor e dois clientes, mesmo mapa, 60 FPS | Atendido em loopback |
 | R36H, Android, controle físico e WAN | Sem execução | Pendente |
+
+### Modo Roguelike (27/12/2026)
+
+Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-2026-12-27.md).
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Run com elite, chefe, maldições, derrota e nova run | Servidor e dois clientes, mesmas salas | Atendido em loopback |
+| Travessia das 18 salas com 1 e 4 jogadores | Offline, Play Mode | Atendido |
+| Três ou quatro clientes na mesma run | Sem execução | Pendente |
+| R36H, Android, controle físico e WAN | Sem execução | Pendente |

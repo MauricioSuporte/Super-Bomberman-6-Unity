@@ -105,6 +105,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
 
     protected void ApplyCampaignDifficultyModifiers(CharacterHealth targetHealth)
     {
+        RogueFoeBody.Adopt(this);
         if (campaignDifficultyModifiersApplied || !UsesHardCampaignModifiers())
             return;
 

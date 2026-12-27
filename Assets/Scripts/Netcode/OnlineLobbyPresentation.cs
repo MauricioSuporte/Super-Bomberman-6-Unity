@@ -55,6 +55,7 @@ namespace Assets.Scripts.Netcode
         {
             OnlineRoomMode.NormalGame => new Color32(46, 142, 78, 255),
             OnlineRoomMode.BossRush => new Color32(136, 76, 200, 255),
+            OnlineRoomMode.Roguelike => new Color32(222, 112, 26, 255),
             _ => new Color32(196, 60, 60, 255)
         };
 

@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Assets.Scripts.Netcode
 {
-    public enum OnlineRoomMode { BattleMode, NormalGame, BossRush }
+    public enum OnlineRoomMode { BattleMode, NormalGame, BossRush, Roguelike }
 
     public struct OnlineLobbySlotRequest : NetworkMessage { public int slot; }
 
@@ -252,6 +252,7 @@ namespace Assets.Scripts.Netcode
                 connection.Disconnect();
             });
             NetworkServer.RegisterHandler<OnlineLobbySlotRequest>(ChangeLobbySlot);
+            NetworkServer.RegisterHandler<RogueChoice>(HandleRogueChoice);
             NetworkServer.RegisterHandler<OnlineConfigureRoomMessage>((connection, message) =>
             {
                 if (dedicatedServer && InLobbyScene() && playerIdByConnection.Count >= 2 && connection.isAuthenticated &&
@@ -776,6 +777,7 @@ namespace Assets.Scripts.Netcode
             RoomSpectators = Array.Empty<string>(); RoomSpectatorLimit = 0;
             MenuView = CharacterView = FlowView = "";
             BossRushSession.CancelRun();
+            RogueRun.End();
             AdventureSession.End();
             global::SaveSystem.EndOnlineBattleSettings();
             global::SaveSystem.EndOnlineCoopSettings();
@@ -930,7 +932,7 @@ namespace Assets.Scripts.Netcode
         public static bool InAnyMenu => InConfiguration || InOwnerMenu || (NetSync.IsOnline && SceneManager.GetActiveScene().name == "SkinSelect");
         public static bool InCharacterConfiguration => InConfiguration || (NetSync.IsOnline && BomberSkinSelectMenu.Embedded != null) || (NetSync.IsOnline && SceneManager.GetActiveScene().name == "SkinSelect");
         public static bool IsMenuObserver => NetSync.IsOnline && !NetworkServer.active;
-        public static bool IsOwnerMenuScene(string scene) => scene is "SaveFileMenu" or "WorldMap" or "BossRush" or "END_SCREEN";
+        public static bool IsOwnerMenuScene(string scene) => scene is "SaveFileMenu" or "WorldMap" or "BossRush" or "END_SCREEN" or RogueRun.HubScene;
 
         void ServerBeginOwnerCoopFlow()
         {
@@ -943,7 +945,8 @@ namespace Assets.Scripts.Netcode
             GameSession.Instance?.EndBattleMatch();
             GameSession.Instance?.SetActivePlayerIds(RoomPlayers);
             BossRushSession.CancelRun();
-            BomberSkinSelectMenu.PendingModeScene = RoomMode == OnlineRoomMode.BossRush ? "BossRush" : "SaveFileMenu";
+            BomberSkinSelectMenu.PendingModeScene = RoomMode switch
+                { OnlineRoomMode.BossRush => "BossRush", OnlineRoomMode.Roguelike => RogueRun.HubScene, _ => "SaveFileMenu" };
             BroadcastRoom();
             ServerChangeScene(BomberSkinSelectMenu.PendingModeScene);
         }

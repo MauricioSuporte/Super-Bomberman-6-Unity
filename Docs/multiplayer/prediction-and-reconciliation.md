@@ -1968,3 +1968,7 @@ O [checkpoint NG01–NG39](correcoes-playtest-normal-game-2026-11-12.md) preserv
 Desde o protocolo 84, o toque de A transporta a posição observada pelo dono. Quando a fila combina toques, o primeiro mantém seu tick e sua posição. O servidor verifica a proximidade antes de simular o movimento do tick, resolve o tile na grade da fase e verifica obstáculos e estoque antes de plantar. Uma posição recusada cancela esse plantio.
 
 Para a cadeia com Invincible Suit, o servidor guarda por 100 ms as células em que uma chama do próprio jogador terminou. Um plantio remoto válido nessa célula pode detonar imediatamente enquanto o traje estiver ativo. A tolerância se aplica à detonação da bomba e preserva a duração do dano da chama.
+
+## Modo Roguelike
+
+Desde o protocolo 93. `RogueRun.State` viaja inteiro com a sessão cooperativa e os clientes só o leem. A bomba leva `RogueBombs.Charge` no servidor; o cliente recebe o visual pelo valor `Look`. Tudo que um peer precisa prever sai de `RogueRooms.Dice`. Inimigos chamados durante a luta vêm de `RogueDirector.Helpers()`, para o catálogo já ter os sprites. Um bomber chefe relê vida e velocidade de `PlayerPersistentStats`; quem muda um desses números no corpo precisa mudar também no estado salvo.

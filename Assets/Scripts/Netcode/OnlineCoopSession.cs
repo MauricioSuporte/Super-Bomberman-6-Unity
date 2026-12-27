@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Assets.Scripts.Netcode
 {
-    public struct CoopSessionState : NetworkMessage { public string bossRush, adventure; }
+    public struct CoopSessionState : NetworkMessage { public string bossRush, adventure, rogue; }
 
     public partial class BombermanNetworkManager
     {
@@ -41,12 +41,22 @@ namespace Assets.Scripts.Netcode
             Application.Quit();
         }
 
+        // After a run the owner of the room picks between another one and the menu.
+        void HandleRogueChoice(NetworkConnectionToClient connection, RogueChoice choice)
+        {
+            if (!playerIdByConnection.TryGetValue(connection.connectionId, out int id) || id != RoomAdminPlayerId || !RogueRun.Active ||
+                RogueRun.State.Phase is not (RoguePhase.Lost or RoguePhase.Won)) return;
+            if (choice.again) RogueRun.Again();
+            else RogueRun.Leave();
+        }
+
         void InitializeCoopSessionClient()
         {
             InitializeCoopClient();
             NetworkClient.RegisterHandler<CoopSessionState>(message =>
             {
                 BossRushSession.ApplyOnlineState(message.bossRush);
+                RogueRun.Apply(message.rogue);
                 AdventureSession.ApplyOnlineState(message.adventure);
             });
         }
@@ -63,17 +73,31 @@ namespace Assets.Scripts.Netcode
             GameSession.Instance?.SetActivePlayerIds(RoomPlayers);
             PlayerPersistentStats.RollbackStage();
             BossRushSession.CancelRun();
+            RogueRun.End();
             AdventureSession.End();
             if (RoomMode == OnlineRoomMode.BossRush)
                 BossRushSession.StartRun(BossRushDifficulty.NORMAL, new BossRushLoadoutPreset
                     { difficulty = BossRushDifficulty.NORMAL, life = 4, bombAmount = 3, explosionRadius = 3, speedUps = 2 });
+            if (RoomMode == OnlineRoomMode.Roguelike)
+            {
+                RogueRun.Begin(RoomPlayers);
+                BroadcastRoom();
+                RogueRun.Load();
+                return;
+            }
             BroadcastCoopSession();
             BroadcastRoom();
             ServerChangeScene(initialScene ?? (RoomMode == OnlineRoomMode.BossRush ? BossRushSession.GetCurrentStageSceneName() : "Stage_1-1"));
         }
 
         static CoopSessionState CaptureCoopSession() => new()
-            { bossRush = BossRushSession.CaptureOnlineState(), adventure = AdventureSession.CaptureOnlineState() };
+            { bossRush = BossRushSession.CaptureOnlineState(), adventure = AdventureSession.CaptureOnlineState(), rogue = RogueRun.Capture() };
+
+        // The prizes, the doors and the builds of a roguelike run change in the middle of a room.
+        public static void ServerSendCoopSession()
+        {
+            if (NetworkServer.active && singleton is BombermanNetworkManager manager) manager.BroadcastCoopSession();
+        }
 
         void BroadcastCoopSession()
         {
@@ -95,7 +119,7 @@ namespace Assets.Scripts.Netcode
                 if (StageIntroTransition.Instance != null && !StageIntroTransition.Instance.EndingRunning)
                     StageIntroTransition.Instance.StartEndingScreenSequence();
             }
-            else if (target is "TitleScreen" or "BossRush" or "WorldMap" or "SkinSelect" or "SaveFileMenu")
+            else if (target is "TitleScreen" or "BossRush" or "WorldMap" or "SkinSelect" or "SaveFileMenu" or RogueRun.HubScene)
                 RouteOnlineMenuScene(target);
             else
             {

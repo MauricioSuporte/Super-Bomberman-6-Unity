@@ -53,6 +53,8 @@ public sealed class MagnetBomb : MonoBehaviour
         reattractAllowedAt = 0f;
     }
 
+    public void SetReach(int tiles) => scanMaxDistanceTiles = maxPullSteps = Mathf.Max(1, tiles);
+
     public void SetTargetLayer(string layerName)
     {
         if (string.IsNullOrWhiteSpace(layerName))

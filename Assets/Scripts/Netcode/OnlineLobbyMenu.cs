@@ -642,8 +642,8 @@ namespace Assets.Scripts.Netcode
 
         static OnlineRoomMode NextCreationMode(OnlineRoomMode current, int delta, bool bossRushUnlocked)
         {
-            int direction = delta < 0 ? -1 : 1;
-            do { current = (OnlineRoomMode)(((int)current + direction + 3) % 3); }
+            int direction = delta < 0 ? -1 : 1, count = OnlineRoomRules.Order.Length;
+            do { current = OnlineRoomRules.Order[(System.Array.IndexOf(OnlineRoomRules.Order, current) + direction + count) % count]; }
             while (current == OnlineRoomMode.BossRush && !bossRushUnlocked);
             return current;
         }

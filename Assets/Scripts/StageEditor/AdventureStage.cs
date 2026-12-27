@@ -24,6 +24,7 @@ public sealed class AdventureStage : MonoBehaviour
         stage.map = map;
         // Under the stage, like the enemies that are placed by hand.
         var parent = game.groundTilemap.transform.parent.parent;
+        if (RogueRun.Active) RogueDirector.Create(game, map, parent);
         foreach (int cell in map.EnemyCells)
         {
             var kind = StageFoe.Load(map.Stage.Foe(cell));
@@ -68,7 +69,7 @@ public sealed class AdventureStage : MonoBehaviour
     // A stage with blocks hides its portal under one of them. The others open it in the end.
     void ShowExit()
     {
-        if (exitShown || game.PortalIsHidden || FindAnyObjectByType<EndStagePortal>()) return;
+        if (RogueRun.Active || exitShown || game.PortalIsHidden || FindAnyObjectByType<EndStagePortal>()) return;
         exitShown = true;
         StartCoroutine(OpenExit());
     }

@@ -26,6 +26,7 @@ Compete with other players and win prizes!
 
 ### 🎮 Gameplay & Modes
 - Up to **4 local players** (with online play possible via Parsec)
+- **Roguelike mode** with 18 rooms in 3 worlds, bomb fusion, relics, curses and permanent unlocks, for up to 4 players, offline and online
 - **Boss Rush mode** playable with up to 4 players
 - 4 selectable difficulty levels in Boss Rush
 - 2 complete worlds inspired by **Super Bomberman 1 and 2**, including bosses

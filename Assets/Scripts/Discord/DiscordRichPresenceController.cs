@@ -260,14 +260,14 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
 
         if (sceneName.StartsWith("Stage_", StringComparison.Ordinal))
         {
-            activity.Details = AdventureSession.Active
+            activity.Details = RogueRun.Active ? "Roguelike" : AdventureSession.Active
                 ? "Custom Adventure - " + FormatNormalGameDifficulty(AdventureSession.Difficulty)
                 : BossRushSession.IsActive
                 ? "Boss Rush - " + FormatBossRushDifficulty(BossRushSession.CurrentDifficulty)
                 : "Normal Game - " + FormatNormalGameDifficulty(SaveSystem.GetActiveNormalGameDifficulty());
-            activity.State = (AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
+            activity.State = (RogueRun.Active ? $"World {RogueRun.World}-{RogueRun.Place}" : AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
             activity.LargeImageKey = PictureOf(sceneName);
-            activity.LargeImageText = AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
+            activity.LargeImageText = RogueRun.Active ? "Roguelike" : AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
             return WithRoom(activity);
         }
 
@@ -324,6 +324,11 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
                 activity.State = "Editing input settings";
                 break;
 
+            case RogueRun.HubScene:
+                activity.Details = "Roguelike";
+                activity.State = "Preparing a run";
+                break;
+
             case "Achievements":
                 activity.Details = "Checking achievements";
                 activity.State = "Viewing progress";
@@ -337,6 +342,7 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
     {
         OnlineRoomMode.NormalGame => "Normal Game",
         OnlineRoomMode.BossRush => "Boss Rush",
+        OnlineRoomMode.Roguelike => "Roguelike",
         _ => "Battle Mode"
     };
 

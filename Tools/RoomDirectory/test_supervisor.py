@@ -101,7 +101,7 @@ class RoomsTests(unittest.TestCase):
             RoomPool(binary, "127.0.0.1", logs=Path(self.temp.name) / "invalid-logs")
 
     def test_modes_are_fixed_and_use_correct_capacity(self):
-        for mode, capacity in (("NormalGame", 4), ("BossRush", 4), ("BattleMode", 6)):
+        for mode, capacity in (("NormalGame", 4), ("BossRush", 4), ("Roguelike", 4), ("BattleMode", 6)):
             room = self.pool.create(mode, mode)
             self.assertEqual(mode, room["mode"])
             self.assertEqual(capacity, room["maxPlayers"])

@@ -473,6 +473,14 @@ public partial class ItemPickup : MonoBehaviour
         return false;
     }
 
+    // A prize that goes straight to somebody, with everything that touching it does.
+    public void GiveTo(GameObject player)
+    {
+        foreach (var shape in GetComponentsInChildren<Collider2D>()) shape.enabled = false;
+        OnItemPickup(player);
+        if (!isBeingDestroyed) Destroy(gameObject, 1f);
+    }
+
     void OnItemPickup(GameObject player)
     {
         // Collection is authority-only. Keep the world prefab generic until this

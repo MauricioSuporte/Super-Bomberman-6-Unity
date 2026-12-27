@@ -30,6 +30,7 @@ public class BombExplosion : MonoBehaviour
     public Vector2 Origin { get; private set; }
     public BombController Owner { get; private set; }
     public int OwnerPlayerId { get; private set; }
+    public RogueBlast Blast { get; set; } // Only in the roguelike mode.
     public bool IsRevengeBomb { get; private set; }
 
     private Coroutine playRoutine;
@@ -298,6 +299,7 @@ public class BombExplosion : MonoBehaviour
 
     private void PrepareForSpawn(Vector2 position, Quaternion rotation)
     {
+        Blast = RogueCombat.Hostile ? new RogueBlast { hostile = true } : null;
         transform.SetParent(null, true);
         transform.SetPositionAndRotation(position, rotation);
         Origin = position;

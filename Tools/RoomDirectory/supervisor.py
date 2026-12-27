@@ -25,8 +25,8 @@ from collections import deque
 import unicodedata
 import zlib
 
-PROTOCOL = 92
-MODES = {"BattleMode": ("Battle Mode", 6), "NormalGame": ("Normal Game", 4), "BossRush": ("Boss Rush", 4)}
+PROTOCOL = 93
+MODES = {"BattleMode": ("Battle Mode", 6), "NormalGame": ("Normal Game", 4), "BossRush": ("Boss Rush", 4), "Roguelike": ("Roguelike", 4)}
 log = logging.getLogger("rooms")
 
 
