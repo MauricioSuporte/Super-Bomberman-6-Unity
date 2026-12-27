@@ -32,12 +32,12 @@ MOST_CORRIDOR = 3  # Cells in a row with walls on both sides. Longer ones are th
 # From StageGimmick.cs.
 TURNING = ("^>v<", "wdxa", "1234", "5678", "{]}[", "ikjl", "eyey")
 LARGE = set("CTOIQHVW")
-SOLID = set("{]}[=MhCLqQHVW")
+SOLID = set("{]}[=MhCLqQHVWo")
 BLOCKS = set("DXK")
 ROOF = set("TO")
 ENDS = set("ikjley")
-LIMITS = {"B": 8, "E": 8, "N": 8, "G": 12, "X": 16, "K": 16, "I": 4, "L": 16, "e": 8, "y": 8, "q": 4, "Q": 3, "H": 2, "~": 26, "V": 2, "W": 2}
-KNOWN = set("".join(TURNING)) | SOLID | BLOCKS | ROOF | set("RFsBENGcp!f~I")
+LIMITS = {"B": 8, "E": 8, "N": 8, "G": 12, "X": 16, "K": 16, "I": 4, "L": 16, "e": 8, "y": 8, "q": 4, "Q": 3, "H": 2, "~": 26, "V": 2, "W": 2, "o": 8}
+KNOWN = set("".join(TURNING)) | SOLID | BLOCKS | ROOF | set("RFsBENGcp!f~Iz")
 RAILS = set("tSUu")
 LAYOUT = set(".#x+1234ehEBRD")
 

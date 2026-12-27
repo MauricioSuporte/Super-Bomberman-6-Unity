@@ -13,7 +13,7 @@ public sealed class EndlessHud : RoguePages
     TextMeshProUGUI round, record, clock, title, detail;
     int shownRevision = -1, shownRound = -1, best;
     float bannerUntil, endedAt = -1f;
-    bool resultShown, passed;
+    bool resultShown;
 
     public static void Create()
     {
@@ -47,7 +47,7 @@ public sealed class EndlessHud : RoguePages
         var state = EndlessRun.State;
         if (shownRevision != state.revision) Refresh(state);
         // The peers only hear about the time when something else changes, so they count it as well.
-        if (NetSync.IsOnline && !NetSync.IsServer && state.Phase == EndlessPhase.Fight) state.seconds += Time.deltaTime;
+        if (NetSync.IsOnline && !NetSync.IsServer && EndlessRun.Ticking) state.seconds += Time.deltaTime;
         string time = AdventureSession.FormatTime(state.seconds);
         if (clock.text != time) clock.text = time;
         if (banner.gameObject.activeSelf && Time.unscaledTime >= bannerUntil) banner.gameObject.SetActive(false);
@@ -65,14 +65,6 @@ public sealed class EndlessHud : RoguePages
             Show(EndlessText.Get("Round", state.round + 1), state.boss.Length > 0 ? EndlessText.Get("Boss", state.boss) : "");
             Play(EndlessRun.IsBoss ? Sound.Danger : Sound.Enter);
         }
-        else if (state.Phase == EndlessPhase.Clear)
-        {
-            // Passing the old record is worth saying once, at the moment it happens.
-            bool now = best > 0 && !passed && state.round + 1 > best;
-            passed |= now;
-            Show(EndlessText.Get("Clear"), EndlessText.Get(now ? "Passed" : "Exit"));
-            Play(now ? Sound.Prize : Sound.Clear);
-        }
         int cleared = state.round + (state.Phase == EndlessPhase.Clear ? 1 : 0);
         record.text = EndlessText.Get("Record", Mathf.Max(best, cleared));
         record.color = cleared > best ? StageUi.Focus : StageUi.Soft;
@@ -83,7 +75,7 @@ public sealed class EndlessHud : RoguePages
         title.text = words;
         detail.text = below;
         StageUi.Place(title.rectTransform, new Rect(4f, below.Length > 0 ? 2f : 6f, 142f, 14f));
-        bannerUntil = Time.unscaledTime + BannerSeconds * (EndlessRun.State.Phase == EndlessPhase.Clear ? 2f : 1f);
+        bannerUntil = Time.unscaledTime + BannerSeconds;
         banner.gameObject.SetActive(true);
     }
 

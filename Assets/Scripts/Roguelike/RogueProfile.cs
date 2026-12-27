@@ -43,7 +43,7 @@ public sealed class RogueProfile
     public List<string> upgrades = new();   // One entry for each level bought.
     public List<string> seen = new();       // Unlocks the player has already been told about.
     public List<string> found = new();      // Relics, curses and fusions met in a run.
-    public string character = "Bomberman";
+    public List<int> characters = new(), skins = new(); // The choice of every seat. The other modes keep their own.
     public float bestTime;
 
     public static bool Opens(string unlock, RogueTally tally) => Progress(unlock, tally) >= 1f;
@@ -59,6 +59,17 @@ public sealed class RogueProfile
         var (counter, goal) = Goal(unlock);
         return goal <= 0 ? 1f : Mathf.Clamp01((float)tally.Get(counter) / goal);
     }
+
+    public bool Remembers(int seat) => seat > 0 && seat <= characters.Count && seat <= skins.Count;
+    public void Remember(int seat, BomberCharacter character, BomberSkin skin)
+    {
+        while (characters.Count < seat) characters.Add(0);
+        while (skins.Count < seat) skins.Add(skins.Count + 1);
+        (characters[seat - 1], skins[seat - 1]) = ((int)character, (int)skin);
+    }
+
+    // The characters that this book opened, in the order that the rooms use for the ones of the achievements.
+    public byte CharacterMask() => UnlockProgress.MaskOf(folder => Has(RogueContent.Find(RogueContent.Characters, folder)));
 
     public bool Has(RogueItem item) => item != null && Opens(item.unlock, tally);
     public int Level(RogueItem upgrade) => upgrades.FindAll(id => id == upgrade.id).Count;

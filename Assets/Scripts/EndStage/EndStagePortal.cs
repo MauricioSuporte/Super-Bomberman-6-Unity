@@ -108,6 +108,7 @@ public sealed class EndStagePortal : EndStage
         if (!EndlessRun.Active) { base.OnTriggerEnter2D(other); return; }
         if (!CanTrigger(other)) return;
         isActivated = true;
+        SendPlayersOff(other);
         if (enterSfx != null && other.TryGetComponent<AudioSource>(out var voice)) GameAudioSettings.PlaySfx(voice, enterSfx);
         EndlessRun.Enter(gameManager);
     }

@@ -16,7 +16,7 @@ Leia o AGENTS.md, o [contrato offline/online](../../../Docs/multiplayer/contrato
 | Inimigos, elites, visuais dos mundos | `Assets/Resources/Roguelike/enemies.json` |
 | Salas desenhadas | `Assets/Resources/Roguelike/rooms.txt` |
 | Ícones e bombas fundidas | `Tools/Roguelike/make_art.py` gera `RogueSheet.png` e `FusedBombs.png` |
-| Música | `Tools/Roguelike/make_song.py` (salão) e `make_stage_songs.py` (mundos e chefes) geram os `.ogg` em `Assets/Sounds` |
+| Música | `Tools/Roguelike/make_song.py` (salão) e `make_stage_songs.py` (mundos e chefes) e `make_endless_songs.py` (modo infinito) geram os `.ogg` em `Assets/Sounds` |
 | Sons | `Tools/Roguelike/make_sounds.py` gera `Assets/Sounds/Roguelike`; `RogueHud.Listen` toca em cada peer a partir do estado |
 | Estado e regras da run, prêmios e portas | `RogueRun.cs` |
 | Luta, prêmios no chão, portas, perigos | `RogueDirector.cs` |
@@ -70,4 +70,6 @@ Novo recurso visual em `Assets/Resources/Roguelike` ou inimigo novo: regenere os
 
 - Uma cena sem `EventSystem` deixa os botões da tela do Android mortos. Toda cena nova de menu chama `MobileControlsRoot.EnsureEvents()`. Confira com `-rogueMode touch`, que toca nos botões desenhados.
 - As salas do Roguelike também servem ao modo infinito (`EndlessRooms`). Mexer em `RogueRooms.Raise` muda os dois.
+- `-rogueMode lab` testa iglu, buraco, bola de neve, pinguim e os dois chãos frágeis numa arena vazia; `seats` testa a escolha de personagens.
+- Ao testar um menu, use dispositivos virtuais (`InputSystem.AddDevice`). Teclas sintéticas pulam os bloqueios de entrada e já esconderam um menu que só respondia ao toque.
 - Recompilar com o Editor em Play interrompe um `RoguePlayCheck`. Não edite `Assets` enquanto ele roda.

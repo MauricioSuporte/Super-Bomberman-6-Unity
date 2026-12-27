@@ -110,31 +110,7 @@ public abstract class EndStage : MonoBehaviour
 
         isActivated = true;
 
-        MovementController triggerMovement = other.GetComponent<MovementController>();
-
-        Vector2 portalCenter = GetPortalCenterWorld(other);
-
-        MovementController[] players = FrameObjectCache<MovementController>.Active();
-
-        bool hasNightmareBomber = EndStageVoiceSfx.HasAnyActiveNightmareBomber(players, "StageEnd");
-
-        for (int i = 0; i < players.Length; i++)
-        {
-            MovementController m = players[i];
-            if (m == null) continue;
-            if (!m.CompareTag("Player")) continue;
-            if (!m.gameObject.activeInHierarchy) continue;
-            if (m.isDead || m.IsEndingStage) continue;
-
-            if (m.TryGetComponent<PowerGloveAbility>(out var glove) && glove != null)
-                glove.DestroyHeldBombIfHolding();
-
-            if (m.TryGetComponent<BombController>(out var bombController))
-                bombController.ClearPlantedBombsOnStageEnd(false);
-
-            bool snapThisOne = triggerMovement != null && m == triggerMovement;
-            m.PlayEndStageSequence(portalCenter, snapThisOne);
-        }
+        bool hasNightmareBomber = SendPlayersOff(other);
 
         AudioSource audio = other.GetComponent<AudioSource>();
 
@@ -160,5 +136,36 @@ public abstract class EndStage : MonoBehaviour
 
         if (gameManager != null)
             gameManager.EndStage();
+    }
+
+    // Whoever stepped in stands in the middle of the portal, and nobody moves any more. True when a Nightmare Bomber is here.
+    protected bool SendPlayersOff(Collider2D other)
+    {
+        MovementController triggerMovement = other.GetComponent<MovementController>();
+        Vector2 portalCenter = GetPortalCenterWorld(other);
+
+        MovementController[] players = FrameObjectCache<MovementController>.Active();
+
+        bool hasNightmareBomber = EndStageVoiceSfx.HasAnyActiveNightmareBomber(players, "StageEnd");
+
+        for (int i = 0; i < players.Length; i++)
+        {
+            MovementController m = players[i];
+            if (m == null) continue;
+            if (!m.CompareTag("Player")) continue;
+            if (!m.gameObject.activeInHierarchy) continue;
+            if (m.isDead || m.IsEndingStage) continue;
+
+            if (m.TryGetComponent<PowerGloveAbility>(out var glove) && glove != null)
+                glove.DestroyHeldBombIfHolding();
+
+            if (m.TryGetComponent<BombController>(out var bombController))
+                bombController.ClearPlantedBombsOnStageEnd(false);
+
+            bool snapThisOne = triggerMovement != null && m == triggerMovement;
+            m.PlayEndStageSequence(portalCenter, snapThisOne);
+        }
+
+        return hasNightmareBomber;
     }
 }

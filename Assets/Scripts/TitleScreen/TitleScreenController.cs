@@ -320,7 +320,7 @@ public class TitleScreenController : MonoBehaviour
     float ScaledFloat(float baseValue) => baseValue * _currentUiScale;
     Vector2 ScaledVec(Vector2 v) => v * _currentUiScale;
 
-    int MenuFontSizeScaled => ScaledFont(Mathf.Max(10, menuFontSize - (menuMode == MenuMode.GameModes ? 12 : menuMode == MenuMode.Video ? 4 : 0)));
+    int MenuFontSizeScaled => ScaledFont(Mathf.Max(10, menuFontSize - (menuMode == MenuMode.Video ? 4 : 0)));
     int PushStartFontSizeScaled => ScaledFont(pushStartFontSize);
     float PushStartYOffsetScaled => ScaledFloat(pushStartYOffset);
     Vector2 MenuAnchoredPosScaled => ScaledVec(menuAnchoredPos);
@@ -863,8 +863,9 @@ public class TitleScreenController : MonoBehaviour
             pos.x = 0f;
 
         pos.y += menuExtraYOffset * relY;
-        // The longest list goes a little up, away from the heads below it.
-        if (menuMode == MenuMode.GameModes) pos.y += 20f * relY;
+        // The longest list keeps the size of its letters and brings its lines closer, between the logo and the heads.
+        if (menuText != null) menuText.lineSpacing = menuMode == MenuMode.GameModes ? -23f : 0f;
+        if (menuMode == MenuMode.GameModes) pos.y += 11f * relY;
 
         menuRect.anchorMin = new Vector2(0.5f, 0.5f);
         menuRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -1498,6 +1499,8 @@ public class TitleScreenController : MonoBehaviour
         float padX = ScaledFloat(24f);
         float padY = ScaledFloat(8f);
 
+        // Lines that stand close share a strip; it belongs to the nearest one.
+        float nearest = float.MaxValue;
         for (int i = 0; i < selectableCount; i++)
         {
             int lineIndex = firstSelectableLine + i;
@@ -1518,14 +1521,14 @@ public class TitleScreenController : MonoBehaviour
             }
 
             if (localPoint.x >= left && localPoint.x <= right &&
-                localPoint.y >= bottom && localPoint.y <= top)
+                localPoint.y >= bottom && localPoint.y <= top && Mathf.Abs(localPoint.y - (top + bottom) * 0.5f) < nearest)
             {
+                nearest = Mathf.Abs(localPoint.y - (top + bottom) * 0.5f);
                 hoveredIndex = i;
-                return true;
             }
         }
 
-        return false;
+        return hoveredIndex >= 0;
     }
 
     bool TryHandlePointerHover()

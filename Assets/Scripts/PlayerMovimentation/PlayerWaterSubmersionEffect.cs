@@ -73,6 +73,9 @@ public sealed class PlayerWaterSubmersionEffect : MonoBehaviour
         waterSurfaceYOffset = offset;
     }
 
+    // What a part of the body wears out of the water.
+    public Material DryMaterial(SpriteRenderer part) => originalMaterials.TryGetValue(part, out var material) ? material : part.sharedMaterial;
+
     private void Awake()
     {
         if (QuickRooms.Swamp && waterSurfaceYOffset == 0f) waterSurfaceYOffset = QuickRooms.Knees;

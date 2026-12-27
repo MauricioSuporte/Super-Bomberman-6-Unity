@@ -167,12 +167,18 @@ public abstract class RoguePages : MonoBehaviour
         public readonly TextMeshProUGUI name, text;
         public readonly RectTransform root;
 
-        public Card(StageUi ui, Transform parent, Rect area)
+        public Card(StageUi ui, Transform parent, Rect area, bool large = false)
         {
+            float line = large ? 13f : 10f;
             root = ui.Group("Card", parent, area);
-            ui.Window(root, new Rect(0f, 0f, area.width, area.height), StageUi.Glass);
-            name = ui.Label(root, new Rect(5f, 2f, area.width - 10f, 11f), "", 7f, TextAlignmentOptions.Left, StageUi.Focus);
-            text = ui.Label(root, new Rect(5f, 12f, area.width - 10f, area.height - 14f), "", 6.5f, TextAlignmentOptions.TopLeft, StageUi.Text, true);
+            ui.Window(root, new Rect(0f, 0f, area.width, area.height), large ? StageUi.Dark : StageUi.Glass);
+            name = ui.Label(root, new Rect(5f, 2f, area.width - 10f, line + 1f), "", large ? 9f : 7f, TextAlignmentOptions.Left, StageUi.Focus);
+            text = ui.Label(root, new Rect(5f, line + 3f, area.width - 10f, area.height - line - 5f), "", large ? 8f : 6.5f, TextAlignmentOptions.TopLeft, StageUi.Text, true);
+            if (!large) return;
+            // Long words of some language shrink before they leave the card.
+            text.enableAutoSizing = true;
+            text.fontSizeMax = text.fontSize;
+            text.fontSizeMin = text.fontSize * 0.75f;
         }
 
         public void Say(string title, string words)

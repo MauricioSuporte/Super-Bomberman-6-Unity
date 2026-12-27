@@ -907,7 +907,7 @@ public class PlayerInputManager : MonoBehaviour
 
     static bool ReadKeyHeld(KeyCode k)
     {
-        if (Assets.Scripts.Netcode.OnlineChatOverlay.BlocksLocalInput) return false;
+        if (Assets.Scripts.Netcode.OnlineChatOverlay.TakesKeys) return false;
         var kb = Keyboard.current;
         if (kb == null)
             return false;
@@ -917,7 +917,7 @@ public class PlayerInputManager : MonoBehaviour
 
     static bool ReadKeyDown(KeyCode k)
     {
-        if (Assets.Scripts.Netcode.OnlineChatOverlay.BlocksLocalInput) return false;
+        if (Assets.Scripts.Netcode.OnlineChatOverlay.TakesKeys) return false;
         var kb = Keyboard.current;
         if (kb == null)
             return false;

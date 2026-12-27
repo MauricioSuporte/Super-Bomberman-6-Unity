@@ -119,6 +119,7 @@ public static class CustomArena
         foreach (var point in map.PlacementCells(seed)) Block(Cell(point.x, point.y), stage.block);
         game.SetDestructiblePrefabs(StageTiles.BreakEffect(stage.block), overrides);
         PlaceEffects(game, map);
+        StageDecor.Place(stage, seed, game.transform.parent);
         if (AdventureSession.Active) AdventureStage.Create(game, map);
         // The blocks that fall in the end look like the walls of the stage.
         if (Object.FindAnyObjectByType<BattleSuddenDeathController>() is { } ending) ending.UseTile(StageTiles.Wall(stage.wall));

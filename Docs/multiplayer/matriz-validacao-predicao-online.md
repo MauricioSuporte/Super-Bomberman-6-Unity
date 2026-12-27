@@ -883,6 +883,8 @@ Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-20
 | --- | --- | --- |
 | Run com elite, chefe, maldições, derrota e nova run | Servidor e dois clientes, mesmas salas | Atendido em loopback |
 | Travessia das 18 salas com 1 e 4 jogadores | Offline, Play Mode | Atendido |
+| Protocolo 96: um poder por bomba, desbloqueios próprios, debug com controle | Offline, Play Mode; servidor e dois clientes | Atendido em loopback |
+| Cartão do Discord dos dois modos no cliente real | Textos e chaves cobertos por teste | Pendente |
 | Protocolo 95: cantos, água, chefe agressivo e duas bombas juntas, 12 salas | Servidor e dois clientes | Atendido em loopback |
 | Botões da tela nos menus dos dois modos | Toque sintético no Editor; aparelho Android sem execução | Pendente em aparelho |
 | Protocolo 94: 18 salas até a vitória, neve e tratores no cliente | Servidor e dois clientes | Atendido em loopback |
@@ -898,4 +900,5 @@ Detalhes: [evidencias/modo-infinito-2026-12-27.md](evidencias/modo-infinito-2026
 | --- | --- | --- |
 | 11 rodadas com rival, rodada escura, pântano, derrota e nova partida | Servidor e dois clientes | Atendido em loopback |
 | Rodadas iniciais, com rival e tardias com 1 e 4 jogadores | Offline, Play Mode | Atendido |
+| Protocolo 96: música trocada na pausa, decorações do gelo e relógio | Servidor e dois clientes | Atendido em loopback |
 | Três ou quatro clientes, R36H, Android em aparelho e WAN | Sem execução | Pendente |

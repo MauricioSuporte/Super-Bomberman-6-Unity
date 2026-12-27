@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: debb2a650c4b010449b735ae8687ebbf, type: 3}
+  m_Name: SongEndless5
+  m_EditorClassIdentifier: Assembly-CSharp::StageSong
+  intro: {fileID: 8300000, guid: 0943c15a2f2bf74fdb1cebc5fe988310, type: 3}
+  loop: {fileID: 8300000, guid: 6ee0c77122a7fc59857198666eb4ec2a, type: 3}
+  volume: 0.45

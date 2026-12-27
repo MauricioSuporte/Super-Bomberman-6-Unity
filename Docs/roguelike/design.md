@@ -17,21 +17,24 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 - Ar dos mundos: calor em todo o Fogo e neve em todo o Gelo. Na luta contra o chefe passam tratores (mundo 1), há terremoto (mundo 2) e vento (mundo 3). O chefe usa paleta verde, vermelha/quente ou fria, conforme o mundo.
 - Elites perseguem o jogador mais perto pelo caminho mais curto. Quem não é chefe morre com a fumaça e o som dos mundos 1 e 2 do Normal Game.
 - Barra de vida: acima do sprite mais alto do dono, sem arredondar a posição; tamanho fixo, uma camada = 40 pontos. Camadas da última à primeira: vermelho, laranja, verde-limão, verde-água, azul, anil, violeta.
-- Bombas: 2 tipos no máximo, 3 níveis cada. Os dois tipos valem em toda bomba desde que são pegos; o visual alterna entre eles. A exceção é a Power: antes da fusão ela só vale na primeira bomba em campo. Com duas no nível 3, vencer elite ou chefe funde as duas: a Power passa a valer em todas e a Rubber deixa cópias. Search e Magnet também perseguem o bomber chefe.
+- Bombas: 2 tipos no máximo, 3 níveis cada. Antes da fusão cada bomba tem um poder só, na ordem em que os tipos foram achados: a primeira em campo usa o primeiro tipo, a segunda usa o segundo, e as demais são comuns. Control, Pierce e Rubber também preenchem as que sobram, porque no jogo normal valem para todas (`FillsAll`). O visual é sempre o do poder que a bomba tem. Com as duas no nível 3, vencer elite ou chefe funde: toda bomba passa a ter os dois poderes. Vencer elite ou chefe também sobe um nível da bomba mais fraca, com um cartão que avisa. Search e Magnet perseguem o bomber chefe.
 - Portas: a sala de elite mostra uma máscara, a do chefe do mundo mostra um bomber coroado, e a perigosa mostra a caveira do modo batalha. Os prêmios aparecem a 3 casas ou mais de quem está em pé, se houver lugar. O que mesmo assim surgir sob alguém só é pego depois que a pessoa sair e voltar.
 - Ritmo dos inimigos (`EnemyTemper`): todos andam 50% mais rápido, como no Hard do Normal Game. No mundo 2 viram em toda bifurcação. No mundo 3 também perseguem quem está a até 4 casas.
 - Chefe do mundo 1: usa a IA Easy, que percebe bombas tarde e por isso é fácil de acertar, com agressividade própria (`MakeDuelist`). Em toda luta de chefe surgem 2 itens, aos 8 e aos 24 s, longe de todos. O chefe também pode pegá-los.
 - Perigo marcado no chão sempre mostra o que vai cair e tem som: foguete para o fogo, bomba para a trilha, gelo para o frio. O aviso dura 1,2 s ou mais.
-- Pausa: esquerda e direita percorrem tudo o que o jogador carrega, com a descrição de cada item e os três níveis de cada bomba. É local em cada peer.
+- Prêmios: nenhum fica encostado em outro nem no caminho do outro (`RogueDirector.OpenCell` com `apart`), porque encostar já é escolher.
+- Personagens: abrem só pelas metas deste modo (`RogueProfile.Has`), sem relação com as conquistas. A escolha de cada lugar fica em `RogueProfile` e não muda a dos outros modos (`PlayerPersistentStats.RestoreSelections`). Online vai uma máscara própria, `rogueUnlocks`. Lady Bomber e Bonsaber Bomber não têm posição nela, então ficam livres nas salas online, como nos outros modos. L e R trocam a roupa, e a tela mostra os itens iniciais com ícones.
+- Pausa: esquerda e direita percorrem tudo o que o jogador carrega, com a descrição de cada item, o nível atual da bomba e o seguinte. É local em cada peer.
+- Chão frágil: o visível quebra na segunda passagem e volta; o escondido (`z`) quebra uma vez e fica quebrado. Salas de gelo podem ter bolas de neve (`o`), que rolam com uma explosão e esmagam o que houver embaixo.
 
 | Bomba | Nv 1 | Nv 2 | Nv 3 |
 |---|---|---|---|
-| Power | alcance 5 | 10 | 15 (até fundir, só a primeira bomba em campo) |
+| Power | alcance 5 | 10 | 15 |
 | Pierce | atravessa 1 bloco | 2 | 3 (dano não cai ao atravessar inimigos) |
 | Control | atraso 1,0 s | 0,75 s | 0,5 s |
 | Rubber | 1 quique | 2 | 3 (fundida: quiques originais, cada quique livre deixa uma cópia) |
 | Magnet | puxa de 3 casas | 5 | 8 |
-| Search | persegue por 2 casas | 3 | 4 |
+| Search | persegue por 2 casas, a 1/3 da velocidade | 3, a metade | 4, inteira |
 
 ## Alvo de progressão
 

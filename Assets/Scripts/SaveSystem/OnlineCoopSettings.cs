@@ -114,6 +114,8 @@ public static partial class SaveSystem
     public static void RememberPersonalSelection(BomberCharacter character, BomberSkin skin)
     {
         var profile = PersonalProfile;
+        // The Roguelike mode opens characters that the other modes may still hide.
+        if (!UnlockProgress.IsCharacterUnlocked(character, profile)) return;
         if (profile.player1SelectedCharacter == (int)character && profile.player1SelectedSkin == (int)skin)
             return;
         profile.player1SelectedCharacter = (int)character;

@@ -40,6 +40,15 @@ public sealed class BlackoutVisibleParts : MonoBehaviour
     [SerializeField] private Part[] parts = Array.Empty<Part>();
     private readonly Vector4[] colorBuffer = new Vector4[8];
 
+    /// <summary>Gives a mask to an enemy whose prefab has none: only these colors stay visible.</summary>
+    public static void Reveal(GameObject body, Material mask, Color[] colors)
+    {
+        var sources = body.GetComponentsInChildren<SpriteRenderer>(true);
+        var reveal = body.AddComponent<BlackoutVisibleParts>();
+        reveal.maskMaterial = mask;
+        reveal.parts = Array.ConvertAll(sources, source => new Part { source = source, colors = colors });
+    }
+
     /// <summary>Adds a renderer created at runtime to this blackout mask.</summary>
     public void RegisterRuntimePart(SpriteRenderer source, BlackoutColorPalette palette)
     {

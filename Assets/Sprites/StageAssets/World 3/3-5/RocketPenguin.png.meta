@@ -50,6 +50,24 @@ TextureImporter:
   - first:
       213: -7109794702354663582
     second: RocketPenguin_15
+  - first:
+      213: 40307358967466657
+    second: RocketPenguin_16
+  - first:
+      213: 17155493508917511
+    second: RocketPenguin_17
+  - first:
+      213: 42825132261723664
+    second: RocketPenguin_18
+  - first:
+      213: 64772160881491974
+    second: RocketPenguin_19
+  - first:
+      213: 26745689833881507
+    second: RocketPenguin_20
+  - first:
+      213: 70758579528765397
+    second: RocketPenguin_21
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -164,7 +182,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 96
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -186,7 +204,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 96
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -208,7 +226,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 96
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -230,7 +248,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 96
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -251,8 +269,8 @@ TextureImporter:
       name: RocketPenguin_4
       rect:
         serializedVersion: 2
-        x: 0
-        y: 64
+        x: 128
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -273,8 +291,8 @@ TextureImporter:
       name: RocketPenguin_5
       rect:
         serializedVersion: 2
-        x: 32
-        y: 64
+        x: 160
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -295,8 +313,8 @@ TextureImporter:
       name: RocketPenguin_6
       rect:
         serializedVersion: 2
-        x: 64
-        y: 64
+        x: 192
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -317,8 +335,8 @@ TextureImporter:
       name: RocketPenguin_7
       rect:
         serializedVersion: 2
-        x: 96
-        y: 64
+        x: 224
+        y: 144
         width: 32
         height: 32
       alignment: 0
@@ -340,9 +358,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 32
-        width: 32
-        height: 32
+        y: 40
+        width: 36
+        height: 40
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -361,10 +379,10 @@ TextureImporter:
       name: RocketPenguin_9
       rect:
         serializedVersion: 2
-        x: 32
-        y: 32
-        width: 32
-        height: 32
+        x: 36
+        y: 40
+        width: 36
+        height: 40
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -383,10 +401,10 @@ TextureImporter:
       name: RocketPenguin_10
       rect:
         serializedVersion: 2
-        x: 64
-        y: 32
-        width: 32
-        height: 32
+        x: 72
+        y: 40
+        width: 36
+        height: 40
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -405,10 +423,10 @@ TextureImporter:
       name: RocketPenguin_11
       rect:
         serializedVersion: 2
-        x: 96
-        y: 32
-        width: 32
-        height: 32
+        x: 108
+        y: 40
+        width: 36
+        height: 40
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -427,10 +445,10 @@ TextureImporter:
       name: RocketPenguin_12
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 32
-        height: 32
+        x: 144
+        y: 40
+        width: 36
+        height: 40
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -441,6 +459,204 @@ TextureImporter:
       bones: []
       spriteID: bce40f23aad089870800000000000000
       internalID: 8689710505661583051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_13
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 112
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0c261f729d36e448e2aaca484a3dbfc
+      internalID: -265495528336573097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_14
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 112
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3684a963ac9048e452a357ef5bf9a9b6
+      internalID: 3987205039861546155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_15
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 112
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4853a3943d22044b318415118a6602f4
+      internalID: -7109794702354663582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_16
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 112
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62b1c9221a9b351e9e3753a8a7a5318c
+      internalID: 40307358967466657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_17
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 112
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f8df8d9f77f1fba16f8b3fed7148c76
+      internalID: 17155493508917511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_18
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 112
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afe880999332b393f2b0045c8b9207d7
+      internalID: 42825132261723664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_19
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 40
+        width: 36
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6be6356a52143aa8237b036bed7262b3
+      internalID: 64772160881491974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_20
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 40
+        width: 36
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87c72fc529adb83f1e9b6b635fbba158
+      internalID: 26745689833881507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RocketPenguin_21
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 36
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38c4489826ca999d9483bea103909fa7
+      internalID: 70758579528765397
       vertices: []
       indices: 
       edges: []
@@ -466,7 +682,16 @@ TextureImporter:
       RocketPenguin_10: 2439411933012141077
       RocketPenguin_11: 743611951653174169
       RocketPenguin_12: 8689710505661583051
+      RocketPenguin_13: -265495528336573097
+      RocketPenguin_14: 3987205039861546155
+      RocketPenguin_15: -7109794702354663582
+      RocketPenguin_16: 40307358967466657
+      RocketPenguin_17: 17155493508917511
+      RocketPenguin_18: 42825132261723664
+      RocketPenguin_19: 64772160881491974
       RocketPenguin_2: 5410718216202749086
+      RocketPenguin_20: 26745689833881507
+      RocketPenguin_21: 70758579528765397
       RocketPenguin_3: -2436244186328342101
       RocketPenguin_4: 2139099889734746100
       RocketPenguin_5: 5569013486955013610

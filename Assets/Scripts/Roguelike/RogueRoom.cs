@@ -134,14 +134,25 @@ public static class RogueRooms
         }
     }
 
+    // What a place is made of. The air goes with it: heat, snow or nothing special.
+    public readonly struct Biome
+    {
+        public readonly string floor, wall, frame, block;
+        public readonly CustomStage.Effect air;
+        public Biome(string floor, string wall, string frame, string block, CustomStage.Effect air = 0) =>
+            (this.floor, this.wall, this.frame, this.block, this.air) = (floor, wall, frame, block, air);
+    }
+
+    static CustomStage.Effect AirOf(int world) => world == 2 ? CustomStage.Effect.Heat : world == 3 ? CustomStage.Effect.Snow : 0;
+
     // The look of a world stays the same during a run. Its walls may come from another theme.
-    static (string floor, string wall, string frame, string block) Look(int seed, int world)
+    static Biome Look(int seed, int world)
     {
         var look = Array.Find(RogueContent.Looks, item => item.world == world);
-        if (look == null || look.themes.Length == 0) return world switch { 2 => ("19", "19", "19", "19"), 3 => ("22", "22", "22", "22"), _ => ("16", "16", "16", "16") };
+        if (look == null || look.themes.Length == 0) return world switch { 2 => new Biome("19", "19", "19", "19", AirOf(2)), 3 => new Biome("22", "22", "22", "22", AirOf(3)), _ => new Biome("16", "16", "16", "16") };
         int pick = Dice(seed, world, 7).Next(look.themes.Length);
         string Of(string[] list) => pick < list.Length ? list[pick] : look.themes[pick];
-        return (look.themes[pick], Of(look.walls), Of(look.frames), Of(look.blocks));
+        return new Biome(look.themes[pick], Of(look.walls), Of(look.frames), Of(look.blocks), AirOf(world));
     }
 
     public static Plan Build(int seed, int index, bool danger, int players, int moreEnemies, bool dark, List<string> recent)
@@ -168,7 +179,7 @@ public static class RogueRooms
         if (choices.Count == 0) return null;
         var drawing = Any(dice, choices).Mirrored(dice.Next(2) == 0, attempt < 12 && dice.Next(2) == 0);
 
-        var stage = Raise(drawing, dice, seed, world, players);
+        var stage = Raise(drawing, dice, Look(seed, world), players);
         stage.id = stage.adventure = "rogue";
         if (dark) stage.effects = (stage.effects | (int)CustomStage.Effect.Night) & ~(int)CustomStage.Effect.Darkness;
         // The rival of each world brings the danger that goes with it.
@@ -194,19 +205,16 @@ public static class RogueRooms
 
     // A drawing with the walls, blocks, pieces and air of a world. Nobody is inside yet.
     // Everybody starts in a corner of their own, so the marks of the drawing move.
-    internal static CustomStage Raise(RogueRoom drawing, System.Random dice, int seed, int world, int players)
+    internal static CustomStage Raise(RogueRoom drawing, System.Random dice, Biome look, int players)
     {
         var stage = CustomStage.Blank(drawing.id);
         stage.adventure = drawing.id; // Four starts, not the six of a battle.
-        var (look, wall, frame, block) = Look(seed, world);
-        stage.ground = StageTiles.HasGround(look) ? look : "1";
-        stage.wall = StageTiles.HasWall(wall) ? wall : "1";
-        stage.block = StageTiles.HasBlock(block) ? block : "1";
-        stage.frame = StageTiles.HasFrame(frame) ? frame : "1";
+        stage.ground = StageTiles.HasGround(look.floor) ? look.floor : "1";
+        stage.wall = StageTiles.HasWall(look.wall) ? look.wall : "1";
+        stage.block = StageTiles.HasBlock(look.block) ? look.block : "1";
+        stage.frame = StageTiles.HasFrame(look.frame) ? look.frame : "1";
         stage.density = 0;
-        stage.effects = drawing.effects;
-        if (world == 2) stage.effects |= (int)CustomStage.Effect.Heat;
-        if (world == 3) stage.effects |= (int)CustomStage.Effect.Snow;
+        stage.effects = drawing.effects | (int)look.air;
         if (stage.Has(CustomStage.Effect.Night)) stage.effects &= ~(int)CustomStage.Effect.Darkness;
         stage.customItems = true; // Blocks are only part of the scenery here.
         stage.items = new int[GameManager.BattleModeHiddenDropEntries.Length];
@@ -223,6 +231,8 @@ public static class RogueRooms
         stage.blockCells = new string(blocks);
         stage.gimmicks = new string(drawing.pieces);
         TakeCorners(stage, drawing, dice, players);
+        Hidden(stage, drawing, dice, look.air == CustomStage.Effect.Snow);
+        if (look.air == CustomStage.Effect.Snow) SnowBalls(stage, drawing, dice);
         // The layout keeps the closest shelter of every start free, as in the stage creator.
         Scatter(stage, drawing, dice);
         return stage;
@@ -298,6 +308,86 @@ public static class RogueRooms
             drawing.map[free[cell]] = mark;
             free.RemoveAt(cell);
         }
+    }
+
+    // ----- Surprises of the place -----
+
+    const int MostHoles = 4;
+
+    // Nobody sees which floor gives way, as in stage 3-5, and what fell stays open. So the room must work without it.
+    static void Hidden(CustomStage stage, RogueRoom drawing, System.Random dice, bool ice)
+    {
+        int luck = dice.Next(6);
+        var pieces = stage.gimmicks.ToCharArray();
+        var cells = new List<int>();
+        for (int i = 0; i < pieces.Length; i++) if (pieces[i] == StageGimmick.Fragile) cells.Add(i);
+        if (cells.Count > 0)
+        {
+            if (luck >= 2 || !Holds(stage, drawing, cells)) return;
+        }
+        else
+        {
+            if (!ice || luck >= 2) return;
+            var layout = new CustomLayout(stage);
+            var open = new List<int>();
+            for (int i = 0; i < CustomStage.Cells; i++) if (drawing.map[i] == '.' && OpenFloor(layout, i) && FarFromStarts(stage, i, 0, 0)) open.Add(i);
+            Shuffle(dice, open);
+            foreach (int cell in open)
+            {
+                if (cells.Count >= MostHoles) break;
+                cells.Add(cell);
+                if (!Holds(stage, drawing, cells)) cells.RemoveAt(cells.Count - 1);
+            }
+        }
+        foreach (int cell in cells) pieces[cell] = StageGimmick.HiddenFragile;
+        stage.gimmicks = new string(pieces);
+    }
+
+    // True when everybody, every prize and every door still meet with all these cells gone.
+    internal static bool Holds(CustomStage stage, RogueRoom drawing, List<int> holes)
+    {
+        const int H = CustomStage.Height;
+        var layout = new CustomLayout(stage);
+        var seen = new HashSet<int>(holes);
+        int start = stage.spawns[0];
+        if (!seen.Add(start)) return false;
+        var queue = new Queue<int>();
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            int here = queue.Dequeue(), x = here % W, y = here / W;
+            foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                if (nx >= 0 && ny >= 0 && nx < W && ny < H && !layout.IsWall(nx, ny) && seen.Add(ny * W + nx)) queue.Enqueue(ny * W + nx);
+        }
+        // Nothing else may be cut off: neither a goal nor a piece of floor.
+        for (int i = 0; i < CustomStage.Cells; i++)
+            if (!seen.Contains(i) && layout.Reaches(i % W, i / W) || holes.Contains(i) && drawing.map[i] is not ('.' or 'x')) return false;
+        return true;
+    }
+
+    // One or two snowballs rest where a pillar of the upper half was, and wait for a flame.
+    static void SnowBalls(CustomStage stage, RogueRoom drawing, System.Random dice)
+    {
+        if (dice.Next(2) == 0) return;
+        var walls = stage.wallCells.ToCharArray();
+        var pieces = stage.gimmicks.ToCharArray();
+        var places = new List<int>();
+        for (int i = W; i < W * 5; i++)
+        {
+            int x = i % W;
+            if (x < 1 || x > W - 2 || walls[i] == CustomStage.Empty || pieces[i] != CustomStage.Empty || walls[i + W] != CustomStage.Empty || pieces[i + W] != CustomStage.Empty) continue;
+            if (FarFromStarts(stage, i, 0, 0)) places.Add(i);
+        }
+        Shuffle(dice, places);
+        for (int i = 0, left = 1 + dice.Next(2); i < places.Count && left > 0; i++)
+        {
+            if (i > 0 && Mathf.Abs(places[i] % W - places[0] % W) < 3) continue;
+            walls[places[i]] = CustomStage.Empty;
+            pieces[places[i]] = StageGimmick.SnowBall;
+            left--;
+        }
+        stage.wallCells = new string(walls);
+        stage.gimmicks = new string(pieces);
     }
 
     // Half of the blocks of a battle arena. Both sides receive the same ones, so the room still looks drawn and not spilled.

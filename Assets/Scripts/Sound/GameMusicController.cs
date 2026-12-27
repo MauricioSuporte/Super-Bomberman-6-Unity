@@ -170,7 +170,7 @@ public class GameMusicController : MonoBehaviour
     }
 
     // Each stage of an adventure brings its own song to the same scene.
-    void UseAdventureSong()
+    internal void UseAdventureSong()
     {
         if (AdventureSession.Song is not { } song) return;
         defaultMusic = song.intro ? song.intro : song.loop;

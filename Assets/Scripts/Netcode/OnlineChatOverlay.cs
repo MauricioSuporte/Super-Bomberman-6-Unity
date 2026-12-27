@@ -74,7 +74,9 @@ namespace Assets.Scripts.Netcode
 
         float lastActivity;
         static OnlineChatOverlay active;
-        public static bool BlocksLocalInput => DebugMenu.BlocksInput || active != null && (active.typing || active.releaseKeys ||
+        public static bool BlocksLocalInput => DebugMenu.BlocksInput || TakesKeys;
+        // Typing hides the keys themselves. A menu only hides them from the arena, and still reads them.
+        internal static bool TakesKeys => active != null && (active.typing || active.releaseKeys ||
             active.consumedFrame == Time.frameCount || (OpenKeyHeld(Keyboard.current) &&
             (active.previousKeys & 1) == 0 && active.Available && !active.ModalOpen));
         bool ModalOpen => SceneManager.GetActiveScene().name == NetworkLobby.SceneName && lobby != null && lobby.ChatModalOpen;

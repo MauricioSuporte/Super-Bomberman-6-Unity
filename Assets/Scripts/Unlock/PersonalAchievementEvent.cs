@@ -79,7 +79,7 @@ public struct PersonalAchievementEvent : NetworkMessage
         SaveSystem.SavePersonalProfile();
         byte mask = UnlockProgress.CharacterUnlockMask(profile);
         if (mask != previousMask && NetworkClient.isConnected && NetworkClient.connection.isAuthenticated)
-            NetworkClient.Send(new Assets.Scripts.Netcode.PersonalRosterChanged { mask = mask });
+            NetworkClient.Send(new Assets.Scripts.Netcode.PersonalRosterChanged { mask = mask, rogue = RogueRun.Own.CharacterMask() });
         UnlockProgress.AnnounceAchievements(earned);
     }
 }

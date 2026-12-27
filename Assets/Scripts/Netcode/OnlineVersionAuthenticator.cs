@@ -10,7 +10,7 @@ namespace Assets.Scripts.Netcode
     public sealed class OnlineVersionAuthenticator : NetworkAuthenticator
     {
         // Bump when wire messages, network prefabs or gameplay content become incompatible.
-        public const int ProtocolVersion = 95;
+        public const int ProtocolVersion = 96;
         public static string BuildIdentity
         {
             get
@@ -120,7 +120,7 @@ namespace Assets.Scripts.Netcode
 
         internal sealed class ParticipantProfile
         {
-            public byte unlocks;
+            public byte unlocks, rogueUnlocks; // The Roguelike mode opens its own characters.
             public int character, skin;
         }
 
@@ -129,7 +129,7 @@ namespace Assets.Scripts.Netcode
             public string gameVersion;
             public string buildIdentity, password, playerName;
             public int protocol;
-            public byte characterUnlocks;
+            public byte characterUnlocks, rogueUnlocks;
             public int preferredCharacter, preferredSkin;
             public bool spectator;
         }
@@ -197,6 +197,7 @@ namespace Assets.Scripts.Netcode
                 connection.authenticationData = new ParticipantProfile
                 {
                     unlocks = request.characterUnlocks,
+                    rogueUnlocks = request.rogueUnlocks,
                     character = request.preferredCharacter,
                     skin = request.preferredSkin
                 };
@@ -232,6 +233,7 @@ namespace Assets.Scripts.Netcode
             {
                 spectator = RequestSpectator, gameVersion = Application.version, protocol = ProtocolVersion, buildIdentity = ConnectionBuildIdentity, password = RoomPassword, playerName = name,
                 characterUnlocks = global::SaveSystem.PersonalCharacterUnlockMask,
+                rogueUnlocks = RogueRun.Own.CharacterMask(),
                 preferredCharacter = profile.player1SelectedCharacter,
                 preferredSkin = profile.player1SelectedSkin
             });

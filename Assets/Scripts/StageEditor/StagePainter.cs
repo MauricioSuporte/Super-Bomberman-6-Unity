@@ -89,11 +89,17 @@ public static class StagePainter
         switch (symbol)
         {
             case StageGimmick.Fragile: Floor(layout is { Icy: true } ? art.ice[0] : art.fragile); break;
+            case StageGimmick.HiddenFragile:
+                // Only who draws the stage sees it. The arena shows common floor.
+                Floor(layout is { Icy: true } ? art.ice[1] : art.fragile);
+                part(Layer.Roof, 0, 0, Wrap(StageIcons.Get(StageIcon.EyeOff)), '0');
+                break;
             case StageGimmick.Push: part(Layer.Wall, 0, 0, art.push, '0'); break;
             case StageGimmick.Hole: part(Layer.Wall, 0, 0, layout is { Icy: true } ? art.ice[2] : art.hole, '0'); break;
             case StageGimmick.Explosive: part(Layer.Block, 0, 0, art.explosive, '0'); break;
             case StageGimmick.Rocket: part(Layer.Block, 0, 0, art.rocketBlock, '0'); break;
             case StageGimmick.Torch: part(Layer.Wall, 0, 0, Wrap(art.torch), '0'); break;
+            case StageGimmick.SnowBall: part(Layer.Wall, 0, 0, Wrap(art.snowball), '0'); break;
             case StageGimmick.Penguin: part(Layer.Wall, 0, 0, Wrap(art.penguin, StageHazards.TallLift), '0'); break;
             case StageGimmick.ShockAcross or StageGimmick.ShockUpright:
                 bool across = symbol == StageGimmick.ShockAcross;

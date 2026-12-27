@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: Stage_3-5
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: 05185D326BD08EA5927711C8ABC721EE00DB26EED10FA0019C316213143ACCFB
+  contentHash: D513B06B455D9A94B9ECFA469CCEE7FEE68C7AE596E8625762EA9352334CC01D
   sprites:
   - {fileID: 21300000, guid: 0071492598ef6b242b83c5d0e2f81927, type: 3}
   - {fileID: 21300000, guid: 0470aa82b7190214ca2b349c8eaee9ec, type: 3}
@@ -216,14 +216,23 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 190e7a3cf8f53964c892fffca6c4a164, type: 3}
   - {fileID: 21300000, guid: 1d7ea1de4b556d847a1d178f9f84a0a2, type: 3}
   - {fileID: -2436244186328342101, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: -265495528336573097, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: -2721918549723830297, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: -7109794702354663582, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: -8939770133266584478, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: -8998467961167169178, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 17155493508917511, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 2139099889734746100, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 2439411933012141077, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 26745689833881507, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 3987205039861546155, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 40307358967466657, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 42825132261723664, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 5327769530232554331, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 5410718216202749086, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 5569013486955013610, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 64772160881491974, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 70758579528765397, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 743611951653174169, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 8262193452841124335, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 8419454644016416467, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}

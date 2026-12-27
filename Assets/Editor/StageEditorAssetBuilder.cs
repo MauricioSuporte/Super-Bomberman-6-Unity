@@ -69,6 +69,7 @@ public static partial class StageEditorAssetBuilder
         container = ScriptableObject.CreateInstance<StageTheme>();
         AssetDatabase.CreateAsset(container, Tiles);
         BuildAll();
+        BuildCastle();
         AssetDatabase.SaveAssets();
         foreach (var texture in sources.Values) if (texture) Object.DestroyImmediate(texture);
         sources.Clear();
@@ -382,7 +383,7 @@ public static partial class StageEditorAssetBuilder
         pieces.igloo = new[] { "5_03", "6_03", "7_03", "5_02", "6_02", "7_02", "5_01", "6_01", "7_01" }
             .Select(name => Piece(snow + name + ".asset", pixel => pixel.b > pixel.r + 40)).ToArray();
 
-        string barrelArt = art + "World 3/3-4/Barril.png", rocketArt = art + "World 3/3-6/Rocket.png", penguinArt = art + "World 3/3-5/RocketPenguin.png";
+        string barrelArt = art + "World 3/3-4/Barril.png", rocketArt = art + "World 3/3-6/Rocket.png";
         pieces.barrelRoll = Sheet(barrelArt, 1, 0);
         Color32[] bare = Read(Source(barrelArt), 48, 0, 48, 48), post = All(art + "World 3/3-4/BarrilPilar.png"), whole = (Color32[])bare.Clone();
         for (int y = 0; y < 32; y++)
@@ -424,6 +425,8 @@ public static partial class StageEditorAssetBuilder
         if (collecting) Drawn("Wind arrow", chevrons);
         pieces.roof = AssetDatabase.LoadAllAssetsAtPath(art + "World 3/3-5/IgluRoof.png").OfType<Sprite>().First();
 
+        pieces.snow = AssetDatabase.LoadAllAssetsAtPath(art + "World 3/3-5/SnowBall.png").OfType<Sprite>().OrderBy(sprite => sprite.name).ToArray();
+        pieces.snowSfx = Sound("Assets/Sounds/SnowBall.mp3");
         pieces.crackSfx = Sound("Assets/Resources/Sounds/Fragile.mp3");
         pieces.shockSfx = Sound(sounds + "Stage_3-6/Shock.mp3");
         pieces.launchSfx = Sound(sounds + "RocketLaunch.wav");
@@ -968,6 +971,8 @@ public static partial class StageEditorAssetBuilder
         art.shock = pieces.lightning[0];
         art.torch = pieces.torch[0];
         art.penguin = pieces.penguinStand[0];
+        art.snowball = pieces.snow[0];
+        art.eyes = AssetDatabase.LoadAssetAtPath<Material>("Assets/BlackoutVisibleParts.mat");
         art.drawings = new[] { StagePainter.Picture(art.rocketBlock), art.torch, art.penguin, art.roof };
         art.miniatures = extras["miniature"];
         art.cart = extras["cart"][0];

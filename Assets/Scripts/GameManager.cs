@@ -1276,19 +1276,19 @@ public class GameManager : MonoBehaviour
     }
 
     // A room of the quick modes ends as soon as somebody chooses the next one.
-    public void EndRogueRoom(Action next)
+    public void EndRogueRoom(Action next, float seconds = RogueDoorSeconds)
     {
         if (endStageTriggered) return;
         endStageTriggered = true;
         CaptureAllPlayersForStageEnd();
         PlayerPersistentStats.CommitStage();
         if (next == null) return;
-        if (StageIntroTransition.Instance != null) StageIntroTransition.Instance.StartFadeOut(RogueDoorSeconds);
+        if (StageIntroTransition.Instance != null) StageIntroTransition.Instance.StartFadeOut(seconds);
         StartCoroutine(Go());
 
         IEnumerator Go()
         {
-            yield return new WaitForSecondsRealtime(RogueDoorSeconds + (Assets.Scripts.Netcode.NetSync.IsOnline ? 0.15f : 0.02f));
+            yield return new WaitForSecondsRealtime(seconds + (Assets.Scripts.Netcode.NetSync.IsOnline ? 0.15f : 0.02f));
             next();
         }
     }

@@ -74,7 +74,7 @@ public static class RoguePlayCheck
         Application.runInBackground = true;
         Application.logMessageReceived += Listen;
         steps.Clear();
-        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "tiles" ? TilesRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
         EditorApplication.update += Step;
     }
 
@@ -241,9 +241,23 @@ public static class RoguePlayCheck
         Prepare(1, (RogueBombs.Kind.Pierce, 3), (RogueBombs.Kind.Power, 3));
         var first = Drop(0);
         var second = Drop(12);
-        Check("the first has both, the others only pierce", first.Rogue.Has(RogueBombs.Kind.Power) && first.Rogue.Has(RogueBombs.Kind.Pierce) && !first.Rogue.Fused
-            && second.Rogue.Has(RogueBombs.Kind.Pierce) && !second.Rogue.Has(RogueBombs.Kind.Power) ? 1 : 0, 1, 1);
+        Check("one power each, in the order they came", first.Rogue.Has(RogueBombs.Kind.Pierce) && !first.Rogue.Has(RogueBombs.Kind.Power)
+            && second.Rogue.Has(RogueBombs.Kind.Power) && !second.Rogue.Has(RogueBombs.Kind.Pierce) ? 1 : 0, 1, 1);
         yield return Burn();
+
+        // A bomb that hunts goes off by itself, also when the control bomb is carried as well.
+        Prepare(1, (RogueBombs.Kind.Search, 2), (RogueBombs.Kind.Control, 1));
+        var hunter = Drop(0);
+        var waiting = Drop(8);
+        Check("the first hunts, the second waits", hunter.Rogue.Has(RogueBombs.Kind.Search) && !hunter.Rogue.Has(RogueBombs.Kind.Control)
+            && waiting.Rogue.Has(RogueBombs.Kind.Control) && !waiting.Rogue.Has(RogueBombs.Kind.Search) ? 1 : 0, 1, 1);
+        Shot("order");
+        yield return 0.3f;
+        yield return Press(PlayerAction.ActionB);
+        yield return 1.3f;
+        Check("the button only fires the second", hunter && !hunter.HasExploded && (!waiting || waiting.HasExploded) ? 1 : 0, 1, 1);
+        yield return Burn();
+        Check("the first goes off with its own fuse", !hunter || hunter.HasExploded ? 1 : 0, 1, 1);
 
         Prepare(1, (RogueBombs.Kind.Power, 3), (RogueBombs.Kind.Rubber, 3));
         RogueBombs.Evolve(build, null);
@@ -306,20 +320,52 @@ public static class RoguePlayCheck
         Toggle();
         yield return 0.5f;
 
-        IEnumerator Both(bool down)
+        // With real devices: what is pressed for them goes through every gate of the game.
+        var settings = UnityEngine.InputSystem.InputSystem.settings;
+        settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+        settings.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var pad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>();
+        var board = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        yield return 0.5f;
+        IEnumerator OnPad(params UnityEngine.InputSystem.LowLevel.GamepadButton[] buttons)
         {
-            PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionL, down);
-            PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionR, down);
-            yield return 0.15f;
+            var state = new UnityEngine.InputSystem.LowLevel.GamepadState();
+            foreach (var button in buttons) state = state.WithButton(button);
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(pad, state);
+            yield return 0.2f;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(pad, new UnityEngine.InputSystem.LowLevel.GamepadState());
+            yield return 0.3f;
         }
-        yield return Both(true);
-        yield return Both(false);
-        Judge("L+R opens the debug menu and stops the game", DebugMenu.IsOpen && Time.timeScale == 0f);
+        UnityEngine.InputSystem.Key KeyOf(PlayerAction action)
+        {
+            var place = new object[] { PlayerInputManager.Instance.GetPlayer(1).GetBinding(action).key, board, null };
+            typeof(PlayerInputManager).GetMethod("TryGetKeyControl", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, place);
+            return ((UnityEngine.InputSystem.Controls.KeyControl)place[2]).keyCode;
+        }
+        IEnumerator OnKeys(params PlayerAction[] actions)
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState(Array.ConvertAll(actions, KeyOf)));
+            yield return 0.2f;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return 0.3f;
+        }
+        const UnityEngine.InputSystem.LowLevel.GamepadButton left = UnityEngine.InputSystem.LowLevel.GamepadButton.LeftShoulder, right = UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder;
+        yield return OnPad(left, right);
+        Judge("L+R of a controller opens the debug menu and stops the game", DebugMenu.IsOpen && Time.timeScale == 0f);
         int before = DebugItems.Read(1)[0];
-        yield return 0.3f;
-        yield return Press(PlayerAction.MoveRight);
-        yield return 0.3f;
-        Judge("right adds a bomb", DebugItems.Read(1)[0] == before + 1, $"{before} -> {DebugItems.Read(1)[0]}");
+        yield return OnPad(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight);
+        Judge("right of the controller adds a bomb", DebugItems.Read(1)[0] == before + 1, $"{before} -> {DebugItems.Read(1)[0]}");
+        yield return OnPad(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadLeft);
+        Judge("left takes it away", DebugItems.Read(1)[0] == before);
+        yield return OnPad(left, right);
+        Judge("L+R of the controller closes it", !DebugMenu.IsOpen && Time.timeScale == 1f);
+        yield return OnKeys(PlayerAction.ActionL, PlayerAction.ActionR);
+        Judge("the keyboard opens it", DebugMenu.IsOpen);
+        yield return OnKeys(PlayerAction.MoveRight);
+        Judge("right of the keyboard adds a bomb", DebugItems.Read(1)[0] == before + 1, $"{before} -> {DebugItems.Read(1)[0]}");
+        yield return OnKeys(PlayerAction.ActionL, PlayerAction.ActionR);
+        Judge("the keyboard closes it", !DebugMenu.IsOpen);
+        yield return OnKeys(PlayerAction.ActionL, PlayerAction.ActionR);
         Shot("debug");
         yield return 0.3f;
         for (int i = 4; i < 19; i++) if (i != 12) { DebugItems.Apply(1, i, 1); yield return 0.05f; }
@@ -336,6 +382,8 @@ public static class RoguePlayCheck
         DebugItems.Apply(1, 12, 1);
         yield return 1.5f;
         Judge("and left", !RogueDirector.Mounted(1));
+        UnityEngine.InputSystem.InputSystem.RemoveDevice(pad);
+        UnityEngine.InputSystem.InputSystem.RemoveDevice(board);
 
         // The first rival, with somebody who only stands there.
         RogueRun.State.room = 4;
@@ -454,6 +502,7 @@ public static class RoguePlayCheck
                 int now = number;
                 yield return Until(() => Round(now), 25f, "round " + number);
                 yield return 0.5f;
+                Judge("nobody can be hurt at the start", Team(players).TrueForAll(id => DebugItems.Body(id) is { } body && body && body.GetComponent<CharacterHealth>().IsInvulnerable));
                 Shot($"endless{number + 1:00}");
                 var foes = UnityEngine.Object.FindObjectsByType<EnemyMovementController>();
                 Say($"round {number + 1} {EndlessRun.State.room} foes {Game.EnemiesAlive} pace {EndlessRun.Pace:0.00} temper {EndlessRun.Temper} life {(foes.Length > 0 ? foes[0].GetComponent<CharacterHealth>().life : 0)} boss {EndlessRun.State.boss}");
@@ -485,10 +534,35 @@ public static class RoguePlayCheck
                 Judge("it waits for the player", EndlessRun.State.round == now && EndlessRun.State.Phase == EndlessPhase.Clear, $"portal {Vector2.Distance(exit.transform.position, BattleArenaLayout.CellCenter(6, 5)):0.0} tiles from the middle");
                 Shot($"endless{number + 1:00}-portal");
                 yield return 0.3f;
+                float clock = EndlessRun.State.seconds;
+                yield return 0.5f;
+                Judge("the clock goes on after the fight", EndlessRun.State.seconds > clock);
+                if (number == first)
+                {
+                    yield return Press(PlayerAction.Start);
+                    yield return 0.4f;
+                    yield return Press(PlayerAction.MoveDown);
+                    yield return 0.2f;
+                    int song = EndlessRun.State.song;
+                    yield return Press(PlayerAction.MoveRight);
+                    yield return 0.4f;
+                    Judge("the song changes in the pause", GamePauseController.IsPaused && EndlessRun.State.song != song, $"{song} -> {EndlessRun.State.song}");
+                    Shot($"endless{number + 1:00}-pause");
+                    yield return 0.3f;
+                    yield return Press(PlayerAction.MoveUp);
+                    yield return 0.2f;
+                    yield return Press(PlayerAction.Start);
+                    yield return Until(() => !GamePauseController.IsPaused, 3f, "pause");
+                }
                 Move(1, Cell(exit.transform.position));
+                if (DebugItems.Body(1) is { } walker && walker) walker.transform.position += new Vector3(0.3f, 0f);
+                PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.MoveLeft, true);
                 double cleared = EditorApplication.timeSinceStartup;
                 yield return 0.3f;
                 Shot($"endless{number + 1:00}-clear");
+                if (exit && DebugItems.Body(1) is { } gone && gone)
+                    Judge("the player stays in the middle of the portal", Vector2.Distance(gone.transform.position, exit.transform.position) < 0.1f, Vector2.Distance(gone.transform.position, exit.transform.position).ToString("0.00"));
+                PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.MoveLeft, false);
                 yield return Until(() => Round(now + 1), 25f, "next");
                 Say($"  from the portal to the next fight: {EditorApplication.timeSinceStartup - cleared:0.0} s");
             }
@@ -509,6 +583,208 @@ public static class RoguePlayCheck
         Shot("endless-hub-records");
         yield return 0.5f;
         Judge("nothing stays behind", !EndlessRun.Active && !AdventureSession.Active);
+    }
+
+    // ----- The tiles of the castle, with one block that breaks -----
+
+    static IEnumerator TilesRoutine()
+    {
+        yield return 1f;
+        EndlessRun.Begin(Team(1), 20261227);
+        var stage = AdventureSession.Stage;
+        stage.ground = stage.wall = stage.block = stage.frame = "24";
+        stage.effects = 0;
+        stage.gimmicks = stage.wallCells = new string(CustomStage.Empty, CustomStage.Cells);
+        var walls = stage.wallCells.ToCharArray();
+        for (int i = 0; i < walls.Length; i++) if (i % CustomStage.Width % 2 == 1 && i / CustomStage.Width % 2 == 1) walls[i] = stage.Symbol("24");
+        stage.wallCells = new string(walls);
+        AdventureSession.OpenQuickRoom(stage, 0, 1, "Endless");
+        EndlessRun.Load();
+        yield return Until(() => EndlessDirector.Instance && EndlessDirector.Instance.Fighting && DebugItems.Body(1), 25f, "tiles");
+        foreach (var foe in UnityEngine.Object.FindObjectsByType<EnemyMovementController>()) foe.speed = 0f;
+        yield return 2.5f;
+        Shot("tiles");
+        yield return 0.3f;
+        var body = DebugItems.Body(1);
+        body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(120f);
+        int Blocks()
+        {
+            int count = 0;
+            foreach (var cell in Game.destructibleTilemap.cellBounds.allPositionsWithin) if (Game.destructibleTilemap.HasTile(cell)) count++;
+            return count;
+        }
+        int blocks = Blocks();
+        body.GetComponent<BombController>().explosionRadius = 6;
+        body.GetComponent<BombController>().TryPlaceBombAtIgnoringInputLock(body.transform.position);
+        yield return Until(() => Blocks() < blocks, 6f, "break");
+        for (int i = 0; i < 10; i++) { Shot($"tiles-break{i}"); yield return 0.05f; }
+        Judge("the blocks of the castle break", Blocks() < blocks);
+    }
+
+    // ----- Mechanisms, one of each in an empty arena -----
+
+    static IEnumerator LabRoutine()
+    {
+        yield return 1f;
+        foreach (bool ice in new[] { true, false })
+        {
+            EndlessRun.Begin(Team(1), 20261227);
+            var stage = AdventureSession.Stage;
+            stage.ground = stage.wall = stage.block = stage.frame = ice ? "22" : "16";
+            var pieces = new string(CustomStage.Empty, CustomStage.Cells).ToCharArray();
+            int At(int x, int y) => y * CustomStage.Width + x;
+            pieces[At(4, 0)] = StageGimmick.Push;
+            pieces[At(5, 0)] = StageGimmick.Hole;
+            pieces[At(12, 5)] = StageGimmick.Penguin;
+            pieces[At(9, 2)] = StageGimmick.SnowBall;
+            pieces[At(3, 6)] = StageGimmick.Igloo;
+            pieces[At(10, 8)] = StageGimmick.HiddenFragile;
+            pieces[At(11, 8)] = StageGimmick.Fragile;
+            stage.gimmicks = new string(pieces);
+            stage.blockCells = stage.wallCells = new string(CustomStage.Empty, CustomStage.Cells);
+            stage.effects = 0;
+            var foes = new string(CustomStage.Empty, CustomStage.Cells).ToCharArray();
+            char piece = Array.Find(stage.enemies.ToCharArray(), one => one != CustomStage.Empty);
+            foes[At(12, 10)] = foes[At(9, 9)] = piece;
+            stage.enemies = new string(foes);
+            stage.boss = 0;
+            AdventureSession.OpenQuickRoom(stage, 0, 1, "Endless");
+            EndlessRun.Load();
+            yield return Until(() => EndlessDirector.Instance && EndlessDirector.Instance.Fighting && DebugItems.Body(1), 25f, "lab");
+            yield return 0.6f;
+            string name = ice ? "ice" : "forest";
+            int seat = 0;
+            foreach (var foe in UnityEngine.Object.FindObjectsByType<EnemyMovementController>())
+            {
+                foe.speed = 0f;
+                foe.transform.position = BattleArenaLayout.CellCenter(seat++ == 0 ? 9 : 12, 9);
+                if (foe.TryGetComponent<Rigidbody2D>(out var solid)) (solid.position, solid.linearVelocity) = (foe.transform.position, Vector2.zero);
+                foe.enabled = false;
+            }
+            var body = DebugItems.Body(1);
+            body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(120f);
+            var bombs = body.GetComponent<BombController>();
+            bombs.explosionRadius = 3;
+            Shot("lab-" + name + "-start");
+            yield return 0.3f;
+            void Drop(int x, int y) { if (bombs.bombAmout < 2) bombs.AddBomb(); bombs.TryPlaceBombAtIgnoringInputLock(BattleArenaLayout.CellCenter(x, y)); }
+            var walls = Game.indestructibleTilemap;
+            Vector3Int Tile(int x, int y) => walls.WorldToCell(BattleArenaLayout.CellCenter(x, y));
+            Move(1, At(0, 10));
+            Drop(3, 0);
+            yield return Until(() => !walls.HasTile(Tile(4, 0)), 6f, "push");
+            for (int i = 0; i < 14; i++) { Shot($"lab-{name}-hole{i:00}"); yield return 0.09f; }
+            // Fire that only passes by does not lift the roof.
+            var hazards = UnityEngine.Object.FindAnyObjectByType<StageHazards>();
+            var roof = Array.Find(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(), one => one.name == "Roof");
+            float low = roof.transform.position.y, top = low;
+            var plain = roof.sprite;
+            bool lifted = false;
+            IEnumerator Watch(float seconds)
+            {
+                lifted = false;
+                for (double end = EditorApplication.timeSinceStartup + seconds; EditorApplication.timeSinceStartup < end;) { top = roof.transform.position.y; lifted |= Mathf.Abs(top - low) > 0.05f || roof.sprite != plain || !roof.enabled; yield return 0f; }
+            }
+            Drop(3, 9);
+            yield return Watch(4f);
+            Judge(name + ": passing fire leaves the roof", !lifted);
+            Drop(3, 6);
+            yield return 2.4f;
+            yield return Watch(1.2f);
+            Shot("lab-" + name + "-roof");
+            Judge(name + ": a bomb inside lifts it", lifted);
+            // The snowball.
+            var ball = Array.Find(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(), one => one.name == "Snowball");
+            var started = ball.transform.position;
+            int alive = UnityEngine.Object.FindObjectsByType<EnemyMovementController>().Length;
+            Drop(8, 2);
+            yield return Until(() => !ball || Vector2.Distance(ball.transform.position, started) > 0.5f, 6f, "snowball");
+            yield return 0.25f;
+            Shot("lab-" + name + "-snow");
+            yield return 4f;
+            Judge(name + ": the snowball crushes what is below", UnityEngine.Object.FindObjectsByType<EnemyMovementController>().Length == alive - 1);
+            // The penguin shoots, and its cross flashes at the end.
+            SpriteRenderer Cross() => Array.Find(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(), one => one.name == "Target" && one.enabled);
+            yield return Until(() => !Cross(), 20f, "earlier rocket");
+            yield return Until(() => Cross(), 20f, "rocket");
+            Shot("lab-" + name + "-penguin");
+            var calm = Cross().sprite;
+            yield return 2f;
+            Judge(name + ": the cross is still at first", Cross() && Cross().sprite == calm);
+            bool flashed = false;
+            for (int i = 0; i < 40 && Cross(); i++) { if (!flashed && Cross().sprite != calm) { flashed = true; Shot("lab-" + name + "-cross"); } yield return 0.05f; }
+            Judge(name + ": and flashes before the rocket lands", flashed);
+            for (int i = 0; i < 7; i++) { Shot($"lab-{name}-boom{i}"); yield return 0.05f; }
+            // Both thin floors.
+            foreach (int x in new[] { 10, 11 })
+            {
+                body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+                for (int i = 0; i < 2; i++) { Move(1, At(x, 8)); yield return 0.3f; if (i == 0) Shot($"lab-{name}-thin{x}"); yield return 0.1f; Move(1, At(6, 10)); yield return 0.5f; }
+                Shot($"lab-{name}-broken{x}");
+                yield return 0.3f;
+            }
+            Judge(name + ": both floors broke", walls.HasTile(Tile(10, 8)) && walls.HasTile(Tile(11, 8)));
+            yield return 16f;
+            Judge(name + ": only the visible one mends", walls.HasTile(Tile(10, 8)) && !walls.HasTile(Tile(11, 8)));
+            Shot($"lab-{name}-end");
+            yield return 0.3f;
+            Judge(name + ": hazards are alive", hazards);
+            EndlessRun.Leave();
+            yield return Until(() => SceneManager.GetActiveScene().name == EndlessRun.HubScene, 15f, "hub");
+            yield return 1f;
+        }
+    }
+
+    // ----- Who plays: clothes, items and the characters of this mode only -----
+
+    static IEnumerator SeatsRoutine()
+    {
+        const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        yield return 1.5f;
+        SaveSystem.SetLanguage(GameLanguage.PortugueseBr);
+        RogueRun.Own.tally.best = 5;
+        RogueRun.Own.tally.maxLevel = 1;
+        RogueRun.Own.tally.deaths = 5;
+        var stranger = BomberCharacter.TinyBomber;
+        Judge("the achievements still hide it", !UnlockProgress.IsCharacterUnlocked(stranger));
+        var usual = PlayerPersistentStats.Get(1).Character;
+        SceneManager.LoadScene(RogueRun.HubScene);
+        yield return 2f;
+        var hub = UnityEngine.Object.FindAnyObjectByType<RogueHubController>();
+        typeof(RogueHubController).GetMethod("OpenCharacters", hidden).Invoke(hub, new object[] { 1 });
+        yield return 0.6f;
+        StagePage Top() => ((List<StagePage>)typeof(RoguePages).GetField("pages", hidden).GetValue(hub))[^1];
+        for (int i = 0; i < 6; i++)
+        {
+            Shot($"seat{i}");
+            yield return 0.3f;
+            var face = Top().Focus.icon.sprite;
+            yield return Press(PlayerAction.ActionR);
+            yield return 0.2f;
+            Judge($"R changes the clothes of face {i} only if it is open", Top().Focus.icon.sprite != face == i < 3);
+            Shot($"seat{i}-r");
+            yield return 0.3f;
+            yield return Press(PlayerAction.ActionA);
+            yield return 0.3f;
+            Say($"  now {PlayerPersistentStats.Get(1).Character} {PlayerPersistentStats.Get(1).Skin}");
+            yield return Press(PlayerAction.MoveRight);
+            yield return 0.3f;
+        }
+        var chosen = PlayerPersistentStats.Get(1).Character;
+        Judge("it can be chosen here", chosen != usual, chosen.ToString());
+        RogueRun.Begin(Team(1), 20261227);
+        RogueRun.Load();
+        yield return Until(Ready, 25f, "room");
+        yield return 0.7f;
+        Judge("and plays", RogueRun.Player(1).character == BomberSkinResourceCatalog.GetCharacterFolderName(chosen), RogueRun.Player(1).character);
+        Shot("seat-room");
+        yield return 0.3f;
+        RogueRun.Leave();
+        yield return Until(() => SceneManager.GetActiveScene().name == RogueRun.HubScene, 15f, "hub");
+        yield return 1f;
+        Judge("the mode remembers it", PlayerPersistentStats.Get(1).Character == chosen, PlayerPersistentStats.Get(1).Character.ToString());
+        PlayerPersistentStats.RestoreSelections();
+        Judge("the others do not see it", PlayerPersistentStats.Get(1).Character == usual, PlayerPersistentStats.Get(1).Character.ToString());
     }
 
     // ----- From the title -----

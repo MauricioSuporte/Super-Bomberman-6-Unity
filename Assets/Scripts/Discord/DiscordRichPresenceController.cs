@@ -253,21 +253,32 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
         if (sceneName == NetworkLobby.SceneName)
         {
             bool connected = Mirror.NetworkClient.isConnected || Mirror.NetworkServer.active;
-            activity.Details = "Online Lobby";
-            activity.State = connected ? RoomModeName() + " - Waiting for players" : "Browsing online rooms";
+            // The invite card of Discord only shows the first line.
+            activity.Details = connected ? "Online Lobby - " + RoomModeName() : "Online Lobby";
+            activity.State = connected ? "Waiting for players" : "Browsing online rooms";
+            return WithRoom(activity);
+        }
+
+        if (sceneName.StartsWith("Stage_", StringComparison.Ordinal) && (RogueRun.Active || EndlessRun.Active))
+        {
+            bool rogue = RogueRun.Active;
+            activity.Details = rogue ? "Roguelike" : "Endless";
+            activity.State = (rogue ? DescribeRogue(RogueRun.World, RogueRun.Place) : DescribeEndless(EndlessRun.Round)) + " - " + playerText;
+            activity.LargeImageKey = rogue ? RoguePicture(RogueRun.World) : "endless";
+            activity.LargeImageText = rogue ? "Roguelike - World " + RogueRun.World : "Endless";
             return WithRoom(activity);
         }
 
         if (sceneName.StartsWith("Stage_", StringComparison.Ordinal))
         {
-            activity.Details = RogueRun.Active ? "Roguelike" : EndlessRun.Active ? "Endless" : AdventureSession.Active
+            activity.Details = AdventureSession.Active
                 ? "Custom Adventure - " + FormatNormalGameDifficulty(AdventureSession.Difficulty)
                 : BossRushSession.IsActive
                 ? "Boss Rush - " + FormatBossRushDifficulty(BossRushSession.CurrentDifficulty)
                 : "Normal Game - " + FormatNormalGameDifficulty(SaveSystem.GetActiveNormalGameDifficulty());
-            activity.State = (RogueRun.Active ? $"World {RogueRun.World}-{RogueRun.Place}" : EndlessRun.Active ? $"Round {EndlessRun.Round}" : AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
+            activity.State = (AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
             activity.LargeImageKey = PictureOf(sceneName);
-            activity.LargeImageText = RogueRun.Active ? "Roguelike" : EndlessRun.Active ? "Endless" : AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
+            activity.LargeImageText = AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
             return WithRoom(activity);
         }
 
@@ -326,12 +337,16 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
 
             case RogueRun.HubScene:
                 activity.Details = "Roguelike";
-                activity.State = "Preparing a run";
+                activity.State = "Preparing a run - " + playerText;
+                activity.LargeImageKey = PictureOf(sceneName);
+                activity.LargeImageText = "Roguelike";
                 break;
 
             case EndlessRun.HubScene:
                 activity.Details = "Endless";
-                activity.State = "Getting ready";
+                activity.State = "Getting ready - " + playerText;
+                activity.LargeImageKey = PictureOf(sceneName);
+                activity.LargeImageText = "Endless";
                 break;
 
             case "Achievements":
@@ -368,8 +383,15 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
     // Discord refuses an activity whose party id equals its join secret.
     internal static string PartyIdOf(string roomId) => "room-" + roomId;
 
+    internal static string DescribeRogue(int world, int place) => $"World {world}-{place}" +
+        (place == RogueRun.RoomsPerWorld ? ": Rival" : place == RogueRun.EliteRoom ? ": Elite" : "");
+    internal static string DescribeEndless(int round) => "Round " + round + (EndlessRun.IsBossRound(round - 1) ? ": Rival" : "");
+    internal static string RoguePicture(int world) => "rogue_world_" + Mathf.Clamp(world, 1, RogueRun.Worlds);
+
     internal static string PictureOf(string sceneName)
     {
+        if (sceneName == RogueRun.HubScene) return "rogue_hub";
+        if (sceneName == EndlessRun.HubScene) return "endless_hub";
         if (sceneName == "BattleMode_" + BattleArenaLayout.CustomStage || sceneName == "Stage_Custom") return "stage_creator";
         if (sceneName == StageAssets.World3HallPortalSelectionController.SceneName) return "world3_hall";
         if (sceneName.StartsWith("BattleMode_", StringComparison.Ordinal)) return "arena_" + sceneName.Substring("BattleMode_".Length);
@@ -407,6 +429,8 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
             string.Equals(sceneName, "SkinSelect", StringComparison.Ordinal) ||
             string.Equals(sceneName, "SaveFileMenu", StringComparison.Ordinal) ||
             string.Equals(sceneName, "WorldMap", StringComparison.Ordinal) ||
+            string.Equals(sceneName, RogueRun.HubScene, StringComparison.Ordinal) ||
+            string.Equals(sceneName, EndlessRun.HubScene, StringComparison.Ordinal) ||
             string.Equals(sceneName, "BossRush", StringComparison.Ordinal))
             return 4;
 

@@ -35,7 +35,7 @@ public sealed class StageGimmick
         PortalGreen = 'N', BushClosed = 'T', BushOpen = 'O', Rail = 't', Station = 'S', RailButton = 'U', Switch = '!',
         Dynamite = 'D', PowerGround = 'f', Grate = '=', Boiler = 'H', Fuse = '~', Volcano = 'V', Geyser = 'G', Coral = 'C',
         Pyramid = 'W', Tunnel = 'u', Fragile = 'c', Push = 'M', Hole = 'h', Explosive = 'X', Rocket = 'K', ShockAcross = 'e',
-        ShockUpright = 'y', Torch = 'L', Penguin = 'q', Barrel = 'Q', Igloo = 'I';
+        ShockUpright = 'y', Torch = 'L', Penguin = 'q', Barrel = 'Q', Igloo = 'I', HiddenFragile = 'z', SnowBall = 'o';
 
     // Mechanics that no battle arena owns. See StageHazards and the darkness of stage 3-4.
     public const int Hazards = 23, Night = 24;
@@ -71,6 +71,7 @@ public sealed class StageGimmick
         list.Add(new StageGimmick(Tunnel, "Tunnel", 9, Group.Movement, limit: 6));
         list.Add(new StageGimmick(RailButton, "RailButton", 9, Group.Movement, limit: 1));
         list.Add(new StageGimmick(Fragile, "Fragile", Hazards, Group.Movement));
+        list.Add(new StageGimmick(HiddenFragile, "HiddenFragile", Hazards, Group.Movement));
         Turning(Arrows, "Arrow", 6, Group.Explosive);
         Turning(Spinners, "Spinner", 6, Group.Explosive);
         list.Add(new StageGimmick(Powder, "Powder", 3, Group.Explosive, path: true));
@@ -92,6 +93,7 @@ public sealed class StageGimmick
         for (int i = 0; i < 2; i++) list.Add(new StageGimmick(shocks[i], "Shock", Hazards, Group.Hazard, shocks, i, limit: 8));
         list.Add(new StageGimmick(Penguin, "Penguin", Hazards, Group.Hazard, solid: true, limit: 4));
         list.Add(new StageGimmick(Barrel, "Barrel", Hazards, Group.Hazard, solid: true, large: true, limit: 3));
+        list.Add(new StageGimmick(SnowBall, "SnowBall", Hazards, Group.Hazard, solid: true, limit: 8));
         list.Add(new StageGimmick(Boiler, "Boiler", 18, Group.Hazard, solid: true, large: true, limit: 2));
         list.Add(new StageGimmick(Fuse, "Fuse", 18, Group.Hazard, path: true, limit: 26));
         list.Add(new StageGimmick(Volcano, "Volcano", 19, Group.Hazard, solid: true, large: true, limit: 2));

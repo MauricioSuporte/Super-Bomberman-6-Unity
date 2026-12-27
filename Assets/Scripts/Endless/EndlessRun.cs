@@ -12,6 +12,8 @@ public enum EndlessPhase { Fight, Clear, Lost }
 public sealed class EndlessState
 {
     public int seed, round, phase, kills, revision; // The first round is 0.
+    public int song; // 0 changes by itself, the others are the choice of the player.
+    public bool leaving;
     public float seconds;
     public string room = "", boss = "";
     public List<string> recent = new();
@@ -33,7 +35,7 @@ public sealed class EndlessRecord
 public static class EndlessRun
 {
     public const string HubScene = "EndlessHub";
-    public const int BossEvery = 10, ThemeEvery = 5, MostFoes = 12;
+    public const int BossEvery = 10, ThemeEvery = 3, MostFoes = 12;
 
     public static bool Active { get; private set; }
     public static EndlessState State { get; private set; } = new();
@@ -44,6 +46,7 @@ public static class EndlessRun
     public static bool IsBoss => IsBossRound(State.round);
     public static bool Together => State.players.Count > 1;
     public static EndlessRecord Own => SaveSystem.PersonalProfile.endless ??= new EndlessRecord();
+    public static bool Ticking => State.Phase != EndlessPhase.Lost && !State.leaving;
     static bool Decides => NetSync.ShouldSimulateLocally;
 
     // Common enemies learn as the rounds go by. See EnemyTemper.
@@ -54,7 +57,30 @@ public static class EndlessRun
     // From round 21 on the common enemies need more than one explosion.
     public static int ExtraLife => Mathf.Min(3, State.round / 20);
 
-    public static StageSong Song => RogueRun.SongNamed(IsBoss ? "SongBoss" : "SongWorld" + (State.round / ThemeEvery % 3 + 1));
+    // ----- Songs -----
+
+    public const int Songs = 5; // The last one belongs to the rivals.
+    public static StageSong HubSong => RogueRun.SongNamed("SongEndlessHub");
+    static StageSong SongOf(int number) => RogueRun.SongNamed("SongEndless" + number);
+    public static StageSong Song => SongOf(Playing);
+    // By itself it changes with the place, and starts at another one in every game.
+    public static int Playing => State.song > 0 ? State.song : IsBoss ? Songs : (State.seed % (Songs - 1) + State.round / ThemeEvery) % (Songs - 1) + 1;
+
+    public static IEnumerable<AudioClip> Clips()
+    {
+        for (int i = 1; i <= Songs; i++)
+            if (SongOf(i) is { } song && song) { yield return song.intro; yield return song.loop; }
+    }
+
+    // From the pause menu. The peers hear what the one who decides the game plays.
+    public static void ChangeSong(int step)
+    {
+        int before = Playing;
+        State.song = (State.song + step + Songs + 1) % (Songs + 1);
+        if (Playing == before || Song is not { } song || !song || GameMusicController.Instance == null) return;
+        GameMusicController.Instance.UseAdventureSong();
+        GameMusicController.Instance.PlayMusicIntroThenLoop(song.intro, song.volume, song.loop, song.volume);
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -76,7 +102,7 @@ public static class EndlessRun
         GameSession.Instance.ResetNormalGameLivesSession();
         GameSession.Instance.SetActivePlayerIds(new List<int>(players));
         PlayerPersistentStats.ResetGameplayPersistenceToBaseValues();
-        State = new EndlessState { seed = seed != 0 ? seed : UnityEngine.Random.Range(1, int.MaxValue), round = round, players = new List<int>(players) };
+        State = new EndlessState { seed = seed != 0 ? seed : UnityEngine.Random.Range(1, int.MaxValue), round = round, song = State.song, players = new List<int>(players) };
         Active = true;
         ResetCount();
         Listen();
@@ -106,6 +132,7 @@ public static class EndlessRun
         State.recent.Add(room);
         if (State.recent.Count > 12) State.recent.RemoveAt(0);
         State.phase = (int)EndlessPhase.Fight;
+        State.leaving = false;
         State.revision++;
         AdventureSession.OpenQuickRoom(stage, State.round, State.round + 1, "Endless");
     }
@@ -137,8 +164,13 @@ public static class EndlessRun
     // Somebody stepped into the portal. The next round begins for everybody.
     public static void Enter(GameManager game)
     {
-        if (Active && State.Phase == EndlessPhase.Clear) game.EndRogueRoom(NextRound);
+        if (!Active || State.Phase != EndlessPhase.Clear || State.leaving) return;
+        State.leaving = true;
+        Changed();
+        game.EndRogueRoom(NextRound, LeaveSeconds);
     }
+
+    const float LeaveSeconds = 0.6f;
 
     static bool AnybodyStands()
     {

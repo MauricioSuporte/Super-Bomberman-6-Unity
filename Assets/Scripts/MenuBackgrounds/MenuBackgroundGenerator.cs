@@ -139,17 +139,17 @@ namespace Assets.Scripts.MenuBackgrounds
         public static readonly MenuBackgroundStyle Roguelike = new()
         {
             Id = "Roguelike", ShadeAlpha = 199,
-            Primary = new Color32(214, 104, 22, 255), Secondary = new Color32(238, 128, 34, 255),
-            Palette = Colors(176, 84, 24, 236, 134, 48, 140, 58, 10, 250, 158, 72, 104, 40, 8, 124, 52, 12,
-                252, 176, 96, 254, 192, 120, 255, 214, 160, 232, 146, 72, 255, 236, 206),
+            Primary = new Color32(18, 128, 144, 255), Secondary = new Color32(30, 156, 168, 255),
+            Palette = Colors(20, 104, 120, 44, 166, 178, 8, 70, 86, 78, 196, 200, 4, 48, 62, 8, 60, 74,
+                104, 210, 212, 130, 222, 222, 170, 238, 234, 58, 178, 186, 210, 250, 246),
         };
 
         public static readonly MenuBackgroundStyle Endless = new()
         {
             Id = "Endless", ShadeAlpha = 199,
-            Primary = new Color32(18, 128, 144, 255), Secondary = new Color32(30, 156, 168, 255),
-            Palette = Colors(20, 104, 120, 44, 166, 178, 8, 70, 86, 78, 196, 200, 4, 48, 62, 8, 60, 74,
-                104, 210, 212, 130, 222, 222, 170, 238, 234, 58, 178, 186, 210, 250, 246),
+            Primary = new Color32(214, 104, 22, 255), Secondary = new Color32(238, 128, 34, 255),
+            Palette = Colors(176, 84, 24, 236, 134, 48, 140, 58, 10, 250, 158, 72, 104, 40, 8, 124, 52, 12,
+                252, 176, 96, 254, 192, 120, 255, 214, 160, 232, 146, 72, 255, 236, 206),
         };
 
         MenuBackgroundStyle WithFrame(string frame, int plateTop)

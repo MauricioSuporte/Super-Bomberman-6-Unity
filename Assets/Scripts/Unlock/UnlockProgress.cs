@@ -79,11 +79,13 @@ public static class UnlockProgress
         "BigBomber", "Bookworm", "CossackBomber", "GrampaBomber"
     };
 
-    public static byte CharacterUnlockMask(SaveData profile)
+    public static byte CharacterUnlockMask(SaveData profile) => MaskOf(profile.unlockedCharacters.Contains);
+
+    internal static byte MaskOf(Predicate<string> opened)
     {
         byte mask = 0;
         for (int i = 0; i < characterRewards.Length; i++)
-            if (profile.unlockedCharacters.Contains(characterRewards[i]))
+            if (opened(characterRewards[i]))
                 mask |= (byte)(1 << i);
         return mask;
     }

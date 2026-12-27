@@ -24,7 +24,7 @@ public sealed class EndlessHubController : RoguePages
         ui = new StageUi(transform);
         MobileControlsRoot.EnsureEvents();
         BuildCurtain();
-        if (RogueRun.HubSong is { } song && song && GameMusicController.Instance)
+        if (EndlessRun.HubSong is { } song && song && GameMusicController.Instance)
         {
             if (song.intro) GameMusicController.Instance.PlayMusicIntroThenLoop(song.intro, song.volume, song.loop, song.volume, 1f, false);
             else GameMusicController.Instance.PlayMusic(song.loop, song.volume, true, 1f, false);

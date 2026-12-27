@@ -62,6 +62,47 @@ public sealed class EndlessEditModeTests
     }
 
     [Test]
+    public void EveryTenRoundsHideOneHeartInAnyOfThem()
+    {
+        var places = new HashSet<int>();
+        for (int seed = 1; seed <= 30; seed++)
+        for (int ten = 0; ten < 3; ten++)
+        {
+            int hearts = 0;
+            for (int i = 0; i < 10; i++) if (EndlessRooms.HasHeart(seed, ten * 10 + i)) { hearts++; places.Add(i); }
+            Assert.That(hearts, Is.EqualTo(1), $"seed {seed} rounds {ten * 10 + 1}+");
+        }
+        Assert.That(places.Count, Is.GreaterThan(7));
+    }
+
+    [Test]
+    public void TheWorldsComeInAnotherOrderEveryGame()
+    {
+        var firsts = new HashSet<int>();
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            firsts.Add(EndlessRooms.BiomeOf(seed, 0));
+            var seen = new HashSet<int>();
+            for (int leg = 0; leg < EndlessRooms.Biomes; leg++) Assert.That(seen.Add(EndlessRooms.BiomeOf(seed, leg * EndlessRun.ThemeEvery)), $"seed {seed}: a world came back before all of them were seen");
+            for (int leg = 1; leg < EndlessRooms.Biomes * 3; leg++)
+                Assert.That(EndlessRooms.BiomeOf(seed, leg * EndlessRun.ThemeEvery), Is.Not.EqualTo(EndlessRooms.BiomeOf(seed, (leg - 1) * EndlessRun.ThemeEvery)));
+        }
+        Assert.That(firsts.Count, Is.GreaterThan(8));
+    }
+
+    [Test]
+    public void TheModeHasSongsOfItsOwn()
+    {
+        var loops = new HashSet<AudioClip>();
+        foreach (string name in new[] { "Song", "SongWorld1", "SongWorld2", "SongWorld3", "SongBoss", "SongEndlessHub", "SongEndless1", "SongEndless2", "SongEndless3", "SongEndless4", "SongEndless5" })
+        {
+            var song = Resources.Load<StageSong>("Roguelike/" + name);
+            Assert.That(song && song.intro && song.loop, name);
+            Assert.That(loops.Add(song.loop), name);
+        }
+    }
+
+    [Test]
     public void OnlyABetterGameIsARecord()
     {
         var book = new EndlessRecord();

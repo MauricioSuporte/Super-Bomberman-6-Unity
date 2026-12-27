@@ -1730,6 +1730,12 @@ public abstract class BattleModeComEditModeTests
             Assert.That(picture, Does.Match("^[a-z0-9_]{2,32}$"), name);
             FileAssert.Exists("Docs/discord/" + picture + ".png", name);
         }
+        for (int world = 1; world <= RogueRun.Worlds; world++) FileAssert.Exists("Docs/discord/" + DiscordRichPresenceController.RoguePicture(world) + ".png");
+        FileAssert.Exists("Docs/discord/endless.png");
+        Assert.AreEqual("World 2-3: Elite", DiscordRichPresenceController.DescribeRogue(2, RogueRun.EliteRoom));
+        Assert.AreEqual("World 1-6: Rival", DiscordRichPresenceController.DescribeRogue(1, RogueRun.RoomsPerWorld));
+        Assert.AreEqual("Round 9", DiscordRichPresenceController.DescribeEndless(9));
+        Assert.AreEqual("Round 10: Rival", DiscordRichPresenceController.DescribeEndless(10));
     }
 
     [Test]

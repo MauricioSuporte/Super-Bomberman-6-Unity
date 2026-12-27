@@ -115,8 +115,11 @@ MonoBehaviour:
   penguinStand:
   - {fileID: -8939770133266584478, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   penguinLaunch:
+  - {fileID: -265495528336573097, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 3987205039861546155, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 8419454644016416467, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   penguinReload:
+  - {fileID: -7109794702354663582, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 5410718216202749086, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   dartUp:
   - {fileID: 2139099889734746100, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
@@ -129,8 +132,12 @@ MonoBehaviour:
   - {fileID: 2439411933012141077, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 743611951653174169, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 8689710505661583051, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 64772160881491974, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 26745689833881507, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 70758579528765397, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   dartTarget:
   - {fileID: -2721918549723830297, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 40307358967466657, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   barrelRoll:
   - {fileID: 699755031, guid: dfe9d7c61e60f1643b1bf1eda22a2813, type: 3}
   - {fileID: -8887364692430681888, guid: dfe9d7c61e60f1643b1bf1eda22a2813, type: 3}
@@ -138,8 +145,12 @@ MonoBehaviour:
   - {fileID: -8553596595128423742, guid: 191a082d8d2bd4a469770238e4ce1991, type: 3}
   - {fileID: 330400763883709057, guid: 191a082d8d2bd4a469770238e4ce1991, type: 3}
   - {fileID: 6950709768184568528, guid: 191a082d8d2bd4a469770238e4ce1991, type: 3}
+  snow:
+  - {fileID: -270039738421603607, guid: 0c85f19ef31e23e43baaee1f2999f188, type: 3}
+  - {fileID: 2058436605, guid: 0c85f19ef31e23e43baaee1f2999f188, type: 3}
   roof: {fileID: 21300000, guid: 91f918d6771aa554697affcee37837a6, type: 3}
   windArrow: {fileID: -431579650, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
+  snowSfx: {fileID: 8300000, guid: 5ad7f60789334ec6a1f5c4f81ed942a0, type: 3}
   crackSfx: {fileID: 8300000, guid: ce51eab86b144f5ea27ea2d87ad64233, type: 3}
   shockSfx: {fileID: 8300000, guid: 4c0f8ce4f40d41929b8fadb0d7b8b0ed, type: 3}
   launchSfx: {fileID: 8300000, guid: b3620cfe6b7947938a7a61faec89e7b0, type: 3}

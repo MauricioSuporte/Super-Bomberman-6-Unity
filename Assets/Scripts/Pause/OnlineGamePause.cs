@@ -13,12 +13,14 @@ public partial class GamePauseController
         public bool confirming;
         public int confirmation;
         public int target;
+        public int song;
     }
 
     public OnlinePauseState CaptureOnlinePause()
     {
         return new OnlinePauseState { scene = CurrentSceneName, paused = IsPaused, selection = menuIndex,
-            confirming = confirmReturn, confirmation = confirmIndex, target = (int)confirmTarget };
+            confirming = confirmReturn, confirmation = confirmIndex, target = (int)confirmTarget,
+            song = EndlessRun.Active ? EndlessRun.State.song : 0 };
     }
 
     public void ApplyOnlinePause(OnlinePauseState state)
@@ -31,6 +33,7 @@ public partial class GamePauseController
         confirmReturn = state.confirming;
         confirmIndex = state.confirmation;
         confirmTarget = (PauseExitTarget)state.target;
+        if (EndlessRun.Active) EndlessRun.State.song = state.song;
         if (state.paused)
         {
             // The native pause menu leaves stage music playing.

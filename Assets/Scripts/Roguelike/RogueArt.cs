@@ -46,7 +46,8 @@ public static class RogueArt
     };
 
     // Columns of the first two rows: bomb, fire, skate, glove, kick...
-    public static Sprite Skill(int skill) => Cell(RogueRun.SkillItem(skill) switch
+    public static Sprite Skill(int skill) => Item(RogueRun.SkillItem(skill));
+    public static Sprite Item(ItemType item) => Cell(item switch
     {
         ItemType.BombKick => SkillKick, ItemType.BombPunch => SkillPunch, ItemType.PowerGlove => SkillGlove,
         ItemType.LineBomb => SkillLine, ItemType.DestructiblePass => SkillBlockPass, _ => SkillBombPass

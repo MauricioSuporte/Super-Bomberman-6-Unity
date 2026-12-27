@@ -5,8 +5,12 @@ public sealed class EndlessDirector : MonoBehaviour
 {
     public static EndlessDirector Instance { get; private set; }
 
+    // Late enemies are fast, so everybody gets time to look at the room.
+    const float SafeSeconds = 3f;
+
     GameManager game;
     int most;
+    bool greeted;
 
     public bool Fighting => EndlessRun.State.Phase == EndlessPhase.Fight && !game.IntroIsRunning;
     public int Fallen => Mathf.Max(0, most - game.EnemiesAlive);
@@ -29,7 +33,16 @@ public sealed class EndlessDirector : MonoBehaviour
     void Update()
     {
         most = Mathf.Max(most, game.EnemiesAlive);
-        if (Fighting) EndlessRun.State.seconds += Time.deltaTime;
+        if (!greeted && Fighting) Greet();
+        // Looking for more items after the fight takes time as well.
+        if (EndlessRun.Ticking && !game.IntroIsRunning) EndlessRun.State.seconds += Time.deltaTime;
+    }
+
+    void Greet()
+    {
+        greeted = true;
+        foreach (int id in EndlessRun.State.players)
+            if (DebugItems.Body(id) is { } body && body && body.TryGetComponent<CharacterHealth>(out var health)) health.StartTemporaryInvulnerability(SafeSeconds);
     }
 
     void Cleared() => StartCoroutine(EndlessRun.Cleared(game, most));

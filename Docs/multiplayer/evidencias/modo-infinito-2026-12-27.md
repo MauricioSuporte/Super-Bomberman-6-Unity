@@ -13,6 +13,19 @@
 - O portal abria no escuro e não era visto na rodada noturna. Agora a luz volta quando a rodada acaba.
 - Os botões da tela não respondiam no menu do modo.
 
+## Segunda rodada: biomas, músicas, relógio e portal
+
+Árvore de trabalho sobre `6abbcd013`, protocolo 96.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline, 1 jogador | `RoguePlayCheck -rogueMode endless`: relógio depois da luta, música trocada na pausa, jogador preso no centro do portal com o direcional apertado, biomas, olhos no escuro | Atendido |
+| Offline, 4 jogadores | O mesmo, com proteção de 3 s no início de cada rodada | Atendido até a rodada 27 |
+| Mecanismos | `-rogueMode lab`: iglu, buraco, bola de neve, pinguim e os dois chãos frágeis, no gelo e na floresta | Atendido |
+| Online | Servidor dedicado e dois clientes, 11 rodadas; decorações do gelo e música comparadas com o servidor | Atendido em loopback: 15 e 16 peças ao lado do gelo no servidor e nos dois clientes, mesma música, relógio andando |
+
+Defeito achado: na rodada 25 um inimigo rápido na mesma linha aberta derrubou o jogador em menos de 2 s. Daí a proteção no início.
+
 ## Limites
 
 - Não há ranking online. O recorde fica no perfil de cada jogador.

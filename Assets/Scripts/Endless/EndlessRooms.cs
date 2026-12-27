@@ -11,7 +11,34 @@ public static class EndlessRooms
     public static float Budget(int round, int players) => (4f + round * 1.1f) * (1f + 0.45f * (players - 1));
     public static int Most(int round, int players) => Mathf.Min(EndlessRun.MostFoes, 4 + round / 3 + players - 1);
     // Every few rounds enemies of another world join.
-    public static int Worlds(int round) => Mathf.Min(RogueRun.Worlds, 1 + round / EndlessRun.ThemeEvery);
+    public static int Worlds(int round) => Mathf.Min(RogueRun.Worlds, 1 + round / 5);
+
+    // Every place that a round may be played in, and which of the three sets of colours its rival wears.
+    static readonly (RogueRooms.Biome look, int colours)[] biomes =
+    {
+        (new("16", "16", "16", "16"), 1), (new("17", "17", "17", "17"), 1), (new("8", "8", "8", "8"), 1), (new("14", "14", "14", "14"), 1),
+        (new("19", "19", "19", "19", CustomStage.Effect.Heat), 2), (new("18", "18", "18", "18", CustomStage.Effect.Heat), 2), (new("21", "21", "21", "21", CustomStage.Effect.Heat), 2),
+        (new("22", "22", "22", "22", CustomStage.Effect.Snow), 3), (new("22", "6", "22", "22", CustomStage.Effect.Snow), 3),
+        (new("20", "20", "20", "20"), 3), (new("4", "4", "4", "4"), 3), (new("6", "6", "6", "6"), 3), (new("23", "23", "23", "23"), 3),
+        (new("5", "5", "5", "5"), 1), (new("3", "3", "3", "3"), 2), (new("7", "7", "7", "7"), 2)
+    };
+    public static int Biomes => biomes.Length;
+
+    // The places come like cards of a shuffled deck: all of them before one comes back, and never the same one twice in a row.
+    public static int BiomeOf(int seed, int round)
+    {
+        int leg = round / EndlessRun.ThemeEvery;
+        return Deck(seed, leg / biomes.Length)[leg % biomes.Length];
+    }
+
+    static List<int> Deck(int seed, int turn)
+    {
+        var deck = new List<int>();
+        for (int i = 0; i < biomes.Length; i++) deck.Add(i);
+        RogueRooms.Shuffle(RogueRooms.Dice(seed, turn, 8), deck);
+        if (turn > 0 && Deck(seed, turn - 1)[^1] == deck[0]) deck.Reverse();
+        return deck;
+    }
 
     public static CustomStage Build(int seed, int round, int players, List<string> recent, out string room)
     {
@@ -32,28 +59,28 @@ public static class EndlessRooms
         var drawing = choices[dice.Next(choices.Count)].Mirrored(dice.Next(2) == 0, dice.Next(2) == 0);
         id = drawing.id;
 
-        // A new place every few rounds, and never the same world twice in a row.
-        int leg = round / EndlessRun.ThemeEvery, world = leg % RogueRun.Worlds + 1;
-        var stage = RogueRooms.Raise(drawing, dice, seed + leg / RogueRun.Worlds, world, players);
+        // A new place every few rounds.
+        var (look, colours) = biomes[BiomeOf(seed, round)];
+        var stage = RogueRooms.Raise(drawing, dice, look, players);
         stage.id = stage.adventure = "endless";
-        if (boss) SetBoss(stage, dice, seed, round, world);
+        if (boss) SetBoss(stage, dice, seed, round, colours);
         else
         {
             // One of the last rounds before a boss is played in the dark.
             if (round % EndlessRun.BossEvery == 7 && !stage.Has(CustomStage.Effect.Darkness)) stage.effects |= (int)CustomStage.Effect.Night;
             Cast(stage, drawing, dice, round, players);
         }
-        Hide(stage, dice, round);
+        Hide(stage, dice, seed, round);
         stage.Normalize();
         foreach (var issue in new CustomLayout(stage).Issues)
             if (issue.key != "EnemyNear") return null;
         return stage;
     }
 
-    static void SetBoss(CustomStage stage, System.Random dice, int seed, int round, int world)
+    static void SetBoss(CustomStage stage, System.Random dice, int seed, int round, int colours)
     {
         int step = (round + 1) / EndlessRun.BossEvery;
-        RogueRooms.SetBoss(stage, dice, seed + step, world);
+        RogueRooms.SetBoss(stage, dice, seed + step, colours);
         stage.bossLevel = Mathf.Clamp(step - 1, 0, 2);
         stage.bossLife = Mathf.Min(StageBoss.MaxLife, 2 + step);
     }
@@ -120,8 +147,11 @@ public static class EndlessRooms
         ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb, ItemType.DestructiblePass, ItemType.BombPass, ItemType.FullFire
     };
 
-    // What the blocks keep: two or three basics, a treat every other round, and a heart and an egg now and then.
-    static void Hide(CustomStage stage, System.Random dice, int round)
+    // One heart in every ten rounds. Nobody knows in which one.
+    public static bool HasHeart(int seed, int round) => round % 10 == RogueRooms.Dice(seed, round / 10, 9).Next(10);
+
+    // What the blocks keep: two or three basics, a treat every other round, and an egg now and then.
+    static void Hide(CustomStage stage, System.Random dice, int seed, int round)
     {
         stage.customItems = true;
         var items = new int[GameManager.BattleModeHiddenDropEntries.Length];
@@ -133,7 +163,7 @@ public static class EndlessRooms
         int first = dice.Next(basics.Length);
         for (int i = 0; i < (round < 6 ? 3 : 2); i++) Add(basics[(first + i) % basics.Length]);
         if (round % 2 == 1) Add(treats[dice.Next(round < 6 ? 5 : treats.Length)]);
-        if (round % 4 == 3) Add(ItemType.Heart);
+        if (HasHeart(seed, round)) Add(ItemType.Heart);
         if (round % 5 == 2)
             items[Array.FindIndex(GameManager.BattleModeHiddenDropEntries, entry => entry.Kind == GameManager.BattleModeHiddenDropEntryKind.RandomEggsMin)] =
             items[Array.FindIndex(GameManager.BattleModeHiddenDropEntries, entry => entry.Kind == GameManager.BattleModeHiddenDropEntryKind.RandomEggsMax)] = 1;

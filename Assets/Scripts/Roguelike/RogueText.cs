@@ -18,8 +18,9 @@ public static class RogueText
     public static IEnumerable<string> Keys => texts.Keys;
 
     public static string World(int world) => Get("World" + world);
-    public static string Bomb(RogueBombs.Kind kind) => Get("Bomb" + kind);
-    public static string Fused(RogueBombs.Kind one, RogueBombs.Kind two) => Bomb(one) + " + " + Bomb(two);
+    public static string Bomb(RogueBombs.Kind kind) => Get("BombName", Get("Bomb" + kind));
+    // Two whole names do not fit in one line.
+    public static string Fused(RogueBombs.Kind one, RogueBombs.Kind two) => Get("BombName", Get("Bomb" + one) + " + " + Get("Bomb" + two));
 
     // "Beat 3 elites (1/3)"
     public static string Unlock(string unlock, RogueTally tally)
@@ -36,7 +37,7 @@ public static class RogueText
         RogueBombs.Kind.Control => Get("DetailControl", RogueBombs.ControlDelay(level).ToString("0.##")),
         RogueBombs.Kind.Rubber => Get("DetailRubber", RogueBombs.RubberBounces(level)),
         RogueBombs.Kind.Magnet => Get("DetailMagnet", RogueBombs.MagnetReach(level)),
-        _ => Get("DetailSearch", RogueBombs.SearchReach(level))
+        _ => Get("DetailSearch", RogueBombs.SearchReach(level), UnityEngine.Mathf.RoundToInt(RogueBombs.SearchSpeed(level) * 100f))
     };
 
     static readonly Dictionary<string, (string en, string pt, string es, string ja)> texts = new()
@@ -99,22 +100,25 @@ public static class RogueText
         ["Leaving"] = ("Leaving in {0}...", "Saindo em {0}...", "Saliendo en {0}...", "あと {0}..."),
         ["Fusion"] = ("FUSION! {0}", "FUSÃO! {0}", "¡FUSIÓN! {0}", "ごうせい! {0}"),
         ["Evolved"] = ("{0} is now level {1}", "{0} subiu para o nível {1}", "{0} subió al nivel {1}", "{0} レベル{1}"),
+        ["EliteBonus"] = ("ELITE DEFEATED: +1 LEVEL", "ELITE DERROTADA: +1 NÍVEL", "ÉLITE DERROTADA: +1 NIVEL", "エリート げきは: レベル+1"),
+        ["BossBonus"] = ("RIVAL DEFEATED: +1 LEVEL", "RIVAL DERROTADO: +1 NÍVEL", "RIVAL DERROTADO: +1 NIVEL", "ライバル げきは: レベル+1"),
         ["Level"] = ("Lv {0}", "Nv {0}", "Nv {0}", "Lv {0}"),
         ["Double"] = ("Counts twice.", "Vale por dois.", "Vale por dos.", "2ばい。"),
         ["Full"] = ("Your two bombs are complete.", "Suas duas bombas estão completas.", "Tus dos bombas están completas.", "ボムは かんせい している。"),
         ["Weakest"] = ("You already hold two bombs. The weaker one levels up.", "Você já tem duas bombas. A mais fraca sobe de nível.", "Ya tienes dos bombas. La más débil sube de nivel.", "2しゅるい もっている。よわい ほうが せいちょう。"),
-        ["BombPower"] = ("Power", "Power", "Power", "パワー"),
-        ["BombPierce"] = ("Pierce", "Pierce", "Pierce", "かんつう"),
-        ["BombControl"] = ("Control", "Control", "Control", "リモコン"),
-        ["BombRubber"] = ("Rubber", "Rubber", "Rubber", "ゴム"),
-        ["BombMagnet"] = ("Magnet", "Magnet", "Magnet", "マグネット"),
-        ["BombSearch"] = ("Search", "Search", "Search", "サーチ"),
-        ["DetailPower"] = ("Reaches {0} tiles. Until the fusion, only the first bomb on the floor.", "Alcança {0} casas. Até fundir, só a primeira bomba no chão.", "Alcanza {0} casillas. Hasta fusionar, solo la primera bomba.", "{0}マス とどく。ゆうごうまでは さいしょの ボムだけ。"),
+        ["BombName"] = ("{0} Bomb", "Bomba {0}", "Bomba {0}", "{0} ボム"),
+        ["BombPower"] = ("Power", "Poderosa", "Poderosa", "パワー"),
+        ["BombPierce"] = ("Pierce", "Perfurante", "Perforante", "かんつう"),
+        ["BombControl"] = ("Control", "Remota", "Remota", "リモコン"),
+        ["BombRubber"] = ("Rubber", "de Borracha", "de Goma", "ゴム"),
+        ["BombMagnet"] = ("Magnet", "Magnética", "Magnética", "マグネット"),
+        ["BombSearch"] = ("Search", "Perseguidora", "Rastreadora", "サーチ"),
+        ["DetailPower"] = ("Reaches {0} tiles.", "Alcança {0} casas.", "Alcanza {0} casillas.", "{0}マス とどく。"),
         ["DetailPierce"] = ("Fire goes through {0} block(s).", "O fogo atravessa {0} bloco(s).", "El fuego atraviesa {0} bloque(s).", "ひが ブロックを {0}こ つらぬく。"),
         ["DetailControl"] = ("You choose when. Goes off {0} s after the button.", "Você decide quando. Explode {0} s após o botão.", "Tú decides cuándo. Explota {0} s tras el botón.", "ボタンから {0}びょうで ばくはつ。"),
         ["DetailRubber"] = ("Bounces {0} time(s) when punched or thrown.", "Quica {0} vez(es) ao ser socada ou lançada.", "Rebota {0} vez/veces al golpearla o lanzarla.", "パンチすると {0}かい はねる。"),
         ["DetailMagnet"] = ("Slides to enemies up to {0} tiles away.", "Desliza até inimigos a {0} casas.", "Se desliza hacia enemigos a {0} casillas.", "{0}マス いないの てきに すいよる。"),
-        ["DetailSearch"] = ("Hunts enemies up to {0} tiles away.", "Persegue inimigos a até {0} casas.", "Persigue enemigos a {0} casillas.", "{0}マス いないの てきを おう。"),
+        ["DetailSearch"] = ("Hunts enemies up to {0} tiles away. Speed: {1}%.", "Persegue inimigos a até {0} casas. Velocidade: {1}%.", "Persigue enemigos a {0} casillas. Velocidad: {1}%.", "{0}マス いないの てきを おう。はやさ: {1}%"),
         ["PrizeBasics"] = ("Bomb, Fire or Speed", "Bomba, Fogo ou Velocidade", "Bomba, Fuego o Velocidad", "ボム・ファイヤー・スピード"),
         ["PrizeBomb"] = ("Extra Bomb", "Bomba Extra", "Bomba Extra", "ボムアップ"),
         ["PrizeFire"] = ("Fire Up", "Mais Fogo", "Más Fuego", "ファイヤーアップ"),

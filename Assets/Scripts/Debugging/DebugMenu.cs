@@ -6,7 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Test builds only: L and R together open a list with everything player 1 carries, to change it on the spot.
+// Test builds only: L and R together open and close a list with everything that player carries, to change it on the spot.
 // Online each tester changes their own player and the server applies it, so it only works in a room of a test build.
 public sealed class DebugMenu : RoguePages
 {
@@ -24,6 +24,7 @@ public sealed class DebugMenu : RoguePages
     {
         current = null;
         reading = false;
+        opener = 1;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -34,7 +35,9 @@ public sealed class DebugMenu : RoguePages
         DontDestroyOnLoad(current.gameObject);
     }
 
-    static int Me => NetSync.IsOnline ? BombermanNetworkManager.LocalRoomPlayerId : 1;
+    // Around one sofa it belongs to whoever opened it.
+    static int opener = 1;
+    static int Me => NetSync.IsOnline ? BombermanNetworkManager.LocalRoomPlayerId : opener;
 
     int[] values = Array.Empty<int>();
     int height;
@@ -53,7 +56,9 @@ public sealed class DebugMenu : RoguePages
         var input = PlayerInputManager.Instance;
         if (input == null) return;
         reading = true;
-        bool combo = input.Get(PlayerAction.ActionL) && input.Get(PlayerAction.ActionR) && (input.GetDown(PlayerAction.ActionL) || input.GetDown(PlayerAction.ActionR));
+        int by = Combo(input);
+        bool combo = by > 0;
+        if (combo && !IsOpen) opener = by;
         if (IsOpen)
         {
             if (combo || !DebugItems.Body(Me)) Shut();
@@ -61,6 +66,14 @@ public sealed class DebugMenu : RoguePages
         }
         else if (combo && !GamePauseController.IsPaused && DebugItems.Body(Me) && !(StageIntroTransition.Instance && StageIntroTransition.Instance.IntroRunning)) Show();
         reading = false;
+    }
+
+    // The keyboard or controller of any seat may ask for it.
+    internal static int Combo(PlayerInputManager input)
+    {
+        for (int id = 1; id <= GameSession.MaxPlayerId; id++)
+            if (input.Get(PlayerAction.ActionL, id) && input.Get(PlayerAction.ActionR, id) && (input.GetDown(PlayerAction.ActionL, id) || input.GetDown(PlayerAction.ActionR, id))) return id;
+        return 0;
     }
 
     void Shut()

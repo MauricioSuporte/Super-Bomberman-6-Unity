@@ -93,27 +93,27 @@ namespace StageAssets
                 ? previous.y - speed * Time.deltaTime
                 : Mathf.MoveTowards(previous.y, endY, speed * Time.deltaTime);
             transform.position = current;
-            ApplySweep(previous, current);
+            Sweep(previous, current, damageHalfSize);
             float topY = rollingRenderer != null
                 ? rollingRenderer.bounds.max.y : current.y + damageHalfSize.y;
             if (roomBounds != null ? topY < roomBounds.bounds.min.y : current.y <= endY)
                 FinishRolling();
         }
 
-        private bool IsInSweep(Vector3 position, Vector3 previous, Vector3 current)
+        private static bool IsInSweep(Vector3 position, Vector3 previous, Vector3 current, Vector2 damageHalfSize)
         {
             return Mathf.Abs(position.x - current.x) <= damageHalfSize.x &&
                 position.y >= current.y - damageHalfSize.y &&
                 position.y <= previous.y + damageHalfSize.y;
         }
 
-        private void ApplySweep(Vector3 previous, Vector3 current)
+        // Hurts everybody between two positions of a ball that rolls down.
+        public static void Sweep(Vector3 previous, Vector3 current, Vector2 damageHalfSize)
         {
-            if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
             // Query the entire segment so a slow frame cannot skip a target.
             foreach (CharacterHealth health in FindObjectsByType<CharacterHealth>())
             {
-                if (!health.isActiveAndEnabled || !IsInSweep(health.transform.position, previous, current)) continue;
+                if (!health.isActiveAndEnabled || !IsInSweep(health.transform.position, previous, current, damageHalfSize)) continue;
                 MovementController movement = health.GetComponent<MovementController>();
                 if (movement != null)
                 {
@@ -137,7 +137,7 @@ namespace StageAssets
                 health.TakeDamage(1);
             }
             foreach (CoreMechanismsDestructible core in FindObjectsByType<CoreMechanismsDestructible>())
-                if (IsInSweep(core.transform.position, previous, current)) core.PlayDeath();
+                if (IsInSweep(core.transform.position, previous, current, damageHalfSize)) core.PlayDeath();
         }
 
         public void CancelRollIfRunning()

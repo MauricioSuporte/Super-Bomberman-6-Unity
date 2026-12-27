@@ -61,6 +61,21 @@ Online, os tratores foram vistos na tela de um cliente. O terremoto e a rajada d
 
 O menu de debug online só é aceito por um servidor de homologação. Não foi exercitado num servidor de homologação real.
 
+## Quarta rodada: uma bomba, um poder
+
+Árvore de trabalho sobre `6abbcd013`, protocolo 96.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline | `RoguePlayCheck -rogueMode bombs`: Search primeiro e Control depois; o botão só detona a segunda; a primeira estoura no próprio pavio; fusões | Atendido |
+| Offline | `-rogueMode seats`: personagem aberto só neste modo, escolha guardada à parte, roupas com L e R | Atendido |
+| Offline | `-rogueMode extras` com controle e teclado virtuais: menu de debug abre e fecha com L+R, muda valores e fecha com B | Atendido. Antes só o toque funcionava: a leitura das teclas parava enquanto o próprio menu estava aberto |
+| Offline | `-rogueMode tour`: 18 salas, pausa, cartão de nível, decorações do gelo, telas nos quatro idiomas | Atendido |
+| Online | Servidor dedicado e dois clientes, 12 salas, elite, chefe, derrota, nova run | Atendido em loopback, 13 salas |
+| Testes | EditMode completo: 3333 testes, 3306 aprovados. `OldSaveKeepsPixelPerfectFullscreenAndBlackBars` já falhava antes. `Tools/RoomDirectory` 39, `Tools/Ci` 249, `check_rooms.py` e `simulate.py --check` | Atendido, com a falha anterior anotada |
+
+O cartão do Discord não foi visto no cliente real: as seis imagens novas de `Docs/discord` precisam ser enviadas ao portal do Discord com o nome do arquivo como chave.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

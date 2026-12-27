@@ -1248,8 +1248,15 @@ public partial class BombController : MonoBehaviour
         bomb.Rogue = nextRogue;
         bomb.IsExtra = twinOf != null;
         if (bomb.TryGetComponent<MagnetBomb>(out var magnet)) magnet.SetReach(RogueBombs.MagnetReach(nextRogue.Level(RogueBombs.Kind.Magnet)));
-        if (bomb.TryGetComponent<SearchBomb>(out var search)) search.SetReach(RogueBombs.SearchReach(nextRogue.Level(RogueBombs.Kind.Search)));
+        if (bomb.TryGetComponent<SearchBomb>(out var search)) search.SetPower(RogueBombs.SearchReach(nextRogue.Level(RogueBombs.Kind.Search)), RogueBombs.SearchSpeed(nextRogue.Level(RogueBombs.Kind.Search)));
         RogueBombs.Dress(bomb, nextRogue.Look);
+    }
+
+    bool HasRogueBombOut(RogueBombs.Kind kind)
+    {
+        foreach (var bomb in Bomb.ActiveBombs)
+            if (bomb && !bomb.HasExploded && bomb.Owner == this && bomb.Rogue != null && bomb.Rogue.first == kind) return true;
+        return false;
     }
 
     internal void LeaveRogueTwin(Bomb bomb, Vector2 place)
@@ -1282,7 +1289,12 @@ public partial class BombController : MonoBehaviour
         if (RogueRun.Active && RogueRun.Player(playerId) is { } build)
         {
             // A twin repeats the bomb that left it. Everything else asks the build of the player.
-            nextRogue = twinOf ?? RogueBombs.Next(build, assumeActiveBomb || HasAnyAliveBombOwnedByMe());
+            nextRogue = twinOf ?? RogueBombs.Next(build, HasRogueBombOut);
+            if (assumeActiveBomb && twinOf == null)
+            {
+                var before = nextRogue.first;
+                nextRogue = RogueBombs.Next(build, kind => kind == before || HasRogueBombOut(kind));
+            }
             nextRogue.blast = RogueCombat.NewBlast(playerId, !HasAnyAliveBombOwnedByMe());
             canUsePowerNow = nextRogue.Has(RogueBombs.Kind.Power);
             controlEnabled = nextRogue.Has(RogueBombs.Kind.Control);

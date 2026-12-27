@@ -415,23 +415,73 @@ public sealed class RogueDirector : MonoBehaviour
     }
 
     // The closest open place, away from the ones already taken and from the players.
-    public static int OpenCell(int middle, int shift, HashSet<int> used)
+    public static int OpenCell(int middle, int shift, HashSet<int> used, bool apart = false)
     {
+        if (apart && Instance)
+        {
+            var starts = new List<int>();
+            foreach (var player in Instance.Standing()) starts.Add(Instance.CellOf(player.transform.position));
+            foreach (bool spaced in new[] { true, false })
+                if (Closest(cell => !(spaced && Touches(cell, used)) && StaysReachable(cell, used, starts, (x, y) => Instance.Open(x, y) && !Instance.map.HasFootprint(x, y)), out int found)) return found;
+        }
+        Closest(_ => true, out int any);
+        return any;
+
+        bool Closest(System.Predicate<int> fits, out int best)
+        {
         var players = new List<Vector2>();
         if (Instance) foreach (var player in Instance.Standing()) players.Add(player.transform.position);
-        int width = CustomStage.Width, wantX = Mathf.Clamp(middle % width + shift, 0, width - 1), wantY = middle / width, best = middle;
+        int width = CustomStage.Width, wantX = Mathf.Clamp(middle % width + shift, 0, width - 1), wantY = middle / width;
+        best = middle;
         float bestScore = float.MaxValue;
         for (int cell = 0; cell < CustomStage.Cells; cell++)
         {
             int x = cell % width, y = cell / width;
             if (used.Contains(cell) || Instance && (!Instance.Open(x, y) || Instance.map.HasFootprint(x, y) || !Instance.map.Reaches(x, y))) continue;
             float score = (x - wantX) * (x - wantX) + (y - wantY) * (y - wantY) * 1.1f + Crowd(cell, players);
-            if (score >= bestScore) continue;
+            if (score >= bestScore || !fits(cell)) continue;
             bestScore = score;
             best = cell;
         }
+        if (bestScore == float.MaxValue) return false;
         used.Add(best);
-        return best;
+        return true;
+        }
+    }
+
+    int CellOf(Vector3 place)
+    {
+        var tile = game.groundTilemap.WorldToCell(place) - BattleArenaLayout.Origin;
+        return Mathf.Clamp(-tile.y, 0, CustomStage.Height - 1) * CustomStage.Width + Mathf.Clamp(tile.x, 0, CustomStage.Width - 1);
+    }
+
+    public static bool Touches(int cell, IEnumerable<int> others)
+    {
+        foreach (int other in others)
+            if (Mathf.Abs(other % CustomStage.Width - cell % CustomStage.Width) <= 1 && Mathf.Abs(other / CustomStage.Width - cell / CustomStage.Width) <= 1) return true;
+        return false;
+    }
+
+    // True when somebody can walk to this cell and to all the others without stepping on any of them on the way.
+    public static bool StaysReachable(int cell, HashSet<int> others, List<int> starts, System.Func<int, int, bool> open)
+    {
+        const int width = CustomStage.Width;
+        var seen = new HashSet<int>(starts);
+        var queue = new Queue<int>(starts);
+        int left = others.Count + 1;
+        var met = new HashSet<int>();
+        while (queue.Count > 0)
+        {
+            int here = queue.Dequeue(), x = here % width, y = here / width;
+            foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+            {
+                int next = ny * width + nx;
+                if (nx < 0 || ny < 0 || nx >= width || ny >= CustomStage.Height || !open(nx, ny) || !seen.Add(next)) continue;
+                if (next == cell || others.Contains(next)) met.Add(next);
+                else queue.Enqueue(next);
+            }
+        }
+        return met.Count == left;
     }
 
     // ----- After the fight -----

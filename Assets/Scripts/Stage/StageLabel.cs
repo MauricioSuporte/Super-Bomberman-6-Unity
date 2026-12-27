@@ -228,12 +228,14 @@ public class StageLabel : MonoBehaviour
             : AdventureSession.Active ? NoWrap(CustomArena.Testing ? StageText.LeaveTest : StageText.Get("LeaveAdventure"))
             : NoWrap(text.ReturnToWorldMap);
 
-        string retSecondOption = FormatPauseOption(secondOptionText, selectedIndex == 1);
+        int music = EndlessRun.Active ? 1 : 0;
+        string song = music == 0 ? "" : FormatPauseOption(NoWrap(EndlessText.Get("Song", $"< {EndlessText.Get("Song" + EndlessRun.State.song)} >")), selectedIndex == 1);
+        string retSecondOption = FormatPauseOption(secondOptionText, selectedIndex == 1 + music);
 
         string titleText = NoWrap(text.ReturnToTitle);
-        string retTitle = FormatPauseOption(titleText, selectedIndex == 2);
+        string retTitle = FormatPauseOption(titleText, selectedIndex == 2 + music);
 
-        pauseWindowOptionsWidth = MeasureLargestPauseOptionWidth(resume, retSecondOption, retTitle);
+        pauseWindowOptionsWidth = MeasureLargestPauseOptionWidth(resume, song, retSecondOption, retTitle);
 
         stageText.text =
             "<align=center>" +
@@ -241,6 +243,7 @@ public class StageLabel : MonoBehaviour
             $"<size={S(SizeStageNumber)}><color=#E8E8E8>{stageNumber}</color></size>\n" +
             $"<size={S(SizePauseTitle)}><color=#3392FF>{text.Pause}</color></size>\n\n" +
             $"<size={S(SizeMenuItem)}>{resume}</size>\n" +
+            (music == 0 ? "" : $"<size={S(SizeMenuItem)}>{song}</size>\n") +
             $"<size={S(SizeMenuItem)}>{retSecondOption}</size>\n" +
             $"<size={S(SizeMenuItem)}>{retTitle}</size>" +
             "</align>";

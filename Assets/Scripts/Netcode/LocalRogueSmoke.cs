@@ -112,18 +112,47 @@ namespace Assets.Scripts.Netcode
             Application.Quit(0);
         }
 
+        // What stands beside the ice, by its pictures. A client that built it twice would show more than the server.
+        static int Decor()
+        {
+            var sheets = new HashSet<Texture>();
+            foreach (var piece in Resources.Load<StageDecor>("StageEditor/Frames/Decor 22").pieces)
+                foreach (var picture in piece.prefab.GetComponentsInChildren<SpriteRenderer>(true)) if (picture.sprite) sheets.Add(picture.sprite.texture);
+            int count = 0;
+            foreach (var sprite in FindObjectsByType<SpriteRenderer>()) if (sprite.enabled && sprite.sprite && sheets.Contains(sprite.sprite.texture)) count++;
+            return count;
+        }
+
         static bool RoundReady(int round) => EndlessRun.Active && EndlessRun.State.round == round && SceneManager.GetActiveScene().name == AdventureSession.SceneName &&
             EndlessDirector.Instance && EndlessDirector.Instance.Fighting && EndlessRun.State.players.TrueForAll(id => DebugItems.Body(id));
 
+        // The water and the pieces beside the ice are what a client can draw wrong, so the game has to pass there.
+        static int SeedWithSwampAndIce()
+        {
+            for (int seed = 77; ; seed++)
+            {
+                bool swamp = false, ice = false;
+                for (int round = 0; round < 9; round += EndlessRun.ThemeEvery)
+                {
+                    var stage = EndlessRooms.Build(seed, round, 2, new List<string>(), out _);
+                    swamp |= stage.ground == QuickRooms.SwampGround;
+                    ice |= stage.frame == "22";
+                }
+                if (swamp && ice) return seed;
+            }
+        }
+
         IEnumerator DecideEndless()
         {
-            EndlessRun.CheckSeed = 77; // The first rounds are in the swamp.
+            EndlessRun.CheckSeed = SeedWithSwampAndIce();
             yield return Until(() => EndlessRun.Active, 180f, "start");
             for (int round = 0; round < rooms; round++)
             {
                 int now = round;
                 yield return Until(() => RoundReady(now), 40f, "round " + round);
                 yield return new WaitForSecondsRealtime(2f);
+                if (round == 1) EndlessRun.ChangeSong(1);
+                Say($"server round={round} decor={Decor()} song={EndlessRun.Playing}");
                 float end = Time.realtimeSinceStartup + 25f;
                 while (EndlessRun.State.Phase == EndlessPhase.Fight && Time.realtimeSinceStartup < end)
                 {
@@ -190,6 +219,7 @@ namespace Assets.Scripts.Netcode
                     if (door && sprite.sprite.texture == door.texture) exits++;
                     if (sprite.sharedMaterial && sprite.sharedMaterial.shader.name.EndsWith("PlayerWaterSubmersion")) wet++;
                 }
+                if (state.Phase == EndlessPhase.Clear) Say($"client extra round={state.round} decor={Decor()} song={EndlessRun.Playing} clock={state.seconds:0}");
                 Say($"client round={state.round} phase={state.Phase} stage={Hash(AdventureSession.Stage.ToJson())} hud={FindAnyObjectByType<EndlessHud>() != null} foes={foes} portal={exits > 0} swamp={QuickRooms.Swamp} wet={wet}");
                 Shoot($"round{state.round + 1:00}-{state.Phase}");
                 if (!debugged && state.Phase == EndlessPhase.Fight) { debugged = true; NetworkClient.Send(new DebugItemRequest { item = 0, step = 1 }); }

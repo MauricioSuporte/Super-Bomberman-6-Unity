@@ -16,6 +16,8 @@ namespace StageAssets
         private const float MinimumRoomLaunchGapSeconds = 3f;
         private const float MaximumRoomLaunchGapSeconds = 5f;
         private const float ExplosionSeconds = 0.5f;
+        // The cross flashes when the rocket is about to hit the ground.
+        private const float FlashSeconds = 1.25f;
 
         [Header("Penguin")]
         [SerializeField] private AnimatedSpriteRenderer penguin;
@@ -253,6 +255,8 @@ namespace StageAssets
                 Show(target, true);
                 Move(target, impactPosition);
             }
+            if (flightPhase is 2 or 3 && target.idle && flightAge >= AscentSeconds + TargetWarningSeconds - FlashSeconds)
+                target.idle = false;
             float descentStartsAt = AscentSeconds + TargetWarningSeconds - DescentSeconds;
             if (flightAge >= descentStartsAt && flightPhase == 2)
             {
@@ -385,6 +389,7 @@ namespace StageAssets
             Show(ascendShadow, false);
             Show(descend, false);
             Show(target, false);
+            target.idle = true;
             Show(explosion, false);
         }
 

@@ -110,6 +110,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
     {
         RogueFoeBody.Adopt(this);
         QuickRooms.Wade(this);
+        EnemyEyes.Show(this);
         if (!campaignDifficultyModifiersApplied && EnemyTemper.Hurries(this))
         {
             campaignDifficultyModifiersApplied = true;

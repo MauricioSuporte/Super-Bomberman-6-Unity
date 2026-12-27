@@ -327,6 +327,8 @@ public partial class GamePauseController : MonoBehaviour
         BeginExitToScene(StageTestPlay.EditorScene, false, false, false, endBattleMatch: true);
     }
 
+    static int MusicRow => EndlessRun.Active ? 1 : 0;
+
     void TickPauseMenu()
     {
         if (NetSync.IsOnline && !NetSync.IsServer)
@@ -338,7 +340,9 @@ public partial class GamePauseController : MonoBehaviour
         bool testing = CustomArena.Testing;
         bool confirmPressed = IsStartPressed() || testing && TryGetAnyPlayerDown(PlayerAction.ActionA, out _);
         bool isBattleModeStage = IsBattleModeStageActive;
-        int menuOptionCount = isBattleModeStage ? 4 : 3;
+        // The endless mode offers another song before the ways out.
+        int extra = MusicRow;
+        int menuOptionCount = isBattleModeStage ? 4 : 3 + extra;
 
         if (!confirmReturn)
         {
@@ -353,6 +357,16 @@ public partial class GamePauseController : MonoBehaviour
             if (TryGetAnyPlayerDown(PlayerAction.MoveDown, out _))
             {
                 menuIndex = Wrap(menuIndex + 1, menuOptionCount);
+                PlayMoveSfx();
+                RefreshPauseUI();
+                return;
+            }
+
+            if (extra > 0 && menuIndex == 1)
+            {
+                int step = confirmPressed || TryGetAnyPlayerDown(PlayerAction.MoveRight, out _) ? 1 : TryGetAnyPlayerDown(PlayerAction.MoveLeft, out _) ? -1 : 0;
+                if (step == 0) return;
+                EndlessRun.ChangeSong(step);
                 PlayMoveSfx();
                 RefreshPauseUI();
                 return;
@@ -388,7 +402,7 @@ public partial class GamePauseController : MonoBehaviour
                 }
                 else
                 {
-                    if (menuIndex == 1)
+                    if (menuIndex == 1 + extra)
                         confirmTarget = IsBossRushGameplayActive ? PauseExitTarget.BossRush : PauseExitTarget.WorldMap;
                     else
                         confirmTarget = PauseExitTarget.TitleScreen;
@@ -430,9 +444,9 @@ public partial class GamePauseController : MonoBehaviour
                     menuIndex = 2;
                 else if (confirmTarget == PauseExitTarget.BossRush ||
                          confirmTarget == PauseExitTarget.WorldMap)
-                    menuIndex = 1;
+                    menuIndex = 1 + extra;
                 else
-                    menuIndex = isBattleModeStage ? 3 : 2;
+                    menuIndex = isBattleModeStage ? 3 : 2 + extra;
 
                 PlayBackConfirmSfx();
                 RefreshPauseUI();

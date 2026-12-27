@@ -6,9 +6,18 @@ Rodadas sem fim: o objetivo é chegar o mais longe possível. É um modo separad
 
 - Valem as regras do Normal Game: uma explosão tira uma vida, os blocos escondem itens e o que foi coletado fica para a rodada seguinte.
 - O jogo começa com o básico e uma vida. Quem cai volta na rodada seguinte com o que tinha ao entrar. A partida acaba quando todos caem.
-- Quando o último inimigo cai, o portal abre no centro da arena (ou na casa livre mais perto, longe de quem está em pé). O jogador recolhe os itens com calma e entra quando quiser. Não há dança nem apresentação: a tela apaga em 0,25 s e a próxima rodada já começa jogando. Em grupo, o primeiro a entrar leva todos.
+- O último inimigo cai sem aviso e sem som: o som do portal basta. O portal abre no centro da arena (ou na casa livre mais perto, longe de quem está em pé). O jogador recolhe os itens com calma e entra quando quiser. Não há dança nem apresentação: a tela apaga em 0,25 s e a próxima rodada já começa jogando. Em grupo, o primeiro a entrar leva todos. Quem entra fica preso no centro do portal, como no jogo normal.
+- Cada rodada começa com 3 s de proteção: um inimigo rápido na mesma linha derrubava o jogador antes de ele olhar a sala.
+- O tempo corre até alguém entrar no portal, porque coletar itens também fortalece.
 - Morrer depois de vencer a rodada encerra a partida, mas a rodada conta.
-- A cada 10 rodadas há um bomber rival. A cada 5 muda o cenário. A rodada 8 de cada dezena é no escuro, quando o desenho da sala permite.
+- A cada 10 rodadas há um bomber rival. A cada 3 muda o cenário: 16 biomas em ordem sorteada pela semente (`EndlessRooms.BiomeOf`), sem repetir antes de todos passarem. A dificuldade não depende do bioma. A rodada 8 de cada dezena é no escuro, quando o desenho da sala permite.
+
+- Um coração a cada 10 rodadas, numa delas ao acaso (`HasHeart`).
+- No escuro, todo inimigo mostra os olhos (`EnemyEyes`, `StageEditor/Eyes.json`).
+
+## Música
+
+O salão, as quatro músicas das rodadas e a do rival são próprias (`Tools/Roguelike/make_endless_songs.py`). No automático mudam a cada 3 rodadas. No menu de pausa o jogador escolhe outra; online quem escolhe é o servidor, e a escolha viaja em `EndlessState.song`.
 
 ## Dificuldade (`EndlessRooms`, `EndlessRun`)
 

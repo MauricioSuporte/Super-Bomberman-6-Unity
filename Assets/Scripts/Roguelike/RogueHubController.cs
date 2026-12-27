@@ -47,14 +47,20 @@ public sealed class RogueHubController : RoguePages
 
     // The selection of a room is the same as in the other modes. What a character does here goes under it.
     Card gift;
+    RectTransform giftBag;
+    string giftOf = "";
 
     void ShowGift()
     {
         var menu = BomberSkinSelectMenu.Embedded;
         int id = Assets.Scripts.Netcode.BombermanNetworkManager.LocalRoomPlayerId;
         var item = menu && menu.TryGetChoice(id, out var character) ? RogueContent.Character(character) : null;
-        if (item == null) { gift?.root.gameObject.SetActive(false); return; }
-        gift ??= new Card(ui, ui.root, new Rect(12f, 162f, 232f, 34f));
+        if (item == null) { gift?.root.gameObject.SetActive(false); if (giftBag) giftBag.gameObject.SetActive(false); return; }
+        gift ??= new Card(ui, ui.root, new Rect(12f, 154f, 232f, 26f));
+        if (!giftBag) giftBag = ui.Group("Bag", ui.root, new Rect(12f, 181f, 232f, 17f));
+        giftBag.gameObject.SetActive(true);
+        giftBag.SetAsLastSibling();
+        if (giftOf != item.id) { giftOf = item.id; Bag(giftBag, item); }
         gift.root.gameObject.SetActive(true);
         gift.root.SetAsLastSibling();
         gift.Say(item.Name, item.Description);
@@ -83,7 +89,13 @@ public sealed class RogueHubController : RoguePages
     void Fit(int id)
     {
         var saved = PlayerPersistentStats.Get(id);
-        if (Mine.Has(RogueContent.Character(saved.Character)) && UnlockProgress.IsCharacterUnlocked(saved.Character)) return;
+        // What opens here has nothing to do with the achievements, so this mode remembers a choice of its own.
+        if (Mine.Remembers(id)) (saved.Character, saved.Skin) = ((BomberCharacter)Mine.characters[id - 1], (BomberSkin)Mine.skins[id - 1]);
+        if (BomberSkinResourceCatalog.IsAvailableCharacter(saved.Character) && Mine.Has(RogueContent.Character(saved.Character)))
+        {
+            saved.Skin = BomberSkinResourceCatalog.NormalizeGeneratedSkin(saved.Character, saved.Skin);
+            return;
+        }
         saved.Character = BomberCharacter.Bomberman;
         saved.Skin = BomberSkinResourceCatalog.NormalizeGeneratedSkin(saved.Character, (BomberSkin)id);
     }
@@ -148,7 +160,7 @@ public sealed class RogueHubController : RoguePages
     void OpenHome()
     {
         var page = OpenScreen("Title");
-        page.back = () => Leave(() => { TitleScreenSkip.SkipNextIntro = true; SceneManager.LoadScene("TitleScreen"); });
+        page.back = () => Leave(() => { PlayerPersistentStats.RestoreSelections(); TitleScreenSkip.SkipNextIntro = true; SceneManager.LoadScene("TitleScreen"); });
         Wallet(page);
         ui.Label(page.root, new Rect(12f, 32f, 170f, 12f), Mine.tally.best > 0 ? RogueText.Get("Best", $"{(Mine.tally.best - 1) / 6 + 1}-{(Mine.tally.best - 1) % 6 + 1}") : "", 7f, TextAlignmentOptions.Left, StageUi.Soft);
 
@@ -210,54 +222,106 @@ public sealed class RogueHubController : RoguePages
         var page = OpenScreen("Characters");
         ui.Label(page.root, new Rect(12f, 30f, 150f, 12f), RogueText.Get("Player", id), 7f, TextAlignmentOptions.Left, StageUi.Soft);
         var saved = PlayerPersistentStats.Get(id);
-        var card = new Card(ui, page.root, new Rect(12f, 150f, 232f, 52f));
+        var card = new Card(ui, page.root, new Rect(12f, 150f, 232f, 37f));
+        var bag = ui.Group("Bag", page.root, new Rect(12f, 188f, 232f, 17f));
+        // The same cursor as in the other selections, with its L / R for the colours.
+        var cursor = ui.Group("Cursor", page.root, new Rect(0f, 0f, 32f, 32f)).gameObject.AddComponent<BomberPortraitSelectionCursor>();
+        cursor.Initialize(id);
         var start = saved.Character;
         StageWidget first = null;
+        var skins = new Dictionary<StageWidget, (BomberCharacter character, BomberSkin skin)>();
+        void Point(StageWidget widget)
+        {
+            if (widget == null || !skins.TryGetValue(widget, out var one)) { cursor.gameObject.SetActive(false); return; }
+            cursor.gameObject.SetActive(true);
+            cursor.transform.SetAsLastSibling();
+            StageUi.Place((RectTransform)cursor.transform, new Rect(widget.area.x + 2f, widget.area.y + 4f, 32f, 32f));
+            cursor.Refresh(one.character, one.skin, new Vector2(32f, 32f));
+        }
         for (int i = 0; i < RogueContent.Characters.Length; i++)
         {
             var item = RogueContent.Characters[i];
             var character = CharacterOf(item.id);
-            bool open = Mine.Has(item), here = UnlockProgress.IsCharacterUnlocked(character);
+            bool open = Mine.Has(item);
             int skin = character == start ? (int)saved.Skin : id;
             var widget = page.Add(new Rect(12f + i % 6 * 39f, 44f + i / 6 * 52f, 36f, 48f), null, Portrait(item.id, skin), null, StageUi.Panel);
             StageUi.Place(widget.icon.rectTransform, new Rect(2f, 4f, 32f, 32f));
-            if (!open || !here)
+            if (!open)
             {
                 widget.icon.color = new Color(0f, 0f, 0f, 0.75f);
                 ui.Picture(widget.rect, new Rect(10f, 12f, 16f, 16f), RogueArt.Get(RogueArt.Mark.Lock));
                 ui.Box(widget.rect, new Rect(3f, 39f, 30f, 5f), StageUi.Off, true);
                 ui.Box(widget.rect, new Rect(4f, 40f, Mathf.Max(1f, 28f * RogueProfile.Progress(item.unlock, Mine.tally)), 3f), StageUi.Gold, true);
-                widget.focused = () => card.Say(item.Name + "   " + RogueText.Get("Locked"),
-                    item.Description + "\n" + (open ? "" : RogueText.Unlock(item.unlock, Mine.tally)));
+                widget.focused = () =>
+                {
+                    card.Say(item.Name + "   " + RogueText.Get("Locked"), item.Description + "\n" + RogueText.Unlock(item.unlock, Mine.tally));
+                    Bag(bag, item);
+                };
                 widget.press = () => Play(Sound.Denied);
                 continue;
             }
-            widget.focused = () => card.Say(item.Name, $"{RogueText.Get("Passive")}: {item.Description}\n{Numbers(item)}");
-            // Left and right walk between faces, a press takes one. The same face again changes its clothes.
-            widget.press = () =>
+            skins[widget] = (character, BomberSkinResourceCatalog.NormalizeGeneratedSkin(character, (BomberSkin)skin));
+            widget.focused = () =>
             {
-                if (saved.Character == character) saved.Skin = (BomberSkin)StageBoss.NextSkin((int)character, (int)saved.Skin, 1);
-                else saved.Skin = BomberSkinResourceCatalog.NormalizeGeneratedSkin(character, (BomberSkin)id);
-                saved.Character = character;
-                PlayerPersistentStats.SaveSelectedSkin(id);
-                widget.icon.sprite = HudCharacterPortraitCatalog.LoadSelection(character, saved.Skin, 0);
+                card.Say(item.Name, $"{RogueText.Get("Passive")}: {item.Description}");
+                Bag(bag, item);
             };
+            // The directions walk between faces, L and R change the clothes, and a press takes who stands there.
+            widget.press = () => Wear(widget);
             widget.refresh = one => one.Show(true, saved.Character == character);
             widget.refresh(widget);
             if (character == start) first = widget;
         }
+        void Wear(StageWidget widget)
+        {
+            (saved.Character, saved.Skin) = skins[widget];
+            Mine.Remember(id, saved.Character, saved.Skin);
+            SaveSystem.SavePersonalProfile();
+        }
+        page.animate += _ =>
+        {
+            Point(page.Focus);
+            var input = PlayerInputManager.Instance;
+            int step = input == null || page.Focus == null ? 0 : (input.AnyGetDown(PlayerAction.ActionR) ? 1 : 0) - (input.AnyGetDown(PlayerAction.ActionL) ? 1 : 0);
+            if (step == 0 || !skins.TryGetValue(page.Focus, out var one)) return;
+            one.skin = (BomberSkin)StageBoss.NextSkin((int)one.character, (int)one.skin, step);
+            skins[page.Focus] = one;
+            page.Focus.icon.sprite = HudCharacterPortraitCatalog.LoadSelection(one.character, one.skin, 0);
+            if (saved.Character == one.character) Wear(page.Focus);
+            Play(Sound.Move);
+        };
         if (first != null) page.SetFocus(first);
         else page.FocusFirst();
     }
 
-    // What this character begins a run with, together with the workshop.
-    string Numbers(RogueItem character)
+    // What this character begins a run with, together with the workshop: the picture of each item and how many.
+    void Bag(RectTransform row, RogueItem character)
     {
+        for (int i = row.childCount - 1; i >= 0; i--) Destroy(row.GetChild(i).gameObject);
+        ui.Window(row, new Rect(0f, 0f, row.sizeDelta.x, row.sizeDelta.y), StageUi.Glass);
         var stats = new RogueStats().Add(character.effects);
         foreach (string id in Mine.upgrades) stats.Add(RogueContent.Find(RogueContent.Upgrades, id)?.effects);
-        string line = $"{RogueText.Get("PrizeBomb")} {Mathf.Max(1, 1 + stats.Whole(RogueStat.bombs))}   {RogueText.Get("PrizeFire")} {Mathf.Max(1, 1 + stats.Whole(RogueStat.fire))}   " +
-            $"{RogueText.Get("PrizeSpeed")} {1 + stats.Whole(RogueStat.speed)}   {RogueText.Get("PrizeHeart")} {1 + stats.Whole(RogueStat.hearts)}";
-        return line + (stats.Has(RogueStat.damage) ? $"   {RogueText.Get("PrizeDamage")} +{stats.Whole(RogueStat.damage)}%" : "");
+        float x = 3f;
+        void Show(Sprite sprite, string count)
+        {
+            if (x > row.sizeDelta.x - 16f) return;
+            ui.Picture(row, new Rect(x, 1.5f, 14f, 14f), sprite);
+            x += 15f;
+            if (count.Length == 0) return;
+            ui.Label(row, new Rect(x, 2f, 24f, 13f), count, 7f, TextAlignmentOptions.Left, StageUi.Focus);
+            x += 4f + count.Length * 6f;
+        }
+        Show(RogueArt.Prize(RoguePrize.Bomb), Mathf.Max(1, 1 + stats.Whole(RogueStat.bombs)).ToString());
+        Show(RogueArt.Prize(RoguePrize.Fire), Mathf.Max(1, 1 + stats.Whole(RogueStat.fire)).ToString());
+        Show(RogueArt.Prize(RoguePrize.Speed), (1 + stats.Whole(RogueStat.speed)).ToString());
+        Show(RogueArt.Prize(RoguePrize.Heart), (1 + stats.Whole(RogueStat.hearts)).ToString());
+        if (stats.Has(RogueStat.damage)) Show(RogueArt.Get(RogueArt.Mark.Damage), "+" + stats.Whole(RogueStat.damage) + "%");
+        foreach (var item in RogueRun.StartItems(stats)) Show(RogueArt.Item(item), "");
+        if (stats.Has(RogueStat.startEgg)) Show(RogueArt.Prize(RoguePrize.Egg), "");
+        if (stats.Has(RogueStat.startBomb)) Show(RogueArt.Prize(RoguePrize.Special), "?");
+        if (stats.Has(RogueStat.startRelic)) Show(RogueArt.Prize(RoguePrize.Relic), stats.Whole(RogueStat.startRelic).ToString());
+        if (stats.Has(RogueStat.rerolls)) Show(RogueArt.Get(RogueArt.Mark.Star), stats.Whole(RogueStat.rerolls).ToString());
+        if (stats.Has(RogueStat.revive)) Show(RogueArt.Get(RogueArt.Mark.FirstBare, 3), "+" + stats.Whole(RogueStat.revive));
     }
 
     void OpenWorkshop()

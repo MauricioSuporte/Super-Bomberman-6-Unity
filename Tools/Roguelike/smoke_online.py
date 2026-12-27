@@ -37,6 +37,16 @@ def check_endless(args, logs, problems):
         if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both games")
         # A build without the updater channel is not a test build, so the server must ignore the debug menu.
         if "client debug" in logs[name]: problems.append(f"{name}: the debug menu works outside the test environment")
+    # The song chosen in the pause and the pieces beside the ice come from the server, neither missing nor doubled.
+    server = {int(number): (int(decor), song) for number, decor, song in re.findall(r"server round=(\d+) decor=(\d+) song=(\d+)", logs["server"])}
+    if not any(decor for decor, _ in server.values()): problems.append("the server never raised the pieces of the ice")
+    for name in ("client-1", "client-2"):
+        extra = re.findall(r"client extra round=(\d+) decor=(\d+) song=(\d+) clock=(\d+)", logs[name])
+        if not extra: problems.append(f"{name}: no song nor pieces reported")
+        for number, decor, song, clock in extra:
+            if int(number) not in server: continue
+            if server[int(number)] != (int(decor), song): problems.append(f"{name} round {number}: decor and song {(int(decor), song)}, server {server[int(number)]}")
+            if int(number) > 0 and int(clock) == 0: problems.append(f"{name} round {number}: the clock stands still")
     for key, both in drawings.items():
         if len({tuple(stages) for stages in both.values()}) > 1: problems.append(f"round {key}: the peers have different drawings")
 

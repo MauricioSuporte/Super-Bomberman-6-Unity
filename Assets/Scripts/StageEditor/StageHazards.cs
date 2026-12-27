@@ -12,29 +12,30 @@ using Random = UnityEngine.Random;
 public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHandler, IDestructibleTileHandler
 {
     internal const byte Feedback = 17;
-    internal enum Act : byte { Crack, Sink, Mend, Slide, Shock, Rocket, Post, Barrel, Roof, Bolt, Gust, Quake, Fire, Farewell, Restore }
+    internal enum Act : byte { Crack, Sink, Mend, Slide, Shock, Rocket, Post, Barrel, Roof, Bolt, Gust, Quake, Fire, Farewell, Snow, Restore }
 
     internal const int ExplosiveRadius = 5;
     // Penguins and igloo roofs stand half a cell higher, as in stage 3-5.
     internal const float TallLift = 0.5f;
-    const float ExplosiveDelay = 0.1f, SlideSeconds = 0.5f, HoleSeconds = 15f;
+    const float ExplosiveDelay = 0.1f, SlideSeconds = 0.5f, HoleSeconds = 15f, FillFrame = 0.07f;
     const float ShockWarning = 1f, ShockSeconds = 2f;
-    const float RocketRise = 1f, RocketImpact = 6f, PenguinPreparation = 1f, RocketNotice = 3f;
+    const float RocketRise = 1f, RocketImpact = 6f, PenguinPreparation = 1f, RocketNotice = 3f, MarkFlash = 1.25f;
     const float BarrelBounce = 0.7f, BarrelDrop = 3f, BarrelHeight = 0.75f, BarrelStun = 2f;
 
     public TileBase[] ice; // The fragile floor of an ice stage: whole, cracked and broken.
     public TileBase fragile, cracked, hole, push, pole, poleLit, explosive, rocketBlock, blocker;
     public TileBase[] barrelWhole, barrelBare, igloo;
     public Sprite[] lightning, rocketUp, rocketDown, rocketBoom, rocketTarget, penguinStand, penguinLaunch, penguinReload,
-        dartUp, dartDown, dartBoom, dartTarget, barrelRoll, torch;
+        dartUp, dartDown, dartBoom, dartTarget, barrelRoll, torch, snow;
     public Sprite roof, windArrow;
-    public AudioClip crackSfx, shockSfx, launchSfx, descendSfx, boomSfx, barrelSfx, roofSfx, thunderSfx, quakeSfx;
+    public AudioClip crackSfx, shockSfx, launchSfx, descendSfx, boomSfx, barrelSfx, roofSfx, thunderSfx, quakeSfx, snowSfx;
 
-    sealed class Floor { public bool cracked, sinking; public float mendAt; }
+    sealed class Floor { public bool hidden, cracked, sinking; public float mendAt; } // A hidden one looks like common floor and never mends.
     sealed class Shocker { public Vector3Int cell; public bool upright; public float nextAt, start = -10f; public SpriteRenderer spark; }
     sealed class Penguin { public Vector3Int cell; public float readyAt, start = -100f; public SpriteRenderer body; }
     sealed class Barrel { public Vector3Int cell; public bool left, right, falling; public float start; public SpriteRenderer body; public readonly HashSet<MovementController> crushed = new(); }
     sealed class Igloo { public Vector3Int cell; public SpriteRenderer roof; public float start = -10f; }
+    sealed class Ball { public Vector3Int cell; public bool held, rolling; public float start; public SpriteRenderer body; }
     sealed class Shot { public Vector3 from, to; public bool dart, noticed; public float start; public int phase; public SpriteRenderer body, mark; }
     sealed class Slider { public Vector3Int from, to; public float start; public SpriteRenderer body; }
 
@@ -43,6 +44,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     readonly List<Penguin> penguins = new();
     readonly List<Barrel> barrels = new();
     readonly List<Igloo> igloos = new();
+    readonly List<Ball> balls = new();
     readonly List<Shot> shots = new();
     readonly List<Slider> sliders = new();
     readonly HashSet<Vector3Int> explosives = new();
@@ -92,6 +94,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                     floors.Add(cell, new Floor());
                     floor.SetTile(cell, fragile);
                     break;
+                case StageGimmick.HiddenFragile: floors.Add(cell, new Floor { hidden = true }); break;
                 case StageGimmick.Push: walls.SetTile(cell, push); break;
                 case StageGimmick.Hole: walls.SetTile(cell, hole); break;
                 case StageGimmick.Explosive: explosives.Add(cell); blocks.SetTile(cell, explosive); break;
@@ -107,6 +110,10 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                 case StageGimmick.Penguin:
                     walls.SetTile(cell, blocker);
                     penguins.Add(new Penguin { cell = cell, readyAt = Random.Range(5f, 10f), body = Draw("Penguin", Center(cell) + Vector3.up * TallLift, penguinStand[0], 5) });
+                    break;
+                case StageGimmick.SnowBall:
+                    walls.SetTile(cell, blocker);
+                    balls.Add(new Ball { cell = cell, body = Draw("Snowball", Center(cell), snow[0], 5) });
                     break;
                 case StageGimmick.Barrel:
                     for (int i = 0; i < 9; i++) walls.SetTile(cell + Around(i), barrelWhole[i]);
@@ -181,7 +188,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                 break;
             case Act.Sink:
                 walls.SetTile(cell, hole);
-                if (floors.TryGetValue(cell, out var gone)) { gone.sinking = false; gone.cracked = true; gone.mendAt = Time.time + HoleSeconds; }
+                if (floors.TryGetValue(cell, out var gone)) { gone.sinking = false; gone.cracked = true; gone.mendAt = gone.hidden ? 0f : Time.time + HoleSeconds; }
                 Play(crackSfx);
                 break;
             case Act.Mend:
@@ -204,6 +211,9 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                 break;
             case Act.Roof:
                 foreach (var item in igloos) if (item.cell == cell) { item.start = Time.time; }
+                break;
+            case Act.Snow:
+                foreach (var ball in balls) if (ball.cell == cell && !ball.rolling) Release(ball);
                 break;
             case Act.Restore: Restore(path); break;
             default: PresentRule(act, cell, direction, value, path); break;
@@ -237,6 +247,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
             else if (barrels[i].left) scratch.Add(new Vector3Int(i, 0, 6));
             else if (barrels[i].right) scratch.Add(new Vector3Int(i, 0, 7));
         }
+        for (int i = 0; i < balls.Count; i++) if (balls[i].rolling) scratch.Add(new Vector3Int(i, 0, 8));
         return scratch.Count == 0 ? null : scratch.ToArray();
     }
 
@@ -245,6 +256,11 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (path == null) return;
         foreach (var item in path)
         {
+            if (item.z == 8)
+            {
+                if (item.x < balls.Count) LoseBall(balls[item.x]);
+                continue;
+            }
             if (item.z >= 5)
             {
                 if (item.x >= barrels.Count) continue;
@@ -267,6 +283,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (tile == push) { TryPush(cell, hitWorldPos); return true; }
         if (tile == blocker)
         {
+            foreach (var ball in balls) if (ball.cell == cell && !ball.rolling) { Raise(Act.Snow, cell); return true; }
             // A penguin that feels the fire shoots at once.
             foreach (var penguin in penguins)
                 if (penguin.cell == cell && Time.time > penguin.start + 5f) { penguin.readyAt = 0f; nextPenguin = 0f; }
@@ -276,7 +293,6 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         {
             var side = cell - item.cell;
             if (Mathf.Abs(side.x) > 1 || Mathf.Abs(side.y) > 1) continue;
-            if (Time.time > item.start + RoofSeconds) Raise(Act.Roof, item.cell);
             return true;
         }
         foreach (var barrel in barrels)
@@ -365,6 +381,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         foreach (var penguin in penguins) Pose(penguin, now);
         for (int i = shots.Count - 1; i >= 0; i--) Fly(i, now);
         foreach (var barrel in barrels) if (barrel.falling && barrel.body) Roll(barrel, now);
+        foreach (var ball in balls) if (ball.rolling && ball.body) RollDown(ball, now);
         foreach (var item in igloos) Lift(item, now);
         for (int i = torches.Count - 1; i >= 0; i--)
         {
@@ -383,9 +400,28 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     {
         if (map == null || !Server) return;
         if (floors.Count > 0) WatchFloors();
+        foreach (var ball in balls)
+        {
+            if (ball.rolling || game.IntroIsRunning) continue;
+            // It rests on the block below, as in stage 3-5.
+            bool held = blocks.HasTile(ball.cell + Vector3Int.down);
+            if (ball.held && !held) Raise(Act.Snow, ball.cell);
+            ball.held = held;
+        }
         foreach (var item in igloos)
-            if (Time.time > item.start + RoofSeconds && Physics2D.OverlapBox(Center(item.cell), Vector2.one * 0.5f, 0f, flames, hits) > 0)
-                Raise(Act.Roof, item.cell);
+            if (Time.time > item.start + RoofSeconds && BlewUpAt(Center(item.cell))) Raise(Act.Roof, item.cell);
+    }
+
+    readonly Collider2D[] fires = new Collider2D[8];
+
+    // Only a bomb that goes off right here counts, not the fire that passes by.
+    bool BlewUpAt(Vector2 place)
+    {
+        int count = Physics2D.OverlapBox(place, Vector2.one * 0.5f, 0f, flames, fires);
+        for (int i = 0; i < count; i++)
+            if (fires[i].GetComponentInParent<BombExplosion>() is { CurrentPart: BombExplosion.ExplosionPart.Start } fire &&
+                ((Vector2)fire.transform.position - place).sqrMagnitude < 0.1f) return true;
+        return false;
     }
 
     static bool OnFoot(MovementController player) => player && !player.isDead && player.CompareTag("Player") &&
@@ -418,15 +454,31 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         }
     }
 
+    static Sprite[] fill;
+    static Sprite[] Fill
+    {
+        get
+        {
+            if (fill != null && fill[0]) return fill;
+            var sheet = Resources.Load<Texture2D>("StageEditor/FillHole");
+            fill = new Sprite[sheet.width / 16];
+            for (int i = 0; i < fill.Length; i++) fill[i] = Sprite.Create(sheet, new Rect(i * 16, 0, 16, 16), Vector2.one * 0.5f, 16f, 0, SpriteMeshType.FullRect);
+            return fill;
+        }
+    }
+
     void Slide(int index, float now)
     {
         var slider = sliders[index];
         float progress = Mathf.Clamp01((now - slider.start) / SlideSeconds);
         slider.body.transform.position = Vector3.Lerp(Center(slider.from), Center(slider.to), progress);
         if (progress < 1f) return;
+        var wall = walls.GetTile(slider.to);
+        // It drops into the hole the way it does in stage 2-5.
+        int frame = (int)((now - slider.start - SlideSeconds) / FillFrame);
+        if (wall == hole && frame < Fill.Length) { slider.body.sprite = Fill[frame]; return; }
         Destroy(slider.body.gameObject);
         sliders.RemoveAt(index);
-        var wall = walls.GetTile(slider.to);
         if (wall == blocker) walls.SetTile(slider.to, push);
         else if (wall == hole)
         {
@@ -524,8 +576,9 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (walls.GetTile(penguin.cell) != blocker) { if (penguin.body) Destroy(penguin.body.gameObject); penguin.body = null; return; }
         if (!penguin.body) return;
         float age = now - penguin.start;
+        // Each movement ends in its last pose and stays there.
         var frames = age < 5f ? penguinLaunch : age < 9f ? penguinReload : penguinStand;
-        penguin.body.sprite = frames[(int)(age * 5f) % frames.Length];
+        penguin.body.sprite = frames[Mathf.Min((int)((age < 5f ? age : age - 5f) / 0.3f), frames.Length - 1)];
     }
 
     void Launch(Vector3Int from, Vector3Int to, bool dart)
@@ -572,7 +625,9 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                 return;
             }
         }
-        if (shot.mark.enabled) shot.mark.sprite = Frame(shot.dart ? dartTarget : rocketTarget, age, age > RocketImpact - 2f ? 10f : 5f);
+        // The cross of the penguin only flashes when the rocket is about to land.
+        if (shot.mark.enabled) shot.mark.sprite = shot.dart ? dartTarget[age > RocketImpact - MarkFlash ? (int)(age * 14f) % dartTarget.Length : 0]
+            : Frame(rocketTarget, age, age > RocketImpact - 2f ? 10f : 5f);
         if (phase == 0)
         {
             shot.body.sprite = Frame(shot.dart ? dartUp : rocketUp, age);
@@ -672,6 +727,42 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                 bombs.Add(bomb);
         foreach (var bomb in bombs) if (bomb && !bomb.HasExploded && bomb.Owner) bomb.Owner.ExplodeBomb(bomb.gameObject);
         bombs.Clear();
+    }
+
+    // ----- Snowball -----
+
+    const float SnowSpeed = 4f;
+    static readonly Vector2 snowReach = new(0.9f, 0.75f);
+
+    // It grows louder than its recording, like in stage 3-5.
+    void Release(Ball ball)
+    {
+        ball.rolling = true;
+        ball.start = Time.time;
+        if (walls.GetTile(ball.cell) == blocker) walls.SetTile(ball.cell, null);
+        ball.body.sortingOrder = 13;
+        Play(snowSfx, 1.6f);
+        if (!Server || game.ArenaWarnings == null) return;
+        for (int y = ball.cell.y; y > LastRow; y--)
+            game.ArenaWarnings.Announce(Vector2Int.RoundToInt((Vector2)Center(new Vector3Int(ball.cell.x, y, 0))), Time.time, Mathf.Max(0f, (ball.cell.y - y - 1) / SnowSpeed), 0.5f);
+    }
+
+    void LoseBall(Ball ball)
+    {
+        ball.rolling = true;
+        if (walls.GetTile(ball.cell) == blocker) walls.SetTile(ball.cell, null);
+        if (ball.body) Destroy(ball.body.gameObject);
+        ball.body = null;
+    }
+
+    void RollDown(Ball ball, float now)
+    {
+        var before = ball.body.transform.position;
+        var place = Center(ball.cell) + Vector3.down * ((now - ball.start) * SnowSpeed);
+        ball.body.transform.position = place;
+        ball.body.sprite = Frame(snow, now - ball.start);
+        if (Server) SnowBallTrap.Sweep(before, place, snowReach);
+        if (place.y < Center(new Vector3Int(ball.cell.x, LastRow - 1, 0)).y) LoseBall(ball);
     }
 
     // ----- Igloo -----

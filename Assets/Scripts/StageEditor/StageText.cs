@@ -376,6 +376,10 @@ public static class StageText
 
         // Gimmicks.
         ["Fragile"] = ("FRAGILE FLOOR", "CHÃO FRÁGIL", "SUELO FRÁGIL", "もろい床"),
+        ["HiddenFragile"] = ("HIDDEN FRAGILE FLOOR", "CHÃO FRÁGIL OCULTO", "SUELO FRÁGIL OCULTO", "かくれた もろい床"),
+        ["HiddenFragileInfo"] = ("Looks like common floor until the first step. Once it falls, the hole stays until the round ends.", "Parece chão comum até a primeira pisada. Depois de cair, o buraco fica até o fim da rodada.", "Parece suelo común hasta el primer paso. Al caer, el hoyo queda hasta el fin de la ronda.", "ふむまでは ふつうの床に見えます。落ちた穴は ラウンドが終わるまで残ります。"),
+        ["SnowBall"] = ("SNOWBALL", "BOLA DE NEVE", "BOLA DE NIEVE", "雪玉"),
+        ["SnowBallInfo"] = ("Fire, or losing the block below it, sends it rolling down over everyone in its way.", "O fogo, ou a perda do bloco de baixo, a faz rolar para baixo por cima de quem estiver no caminho.", "El fuego, o perder el bloque de abajo, la hace rodar hacia abajo sobre quien esté en el camino.", "炎を受けるか 下のブロックがなくなると、下へ転がって 道にいる者を ひきます。"),
         ["FragileInfo"] = ("Cracks at the first step and falls after the second. It mends by itself later.", "Racha na primeira pisada e cai depois da segunda. Mais tarde se conserta sozinho.", "Se agrieta al primer paso y cae tras el segundo. Luego se arregla solo.", "1回目でひびが入り、2回目のあとに落ちます。しばらくすると直ります。"),
         ["Push"] = ("MOVING BLOCK", "BLOCO MÓVEL", "BLOQUE MÓVIL", "動くブロック"),
         ["PushInfo"] = ("Fire pushes it one cell. It can fill a hole.", "O fogo o empurra uma casa. Pode tampar um buraco.", "El fuego lo empuja una casilla. Puede tapar un hoyo.", "炎で1マス動きます。穴をふさげます。"),
@@ -392,7 +396,7 @@ public static class StageText
         ["Barrel"] = ("BARREL", "BARRIL", "BARRIL", "タル"),
         ["BarrelInfo"] = ("Break both posts with fire and it bounces down, stunning players.", "Quebre os dois apoios com fogo: ele desce quicando e atordoa quem acertar.", "Rompe los dos soportes con fuego: baja rebotando y aturde a quien golpee.", "左右の支えを炎で壊すと、下へ跳ねて当たった人を気絶させます。"),
         ["Igloo"] = ("IGLOO", "IGLU", "IGLÚ", "イグルー"),
-        ["IglooInfo"] = ("Hides who is inside. A blast makes the roof jump.", "Esconde quem está dentro. Uma explosão faz o teto pular.", "Oculta a quien esté dentro. Una explosión hace saltar el techo.", "中の人を隠します。爆発すると屋根が飛び上がります。"),
+        ["IglooInfo"] = ("Hides who is inside. A bomb that goes off in its middle makes the roof jump.", "Esconde quem está dentro. Uma bomba que explode bem no centro faz o teto pular.", "Oculta a quien esté dentro. Una bomba que explota en el centro hace saltar el techo.", "中の人を隠します。まんなかで爆弾が爆発すると屋根が飛び上がります。"),
         ["Torch"] = ("TORCH", "TOCHA", "ANTORCHA", "たいまつ"),
         ["TorchTip"] = ("Turn on NIGHT in the gear tab and the torch gives light.", "Ligue NOITE na aba da engrenagem para a tocha iluminar.", "Activa NOCHE en la pestaña del engranaje para que la antorcha ilumine.", "歯車タブで「夜」をオンにすると、たいまつが光ります。"),
         ["TorchInfo"] = ("Lights its surroundings when the stage has the night effect.", "Ilumina em volta quando a fase tem o efeito noite.", "Ilumina alrededor cuando la fase tiene el efecto noche.", "「夜」の効果があるとき、まわりを照らします。"),

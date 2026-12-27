@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 396f7964619a36c4a8876764f583fb18, type: 3}
+  m_Name: Theme 24
+  m_EditorClassIdentifier: Assembly-CSharp::StageTheme
+  ground: {fileID: 7661340323040427452, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  wall: {fileID: 3281920951334734872, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  block: {fileID: 3306536504255561999, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  otherWall: {fileID: 0}
+  wallFoot: {fileID: 7841151312397261590, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  otherWallFoot: {fileID: 7841151312397261590, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  breakEffect: {fileID: 6630544537615422069, guid: d82a011311d47c648beabf45a690c780, type: 3}

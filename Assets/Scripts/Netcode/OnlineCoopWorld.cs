@@ -351,7 +351,7 @@ namespace Assets.Scripts.Netcode
             coopMergedCatalog.sprites = Join(part => part.sprites);
             coopMergedCatalog.tiles = Join(part => part.tiles);
             coopMergedCatalog.materials = Join(part => part.materials);
-            coopMergedCatalog.sounds = Join(part => part.sounds, song != null ? song.intro : null, song != null ? song.loop : null);
+            coopMergedCatalog.sounds = Join(part => part.sounds, EndlessRun.Active ? new List<AudioClip>(EndlessRun.Clips()).ToArray() : new[] { song != null ? song.intro : null, song != null ? song.loop : null });
             return coopMergedCatalog;
         }
 

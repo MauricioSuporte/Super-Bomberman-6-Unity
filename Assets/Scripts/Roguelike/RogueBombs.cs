@@ -16,6 +16,10 @@ public static class RogueBombs
     public static int RubberBounces(int level) => Step(level, 1, 2, 3);
     public static int MagnetReach(int level) => Step(level, 3, 5, 8);
     public static int SearchReach(int level) => Step(level, 2, 3, 4);
+    // The part of its usual speed at which a search bomb hunts.
+    public static float SearchSpeed(int level) => Step(level, 1f / 3f, 0.5f, 1f);
+    // These work for every bomb of the player, as in the other modes. The others are one bomb at a time.
+    public static bool FillsAll(Kind kind) => kind is Kind.Pierce or Kind.Control or Kind.Rubber;
 
     // The powers of one bomb on the ground.
     public sealed class Charge
@@ -29,29 +33,32 @@ public static class RogueBombs
         public int Level(Kind kind) => Has(kind) ? Mathf.Max(1, levels[(int)kind]) : 0;
         public bool arming;
         // Plain bombs keep the look of their own prefab.
-        public int Look => (second != Kind.None ? Encode(first, second) + (Fused ? FusedLook : 0) : 0) + (arming ? ArmingLook : 0);
+        public int Look => (second != Kind.None ? Encode(first, second) + FusedLook : 0) + (arming ? ArmingLook : 0);
     }
 
     public static int Encode(Kind first, Kind second) => (int)first + (int)second * 8;
     public static (Kind first, Kind second) Decode(int look) => ((Kind)(look & 7), (Kind)(look >> 3 & 7));
 
-    // Which bomb comes next. Every bomb carries both kinds of the player from the start.
-    // Only the long fire of Power waits for the first bomb on the ground, until a fusion gives it to all of them.
-    public static Charge Next(RoguePlayer build, bool othersOut)
+    // Which bomb comes next. Until a fusion each bomb has one power only: the kinds take their places in the order
+    // in which they were found, and what is left is common, or of the kind that works for every bomb.
+    public static Charge Next(RoguePlayer build, Func<Kind, bool> isOut)
     {
         var charge = new Charge { player = build.id };
         foreach (var owned in build.bombs) charge.levels[owned.kind] = owned.level;
-        if (build.bombs.Count == 0) return charge;
-        var one = (Kind)build.bombs[0].kind;
-        var two = build.bombs.Count > 1 ? (Kind)build.bombs[1].kind : Kind.None;
-        charge.Fused = build.fused && two != Kind.None;
-        if (othersOut && !charge.Fused)
+        if (build.fused && build.bombs.Count > 1)
         {
-            if (two == Kind.Power) two = Kind.None;
-            if (one == Kind.Power) (one, two) = (two, Kind.None);
+            charge.Fused = true;
+            charge.first = (Kind)build.bombs[0].kind;
+            charge.second = (Kind)build.bombs[1].kind;
+            return charge;
         }
-        charge.first = one;
-        charge.second = two;
+        foreach (var owned in build.bombs)
+        {
+            var kind = (Kind)owned.kind;
+            bool free = !isOut(kind);
+            if (free || FillsAll(kind)) charge.first = kind;
+            if (free) break;
+        }
         return charge;
     }
 
@@ -131,30 +138,12 @@ public static class RogueBombs
         if (looks.TryGetValue(look, out var frames) && frames[0]) return frames;
         var (first, second) = Decode(look);
         if (second == Kind.None) return null;
-        // Two kinds that are not one yet take turns, so nobody misses the first one.
-        if ((look & FusedLook) == 0) return looks[look] = Pair(first, second);
         var texture = Resources.Load<Texture2D>("Roguelike/FusedBombs");
         if (!texture) return null;
         int row = FusedRow(first, second);
         // Large, medium and small, in the rhythm of the other fuses.
         var parts = new[] { Cell(texture, 0, row), Cell(texture, 1, row), Cell(texture, 2, row) };
         return looks[look] = new[] { parts[1], parts[0], parts[1], parts[2] };
-    }
-
-    static Sprite[] Pair(Kind first, Kind second)
-    {
-        var sheet = Resources.Load<Texture2D>("Sprites/BombItems/Itens");
-        if (!sheet) return null;
-        Sprite Of(Kind kind, int bigger)
-        {
-            // The middle size of each bomb in the sheet. The larger one of the kinds that breathe is right before it.
-            var (column, row) = kind switch
-            {
-                Kind.Power => (20, 2), Kind.Pierce => (20, 1), Kind.Control => (22, 2), Kind.Rubber => (24, 0), Kind.Magnet => (26, 4), _ => (22, 1)
-            };
-            return Cell(sheet, column - (kind is Kind.Control or Kind.Search ? 0 : bigger), row);
-        }
-        return new[] { Of(first, 0), Of(first, 1), Of(second, 0), Of(second, 1) };
     }
 
     static Sprite[] plain;

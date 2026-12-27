@@ -83,7 +83,7 @@ namespace Assets.Scripts.Netcode
     }
 
     public struct OnlineConfigureRoomMessage : NetworkMessage { public string ownerSave; public int bossDifficulty; }
-    public struct PersonalRosterChanged : NetworkMessage { public byte mask; }
+    public struct PersonalRosterChanged : NetworkMessage { public byte mask, rogue; }
     public struct OnlineLeaveRoomMessage : NetworkMessage { }
 
     public struct OnlinePauseMessage : NetworkMessage
@@ -270,7 +270,7 @@ namespace Assets.Scripts.Netcode
             NetworkServer.RegisterHandler<PersonalRosterChanged>((peer, update) =>
             {
                 if (peer.authenticationData is OnlineVersionAuthenticator.ParticipantProfile profile)
-                    profile.unlocks = update.mask;
+                    (profile.unlocks, profile.rogueUnlocks) = (update.mask, update.rogue);
             });
             NetworkServer.RegisterHandler<OnlinePauseRequest>(ReceiveParticipantPauseRequest);
             NetworkServer.RegisterHandler<OnlineSelectionInputMessage>(ReceiveSelectionInput);
@@ -590,7 +590,7 @@ namespace Assets.Scripts.Netcode
                     RoomPlayerNames[index] = names.NameForConnection(connection.Key);
                     if (NetworkServer.connections.TryGetValue(connection.Key, out var peer) &&
                         peer.authenticationData is OnlineVersionAuthenticator.ParticipantProfile profile)
-                        roomCharacterUnlocks[index] = profile.unlocks;
+                        roomCharacterUnlocks[index] = RoomMode == OnlineRoomMode.Roguelike ? profile.rogueUnlocks : profile.unlocks;
                 }
             var menu = InConfiguration ? FindAnyObjectByType<BattleModeMenu>(FindObjectsInactive.Include) : null;
             MenuView = menu != null ? menu.CaptureOnlineView() : "";

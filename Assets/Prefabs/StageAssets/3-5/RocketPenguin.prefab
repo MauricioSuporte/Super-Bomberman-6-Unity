@@ -112,6 +112,9 @@ MonoBehaviour:
   - {fileID: 2439411933012141077, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 743611951653174169, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 8689710505661583051, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 64772160881491974, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 26745689833881507, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 70758579528765397, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
   animationTime: 0.1
   useSequenceDuration: 1
@@ -358,9 +361,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
   idleSprite: {fileID: 8419454644016416467, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   animationSprite:
+  - {fileID: -265495528336573097, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 3987205039861546155, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 8419454644016416467, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
-  animationTime: 0.25
+  animationTime: 0.3
   useSequenceDuration: 0
   sequenceDuration: 0.5
   frameDurations: []
@@ -369,7 +374,7 @@ MonoBehaviour:
   loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
-  idle: 1
+  idle: 0
   frameOffsets: []
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1
@@ -605,7 +610,8 @@ MonoBehaviour:
   idleSprite: {fileID: -2436244186328342101, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   animationSprite:
   - {fileID: -2436244186328342101, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
-  - {fileID: 0}
+  - {fileID: 17155493508917511, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 42825132261723664, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
   animationTime: 0.05
   useSequenceDuration: 0
@@ -729,14 +735,15 @@ MonoBehaviour:
   idleSprite: {fileID: -2721918549723830297, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   animationSprite:
   - {fileID: -2721918549723830297, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 40307358967466657, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
-  animationTime: 0.25
+  animationTime: 0.07
   useSequenceDuration: 0
   sequenceDuration: 0.5
   frameDurations: []
   useUnscaledTime: 0
   respectGamePause: 1
-  loop: 0
+  loop: 1
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 1
@@ -918,6 +925,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
   idleSprite: {fileID: 5410718216202749086, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   animationSprite:
+  - {fileID: -7109794702354663582, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 5410718216202749086, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
   animationTime: 0.25
@@ -929,7 +937,7 @@ MonoBehaviour:
   loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
-  idle: 1
+  idle: 0
   frameOffsets: []
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1

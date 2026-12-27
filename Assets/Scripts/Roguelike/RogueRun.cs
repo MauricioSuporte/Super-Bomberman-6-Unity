@@ -136,6 +136,12 @@ public static class RogueRun
         Opened = new List<(string, RogueItem)>();
     }
 
+    // The skills that a character or the workshop gives from the first room on.
+    public static IEnumerable<ItemType> StartItems(RogueStats stats)
+    {
+        foreach (var (stat, item) in skillStats) if (stats.Has(stat)) yield return item;
+    }
+
     static void Equip(RoguePlayer build, PlayerPersistentStats.PlayerState saved)
     {
         var stats = Stats(build.id);
@@ -453,8 +459,9 @@ public static class RogueRun
         int middle = Plan?.reward ?? -1;
         if (middle < 0) middle = CustomStage.Cells / 2;
         int[] shifts = list.Count switch { 1 => new[] { 0 }, 2 => new[] { -1, 1 }, 3 => new[] { -2, 0, 2 }, 4 => new[] { -3, -1, 1, 3 }, _ => new[] { -4, -2, 0, 2, 4 } };
+        // A touch takes a prize, so none may stand in the way of another one.
         var used = new HashSet<int>();
-        for (int i = 0; i < list.Count; i++) list[i].cell = RogueDirector.OpenCell(middle, shifts[Mathf.Min(i, shifts.Length - 1)], used);
+        for (int i = 0; i < list.Count; i++) list[i].cell = RogueDirector.OpenCell(middle, shifts[Mathf.Min(i, shifts.Length - 1)], used, apart: true);
     }
 
     static void OpenDoors(System.Random dice)
@@ -656,6 +663,9 @@ public static class RogueRun
             if (build.fused && build.bombs.Count > 1) Own.Discover("fusion", RogueBombs.FusedRow((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind).ToString());
         }
         SaveSystem.SavePersonalProfile();
+        // A character that this run opened can be chosen in the same room.
+        if (NetSync.IsOnline && Mirror.NetworkClient.isConnected && Mirror.NetworkClient.connection.isAuthenticated)
+            Mirror.NetworkClient.Send(new PersonalRosterChanged { mask = SaveSystem.PersonalCharacterUnlockMask, rogue = Own.CharacterMask() });
     }
 
     public static void Again()
@@ -687,6 +697,7 @@ public static class RogueRun
         PlayerPersistentStats.RollbackStage();
         AdventureSession.End();
         PlayerPersistentStats.ResetGameplayPersistenceToBaseValues();
+        PlayerPersistentStats.RestoreSelections();
         Plan = null;
     }
 

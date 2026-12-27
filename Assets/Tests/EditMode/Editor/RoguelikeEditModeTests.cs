@@ -130,7 +130,78 @@ public sealed class RoguelikeEditModeTests
         Assert.That(new[] { RogueBombs.PierceBlocks(1), RogueBombs.PierceBlocks(2), RogueBombs.PierceBlocks(3) }, Is.EqualTo(new[] { 1, 2, 3 }));
         Assert.That(new[] { RogueBombs.ControlDelay(1), RogueBombs.ControlDelay(2), RogueBombs.ControlDelay(3) }, Is.EqualTo(new[] { 1f, 0.75f, 0.5f }));
         Assert.That(new[] { RogueBombs.SearchReach(1), RogueBombs.SearchReach(2), RogueBombs.SearchReach(3) }, Is.EqualTo(new[] { 2, 3, 4 }));
+        Assert.That(new[] { RogueBombs.SearchSpeed(1), RogueBombs.SearchSpeed(2), RogueBombs.SearchSpeed(3) }, Is.EqualTo(new[] { 1f / 3f, 0.5f, 1f }).Within(0.001f));
         Assert.That(new[] { RogueBombs.RubberBounces(1), RogueBombs.RubberBounces(2), RogueBombs.RubberBounces(3) }, Is.EqualTo(new[] { 1, 2, 3 }));
+    }
+
+    static RoguePlayer Carrying(bool fused, params (RogueBombs.Kind kind, int level)[] bombs)
+    {
+        var build = new RoguePlayer { id = 1, fused = fused };
+        foreach (var (kind, level) in bombs) build.bombs.Add(new RogueOwnedBomb { kind = (int)kind, level = level });
+        return build;
+    }
+
+    [Test]
+    public void EachBombHasOnePowerInTheOrderTheyWereFound()
+    {
+        const RogueBombs.Kind Search = RogueBombs.Kind.Search, Power = RogueBombs.Kind.Power, Control = RogueBombs.Kind.Control, None = RogueBombs.Kind.None;
+        void Next(RoguePlayer build, RogueBombs.Kind[] placed, RogueBombs.Kind first, RogueBombs.Kind second = None)
+        {
+            var charge = RogueBombs.Next(build, kind => Array.IndexOf(placed, kind) >= 0);
+            Assert.That((charge.first, charge.second), Is.EqualTo((first, second)));
+            Assert.That(charge.Look, second == None ? Is.Zero : Is.GreaterThan(0));
+        }
+        var one = Carrying(false, (Search, 1));
+        Next(one, new RogueBombs.Kind[0], Search);
+        Next(one, new[] { Search }, None);
+        var two = Carrying(false, (Search, 2), (Power, 1));
+        Next(two, new RogueBombs.Kind[0], Search);
+        Next(two, new[] { Search }, Power);
+        Next(two, new[] { Search, Power }, None);
+        var timed = Carrying(false, (Search, 1), (Control, 1));
+        Next(timed, new RogueBombs.Kind[0], Search);
+        Next(timed, new[] { Search }, Control);
+        Next(timed, new[] { Search, Control }, Control);
+        Next(Carrying(true, (Search, 3), (Control, 3)), new RogueBombs.Kind[0], Search, Control);
+    }
+
+    [Test]
+    public void NoPrizeStandsInTheWayOfAnother()
+    {
+        // A corridor of one cell: whoever wants the one in the middle has to touch another one first.
+        bool Corridor(int x, int y) => y == 0;
+        var starts = new List<int> { 0 };
+        Assert.That(RogueDirector.StaysReachable(4, new HashSet<int>(), starts, Corridor), Is.True);
+        Assert.That(RogueDirector.StaysReachable(6, new HashSet<int> { 4 }, starts, Corridor), Is.False);
+        Assert.That(RogueDirector.StaysReachable(2, new HashSet<int> { 4 }, starts, Corridor), Is.False);
+        Assert.That(RogueDirector.StaysReachable(6, new HashSet<int> { 4 }, starts, (x, y) => y < 2), Is.True);
+        Assert.That(RogueDirector.Touches(1, new[] { 0 }), Is.True);
+        Assert.That(RogueDirector.Touches(CustomStage.Width + 1, new[] { 0 }), Is.True);
+        Assert.That(RogueDirector.Touches(2, new[] { 0 }), Is.False);
+        Assert.That(RogueDirector.Touches(CustomStage.Width, new[] { CustomStage.Width - 1 }), Is.False, "the end of a row is not beside the start of the next");
+    }
+
+    [Test]
+    public void TheCharactersOpenHereWithoutTheAchievements()
+    {
+        var profile = new RogueProfile();
+        Assert.That(profile.CharacterMask(), Is.Zero);
+        profile.tally.best = 5; // Tiny Bomber.
+        Assert.That(profile.Has(RogueContent.Character(BomberCharacter.TinyBomber)), Is.True);
+        Assert.That(UnlockProgress.CanSelectWithMask(BomberCharacter.TinyBomber, profile.CharacterMask()), Is.True);
+        Assert.That(UnlockProgress.CanSelectWithMask(BomberCharacter.TinyBomber, new RogueProfile().CharacterMask()), Is.False);
+        Assert.That(profile.Remembers(2), Is.False);
+        profile.Remember(2, BomberCharacter.TinyBomber, BomberSkin.Palette3);
+        var copy = JsonUtility.FromJson<RogueProfile>(JsonUtility.ToJson(profile));
+        Assert.That(copy.Remembers(2), Is.True);
+        Assert.That((BomberCharacter)copy.characters[1], Is.EqualTo(BomberCharacter.TinyBomber));
+    }
+
+    [Test]
+    public void EveryEnemyHasEyesForTheDark()
+    {
+        foreach (var foe in RogueContent.Enemies) Assert.That(EnemyEyes.Of(StageFoe.Load(foe.id).name), Is.Not.Empty, foe.id);
+        Assert.That(StageGimmickArt.Get().eyes, Is.Not.Null);
     }
 
     [Test]
@@ -199,8 +270,6 @@ public sealed class RoguelikeEditModeTests
             var frames = RogueBombs.Frames(look);
             Assert.That(frames, Is.Not.Null.And.Length.EqualTo(4));
             Assert.That(seen.Add(frames[0].rect), $"{RogueBombs.All[a]} + {RogueBombs.All[b]}");
-            // Before the fusion both bombs are seen in turns.
-            Assert.That(RogueBombs.Frames(look - RogueBombs.FusedLook), Has.Length.EqualTo(4).And.All.Not.Null);
             Assert.That(look, Is.LessThanOrEqualTo(255), "the look travels as one byte");
         }
         Assert.That(RogueBombs.Arming, Has.Length.EqualTo(3));

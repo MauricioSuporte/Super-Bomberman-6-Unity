@@ -84,15 +84,24 @@ public static partial class PlayerPersistentStats
             return;
 
         SaveSystem.Reload();
+        LoadSelections();
+        sessionBooted = true;
+    }
 
+    static void LoadSelections()
+    {
         for (int i = 1; i <= 6; i++)
         {
             LoadSelectedCharacterInternal(i);
             LoadSelectedSkinInternal(i);
             ClampSelectedSkinIfLocked(i);
         }
+    }
 
-        sessionBooted = true;
+    // The Roguelike mode has characters that may still be locked everywhere else.
+    public static void RestoreSelections()
+    {
+        if (sessionBooted && !SaveSystem.HasOnlineBattleSettings) LoadSelections();
     }
 
     public static void BootSession()

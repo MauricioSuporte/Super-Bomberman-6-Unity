@@ -31,9 +31,12 @@ public sealed class SearchBomb : MonoBehaviour
 
     public int DetectionRangeTiles => Mathf.Min(limit, detectionRangeTiles);
     int limit = 3;
-    public void SetReach(int tiles) => limit = detectionRangeTiles = Mathf.Max(1, tiles);
+    float pace = 1f;
+    float SpeedMultiplier => Mathf.Max(0.05f, movementSpeedMultiplier * pace);
+    // The part of its usual speed at which this one hunts, and how far it notices somebody.
+    public void SetPower(int tiles, float speed) => (limit, pace) = (detectionRangeTiles = Mathf.Max(1, tiles), speed);
     public float PursuitTilesPerSecond(float tileSize) =>
-        bomb.SearchMovementSpeed * Mathf.Max(0.05f, movementSpeedMultiplier) / Mathf.Max(0.0001f, tileSize);
+        bomb.SearchMovementSpeed * SpeedMultiplier / Mathf.Max(0.0001f, tileSize);
 
     // Copy the real queued turns without exposing or changing the live pursuit.
     public bool CopyPursuitTrail(Transform candidate, float tileSize, List<Vector2Int> destination)
@@ -95,7 +98,8 @@ public sealed class SearchBomb : MonoBehaviour
         visual.layer = gameObject.layer;
         visual.transform.SetParent(transform, false);
         var renderer = visual.AddComponent<SpriteRenderer>();
-        renderer.sharedMaterial = sourceRenderer.sharedMaterial;
+        // It hovers over the water, so nothing of it is under the surface.
+        renderer.sharedMaterial = TryGetComponent<PlayerWaterSubmersionEffect>(out var water) ? water.DryMaterial(sourceRenderer) : sourceRenderer.sharedMaterial;
         renderer.sortingLayerID = sourceRenderer.sortingLayerID;
         renderer.maskInteraction = sourceRenderer.maskInteraction;
         return renderer;
@@ -229,7 +233,7 @@ public sealed class SearchBomb : MonoBehaviour
 
         LayerMask obstacles = LayerMask.GetMask("Stage", "Bomb", "Player", "Enemy", "Louie");
         bomb.StartMagnetPull(direction, tileSize, 1, obstacles, owner.destructibleTiles,
-            movementSpeedMultiplier, obstacles, 0.6f, 0.9f, true, searchMovement: true);
+            SpeedMultiplier, obstacles, 0.6f, 0.9f, true, searchMovement: true);
     }
 
     private void RecordTargetTile(Vector2Int cell)
