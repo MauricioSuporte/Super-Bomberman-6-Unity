@@ -37,7 +37,7 @@ public static class AdventureSession
     public static bool HardGiant => HasGiantBoss && (Stage.bossLevel > 1 || HardRun);
     public static BattleModeComputerLevel BossLevel => HardRun ? BattleModeComputerLevel.Hard : (BattleModeComputerLevel)Stage.bossLevel;
     public static bool IsBoss(int playerId) => playerId == StageBoss.PlayerId && HasBomberBoss;
-    public static StageSong Song => RogueRun.Active && !HasBomberBoss ? RogueRun.Song : Active ? StageMusic.OfStage(Stage, Index) : null;
+    public static StageSong Song => RogueRun.Active ? RogueRun.Song : Active ? StageMusic.OfStage(Stage, Index) : null;
     public static bool IsLast => Index >= Count - 1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

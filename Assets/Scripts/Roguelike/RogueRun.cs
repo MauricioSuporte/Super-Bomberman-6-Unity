@@ -38,7 +38,7 @@ public sealed class RogueOffer
 public sealed class RogueState
 {
     public int seed, room, phase, prize, sparks, revision, more;
-    public bool danger, extraPick;
+    public bool danger, extraPick, leaving; // Leaving: somebody already went through a door.
     public float seconds, doorTimer;
     public string plan = "", boss = "", owner = "";
     public List<string> modifiers = new(), recent = new();
@@ -196,8 +196,11 @@ public static class RogueRun
 
     public static void Load() => AdventureSession.Load();
 
-    static StageSong song;
-    public static StageSong Song => song ? song : song = Resources.Load<StageSong>("Roguelike/Song");
+    static readonly Dictionary<string, StageSong> songs = new();
+    static StageSong Find(string name) => songs.TryGetValue(name, out var found) && found ? found : songs[name] = Resources.Load<StageSong>("Roguelike/" + name);
+    public static StageSong HubSong => Find("Song");
+    // One song for each world and one for the rivals at the end.
+    public static StageSong Song => Find(IsBoss ? "SongBoss" : "SongWorld" + World);
 
     // Leaving through a door. The players were already saved by the stage.
     public static void NextRoom(RogueOffer door)
@@ -210,7 +213,7 @@ public static class RogueRun
         State.room++;
         State.prize = door.prize;
         State.danger = door.danger;
-        State.extraPick = false;
+        State.extraPick = State.leaving = false;
         Open();
         Load();
     }

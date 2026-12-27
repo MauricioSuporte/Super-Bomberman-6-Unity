@@ -17,3 +17,35 @@ MonoBehaviour:
   back: {fileID: 8300000, guid: 30ca55f720379e64ab9b908db035db4c, type: 3}
   denied: {fileID: 8300000, guid: 2f98cb783cdc9bb4d8ff3b868291f743, type: 3}
   prize: {fileID: 8300000, guid: 9fbf9eaeca42e304495130d4b2f83633, type: 3}
+  clear:
+  - {fileID: 8300000, guid: 217883a019ef9808dc6bb9801f555794, type: 3}
+  - {fileID: 8300000, guid: 8da46b107af5408f9b2967e14aa80a08, type: 3}
+  - {fileID: 8300000, guid: 5f91d0de782cbec19752aafd1fd40e79, type: 3}
+  - {fileID: 8300000, guid: dfef5e210e5fd8712982327603907d5e, type: 3}
+  - {fileID: 8300000, guid: e33c8f3ce03435b1830c712ad7d33455, type: 3}
+  - {fileID: 8300000, guid: 620dda143a1cef2273c6e5a7dc121928, type: 3}
+  - {fileID: 8300000, guid: 0dc5d516c561dfb9c648e51b30135bd1, type: 3}
+  - {fileID: 8300000, guid: ce1c996fa21e9e4721a38e2c72ac327a, type: 3}
+  - {fileID: 8300000, guid: aba03f02158090255df80e8c51548d29, type: 3}
+  - {fileID: 8300000, guid: a01bbd77171335a92ef7f81670f3bff0, type: 3}
+  - {fileID: 8300000, guid: 1b31df9d42739accfb2343b24788f04f, type: 3}
+  - {fileID: 8300000, guid: 00bc3d1fcc13850589e74ebd59fe7fdd, type: 3}
+  - {fileID: 8300000, guid: 35c6f84d4f924bb98a9393c5784e4ad1, type: 3}
+  - {fileID: 8300000, guid: 24a93acdfc5a127f0ce856ffb458d367, type: 3}
+  - {fileID: 8300000, guid: 660a8bfd93a027c4d7ea9e0055d648a7, type: 3}
+  doors:
+  - {fileID: 8300000, guid: 6025b684c945ab07a8cb8667869cb8fa, type: 3}
+  - {fileID: 8300000, guid: bf6e1eaee8c7dc9548f1ca2738e8070a, type: 3}
+  - {fileID: 8300000, guid: 36e5c30ac4a127d56e85a29940f3fb77, type: 3}
+  - {fileID: 8300000, guid: ae71b8414f1153e7869f8d844b5a9e29, type: 3}
+  enter:
+  - {fileID: 8300000, guid: a885570c2b7ec4b24830a88dd591b7b9, type: 3}
+  - {fileID: 8300000, guid: 365905e315ad869b70c43fa7b44317f8, type: 3}
+  - {fileID: 8300000, guid: 9a73ddd39d07a07b3731fe1d677f43fd, type: 3}
+  - {fileID: 8300000, guid: e698afa995df5017207101231c727a56, type: 3}
+  bossClear: {fileID: 8300000, guid: f553ae6f0fa9c61ce752627c4c2d5bba, type: 3}
+  armor: {fileID: 8300000, guid: 9de970587a6d9d212357ea8e0cedf98d, type: 3}
+  danger: {fileID: 8300000, guid: dc907731c003aff7ec4fa83fe346cd3a, type: 3}
+  fusion: {fileID: 8300000, guid: f5ec32b08ca2c39d394a0f35f3225045, type: 3}
+  lost: {fileID: 8300000, guid: 3baefb052f7e7e8c4ae393dcef7ff99f, type: 3}
+  won: {fileID: 8300000, guid: 47ce6d56094193cc3753c85fdc1f6b70, type: 3}

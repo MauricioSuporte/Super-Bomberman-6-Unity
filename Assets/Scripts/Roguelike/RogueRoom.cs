@@ -177,30 +177,28 @@ public static class RogueRooms
         stage.frame = StageTiles.HasFrame(frame) ? frame : "1";
         stage.density = 0;
         stage.effects = drawing.effects | (dark ? (int)CustomStage.Effect.Night : 0);
+        // The air of each world. Its rival brings the danger that goes with it.
+        if (world == 2) stage.effects |= (int)CustomStage.Effect.Heat;
+        if (world == 3) stage.effects |= (int)CustomStage.Effect.Snow;
+        if (kind == "boss" && world == 1) stage.rules |= (int)CustomStage.Rule.Tractors;
+        if (kind == "boss" && world == 2) stage.rules |= (int)CustomStage.Rule.Quake;
+        if (kind == "boss" && world == 3) stage.effects |= (int)CustomStage.Effect.Wind;
         if (stage.Has(CustomStage.Effect.Night)) stage.effects &= ~(int)CustomStage.Effect.Darkness;
         stage.customItems = true; // Blocks are only part of the scenery here.
         stage.items = new int[GameManager.BattleModeHiddenDropEntries.Length];
 
-        // One or two of the optional groups of blocks stand, never none when the drawing has them.
-        var groups = new List<char>();
-        foreach (char group in "abc") if (drawing.Cell(group) >= 0) groups.Add(group);
-        Shuffle(dice, groups);
-        if (groups.Count > 1)
-        {
-            int keep = 1 + dice.Next(Mathf.Min(2, groups.Count));
-            groups.RemoveRange(keep, groups.Count - keep);
-        }
         var walls = new char[CustomStage.Cells];
         var blocks = new char[CustomStage.Cells];
         for (int i = 0; i < CustomStage.Cells; i++)
         {
             char mark = drawing.map[i];
             walls[i] = mark == '#' ? CustomStage.Default : CustomStage.Empty;
-            blocks[i] = mark == 'x' || groups.Contains(mark) ? CustomStage.Always : CustomStage.Empty;
+            blocks[i] = mark == 'x' ? CustomStage.Always : CustomStage.Empty;
         }
         stage.wallCells = new string(walls);
         stage.blockCells = new string(blocks);
         stage.gimmicks = new string(drawing.pieces);
+        Scatter(stage, drawing, dice);
 
         var plan = new Plan { stage = stage, room = drawing.id, reward = drawing.Cell('R'), doors = drawing.Cells('D').ToArray() };
         int[] starts = { drawing.Cell('1'), drawing.Cell('2'), drawing.Cell('3'), drawing.Cell('4'), drawing.Cell('B'), -1 };
@@ -220,6 +218,101 @@ public static class RogueRooms
         return plan;
     }
 
+    // Half of the blocks of a battle arena. Both sides receive the same ones, so the room still looks drawn and not spilled.
+    const float BlockShare = 0.35f;
+
+    static void Scatter(CustomStage stage, RogueRoom drawing, System.Random dice)
+    {
+        const int H = CustomStage.Height;
+        var layout = new CustomLayout(stage);
+        var blocks = stage.blockCells.ToCharArray();
+        // Nothing stands where somebody starts or waits, nor where prizes and doors appear.
+        var kept = new HashSet<int>();
+        void Keep(int cell, int across, int down)
+        {
+            for (int y = cell / W - down; y <= cell / W + down; y++)
+            for (int x = cell % W - across; x <= cell % W + across; x++)
+                if (x >= 0 && y >= 0 && x < W && y < H) kept.Add(y * W + x);
+        }
+        for (int i = 0; i < CustomStage.Cells; i++)
+            switch (drawing.map[i])
+            {
+                case '1': case '2': case '3': case '4': Keep(i, 1, 0); Keep(i, 0, 1); break;
+                case 'E': case 'B': Keep(i, 1, 0); Keep(i, 0, 1); break;
+                case 'R': Keep(i, 2, 0); break;
+                case 'e': case 'h': case 'D': case '+': kept.Add(i); break;
+            }
+        bool Free(int cell) => !layout.IsWall(cell % W, cell / W) && !layout.HasFootprint(cell % W, cell / W) && blocks[cell] == CustomStage.Empty;
+        var open = new List<int>();
+        int room = 0;
+        for (int i = 0; i < CustomStage.Cells; i++)
+        {
+            if (!Free(i)) continue;
+            room++;
+            if (!kept.Contains(i) && !layout.IsReserved(i % W, i / W)) open.Add(i);
+        }
+        Shuffle(dice, open);
+        int left = Mathf.RoundToInt(room * BlockShare);
+        foreach (int cell in open)
+        {
+            if (left <= 0) break;
+            int twin = cell / W * W + W - 1 - cell % W;
+            foreach (int place in new[] { cell, twin })
+                if (left > 0 && blocks[place] == CustomStage.Empty && open.Contains(place)) { blocks[place] = CustomStage.Always; left--; }
+        }
+        // A way to every door, to the prize and to the guard is always open. Blocks hide shortcuts, never the exit.
+        int start = drawing.Cell('1');
+        foreach (char goal in "DREBeh")
+            foreach (int cell in drawing.Cells(goal)) Clear(blocks, layout, start, cell, goal is 'e' or 'h' ? 1 : 0);
+        stage.blockCells = new string(blocks);
+    }
+
+    // Takes away the fewest blocks that join two places. An enemy may stay behind one, but not walled in.
+    static void Clear(char[] blocks, CustomLayout layout, int from, int to, int allowed)
+    {
+        const int H = CustomStage.Height;
+        var cost = new int[CustomStage.Cells];
+        var before = new int[CustomStage.Cells];
+        Array.Fill(cost, int.MaxValue);
+        cost[to] = 0;
+        var queue = new LinkedList<int>();
+        queue.AddFirst(to);
+        while (queue.Count > 0)
+        {
+            int here = queue.First.Value;
+            queue.RemoveFirst();
+            if (here == from) break;
+            for (int way = 0; way < 4; way++)
+            {
+                int x = here % W + (way == 0 ? 1 : way == 1 ? -1 : 0), y = here / W + (way == 2 ? 1 : way == 3 ? -1 : 0);
+                if (x < 0 || y < 0 || x >= W || y >= H || layout.IsWall(x, y)) continue;
+                // Charges stand in the way until somebody lights them.
+                if (StageGimmick.IsBlock(layout.Gimmick(x, y))) continue;
+                int next = y * W + x, price = cost[here] + (blocks[next] == CustomStage.Always ? 1 : 0);
+                if (price >= cost[next]) continue;
+                cost[next] = price;
+                before[next] = here;
+                if (price == cost[here]) queue.AddFirst(next); else queue.AddLast(next);
+            }
+        }
+        if (cost[from] == int.MaxValue || cost[from] <= allowed) return;
+        // From the player towards the goal, so what stays closed is the last bit.
+        for (int cell = from, open = cost[from] - allowed; cell != to && open > 0; cell = before[cell])
+            if (blocks[cell] == CustomStage.Always) { blocks[cell] = CustomStage.Empty; open--; }
+    }
+
+    // The rival wears the colours of the world: green, red and orange, or blue. The palettes come in three sets of their own.
+    static readonly int[][] commonColours = { new[] { 5, 11, 18 }, new[] { 3, 13, 17 }, new[] { 4, 12, 15 } };
+    static readonly int[][] kamikazeColours = { new[] { 5, 11, 18, 23, 29, 36 }, new[] { 3, 13, 21, 31, 40 }, new[] { 4, 12, 15, 22, 30, 33 } };
+    static readonly int[][] cossackColours = { new[] { 6, 12, 19, 31, 37, 44 }, new[] { 4, 14, 29, 39 }, new[] { 5, 13, 16, 30, 38, 41 } };
+
+    public static int[] BossColours(BomberCharacter bomber, int world)
+    {
+        string folder = BomberSkinResourceCatalog.GetCharacterFolderName(bomber);
+        var colours = folder == "CossackBomber" ? cossackColours : BomberSkinResourceCatalog.UsesKamikazePalette(folder) ? kamikazeColours : commonColours;
+        return Array.FindAll(colours[Mathf.Clamp(world, 1, 3) - 1], skin => BomberSkinResourceCatalog.IsGeneratedSkin(bomber, (BomberSkin)skin));
+    }
+
     static void SetBoss(CustomStage stage, System.Random dice, int seed, int world)
     {
         stage.boss = (int)StageBoss.Kind.Bomber;
@@ -230,7 +323,8 @@ public static class RogueRooms
         var bombers = new List<BomberCharacter>(BomberSkinResourceCatalog.GetAvailableCharacters());
         Shuffle(Dice(seed, 0, 55), bombers);
         stage.bossCharacter = (int)bombers[world % bombers.Count];
-        stage.bossSkin = StageBoss.NextSkin(stage.bossCharacter, 1 + dice.Next(BomberSkinResourceCatalog.CossackPalettesPerForm), 1);
+        var colours = BossColours((BomberCharacter)stage.bossCharacter, world);
+        stage.bossSkin = colours.Length > 0 ? Any(dice, colours) : StageBoss.NextSkin(stage.bossCharacter, 1, 1);
         var items = new int[StageBoss.Items.Length];
         items[0] = world;          // Bombs, fire and speed grow with the world.
         items[1] = 1 + world;

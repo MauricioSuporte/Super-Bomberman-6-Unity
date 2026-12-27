@@ -28,7 +28,7 @@ public sealed class RogueFoeBody : MonoBehaviour
     public float Astray { get; set; } // Seconds outside the arena.
     int fullArmor;
     RogueStats tricks;
-    float baseSpeed, burnLeft, burnPerSecond, burnTick;
+    float barHeight, baseSpeed, burnLeft, burnPerSecond, burnTick;
     bool small, raging, shielded;
     Transform bar;
     SpriteRenderer back, under, fill, plate, bubble;
@@ -49,6 +49,36 @@ public sealed class RogueFoeBody : MonoBehaviour
         body.Prepare(RogueBalance.At(RogueContent.Balance.bossHp, RogueRun.World - 1) / RogueBalance.At(RogueContent.Balance.hpScale, RogueRun.State.room), 0);
         body.Health.hitInvulnerableDuration = 1f;
         return body;
+    }
+
+    public static bool Hunts(EnemyMovementController enemy) =>
+        RogueRun.Active && enemy.TryGetComponent<RogueFoeBody>(out var body) && body.Elite && RogueDirector.Instance && RogueDirector.Instance.Fighting;
+
+    // In a run everybody but the rivals dies like the enemies of the first two worlds of the Normal Game: the same smoke, the same sound.
+    public const float SmokeSeconds = 0.7f;
+    static EnemyMovementController smokeModel;
+
+    public static bool DiesInSmoke(EnemyMovementController enemy) =>
+        RogueRun.Active && enemy.TryGetComponent<RogueFoeBody>(out var body) && !body.Boss;
+
+    public static bool GoUpInSmoke(EnemyMovementController enemy, AudioSource speaker)
+    {
+        if (!DiesInSmoke(enemy)) return false;
+        if (!smokeModel && StageFoe.Load("Springer") is { } foe && foe.prefab) smokeModel = foe.prefab.GetComponent<EnemyMovementController>();
+        if (!smokeModel || !smokeModel.spriteDeath) return false;
+        foreach (var pose in enemy.GetComponentsInChildren<AnimatedSpriteRenderer>(true)) pose.enabled = false;
+        foreach (var picture in enemy.GetComponentsInChildren<SpriteRenderer>(true)) picture.enabled = false;
+        // A piece of its own, so nothing of the enemy can hide it or cut it short.
+        var smoke = Instantiate(smokeModel.spriteDeath, enemy.transform.position + smokeModel.spriteDeath.transform.localPosition, Quaternion.identity, enemy.transform.parent);
+        smoke.name = "Smoke";
+        smoke.loop = false;
+        smoke.idle = false;
+        smoke.animationTime = 0.1f;
+        smoke.enabled = true;
+        if (smoke.TryGetComponent<SpriteRenderer>(out var renderer)) renderer.enabled = true;
+        Destroy(smoke.gameObject, SmokeSeconds);
+        if (smokeModel.deathSfx) GameAudioSettings.PlaySfx(speaker, smokeModel.deathSfx);
+        return true;
     }
 
     void OnEnable() => All.Add(this);
@@ -119,6 +149,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         float left = (hard - Armor) / (1f + armorBreak / 100f);
         Armor = 0;
         RogueRun.State.tally.armorBreaks++;
+        RogueRun.Changed(); // Everybody hears it break.
         if (Boss || Elite) TryStun(0.8f); // The moment to press the attack.
         return Mathf.RoundToInt(left);
     }
@@ -223,6 +254,7 @@ public sealed class RogueFoeBody : MonoBehaviour
     void BuildBar()
     {
         int order = Boss || Elite ? 122 : 118; // Over the darkness of a night room, so the bars always show.
+        barHeight = Top() + 3.5f * Pixel;
         bar = new GameObject("RogueBar").transform;
         bar.SetParent(transform.parent, false);
         back = RogueArt.Draw("Back", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Fill), order);
@@ -234,6 +266,26 @@ public sealed class RogueFoeBody : MonoBehaviour
         bubble = RogueArt.Draw("Bubble", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Bubble), order - 1);
         bubble.enabled = false;
         LateUpdate();
+    }
+
+    // The highest point of all its walking pictures. One height for all of them, or the bar would hop with the steps.
+    float Top()
+    {
+        if (!Movement) return Boss ? 1.35f : 0.6f;
+        float top = 0.5f;
+        foreach (var pose in new[] { Movement.spriteUp, Movement.spriteDown, Movement.spriteLeft, Movement.spriteRight })
+        {
+            if (!pose) continue;
+            float foot = pose.transform.position.y - transform.position.y, size = Mathf.Abs(pose.transform.lossyScale.y);
+            void Measure(Sprite sprite)
+            {
+                if (!sprite) return;
+                foreach (var corner in sprite.vertices) top = Mathf.Max(top, foot + corner.y * size);
+            }
+            Measure(pose.idleSprite);
+            foreach (var sprite in pose.animationSprite ?? System.Array.Empty<Sprite>()) Measure(sprite);
+        }
+        return Mathf.Min(top, 2.5f);
     }
 
     // Always the same width. The color says how many bars are left under this one.
@@ -252,8 +304,8 @@ public sealed class RogueFoeBody : MonoBehaviour
     {
         if (!bar) return;
         if (!Health || Health.IsDead) { Destroy(bar.gameObject); return; }
-        var place = transform.position + new Vector3(0f, Boss ? 1.45f : 0.72f, 0f);
-        bar.position = new Vector3(Mathf.Round(place.x * 16f) / 16f, Mathf.Round(place.y * 16f) / 16f, 0f);
+        // It moves exactly like its owner. Rounding it to whole pixels on its own made it tremble.
+        bar.position = new Vector3(transform.position.x, Mathf.Min(transform.position.y + barHeight, RogueDirector.TopEdge), 0f);
         if (bubble.enabled) bubble.transform.position = transform.position;
         if (shownLife == Health.life && shownArmor == Armor) return;
         shownLife = Health.life;

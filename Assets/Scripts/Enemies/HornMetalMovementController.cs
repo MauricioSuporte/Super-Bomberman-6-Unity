@@ -14,6 +14,7 @@ public class ChargerPersecutingMovementController : PersecutingEnemyMovementCont
 
     private StunReceiver stunReceiver;
     private bool wasStunned;
+    protected override bool CanHunt => !isPreparingCharge && !isCharging;
 
     protected override void Start()
     {

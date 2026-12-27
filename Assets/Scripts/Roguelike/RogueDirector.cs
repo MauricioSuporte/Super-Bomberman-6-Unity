@@ -271,6 +271,21 @@ public sealed class RogueDirector : MonoBehaviour
         }
     }
 
+    // As high as a bar can go without hiding behind the panel of the players.
+    public static float TopEdge => Center(0).y + 1.2f;
+
+    public static bool Inside(Vector2 place) => Cell(place) >= 0;
+
+    public static MovementController Closest(Vector2 from)
+    {
+        MovementController best = null;
+        float gap = float.MaxValue;
+        if (Instance)
+            foreach (var player in Instance.Standing())
+                if ((((Vector2)player.transform.position) - from).sqrMagnitude is var far && far < gap) { gap = far; best = player; }
+        return best;
+    }
+
     List<MovementController> Standing()
     {
         var list = new List<MovementController>();
@@ -385,6 +400,7 @@ public sealed class RogueDirector : MonoBehaviour
         if (RogueRun.State.Phase == RoguePhase.Fight) CallBack();
         if (RogueRun.State.Phase != RoguePhase.Prize) return;
         shine += Time.deltaTime;
+        OpenDoors();
         foreach (var portal in portals) if (portal) portal.sprite = RogueArt.Get(RogueArt.Mark.Portal, (int)(shine * 8f) % 4);
         Touch();
     }
@@ -409,22 +425,56 @@ public sealed class RogueDirector : MonoBehaviour
         void Sign(string key, int cell, Sprite sprite, int order, float up = 0f)
         {
             used.Add(key);
+            if (signs.TryGetValue(key, out var old) && old && old.TryGetComponent<AnimatedSpriteRenderer>(out _)) { Destroy(old.gameObject); signs.Remove(key); }
             if (!signs.TryGetValue(key, out var sign) || !sign) signs[key] = sign = RogueArt.Draw(key, floor, Vector3.zero, sprite, order);
             sign.sprite = sprite;
             sign.transform.position = Center(cell) + Vector3.up * up;
         }
         for (int i = 0; i < state.prizes.Count; i++)
         {
-            Sign("Plate" + i, state.prizes[i].cell, RogueArt.Get(RogueArt.Mark.Plate), 2);
-            Sign("Prize" + i, state.prizes[i].cell, RogueArt.Prize(state.prizes[i]), 4, 0.375f);
-            if (state.prizes[i].Prize == RoguePrize.Curse) Sign("Eye" + i, state.prizes[i].cell, RogueArt.Get(RogueArt.Mark.Curse), 5, 1.25f);
+            // The same look as the items of the other modes.
+            var offer = state.prizes[i];
+            if (offer.Prize == RoguePrize.Egg) Moving("Prize" + i, offer.cell, Egg, 4, 0f);
+            else
+            {
+                Moving("Border" + i, offer.cell, Border, 3, 0f);
+                Sign("Prize" + i, offer.cell, RogueArt.Prize(offer), 4);
+            }
+            if (offer.Prize == RoguePrize.Curse) Sign("Eye" + i, offer.cell, RogueArt.Get(RogueArt.Mark.Curse), 5, 0.95f);
         }
         for (int i = 0; i < state.doors.Count; i++)
         {
             var door = state.doors[i];
             Sign("Door" + i, door.cell, RogueArt.Get(RogueArt.Mark.Portal), 2);
-            Sign("Next" + i, door.cell, door.rare ? RogueArt.Get(RogueArt.Mark.Unknown) : RogueArt.Prize(door.Prize), 5, 0.875f);
-            if (door.danger) Sign("Danger" + i, door.cell, RogueArt.Get(RogueArt.Mark.Skull), 6, 1.75f);
+            // The panel of the players begins right above the first row, so there the skull goes to the side.
+            bool top = door.cell < CustomStage.Width;
+            float up = top ? 0.78f : 0.875f;
+            if (door.Prize == RoguePrize.Egg && !door.rare) Moving("Next" + i, door.cell, Egg, 5, up);
+            else Sign("Next" + i, door.cell, RogueArt.Door(door), 5, up);
+            if (door.danger) Sign("Danger" + i, top ? door.cell + (door.cell < CustomStage.Width / 2 ? 1 : -1) : door.cell, RogueArt.Get(RogueArt.Mark.Skull), 6, top ? up : 1.75f);
+        }
+        // A picture that moves by itself, taken from an item of the game.
+        void Moving(string key, int cell, AnimatedSpriteRenderer model, int order, float up)
+        {
+            if (!model) return;
+            if (signs.TryGetValue(key, out var old) && old && !old.TryGetComponent<AnimatedSpriteRenderer>(out _)) { Destroy(old.gameObject); signs.Remove(key); }
+            used.Add(key);
+            if (!signs.TryGetValue(key, out var sign) || !sign)
+            {
+                signs[key] = sign = RogueArt.Draw(key, floor, Center(cell), model.idleSprite, order);
+                sign.gameObject.SetActive(false);
+                var copy = sign.gameObject.AddComponent<AnimatedSpriteRenderer>();
+                copy.idleSprite = model.idleSprite;
+                copy.animationSprite = model.animationSprite;
+                copy.animationTime = model.animationTime;
+                copy.useSequenceDuration = model.useSequenceDuration;
+                copy.sequenceDuration = model.sequenceDuration;
+                copy.frameDurations = model.frameDurations;
+                copy.loop = true;
+                copy.idle = false;
+                sign.transform.position = Center(cell) + Vector3.up * up;
+                sign.gameObject.SetActive(true);
+            }
         }
         if (RerollCell >= 0) Sign("Reroll", RerollCell, RogueArt.Get(RogueArt.Mark.Star), 2);
         portals.Clear();
@@ -436,6 +486,29 @@ public sealed class RogueDirector : MonoBehaviour
                 signs.Remove(key);
             }
             else if (key.StartsWith("Door", System.StringComparison.Ordinal)) portals.Add(signs[key]);
+        }
+    }
+
+    static AnimatedSpriteRenderer Border => Pickup(ItemType.ExtraBomb)?.transform.Find("BorderAnimation")?.GetComponent<AnimatedSpriteRenderer>();
+    static AnimatedSpriteRenderer Egg => Pickup(ItemType.RandomLouieEgg)?.idleRenderer;
+    static ItemPickup Pickup(ItemType item) => AutoItemDatabase.Get(item);
+
+    // The doors open one after the other, a moment after the last enemy.
+    public const float DoorsAfter = 0.55f;
+    float doorsAt = -1f;
+
+    void OpenDoors()
+    {
+        if (RogueRun.State.doors.Count == 0) { doorsAt = -1f; return; }
+        if (doorsAt < 0f) doorsAt = Time.time + DoorsAfter;
+        foreach (var sign in signs)
+        {
+            if (!sign.Value) continue;
+            if (!sign.Key.StartsWith("Door", System.StringComparison.Ordinal) && !sign.Key.StartsWith("Next", System.StringComparison.Ordinal) && !sign.Key.StartsWith("Danger", System.StringComparison.Ordinal)) continue;
+            float part = Mathf.Clamp01((Time.time - doorsAt - (sign.Key[^1] - '0') * 0.12f) / 0.3f);
+            // A little too big for a moment, then its size.
+            float size = part >= 1f ? 1f : part <= 0f ? 0f : 1f + 2.4f * Mathf.Pow(part - 1f, 3f) + 1.4f * Mathf.Pow(part - 1f, 2f);
+            if (sign.Value.transform.localScale.x != size) sign.Value.transform.localScale = new Vector3(size, size, 1f);
         }
     }
 
@@ -500,6 +573,9 @@ public sealed class RogueDirector : MonoBehaviour
         if (votes[best] == 0 || clock > 0f) return;
         leaving = true;
         RogueRun.Refused();
+        state.leaving = true;
+        RogueRun.Changed();
+        BombermanNetworkManager.ServerSendCoopSession();
         var chosen = state.doors[best];
         game.EndRogueRoom(() => RogueRun.NextRoom(chosen));
     }

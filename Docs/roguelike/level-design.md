@@ -9,7 +9,7 @@ Verificação: `python Tools/Roguelike/check_rooms.py` (com `--show ID` para des
 | Fonte | O que ela mostra | Regra aqui |
 |---|---|---|
 | [Hades, relato de Ed Gorinstein](https://threadreaderapp.com/thread/1311777010239193088) | Cada bioma tem princípios próprios. Salas menores abrem o bioma, as maiores fecham. Armadilha é coadjuvante, sempre útil, nunca o foco. Inimigos preferem pontos do seu tipo. O mapa espelha para casar com a saída. | Assinatura por mundo (seção 4), curva por sala (seção 5), `e` e `h` separados, 4 espelhos sempre válidos |
-| [Spelunky, lições de Darius Kazemi](https://tinysubversions.com/spelunkyGen2/index.html) | Molde fixo feito à mão, com pedaços de conteúdo variável. As saídas do molde nunca mudam; o miolo sim. | Paredes fixas, grupos `a` `b` `c` variam. Nenhuma variação pode fechar o caminho |
+| [Spelunky, lições de Darius Kazemi](https://tinysubversions.com/spelunkyGen2/index.html) | Molde fixo feito à mão, com pedaços de conteúdo variável. As saídas do molde nunca mudam; o miolo sim. | Paredes e mecanismo fixos, blocos sorteados. O sorteio nunca fecha o caminho |
 | [Bombslinger, relato dos autores](https://www.moddb.com/features/crafting-the-rooms-and-levels-of-bombslinger) (*) | Testaram salas geradas e voltaram para salas feitas à mão, sorteando só a ordem. Espaço demais deixa o jogo de bomba sem graça. Em volta de bomba e bloco duro nada deve prender o andar. | Grade de 13 x 11, uma praça por sala no máximo, nenhuma casa sem fuga |
 | [Into the Breach, entrevista](https://gamedeveloper.com/game-platforms/road-to-the-igf-subset-games-i-into-the-breach-i-) e [clareza](https://gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time-) | Toda morte deve parecer culpa do jogador. O ataque é anunciado. Ideia boa que não se explica sozinha é cortada. | Só perigos com aviso, um mecanismo principal por sala, pesado visível desde a entrada |
 | [O problema da porta](https://gamedeveloper.com/design/the-door-problem-of-combat-design) | O jogador briga da porta se ela for mais segura que a arena. Dê um apoio logo à frente, prêmio no meio e informação que só se vê avançando. | Primeira cobertura a 2 ou 3 casas do início, tentação no centro, segunda rota pelas costas |
@@ -29,18 +29,21 @@ Estas são conclusões nossas, a partir das regras do jogo:
 
 ## 3. Regras para desenhar
 
-1. **Intenção em uma frase**, com uma escolha dentro. Se a frase servir para outra sala, uma das duas sobra.
-2. **Um marco** que se reconhece em 1 segundo: carvalho, lago, vulcão, duas esteiras, trono.
-3. **De 2 a 4 laços.** Um curto (6 a 10 passos) para girar em volta de alguém, um longo pela borda para respirar.
-4. **Aperta e abre.** Pelo menos um trecho de 1 casa de largura e uma praça de 3 x 3 ou mais.
-5. **Entrada segura.** Quatro inícios juntos, inimigo a 5 passos ou mais, esquina livre a no máximo 4 passos.
-6. **Tentação com preço.** O melhor lugar para plantar tem poucas saídas: chão de fogo máximo, miolo do C de pólvora, gelo fino.
-7. **Pesado à vista.** `h`, `E` e `B` nunca sob copa ou iglu. Leve pode se esconder: ele surpreende sem matar de graça.
-8. **Bloco só com função**: cobertura contra tiro, atalho que se abre, funil. De 2 a 4 por grupo bastam. Bloco não esconde item, então não peça para o jogador limpar o mapa.
-9. **Um mecanismo principal.** O clima só acompanha, exceto quando ele é o mecanismo (vento, raios).
-10. **Porta na borda, longe da entrada e das outras.** Escolher o prêmio é também escolher para onde andar.
-11. **Simetria pede motivo.** Vale para duelo, chefe e cruzamento, onde o jogador precisa ler tudo de uma vez. No resto, gire ou quebre.
-12. **Nada pode trancar.** Gelo quebrado conta como buraco e pedra empurrada conta como parede: mesmo assim tudo continua alcançável.
+A primeira leva foi reprovada pelo dono do jogo: corredores paralelos, peças sem relação entre si, chefes em praça vazia.
+A causa era tratar a sala como masmorra. Bomberman é uma **grade de pilares**: cada casa tem saída para o lado a no máximo um passo,
+e é isso que deixa plantar e fugir em qualquer lugar. As arenas do modo batalha nunca abandonam essa grade. Aqui também não.
+
+1. **Comece pela grade intacta**: 30 pilares, nas casas de coluna e linha ímpares (a partir de 0). No máximo 4 podem faltar.
+2. **Um motivo simétrico por sala**: anel de pólvora, laço de esteira, quatro copas, ímãs. O mecanismo segue as ruas da grade ou troca um pilar.
+3. **Paredes extras só juntam pilares vizinhos**: muros curtos em L, S ou T. Nunca um trecho de mais de 3 casas com parede dos dois lados.
+4. **Chefe luta em arena**, não em praça: ao menos 26 pilares. Os dois lados são bombers e os dois precisam de cobertura.
+5. **Blocos não são desenhados.** O jogo espalha 35% das casas livres, metade da arena padrão do modo batalha, em pares espelhados. Dão uso à Pierce e não escondem itens. Início, inimigos, prêmio e portas ficam livres, e sempre sobra um caminho aberto até eles.
+6. **Intenção em uma frase**, com uma escolha dentro. Se a frase servir para outra sala, uma das duas sobra.
+7. **Entrada segura**: quatro inícios juntos, num canto ou no centro de um lado, com inimigo a 5 passos ou mais.
+8. **Prêmio no eixo**, com 2 casas livres de cada lado e sem mecanismo embaixo. **Portas** na borda, longe da entrada e entre si.
+9. **Pesado à vista.** `h`, `E` e `B` nunca sob copa ou iglu.
+10. **Um mecanismo principal.** O clima só acompanha, exceto quando ele é o mecanismo.
+11. **Nada pode trancar.** Gelo quebrado conta como buraco e pedra empurrada conta como parede.
 
 ## 4. Assinatura de cada mundo
 
@@ -56,7 +59,7 @@ Detalhes de comportamento que guiaram o desenho (lidos no código):
 - **Pedra:** o fogo empurra 1 casa. Tapa buraco e vira chão. Não para sobre outro mecanismo.
 - **Choque:** 1 s de aviso, 2 s ligado, a cada 8 a 14 s. Só fere jogador. Há sempre outra passagem.
 - **Pinguim e vulcão:** marcam a casa antes. Precisam de chão aberto em volta, nunca de corredor.
-- **Ímã:** puxa bomba na reta, até 12 casas. O bloco no meio da reta interrompe, por isso ele varia.
+- **Ímã:** puxa bomba na reta, até 12 casas. O bloco no meio da reta interrompe, por isso a rua dele fica livre de paredes.
 - **Esteira:** só leva jogador e bomba, inimigo não. A favor 4/3 da velocidade, contra 2/3.
 - **Caldeira:** ocupa 3 x 3 mais a porta embaixo. Deixe 2 casas livres acima **e** abaixo, porque a sala é espelhada.
 - **Dinamite** alcança 2 casas; **bloco explosivo** alcança 5 e atravessa. O segundo vai longe dos inícios.
@@ -66,12 +69,12 @@ Detalhes de comportamento que guiaram o desenho (lidos no código):
 
 | Sala | Papel | Exemplo |
 |---|---|---|
-| 1 e 2 | Ensina: mecanismo visto de longe, com rota que o ignora | `forest_crossing`, `fire_fuse_lane`, `ice_thin_lake` |
+| 1 e 2 | Ensina: mecanismo visto de longe, com rota que o ignora | `forest_crossing`, `fire_fuse_ring`, `ice_thin_lake` |
 | 3 | Testa: um elite com 2 ajudantes, arena legível | `forest_duel_grove`, `fire_crucible`, `ice_rink` |
-| 4 e 5 | Combina: mecanismo mais papéis que se ajudam | `forest_brook`, `fire_powder_cross`, `ice_crack_shortcuts` |
-| 6 | Exame: praça aberta, cobertura escassa, o chefe à vista | `forest_heart`, `fire_caldera`, `ice_throne` |
+| 4 e 5 | Combina: mecanismo mais papéis que se ajudam | `forest_brook`, `fire_powder_h`, `ice_crack_lanes` |
+| 6 | Exame: arena de batalha contra outro bomber | `forest_heart`, `fire_caldera`, `ice_throne` |
 
-`min` e `max` se sobrepõem de propósito: cada posição tem ao menos 3 salas possíveis, e com 4 espelhos e a variação de blocos a repetição fica rara.
+`min` e `max` se sobrepõem de propósito: cada posição tem ao menos 3 salas possíveis, e com 4 espelhos e o sorteio dos blocos a repetição fica rara.
 
 ## 6. Encontros
 
@@ -108,7 +111,7 @@ então 10 acertos já são uma luta de cerca de 30 s. Se o modo mudar esse tempo
 
 | Mundo | Tema (chão e bloco) / parede | O que se vê |
 |---|---|---|
-| 1 | 16/16, 8/8, 17/16 | grama, rochas e cogumelos; lago com tocos e arbustos; terra com flores e rochas |
+| 1 | 16/16, 8/8, 17/16, sempre com o bloco 4 (Jump Zone) | terra e rochas; lago com tocos; terra com flores e rochas |
 | 2 | 19/19, 18/13, 3/1-5 | rocha vulcânica; tijolo com fornalhas e bolas de fogo; depósito com fornos e tambores |
 | 3 | 22/22, 22/2-7, 22/16 | gelo com neve; gelo com cubos polidos; gelo com rochas |
 
@@ -127,10 +130,6 @@ Antes de aceitar uma sala, responda. Um "não" reprova.
 6. Se eu morrer aqui, sei dizer o que fiz de errado?
 7. Alguma casa nunca seria pisada? Então vire parede ou motivo.
 8. Ela continua boa de cabeça para baixo e com quatro jogadores?
-
-Correções que essa revisão gerou no primeiro lote: `forest_brook` perdeu as pedras soltas e ganhou uma diagonal contínua com três
-travessias; `fire_boiler_room` largou a grade clássica, que a deixava igual à sala compartilhada;
-salas de fogo e gelo ganharam cobertura variável contra atiradores.
 
 ## 9. O que só o teste jogado responde
 

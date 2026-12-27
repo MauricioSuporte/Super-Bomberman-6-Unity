@@ -438,6 +438,6 @@ public sealed class MagekoMovementController : JunctionTurningEnemyMovementContr
 
         base.OnDestroy();
     }
-    protected override void OnDeathAnimationEnded() { if(coreDestruction==null){base.OnDeathAnimationEnded();return;} coreDestruction.gameObject.SetActive(true); coreDestruction.enabled=true; coreDestruction.idle=false; coreDestruction.loop=false; coreDestruction.useSequenceDuration=true; coreDestruction.sequenceDuration=.5f; coreDestruction.RestartAnimation(); Invoke(nameof(Finish),.5f); }
+    protected override void OnDeathAnimationEnded() { if(coreDestruction==null||RogueFoeBody.DiesInSmoke(this)){base.OnDeathAnimationEnded();return;} coreDestruction.gameObject.SetActive(true); coreDestruction.enabled=true; coreDestruction.idle=false; coreDestruction.loop=false; coreDestruction.useSequenceDuration=true; coreDestruction.sequenceDuration=.5f; coreDestruction.RestartAnimation(); Invoke(nameof(Finish),.5f); }
     private void Finish(){base.OnDeathAnimationEnded();}
 }

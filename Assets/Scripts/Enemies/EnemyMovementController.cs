@@ -101,6 +101,9 @@ public class EnemyMovementController : MonoBehaviour, IKillable
             audioSource.playOnAwake = false;
             audioSource.loop = false;
         }
+
+        if (Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
+            StartCoroutine(CheckFirstStep());
     }
 
     protected void ApplyCampaignDifficultyModifiers(CharacterHealth targetHealth)
@@ -198,7 +201,81 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         {
             SnapToGrid();
             DecideNextTile();
+            Hunt();
         }
+    }
+
+    static int tilesReadyAt = -1;
+
+    // Start picks the first tile while the stage may still be placing its blocks, whose colliders only exist
+    // after the tilemaps apply their changes. Without a second look the enemy walks into a wall.
+    // A routine and not FixedUpdate, because many enemies have a FixedUpdate of their own.
+    System.Collections.IEnumerator CheckFirstStep()
+    {
+        yield return new WaitForFixedUpdate();
+        if (isDead || rb == null) yield break;
+        if (tilesReadyAt != Time.frameCount)
+        {
+            tilesReadyAt = Time.frameCount;
+            foreach (var tiles in FindObjectsByType<UnityEngine.Tilemaps.TilemapCollider2D>())
+                if (tiles.hasTilemapChanges) tiles.ProcessTilemapChanges();
+            Physics2D.SyncTransforms();
+        }
+        // Only the ones that walk from tile to tile, on their way to the next one.
+        float left = (targetTile - rb.position).magnitude;
+        if (left < 0.1f || left > tileSize * 1.1f || !IsTileBlocked(targetTile)) yield break;
+        SnapToGrid();
+        DecideNextTile();
+    }
+
+    // An elite of the Roguelike mode looks for the closest player instead of wandering. A charge keeps its line.
+    protected virtual bool CanHunt => true;
+    static readonly Queue<Vector2> huntQueue = new();
+    static readonly Dictionary<Vector2Int, Vector2> huntSteps = new();
+
+    void Hunt()
+    {
+        if (!RogueFoeBody.Hunts(this) || !CanHunt || (targetTile - rb.position).sqrMagnitude < 0.25f) return;
+        Vector2 step = HuntStep();
+        if (step == Vector2.zero) return;
+        direction = step;
+        UpdateSpriteDirection(direction);
+        targetTile = rb.position + direction * tileSize;
+    }
+
+    // First step of the shortest way. When blocks or bombs close every way, of the one that ends closest to the player.
+    Vector2 HuntStep()
+    {
+        var prey = RogueDirector.Closest(rb.position);
+        if (!prey) return Vector2.zero;
+        Vector2 goal = prey.transform.position;
+        huntQueue.Clear();
+        huntSteps.Clear();
+        huntQueue.Enqueue(rb.position);
+        huntSteps[Vector2Int.RoundToInt(rb.position)] = Vector2.zero;
+        Vector2 best = Vector2.zero;
+        int obstacles = obstacleMask.value;
+        float bestGap = (goal - rb.position).sqrMagnitude;
+        while (huntQueue.Count > 0)
+        {
+            Vector2 here = huntQueue.Dequeue();
+            Vector2 first = huntSteps[Vector2Int.RoundToInt(here)];
+            // Another enemy only matters on the next tile. Further away it will have moved.
+            if (first != Vector2.zero) obstacleMask = obstacles & ~enemyLayerMask.value;
+            float gap = (goal - here).sqrMagnitude;
+            if (gap < bestGap - 0.01f) { bestGap = gap; best = first; }
+            if (gap < 0.3f) break;
+            foreach (var dir in Dirs)
+            {
+                Vector2 next = here + dir * tileSize;
+                var key = Vector2Int.RoundToInt(next);
+                if (huntSteps.ContainsKey(key) || !RogueDirector.Inside(next) || IsTileBlocked(next)) continue;
+                huntSteps[key] = first == Vector2.zero ? dir : first;
+                huntQueue.Enqueue(next);
+            }
+        }
+        obstacleMask = obstacles;
+        return best;
     }
 
     protected virtual void OnTriggerEnter2D(Collider2D other)
@@ -297,7 +374,8 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         if (TryGetComponent<StunReceiver>(out var stun))
             stun.CancelStunForDeath();
 
-        if (audioSource != null && deathSfx != null)
+        bool smoke = RogueFoeBody.GoUpInSmoke(this, audioSource);
+        if (!smoke && audioSource != null && deathSfx != null)
             GameAudioSettings.PlaySfx(audioSource, deathSfx);
 
         if (rb != null)
@@ -308,7 +386,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
 
         DisableAllDirectionalSprites();
 
-        if (spriteDeath != null)
+        if (!smoke && spriteDeath != null)
         {
             activeSprite = spriteDeath;
             spriteDeath.enabled = true;
@@ -324,7 +402,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         if (gameManager != null)
             gameManager.NotifyEnemyDied();
 
-        Invoke(nameof(OnDeathAnimationEnded), GetDeathAnimationDuration());
+        Invoke(nameof(OnDeathAnimationEnded), smoke ? RogueFoeBody.SmokeSeconds : GetDeathAnimationDuration());
     }
 
     protected virtual float GetDeathAnimationDuration()

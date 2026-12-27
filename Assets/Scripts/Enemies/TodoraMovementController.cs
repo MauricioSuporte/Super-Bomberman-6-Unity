@@ -117,6 +117,8 @@ public sealed class TodoraMovementController : JunctionTurningEnemyMovementContr
         base.FixedUpdate();
     }
 
+    protected override bool CanHunt => !isPursuing;
+
     // This runs only at render time, not for every predicted or replayed tick.
     // Consequently a rollback/resimulation cannot create duplicate ice objects
     // or replay charge audio once per simulated tick.

@@ -13,7 +13,10 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 - Começa com 1 fogo, 1 bomba e velocidade base. 1 vida. Corações somam. Co-op até 4: a run termina quando todos caem;
   quem caiu volta na sala seguinte se alguém a venceu.
 - Dano em pontos: a explosão base tira 10. Inimigos têm vida, os blindados têm armadura (barra amarela) antes da vida.
-- Barra de vida: tamanho fixo, uma camada = 40 pontos. Camadas da última à primeira: vermelho, laranja, verde-limão, verde-água, azul, anil, violeta.
+- Músicas: `Song` no salão, `SongWorld1` a `3` nas salas e `SongBoss` contra os chefes. Sons próprios no tom da música: sala vencida (sobe um degrau por sala), portas, entrar na porta, armadura, elite, fusão, fim da run.
+- Ar dos mundos: calor em todo o Fogo e neve em todo o Gelo. Na luta contra o chefe passam tratores (mundo 1), há terremoto (mundo 2) e vento (mundo 3). O chefe usa paleta verde, vermelha/quente ou fria, conforme o mundo.
+- Elites perseguem o jogador mais perto pelo caminho mais curto. Quem não é chefe morre com a fumaça e o som dos mundos 1 e 2 do Normal Game.
+- Barra de vida: acima do sprite mais alto do dono, sem arredondar a posição; tamanho fixo, uma camada = 40 pontos. Camadas da última à primeira: vermelho, laranja, verde-limão, verde-água, azul, anil, violeta.
 - Bombas: 2 tipos no máximo, 3 níveis cada. Com duas no nível 3, vencer elite ou chefe funde as duas.
 
 | Bomba | Nv 1 | Nv 2 | Nv 3 |
@@ -91,7 +94,7 @@ Cada sala tem 11 linhas de 13 caracteres, depois `~` e outras 11 linhas de mecan
 `kind`: normal, elite, boss. `worlds`: lista (1, 2, 3 ou `1,2,3`). `min`/`max`: salas em que pode aparecer. `size`: quantos inimigos cabem bem.
 `effects` opcional: Rain, Snow, Heat, Darkness, Night, Thunder, Wind, Fish (separados por +).
 
-Layout: `.` chão · `#` parede · `x` bloco quebrável · `a` `b` `c` grupos de blocos alternativos (a variação usa um ou dois deles) ·
+Layout: `.` chão · `#` parede · `x` bloco quebrável fixo (raro, o jogo espalha os outros) · `+` casa que fica sempre livre ·
 `1`..`4` início dos jogadores · `e` posição de inimigo comum · `h` posição de inimigo pesado/atirador · `E` elite · `B` chefe ·
 `R` centro da recompensa · `D` porta (3 por sala). Tudo que não é parede ou bloco é chão andável.
 Mecanismos: `.` ou um símbolo de `StageGimmick.cs` (as peças `large` ocupam uma área maior; veja `CustomLayout.cs`).
@@ -103,5 +106,6 @@ O gerador espelha a sala na horizontal e/ou vertical, girando os mecanismos dire
 2. Todo início tem fuga da própria bomba: a pelo menos 2 casas há uma esquina livre.
 3. Inimigo a 5 ou mais passos de qualquer início. Inícios juntos (co-op entra pela mesma porta).
 4. `R` tem 1 casa livre de cada lado na horizontal (3 pedestais). Portas longe entre si (3+) e longe dos inícios.
-5. No máximo 18 blocos quebráveis. Eles servem ao desenho: cobertura, atalho, funil. Não escondem itens.
+5. Os blocos são sorteados pela semente: 35% das casas livres, metade do padrão do modo batalha, sem itens. O caminho até portas, prêmio e elite fica aberto.
+   A grade de 30 pilares é a base: no máximo 4 podem faltar, e nenhum corredor passa de 3 casas sem saída lateral.
 6. Nenhum corredor sem saída com mais de 2 casas, exceto quando é a armadilha que a nota descreve.

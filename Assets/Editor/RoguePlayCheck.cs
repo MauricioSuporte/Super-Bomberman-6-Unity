@@ -307,6 +307,8 @@ public static class RoguePlayCheck
         yield return 1.2f;
         Shot("hub");
         yield return 0.3f;
+        // A tour of chosen rooms is about the rooms.
+        if (SessionState.GetString("RoguePlayCheck.rooms", "").Length == 0)
         foreach (var (method, argument) in new (string, object)[] { ("OpenCharacters", 1), ("OpenWorkshop", null), ("OpenCollection", 0), ("OpenCollection", 1), ("OpenCollection", 2), ("OpenCollection", 3) })
         {
             foreach (var language in new[] { GameLanguage.English, GameLanguage.Japanese, GameLanguage.Spanish, GameLanguage.PortugueseBr })
@@ -344,6 +346,58 @@ public static class RoguePlayCheck
             }
             // The first room proves that a real bomb takes the points it should.
             if (room == 0) yield return RealBomb();
+            // Nobody walks into a wall or a block, least of all with the first steps.
+            var inside = new HashSet<string>();
+            for (int i = 0; i < 12; i++)
+            {
+                foreach (var foe in RogueFoeBody.All)
+                    if (foe && !foe.Boss && foe.Movement && SolidAt(foe.transform.position)) inside.Add(foe.name);
+                yield return 0.1f;
+            }
+            if (inside.Count > 0) Say("  INSIDE A TILE: " + string.Join(", ", inside));
+            // An elite walks up to the players. In a run of measures nobody moves, so it has to get closer.
+            if (RogueRun.IsElite && RogueFoeBody.All.Find(one => one.Elite) is { } elite)
+            {
+                float Gap() => elite && RogueDirector.Closest(elite.transform.position) is { } prey ? Vector2.Distance(elite.transform.position, prey.transform.position) : 0f;
+                float first = Gap(), closest = first;
+                var way = new List<Vector2Int>();
+                for (int i = 0; i < 90 && closest > 1.5f; i++) { yield return 0.1f; if (elite && Vector2Int.RoundToInt(elite.transform.position) is var here && !way.Contains(here)) way.Add(here); closest = Mathf.Min(closest, Gap()); }
+                Say($"  elite {elite.name} from {first:0.0} to {closest:0.0} tiles, speed {(elite && elite.Movement ? elite.Movement.speed : 0f):0.0}, player {RogueDirector.Body(1).transform.position}, way {string.Join(" ", way)}");
+                if (closest > 1.5f && closest > first * 0.75f && way.Count < 5) { errors++; Say("  WRONG: the elite does not hunt"); }
+            }
+            // The quake and the wind of the last two rivals take a while to come.
+            if (RogueRun.IsBoss)
+            {
+                yield return 3f;
+                if (RogueRun.World > 1 && UnityEngine.Object.FindAnyObjectByType<StageHazards>() is { } hazards)
+                {
+                    var over = typeof(StageHazards).GetField(RogueRun.World == 2 ? "quakeDone" : "gustDone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    bool Comes() => !(bool)over.GetValue(hazards);
+                    for (int i = 0; i < 110 && RogueRun.State.Phase == RoguePhase.Fight && !Comes(); i++) yield return 0.2f;
+                    int before = Bomb.ActiveBombs.Count;
+                    bool came = Comes();
+                    if (came) yield return 1.2f;
+                    Say($"  danger {(RogueRun.World == 2 ? "quake" : "wind")} came {came}, phase {RogueRun.State.Phase}, bombs {before}");
+                    if (!came && RogueRun.State.Phase == RoguePhase.Fight) { errors++; Say("  WRONG: the danger of the rival never came"); }
+                }
+                Shot($"room{room + 1:00}danger");
+                yield return 0.3f;
+            }
+            // Everybody but the rivals leaves the same smoke, and nothing else.
+            if (!RogueRun.IsBoss)
+            {
+                var falling = new List<RogueFoeBody>(RogueFoeBody.All);
+                foreach (var foe in falling) if (foe && foe.Health && !foe.Health.IsDead) { foe.Health.StopInvulnerability(); RogueCombat.Kill(foe.Health); }
+                yield return 0.25f;
+                Shot($"room{room + 1:00}smoke");
+                int smokes = 0;
+                foreach (var picture in UnityEngine.Object.FindObjectsByType<AnimatedSpriteRenderer>()) if (picture.name == "Smoke") smokes++;
+                foreach (var foe in falling)
+                    if (foe && foe.Health && foe.Health.IsDead)
+                        foreach (var picture in foe.GetComponentsInChildren<SpriteRenderer>())
+                            if (picture.enabled && picture.sprite && !picture.sprite.name.StartsWith("EnemyDeath")) { errors++; Say($"  WRONG: {foe.name} still shows {picture.name} {picture.sprite.name}"); }
+                Say($"  smoke {smokes} of {falling.Count}");
+            }
             double limit = EditorApplication.timeSinceStartup + 25;
             while (RogueRun.State.Phase == RoguePhase.Fight)
             {
@@ -361,16 +415,19 @@ public static class RoguePlayCheck
                 var prizes = RogueRun.State.prizes;
                 if (prizes.Count == 0) break;
                 var offer = prizes[(room + id) % prizes.Count];
+                // Nobody takes a relic twice.
+                if (RogueRun.Player(id).relics.Contains(offer.item)) offer = prizes.Find(other => !RogueRun.Player(id).relics.Contains(other.item)) ?? offer;
                 Move(id, offer.cell);
                 if (id == 1) { yield return 0.25f; }
                 yield return Until(() => RogueRun.Player(id).picked, 5f, "prize");
             }
             Say("  build " + JsonUtility.ToJson(RogueRun.Player(1)));
             yield return Until(() => RogueRun.State.doors.Count > 0, 5f, "doors");
-            yield return 0.3f;
+            yield return RogueDirector.DoorsAfter + 0.8f;
             Shot($"room{room + 1:00}doors");
             yield return 0.3f;
-            int door = RogueRun.State.doors.FindIndex(offer => offer.Prize is RoguePrize.Special);
+            int door = RogueRun.State.doors.FindIndex(offer => offer.Prize is RoguePrize.Egg);
+            if (door < 0) door = RogueRun.State.doors.FindIndex(offer => offer.Prize is RoguePrize.Special);
             if (door < 0) door = room % RogueRun.State.doors.Count;
             int cell = RogueRun.State.doors[door].cell;
             Prefer();
@@ -396,6 +453,13 @@ public static class RoguePlayCheck
         RogueRun.State.recent.Clear();
         foreach (var room in RogueContent.Rooms) if (Array.IndexOf(wanted.Split(','), room.id) < 0 || visited.Contains(room.id)) RogueRun.State.recent.Add(room.id);
         RogueRun.State.recent.Insert(0, "");
+    }
+
+    static bool SolidAt(Vector2 place)
+    {
+        foreach (var hit in Physics2D.OverlapPointAll(place, LayerMask.GetMask("Stage")))
+            if (!hit.isTrigger && hit is UnityEngine.Tilemaps.TilemapCollider2D or CompositeCollider2D) return true;
+        return false;
     }
 
     static void Move(int id, int cell)

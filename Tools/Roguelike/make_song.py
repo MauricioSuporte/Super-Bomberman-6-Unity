@@ -247,6 +247,12 @@ def render():
                         if name == "a3": t["lead"].add(at + s, lead(midi(note) - 12, length), .4, -.45)
                         if name == "b": t["arp"].add(at + s, bell(note), .5, -.3)
             bar += 1
+    gains = dict(drums=.8, hats=.75, bass=.62, keys=1.05, lead=.62, arp=.62, pads=1.0)
+    return master(t, kicks, gains, 4, 40)
+
+
+def master(t, kicks, gains, intro_bars, loop_bars):
+    """Puts the tracks together. The song holds the loop twice and the second one is kept, with the echo of the first."""
     # The kick makes room for itself.
     duck = np.ones(len(t["bass"].x))
     dip = 1 - .5 * np.exp(-np.arange(int(.2 * RATE)) / RATE * 17)
@@ -264,25 +270,26 @@ def render():
         from scipy.signal import fftconvolve
         g = band(band(g.T, "highpass", 350), "lowpass", 6000).T; g /= np.sqrt((g ** 2).sum(0))
         return x + amount * np.stack([fftconvolve(x[:, c], g[:, c])[:len(x)] for c in (0, 1)], 1)
-    gains = dict(drums=.8, hats=.75, bass=.62, keys=1.05, lead=.62, arp=.62, pads=1.0)
-    x = {k: t[k].x * gains[k] for k in names}
+    x = {k: t[k].x * gains[k] for k in t}
     for k, depth in (("bass", 1), ("pads", 1), ("keys", .6), ("arp", .5)): x[k] = x[k] * (1 - depth * (1 - duck))[:, None]
     x["lead"], x["arp"] = room(echo(x["lead"], .26), .16), room(echo(x["arp"], .34), .22)
     x["keys"], x["drums"] = room(x["keys"], .15), room(x["drums"], .07)
     mix = band(sum(x.values()).T, "highpass", 28).T
     mix = np.tanh(mix * 1.05) / 1.05
     mix *= .9 / np.abs(mix).max()
-    intro = int(round(4 * BAR * STEP * RATE))
-    length = int(round(40 * BAR * STEP * RATE))
+    intro = int(round(intro_bars * BAR * STEP * RATE))
+    length = int(round(loop_bars * BAR * STEP * RATE))
     return mix[:intro], mix[intro + length:intro + 2 * length], x
 
 
-if __name__ == "__main__":
-    intro, loop, parts = render()
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+def save(title, intro, loop, parts, target=OUT):
     for name, sound in (("Intro", intro), ("Loop", loop)):
-        with sf.SoundFile(target / f"Roguelike {name}.ogg", "w", RATE, 2, format="OGG", subtype="VORBIS", compression_level=.2) as file:
+        with sf.SoundFile(target / f"{title} {name}.ogg", "w", RATE, 2, format="OGG", subtype="VORBIS", compression_level=.2) as file:
             for i in range(0, len(sound), 8192): file.write(sound[i:i + 8192])
-    print("intro", round(len(intro) / RATE, 2), "loop", round(len(loop) / RATE, 2), "rms", round(float(np.sqrt((loop ** 2).mean())), 3),
+    print(title, "intro", round(len(intro) / RATE, 2), "loop", round(len(loop) / RATE, 2), "rms", round(float(np.sqrt((loop ** 2).mean())), 3),
           "seam", round(float(np.abs(loop[-1] - loop[0]).max()), 3), "largest step", round(float(np.abs(np.diff(loop, axis=0)).max()), 3))
     print({k: round(float(np.sqrt((v ** 2).mean())), 3) for k, v in parts.items()})
+
+
+if __name__ == "__main__":
+    save("Roguelike", *render(), Path(sys.argv[1]) if len(sys.argv) > 1 else OUT)

@@ -1,6 +1,6 @@
 """Checks the rooms and the enemies of the Roguelike mode against Docs/roguelike/design.md.
 
-    python Tools/Roguelike/check_rooms.py            every rule, for every mirror and block variation
+    python Tools/Roguelike/check_rooms.py            every rule, for every mirror
     python Tools/Roguelike/check_rooms.py --show ID  also draws the rooms whose id contains ID
 
 Exits with 1 when any rule is broken. Warnings do not fail.
@@ -24,7 +24,10 @@ EFFECTS = {"Rain", "Snow", "Heat", "Darkness", "Night", "Thunder", "Wind", "Fish
 ROLES = {"walker", "chaser", "shooter", "tank", "charger", "bomber", "trickster"}
 NORMAL_INDEXES = (1, 2, 4, 5)  # Room 3 is the elite and room 6 the boss.
 MAX_BLOCKS, MAX_ENEMIES, ENEMY_STEPS, DOOR_STEPS = 18, 24, 5, 5
-SAME_ROOM = 12  # Fewer different solid cells than this: the same room again.
+SAME_ROOM = 4  # Fewer different cells than this, walls and mechanisms together: the same room again.
+PILLARS = {(x, y) for x in range(1, W, 2) for y in range(1, H, 2)}
+MOST_LOST = 4   # Pillars of the classic grid that a drawing may leave without anything solid.
+MOST_CORRIDOR = 3  # Cells in a row with walls on both sides. Longer ones are the parallel corridors nobody wants.
 
 # From StageGimmick.cs.
 TURNING = ("^>v<", "wdxa", "1234", "5678", "{]}[", "ikjl", "eyey")
@@ -36,7 +39,7 @@ ENDS = set("ikjley")
 LIMITS = {"B": 8, "E": 8, "N": 8, "G": 12, "X": 16, "K": 16, "I": 4, "L": 16, "e": 8, "y": 8, "q": 4, "Q": 3, "H": 2, "~": 26, "V": 2, "W": 2}
 KNOWN = set("".join(TURNING)) | SOLID | BLOCKS | ROOF | set("RFsBENGcp!f~I")
 RAILS = set("tSUu")
-LAYOUT = set(".#xabc1234ehEBRD")
+LAYOUT = set(".#x+1234ehEBRD")
 
 FIELD = re.compile(r'(\w+)=("[^"]*"|\S+)')
 
@@ -63,14 +66,6 @@ def mirrors(room):
         yield ("", "H", "V", "HV")[h + 2 * v], flip(room["map"], False), flip(room["gim"], True)
 
 
-def variations(rows):
-    """The generator keeps one or two of the block groups."""
-    groups = [g for g in "abc" if any(g in r for r in rows)]
-    if not groups:
-        return [()]
-    return [c for n in (1, 2) for c in itertools.combinations(groups, n)]
-
-
 def footprint(symbol, x, y):
     if symbol in LARGE:
         cells = [(x + dx, y + dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
@@ -86,14 +81,14 @@ def inside(cell):
 
 
 class Board:
-    """One mirror and one block variation of a room, read the way CustomLayout reads it."""
+    """One mirror of a room, read the way CustomLayout reads it. The game scatters the soft blocks and keeps the ways open."""
 
-    def __init__(self, rows, gim, groups):
+    def __init__(self, rows, gim):
         self.rows, self.gim, self.problems = rows, gim, []
         cells = {(x, y): rows[y][x] for y in range(H) for x in range(W)}
         self.find = lambda symbols: [c for c, s in cells.items() if s in symbols]
         self.walls = set(self.find("#"))
-        self.blocks = {c for c, s in cells.items() if s == "x" or s in groups}
+        self.blocks = {c for c, s in cells.items() if s == "x"}
         self.solid = set(self.walls)
         self.devices = {}
         used, ends, counts = set(), {}, {}
@@ -284,13 +279,28 @@ class Board:
             for side in ((x - 1, y), (x + 1, y)):
                 if not inside(side) or side in closed or side in special or side in self.devices:
                     bad.append(f"pedestal {side} ocupado")
+            for side in ((x - 2, y), (x + 2, y)):
+                if side in self.devices and self.devices[side] not in ROOF:
+                    bad.append(f"pedestal {side} em cima de um mecanismo")
         for a, b in itertools.combinations(doors, 2):
             if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 3:
                 bad.append(f"portas {a} e {b} coladas")
         # 5. Blocks.
         if len(self.blocks) > MAX_BLOCKS:
             bad.append(f"{len(self.blocks)} blocos")
-        # 6. Dead ends.
+        # 6. The classic grid carries every room.
+        lost = [c for c in PILLARS if c not in self.solid]
+        if len(lost) > MOST_LOST:
+            bad.append(f"faltam {len(lost)} pilares da grade")
+        for along, side in (((1, 0), (0, 1)), ((0, 1), (1, 0))):
+            for cell in ((x, y) for y in range(H) for x in range(W)):
+                size = 0
+                while inside(cell) and cell not in self.solid and all(not inside(n) or n in self.solid for n in ((cell[0] + side[0], cell[1] + side[1]), (cell[0] - side[0], cell[1] - side[1]))):
+                    size += 1
+                    cell = (cell[0] + along[0], cell[1] + along[1])
+                if size > MOST_CORRIDOR:
+                    bad.append(f"corredor de {size} casas sem saida lateral terminando em {cell}")
+        # 7. Dead ends.
         free = set(self.reach(starts[:1], closed))
         for cell in sorted(free):
             if sum(c in free for c in near(cell)) != 1:
@@ -387,8 +397,8 @@ def header(room):
     seats = sum(count[s] for s in "ehEB")
     if not room["size"] <= seats <= MAX_ENEMIES:
         bad.append(f"size={room['size']} mas ha {seats} posicoes de inimigo")
-    if sum(count[s] for s in "xabc") + sum("".join(room["gim"]).count(s) for s in BLOCKS) > MAX_BLOCKS:
-        bad.append("mais de 18 blocos somando os grupos")
+    if count["x"] + sum("".join(room["gim"]).count(s) for s in BLOCKS) > MAX_BLOCKS:
+        bad.append("mais de 18 blocos desenhados")
     if "L" in gimmicks and "Night" not in room["effects"]:
         bad.append("tocha sem Night")
     index = {"elite": (3, 3), "boss": (6, 6)}.get(room["kind"])
@@ -397,14 +407,9 @@ def header(room):
     return bad
 
 
-def skeleton(rows, gim):
-    hard = {(x, y) for y in range(H) for x in range(W) if rows[y][x] == "#"}
-    for y in range(H):
-        for x in range(W):
-            s = gim[y][x]
-            if s in SOLID or s in ENDS or s == "I":
-                hard |= {c for c in footprint(s, x, y) if inside(c)}
-    return hard
+def picture(rows, gim):
+    """What a player recognizes a room by: its walls and its mechanisms."""
+    return {(x, y, "#" if rows[y][x] == "#" else gim[y][x]) for y in range(H) for x in range(W) if rows[y][x] == "#" or gim[y][x] != "."}
 
 
 def guid(path):
@@ -499,27 +504,24 @@ def main():
         good.append(room)
         found, loops = {}, 99
         for mirror, rows, gim in mirrors(room):
-            for groups in variations(rows):
-                board = Board(rows, gim, groups)
-                boards += 1
-                for problem in board.check(room):
-                    # The same fault in every mirror is told once.
-                    found.setdefault(re.sub(r"\(\d+, ?\d+\)|\d+", "", problem), (problem, mirror or "-", "".join(groups) or "-"))
-                loops = min(loops, board.loops)
-        errors += [f"{room['id']}: {p} [espelho {m}, blocos {g}]" for p, m, g in found.values()]
+            board = Board(rows, gim)
+            boards += 1
+            for problem in board.check(room):
+                # The same fault in every mirror is told once.
+                found.setdefault(re.sub(r"\(\d+, ?\d+\)|\d+", "", problem), (problem, mirror or "-"))
+            loops = min(loops, board.loops)
+        errors += [f"{room['id']}: {p} [espelho {m}]" for p, m in found.values()]
         if loops < 3:
             warnings.append(f"{room['id']}: so {loops} rotas em laco")
 
     shapes = [(room, list(mirrors(room))) for room in good]
     for (a, am), (b, bm) in itertools.combinations(shapes, 2):
-        base = skeleton(am[0][1], am[0][2])
-        gap = min(len(base ^ skeleton(rows, gim)) for _, rows, gim in bm)
+        base = picture(am[0][1], am[0][2])
+        gap = min(len(base ^ picture(rows, gim)) for _, rows, gim in bm)
         if gap < SAME_ROOM:
             errors.append(f"{a['id']} e {b['id']} sao quase a mesma sala ({gap} casas de diferenca)")
-        elif gap < SAME_ROOM + 6:
-            warnings.append(f"{a['id']} e {b['id']} se parecem ({gap} casas de diferenca)")
 
-    print(f"{len(rooms)} salas, {boards} combinacoes de espelho e blocos verificadas")
+    print(f"{len(rooms)} salas, {boards} espelhos verificados")
     for world in (1, 2, 3):
         here = [r for r in good if world in r["worlds"]]
         normal = [r for r in here if r["kind"] == "normal"]

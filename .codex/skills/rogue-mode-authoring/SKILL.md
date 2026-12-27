@@ -16,7 +16,8 @@ Leia o AGENTS.md, o [contrato offline/online](../../../Docs/multiplayer/contrato
 | Inimigos, elites, visuais dos mundos | `Assets/Resources/Roguelike/enemies.json` |
 | Salas desenhadas | `Assets/Resources/Roguelike/rooms.txt` |
 | Ícones e bombas fundidas | `Tools/Roguelike/make_art.py` gera `RogueSheet.png` e `FusedBombs.png` |
-| Música | `Tools/Roguelike/make_song.py` gera os dois `.ogg` em `Assets/Sounds` |
+| Música | `Tools/Roguelike/make_song.py` (salão) e `make_stage_songs.py` (mundos e chefes) geram os `.ogg` em `Assets/Sounds` |
+| Sons | `Tools/Roguelike/make_sounds.py` gera `Assets/Sounds/Roguelike`; `RogueHud.Listen` toca em cada peer a partir do estado |
 | Estado e regras da run, prêmios e portas | `RogueRun.cs` |
 | Luta, prêmios no chão, portas, perigos | `RogueDirector.cs` |
 | Vida, armadura, barra e truques | `RogueFoeBody.cs` |
@@ -37,6 +38,8 @@ Leia o AGENTS.md, o [contrato offline/online](../../../Docs/multiplayer/contrato
 - Conteúdo novo entra nos quatro idiomas (en, pt, es, ja).
 - Chave de efeito nova: acrescente em `RogueStat`, aplique em um só lugar e descreva no design.
 
+- Inimigo escolhe o primeiro passo no `Start`, antes de os blocos terem colisão. `EnemyMovementController.CheckFirstStep` olha de novo; mantenha isso para inimigos novos.
+- Som da run é local em cada peer. `PlaySfx` seria reenviado pelo servidor e soaria duas vezes.
 - O bomber chefe relê vida e velocidade do estado salvo. Mude os dois lugares.
 - O chefe não pisca nem se divide: truque novo só recebe `"boss": true` se funcionar nele.
 
@@ -44,9 +47,9 @@ Leia o AGENTS.md, o [contrato offline/online](../../../Docs/multiplayer/contrato
 
 1. Escreva primeiro a nota: que decisão a sala pede ao jogador. Sem resposta, não desenhe.
 2. Leve o olhar dos inícios para a ameaça e dela para o prêmio. Dê ao menos duas rotas e uma saída para cada bomba.
-3. Use poucos blocos quebráveis. Eles são cobertura, atalho ou funil, nunca enchimento.
+3. Parta da grade clássica de 30 pilares e encaixe nela um só motivo simétrico. Corredores paralelos foram reprovados. Não desenhe blocos: `RogueRooms.Scatter` espalha 35% das casas livres.
 4. Um mecanismo principal por sala. Mostre-o longe do perigo antes de exigi-lo.
-5. Rode `python Tools/Roguelike/check_rooms.py`. Ele testa a sala espelhada e com cada grupo de blocos.
+5. Rode `python Tools/Roguelike/check_rooms.py`. Ele testa a sala nos quatro espelhos, a grade, os corredores e a semelhança com as outras. Depois veja as salas no `RoguePlayCheck` com `-rogueRooms a,b,c`.
 
 Barril e porta da caldeira não funcionam espelhados na vertical. Inimigos com meia cintura na água e os que só levam dano por 2 s depois do salto ficam de fora.
 

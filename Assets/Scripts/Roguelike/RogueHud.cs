@@ -69,12 +69,30 @@ public sealed class RogueHud : RoguePages
         if (shownRevision != state.revision || shownRoom != state.room) Refresh(state);
         if (state.Phase is RoguePhase.Lost or RoguePhase.Won) End();
         else ShowCard(state);
+        if (doorsAt >= 0f && Time.unscaledTime >= doorsAt) { doorsAt = -1f; Play(Sound.Doors); }
         ShowNotice();
         ShowBuilds(state);
         Run();
     }
 
-    bool wasFight;
+    bool wasFight, wasLeaving;
+    int doorsShown, armorBroken;
+    float doorsAt = -1f;
+
+    // What happens in the arena, heard by everybody at the same moment as they see it.
+    void Listen(RogueState state, bool entered)
+    {
+        if (entered) { doorsShown = state.doors.Count; armorBroken = state.tally.armorBreaks; wasLeaving = false; }
+        if (entered && state.Phase == RoguePhase.Fight && (RogueRun.IsElite || RogueRun.IsBoss)) Play(Sound.Danger);
+        if (state.tally.armorBreaks > armorBroken) Play(Sound.Armor);
+        armorBroken = state.tally.armorBreaks;
+        if (wasFight && state.Phase is RoguePhase.Prize or RoguePhase.Won && !entered) Play(Sound.Clear);
+        if (doorsShown == 0 && state.doors.Count > 0) doorsAt = Time.unscaledTime + RogueDirector.DoorsAfter;
+        doorsShown = state.doors.Count;
+        if (state.leaving && !wasLeaving) Play(Sound.Enter);
+        wasLeaving = state.leaving;
+    }
+
 
     void Refresh(RogueState state)
     {
@@ -93,6 +111,7 @@ public sealed class RogueHud : RoguePages
             bombs[i].sprite = owned == null ? null : fused ? RogueBombs.Frames(RogueBombs.Encode((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind))?[1] : RogueArt.Bomb((RogueBombs.Kind)owned.kind);
             levels[i].text = owned == null || fused && i > 0 ? "" : fused ? RogueText.Get("Fused") : "Lv" + owned.level;
         }
+        Listen(state, entered);
         // The fight is over: what is left to say about it would only hide what to do now.
         if (wasFight && state.Phase != RoguePhase.Fight) { notices.Clear(); noticeUntil = 0f; }
         wasFight = state.Phase == RoguePhase.Fight;
@@ -116,7 +135,7 @@ public sealed class RogueHud : RoguePages
         builds[player.id] = now;
         if (!known || entered || before == now || player.id != Me() && !Sofa) return;
         string who = Sofa ? $"P{player.id}: " : "";
-        Play(Sound.Prize);
+        Play(player.fused && !before.EndsWith("!") ? Sound.Fusion : Sound.Prize);
         if (player.fused && !before.EndsWith("!")) notices.Enqueue(who + RogueText.Get("Fusion", RogueText.Fused((RogueBombs.Kind)player.bombs[0].kind, (RogueBombs.Kind)player.bombs[1].kind)));
         else
             foreach (var owned in player.bombs)
@@ -285,6 +304,7 @@ public sealed class RogueHud : RoguePages
         if (endedAt < 0f) endedAt = Time.unscaledTime;
         if (Time.unscaledTime < endedAt + ResultDelay) return;
         resultShown = true;
+        Play(RogueRun.State.Phase == RoguePhase.Won ? Sound.Won : Sound.Lost);
         strip.gameObject.SetActive(false);
         card.root.gameObject.SetActive(false);
         RogueRun.Count();

@@ -9,7 +9,7 @@ public static class RogueArt
     {
         Portal = 70, Skull = 74, Lock = 75, Spark = 76, Damage = 77, Unknown = 78, Chest = 79,
         Fill = 80, Frame = 81, Warning = 82, Frost = 84, Bubble = 85, Arrow = 86, Curse = 87, Plate = 88, Star = 89,
-        FirstBomb = 90, Crown = 96, Check = 97, Book = 98, Hammer = 99
+        FirstBare = 133, FirstBomb = 90, Crown = 96, Check = 97, Book = 98, Hammer = 99
     }
 
     static Sprite[] sheet;
@@ -58,6 +58,13 @@ public static class RogueArt
         RoguePrize.Bomb or RoguePrize.Basics => Cell(0), RoguePrize.Fire => Cell(1), RoguePrize.Speed => Cell(2), RoguePrize.Heart => Cell(11),
         RoguePrize.Damage => Get(Mark.Damage), RoguePrize.Egg => Cell(34), RoguePrize.Relic => Get(Mark.Chest), RoguePrize.Special => Cell(21),
         RoguePrize.Skill => Cell(38), RoguePrize.Sparks => Get(Mark.Spark), RoguePrize.Curse => Get(Mark.Curse), _ => Get(Mark.Unknown)
+    };
+
+    // Over a door there is only the thing itself, without the square of an item.
+    public static Sprite Door(RogueOffer door) => door.rare ? Get(Mark.FirstBare, 5) : door.Prize switch
+    {
+        RoguePrize.Bomb or RoguePrize.Basics => Get(Mark.FirstBare), RoguePrize.Fire => Get(Mark.FirstBare, 1), RoguePrize.Speed => Get(Mark.FirstBare, 2),
+        RoguePrize.Heart => Get(Mark.FirstBare, 3), RoguePrize.Damage => Get(Mark.FirstBare, 4), RoguePrize.Special => Bomb(RogueBombs.Kind.Power), _ => Prize(door.Prize)
     };
 
     // A drawing in the arena. Plain renderers, because those are what the online rooms copy to everybody.

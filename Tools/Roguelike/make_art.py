@@ -209,6 +209,24 @@ def fused(one, two, size):
 
 
 
+def bare(column, row, through_all=False):
+    """An item without its square: what stands over the doors. The colour of the corner goes away, or all up to the dark outline."""
+    im = cell(column, row).convert('RGBA'); px = im.load()
+    solid = [(x, y) for x in range(16) for y in range(16) if px[x, y][3]]
+    x0, y0, x1, y1 = min(x for x, _ in solid), min(y for _, y in solid), max(x for x, _ in solid), max(y for _, y in solid)
+    ground = {px[x, y][:3] for x in (x0, x1) for y in (y0, y1) if px[x, y][3] and sum(px[x, y][:3]) > 200}
+    if not through_all:
+        for x, y in solid:
+            if px[x, y][:3] in ground: px[x, y] = (0, 0, 0, 0)
+        return im
+    seen, queue = set(), [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if x in (x0, x1) or y in (y0, y1)]
+    while queue:
+        x, y = queue.pop()
+        if not (x0 <= x <= x1 and y0 <= y <= y1) or (x, y) in seen or px[x, y][3] and sum(px[x, y][:3]) < 200: continue
+        seen.add((x, y)); px[x, y] = (0, 0, 0, 0); queue += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return im
+
+
 def main():
     sheet = Image.new('RGBA', (160, 224))
     def put(index, picture): sheet.alpha_composite(picture, (index % 10 * 16, index // 10 * 16))
@@ -220,11 +238,13 @@ def main():
     missing = [name for name in names if name not in RELICS]
     if missing: print('No drawing for', missing)
     for n, item in enumerate(content['relics']):
-        if n >= 40: raise SystemExit('The sheet has room for 40 relics')
+        if n >= 33: raise SystemExit('The sheet has room for 33 relics, the last seven cells are the signs of the doors')
         draw = RELICS.get(item['id'])
         if draw: put(100 + n, draw(Icon()).done())
         item['icon'] = f'{(100 + n) % 10},{(100 + n) // 10}' if draw else ''
     (OUT / 'content.json').write_text(json.dumps(content, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
+    for n, (column, row) in enumerate(((32, 0), (33, 0), (34, 0), (33, 1))): put(133 + n, bare(column, row, row == 1))
+    put(137, marks()[77]); put(138, bare(38, 6, True))
     sheet.save(OUT / 'RogueSheet.png')
     bombs = Image.new('RGBA', (48, 240)); row = 0
     for a in range(6):

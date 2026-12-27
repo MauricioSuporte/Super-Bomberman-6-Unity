@@ -1,6 +1,6 @@
 # Modo Roguelike, 27/12/2026
 
-Regras e dados: [../../roguelike/design.md](../../roguelike/design.md). Protocolo 93 no cliente e no supervisor.
+Regras e dados: [../../roguelike/design.md](../../roguelike/design.md). Protocolo 94 no cliente e no supervisor (a primeira entrega usou o 93).
 
 ## O que viaja
 
@@ -31,10 +31,25 @@ Windows 11, Unity 6000.7.1f1, árvore de trabalho sobre `aa379c568`, tudo em loo
 - Todo chefe era o Bomberman, por causa do filtro de personagens bloqueados das fases criadas.
 - Um inimigo empurrado para fora da arena deixava a sala sem fim. Agora ele volta em 6 s.
 
+## Segunda rodada: salas, sons, chefes e inimigos
+
+Árvore de trabalho sobre `aed44c0e0`, protocolo 94.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline, 1, 2 e 4 jogadores | `RoguePlayCheck -rogueMode tour` com várias sementes, todas as salas vistas em imagem | Sem erro do jogo. O único erro contado é uma exceção da busca do próprio Editor (`SearchDatabase`) |
+| Offline, chefes | Tratores no mundo 1, terremoto no 2 e vento no 3, esperados e vistos na luta | Atendido |
+| Offline, inimigos | Elites chegam perto do jogador; ninguém nasce andando para dentro de um bloco, fora os que voam ou atravessam blocos; todos somem em fumaça | Atendido |
+| Online, 12 salas | Servidor dedicado e dois clientes: elites, chefes, maldições, derrota, "jogar de novo", saída | Atendido em loopback, zero diferenças entre os clientes |
+| Online, 18 salas | A mesma dupla até a tela de vitória, com neve no mundo 3 | As 18 salas foram atendidas. A sonda acaba com erro porque espera um prêmio depois do último chefe, que não existe; o que vem depois da vitória não foi exercitado |
+| Testes | EditMode: 1833 aprovados, 0 falhas. `check_rooms.py`, `simulate.py --check`, `Tools/RoomDirectory` e `Tools/Ci` | Atendido |
+
+Online, os tratores foram vistos na tela de um cliente. O terremoto e a rajada de vento não: o chefe cai antes deles na sonda. Os dois usam as mensagens que as fases criadas já usavam.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.
 - R36H, Android, macOS, controle físico e WAN: sem execução.
 - A curva de progressão vem de simulação com um modelo de jogador estimado, não de pessoas jogando.
-- A música foi medida (volume, emenda do loop), não ouvida.
+- As músicas e os efeitos foram medidos (volume, emenda do loop), não ouvidos.
 - Três ou quatro clientes online ao mesmo tempo: sem execução.

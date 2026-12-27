@@ -118,6 +118,7 @@ public sealed class OwlEyeMovementController : JunctionTurningEnemyMovementContr
     protected override void OnDeathAnimationEnded()
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+        if (RogueFoeBody.DiesInSmoke(this)) { base.OnDeathAnimationEnded(); return; }
         StartCoroutine(AnimateEyes());
     }
 

@@ -883,5 +883,7 @@ Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-20
 | --- | --- | --- |
 | Run com elite, chefe, maldições, derrota e nova run | Servidor e dois clientes, mesmas salas | Atendido em loopback |
 | Travessia das 18 salas com 1 e 4 jogadores | Offline, Play Mode | Atendido |
+| Protocolo 94: 18 salas até a vitória, neve e tratores no cliente | Servidor e dois clientes | Atendido em loopback |
+| Terremoto e rajada de vento vistos por um cliente | Só offline | Pendente |
 | Três ou quatro clientes na mesma run | Sem execução | Pendente |
 | R36H, Android, controle físico e WAN | Sem execução | Pendente |

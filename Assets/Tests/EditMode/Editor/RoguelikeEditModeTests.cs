@@ -181,4 +181,90 @@ public sealed class RoguelikeEditModeTests
         Assert.That(copy.players[0].bombs[0].level, Is.EqualTo(3));
         Assert.That(copy.doors[0].danger, Is.True);
     }
+
+    [Test]
+    public void RoomsHaveHalfTheBlocksOfABattleAndAlwaysAWayOut()
+    {
+        int total = 0, places = 0;
+        for (int seed = 1; seed <= 20; seed++)
+        for (int room = 0; room < RogueRun.Rooms; room++)
+        {
+            var plan = RogueRooms.Build(seed, room, false, 1, 0, false, null);
+            var layout = new CustomLayout(plan.stage);
+            string blocks = plan.stage.blockCells;
+            bool Wall(int cell) => layout.IsWall(cell % CustomStage.Width, cell / CustomStage.Width) || StageGimmick.IsBlock(layout.Gimmick(cell % CustomStage.Width, cell / CustomStage.Width));
+            int free = 0, soft = 0;
+            for (int cell = 0; cell < CustomStage.Cells; cell++)
+            {
+                if (blocks[cell] == CustomStage.Always) { soft++; Assert.That(Wall(cell), Is.False, plan.room); }
+                if (!Wall(cell) && !layout.HasFootprint(cell % CustomStage.Width, cell / CustomStage.Width)) free++;
+            }
+            Assert.That(plan.stage.items, Is.All.Zero, plan.room + ": the blocks hide nothing");
+            Assert.That(soft, Is.GreaterThanOrEqualTo(10), $"seed {seed} {plan.room}");
+            total += soft;
+            places += free;
+
+            var seen = new HashSet<int> { plan.stage.spawns[0] };
+            var queue = new Queue<int>(seen);
+            while (queue.Count > 0)
+            {
+                int cell = queue.Dequeue(), x = cell % CustomStage.Width;
+                foreach (int next in new[] { x > 0 ? cell - 1 : -1, x < CustomStage.Width - 1 ? cell + 1 : -1, cell - CustomStage.Width, cell + CustomStage.Width })
+                    if (next >= 0 && next < CustomStage.Cells && !Wall(next) && blocks[next] != CustomStage.Always && seen.Add(next)) queue.Enqueue(next);
+            }
+            foreach (int door in plan.doors) Assert.That(seen, Does.Contain(door), $"seed {seed} {plan.room} door");
+            Assert.That(seen, Does.Contain(plan.reward), $"seed {seed} {plan.room} prize");
+            if (plan.elite >= 0) Assert.That(seen, Does.Contain(plan.elite), $"seed {seed} {plan.room} elite");
+        }
+        Assert.That(total / (float)places, Is.InRange(0.27f, 0.37f));
+    }
+
+    [Test]
+    public void EveryWorldHasItsAirAndEveryRivalItsDanger()
+    {
+        for (int seed = 1; seed <= 20; seed++)
+        for (int room = 0; room < RogueRun.Rooms; room++)
+        {
+            var stage = RogueRooms.Build(seed, room, false, 1, 0, false, null).stage;
+            int world = room / RogueRun.RoomsPerWorld + 1;
+            bool boss = (room + 1) % RogueRun.RoomsPerWorld == 0;
+            Assert.That(stage.Has(CustomStage.Effect.Heat), Is.EqualTo(world == 2));
+            Assert.That(stage.Has(CustomStage.Effect.Snow), Is.EqualTo(world == 3));
+            Assert.That(stage.Has(CustomStage.Rule.Tractors), Is.EqualTo(boss && world == 1));
+            Assert.That(stage.Has(CustomStage.Rule.Quake), Is.EqualTo(boss && world == 2));
+            if (boss && world == 3) Assert.That(stage.Has(CustomStage.Effect.Wind), Is.True);
+            if (boss && world == 1) Assert.That(new CustomLayout(stage).TractorLanes.Count, Is.GreaterThanOrEqualTo(3));
+        }
+    }
+
+    [Test]
+    public void EveryRivalHasColoursForEveryWorld()
+    {
+        foreach (var bomber in BomberSkinResourceCatalog.GetAvailableCharacters())
+            for (int world = 1; world <= RogueRun.Worlds; world++)
+                Assert.That(RogueRooms.BossColours(bomber, world).Length, Is.GreaterThanOrEqualTo(3), $"{bomber} world {world}");
+        for (int seed = 1; seed <= 12; seed++)
+        for (int world = 1; world <= RogueRun.Worlds; world++)
+        {
+            var stage = RogueRooms.Build(seed, world * RogueRun.RoomsPerWorld - 1, false, 1, 0, false, null).stage;
+            Assert.That(RogueRooms.BossColours((BomberCharacter)stage.bossCharacter, world), Does.Contain(stage.bossSkin));
+        }
+    }
+
+    [Test]
+    public void EveryWorldTheRivalsAndTheHubHaveTheirOwnSong()
+    {
+        var loops = new HashSet<AudioClip>();
+        foreach (string name in new[] { "Song", "SongWorld1", "SongWorld2", "SongWorld3", "SongBoss" })
+        {
+            var song = Resources.Load<StageSong>("Roguelike/" + name);
+            Assert.That(song && song.intro && song.loop, name);
+            Assert.That(loops.Add(song.loop), name);
+        }
+        var sounds = Resources.Load<RogueSounds>("Roguelike/Sounds");
+        Assert.That(sounds.clear, Has.Length.EqualTo(RogueRun.Worlds * (RogueRun.RoomsPerWorld - 1)).And.All.Not.Null);
+        Assert.That(sounds.doors, Has.Length.EqualTo(RogueRun.Worlds + 1).And.All.Not.Null);
+        Assert.That(sounds.enter, Has.Length.EqualTo(RogueRun.Worlds + 1).And.All.Not.Null);
+        foreach (var clip in new[] { sounds.bossClear, sounds.armor, sounds.danger, sounds.fusion, sounds.lost, sounds.won }) Assert.That(clip, Is.Not.Null);
+    }
 }

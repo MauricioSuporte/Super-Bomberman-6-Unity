@@ -25,7 +25,7 @@ public sealed class RogueHubController : RoguePages
         PlayerPersistentStats.EnsureSessionBooted();
         ui = new StageUi(transform);
         BuildCurtain();
-        if (RogueRun.Song is { } song && song && GameMusicController.Instance)
+        if (RogueRun.HubSong is { } song && song && GameMusicController.Instance)
         {
             if (song.intro) GameMusicController.Instance.PlayMusicIntroThenLoop(song.intro, song.volume, song.loop, song.volume, 1f, false);
             else GameMusicController.Instance.PlayMusic(song.loop, song.volume, true, 1f, false);
@@ -188,8 +188,7 @@ public sealed class RogueHubController : RoguePages
             if (item != null) card.Say(RogueText.Get("Next") + ": " + item.Name, RogueText.Unlock(item.unlock, Mine.tally));
             else card.Say(RogueText.Get("Play"), "");
         };
-        var count = page.Add(new Rect(130f, 147f, 114f, 26f), RogueText.Get("Players", players), null, null, refresh: widget => widget.label.text = "< " + RogueText.Get("Players", players) + " >", size: 8f);
-        count.adjust = step => players = (players - 1 + step + MostPlayers) % MostPlayers + 1;
+        var count = page.Add(new Rect(130f, 147f, 114f, 26f), RogueText.Get("Players", players), null, () => players = players % MostPlayers + 1, refresh: widget => widget.label.text = RogueText.Get("Players", players), size: 8f);
         count.focused = () => card.Say(RogueText.Get("Players", players), "");
         page.Add(new Rect(12f, 178f, 114f, 24f), RogueText.Get("Workshop"), RogueArt.Get(RogueArt.Mark.Hammer), OpenWorkshop, size: 8f);
         page.Add(new Rect(130f, 178f, 114f, 24f), RogueText.Get("Collection"), RogueArt.Get(RogueArt.Mark.Book), () => OpenCollection(0), size: 8f);
@@ -200,7 +199,7 @@ public sealed class RogueHubController : RoguePages
     {
         var ids = new List<int>();
         for (int id = 1; id <= players; id++) ids.Add(id);
-        if (GameMusicController.Instance != null && !RogueRun.Song) GameMusicController.Instance.StopMusic();
+        if (GameMusicController.Instance != null && !RogueRun.HubSong) GameMusicController.Instance.StopMusic();
         RogueRun.Begin(ids);
         RogueRun.Load();
     });
