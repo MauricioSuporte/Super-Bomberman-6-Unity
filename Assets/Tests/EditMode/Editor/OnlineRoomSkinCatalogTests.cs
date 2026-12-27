@@ -100,6 +100,7 @@ public sealed partial class OnlineRoomEditModeTests
             Assert.IsTrue(before.Contains(texture), "Catalog queries materialized texture: " + texture.name);
     }
 
+    [TestCase(495354350, "BonsaberBomber")]
     [TestCase(100861339, "Bookworm")]
     [TestCase(17755030, "GrampaBomber")]
     [TestCase(502647613, "KamikazeBomber")]
@@ -134,6 +135,36 @@ public sealed partial class OnlineRoomEditModeTests
                     Assert.IsTrue(frames.Contains(frame), folder + " " + sequence + " frame " + frame);
             }
         }
+    }
+
+    [Test]
+    public void BonsaberBomberStartsUnlockedWithAllItsPalettesAndPortraits()
+    {
+        var character = (BomberCharacter)495354350;
+        Assert.IsTrue(UnlockProgress.IsStartingCharacter(character));
+        Assert.IsTrue(UnlockProgress.CanSelectWithMask(character, 0));
+        for (int palette = 1; palette <= 43; palette++)
+        {
+            var skin = (BomberSkin)palette;
+            Assert.IsTrue(BomberSkinResourceCatalog.IsGeneratedSkin(character, skin), skin.ToString());
+            for (int expression = 0; expression < 6; expression++)
+                Assert.IsNotNull(HudCharacterPortraitCatalog.Load(character, skin, expression), skin + " portrait " + expression);
+        }
+    }
+
+    [TestCase("GrampaBomber", 25)]
+    [TestCase("CossackBomber", 51)]
+    [TestCase("BonsaberBomber", 43)]
+    public void EveryPaletteHasItsOwnSelectionPortrait(string folder, int palettes)
+    {
+        var character = Array.Find(BomberSkinResourceCatalog.GetAvailableCharacters(),
+            candidate => BomberSkinResourceCatalog.GetCharacterFolderName(candidate) == folder);
+        for (int palette = 1; palette <= palettes; palette++)
+            for (int expression = 0; expression < 2; expression++)
+                Assert.AreEqual(folder + palette + "_" + expression, HudCharacterPortraitCatalog.LoadSelection(character, (BomberSkin)palette, expression).texture.name);
+        // The big Cossack wears the colors of the small one.
+        if (folder == "CossackBomber")
+            Assert.AreEqual("CossackBomber7_0", HudCharacterPortraitCatalog.LoadSelection(character, (BomberSkin)(BomberSkinResourceCatalog.CossackPalettesPerForm + 7), 0).texture.name);
     }
 
     [Test]

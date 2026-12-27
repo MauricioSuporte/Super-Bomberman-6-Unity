@@ -34,15 +34,13 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
     [SerializeField, Min(1)] private int playerImpulseTiles = 8;
     [SerializeField, Min(0.05f)] private float playerImpulseSeconds = 0.65f;
     [SerializeField, Min(0f)] private float preparingMaxOffsetTiles = 0.5f;
-    [SerializeField, Range(0.1f, 1f)] private float bombCollisionBoxSize = 0.6f;
-    [SerializeField] private LayerMask bombCollisionMask;
 
     readonly Dictionary<Vector3Int, RunningTileSwap> runningSwaps = new();
     readonly Dictionary<MovementController, PlayerRopeHoldState> playerHoldStates = new();
     readonly HashSet<MovementController> playersPreparingImpulse = new();
     readonly HashSet<MovementController> playersBeingImpulsed = new();
     readonly Dictionary<MovementController, PlayerImpulseScope> playerImpulseScopes = new();
-    readonly Collider2D[] bombHitBuffer = new Collider2D[8];
+    readonly List<Collider2D> impulseHits = new(8);
 
     sealed class RunningTileSwap
     {
@@ -65,6 +63,9 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
         public readonly MovementController player;
         public readonly MountMovementController mount;
         public readonly bool inputLocked, externalMovement, hazardDamage, visualSuppressed, protection, mountProtection;
+        readonly CharacterHealth[] healths;
+        readonly bool[] healthProtection;
+        bool flightProtected;
         public readonly PlayerPreparingVisualState preparing;
         public readonly PlayerDashVisualState dash;
         public readonly Assets.Scripts.Netcode.NetworkPlayerInput.AuthorityMotionScope authority;
@@ -74,6 +75,8 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
         public bool flightActive;
         public IEnumerator routine;
         public bool released;
+        public PlayerPushedOutOfInvalidTile landed;
+        public Vector2 launchDirection;
 
         public PlayerImpulseScope(BattleMode11ImpulseRopeController owner, MovementController player)
         {
@@ -82,8 +85,23 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
             inputLocked = player.InputLocked; externalMovement = player.ExternalMovementOverride;
             hazardDamage = player.ExternalMovementAllowsHazardDamage; visualSuppressed = player.ExternalVisualSuppressed;
             protection = player.explosionInvulnerable; mountProtection = mount != null && mount.explosionInvulnerable;
+            healths = player.GetComponentsInChildren<CharacterHealth>(true);
+            healthProtection = new bool[healths.Length];
             preparing = GetPlayerPreparingVisualState(player); dash = GetPlayerDashVisualState(player);
             authority = Assets.Scripts.Netcode.NetworkPlayerInput.PresentAuthorityMotion(player);
+        }
+
+        // Nothing hurts the player in flight, however long it turns out to be. It ends with the flight.
+        public void ProtectFlight(bool active)
+        {
+            if (flightProtected == active) return;
+            flightProtected = active;
+            for (int i = 0; i < healths.Length; i++)
+            {
+                if (healths[i] == null || !active && healths[i].IsDead) continue;
+                if (active) healthProtection[i] = healths[i].HasExternalInvulnerability;
+                healths[i].SetExternalInvulnerability(active || healthProtection[i]);
+            }
         }
 
         public void Dispose() => owner.ReleasePlayerImpulse(this);
@@ -150,7 +168,6 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
         }
 
         ResolveReferences();
-        ResolveCollisionMasks();
     }
 
     void Update()
@@ -422,6 +439,7 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
             (scope.routine as System.IDisposable)?.Dispose();
             HidePlayerPreparingVisual(scope.preparing);
             HidePlayerDashVisual(scope.dash);
+            scope.ProtectFlight(false);
             var player = scope.player;
             if (player != null)
             {
@@ -447,6 +465,7 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
             // Reconcile the released state, never the old input-locked pose.
             scope.flightPresentation.Dispose();
             scope.authority.Dispose();
+            if (scope.landed != null && scope.landed.isActiveAndEnabled) scope.landed.NotifyLanded(scope.launchDirection);
         }
     }
 
@@ -556,6 +575,7 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
         PlayerDashVisualState dashVisual, PlayerImpulseScope scope)
     {
         playersBeingImpulsed.Add(player);
+        scope.launchDirection = launchDirection;
 
         float tileSize = Mathf.Max(0.0001f, player.tileSize);
         float duration = Mathf.Max(0.05f, playerImpulseSeconds);
@@ -573,13 +593,7 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
 
         player.SetExplosionInvulnerable(true);
 
-        CharacterHealth[] healths = player.GetComponentsInChildren<CharacterHealth>(true);
-        float invulnerabilitySeconds = duration + 0.1f;
-        for (int i = 0; i < healths.Length; i++)
-        {
-            if (healths[i] != null)
-                healths[i].StartTemporaryInvulnerability(invulnerabilitySeconds, withBlink: false);
-        }
+        scope.ProtectFlight(true);
 
         if (mountMovement != null)
             mountMovement.SetExplosionInvulnerable(true);
@@ -609,7 +623,7 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
 
             Vector2 next = scope.flightArc.Position(elapsed);
 
-            if (IsPlayerImpulseBlocked(next, tileSize))
+            if (IsPlayerImpulseBlocked(player, next, launchDirection, tileSize))
             {
                 MovePlayerTo(player, rb, lastSafe);
                 break;
@@ -638,7 +652,11 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
             final = SnapToGrid(final, tileSize);
             MovePlayerTo(player, rb, final);
 
+            scope.ProtectFlight(false);
             RestorePlayerAfterImpulse(player, launchDirection, mountMovement);
+            // Coming down on a bomb bounces onward, as in every other landing.
+            if (!player.isDead && final != start && player.TryGetComponent(out PlayerPushedOutOfInvalidTile resolver))
+                scope.landed = resolver;
         }
 
         playersBeingImpulsed.Remove(player);
@@ -916,44 +934,25 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
             playerHoldStates.Remove(remove[i]);
     }
 
-    bool IsPlayerImpulseBlocked(Vector2 worldPos, float tileSize)
+    // Bombs never stop the flight; soft and hard blocks and solid arena pieces do.
+    bool IsPlayerImpulseBlocked(MovementController player, Vector2 worldPos, Vector2 direction, float tileSize)
     {
-        return HasBombAt(worldPos, tileSize) || HasIndestructibleTileAt(worldPos);
-    }
+        if (HasIndestructibleTileAt(worldPos)) return true;
 
-    bool HasBombAt(Vector2 worldPos, float tileSize)
-    {
-        int mask = bombCollisionMask.value != 0 ? bombCollisionMask.value : LayerMask.GetMask("Bomb");
-        if (mask == 0)
-            return false;
-
-        ContactFilter2D filter = new()
+        ContactFilter2D filter = new() { useLayerMask = true, layerMask = player.obstacleMask, useTriggers = false };
+        Vector2 size = tileSize * (Mathf.Abs(direction.x) > 0f ? new Vector2(0.6f, 0.2f) : new Vector2(0.2f, 0.6f));
+        impulseHits.Clear();
+        Physics2D.OverlapBox(worldPos, size, 0f, filter, impulseHits);
+        bool passBlocks = player.TryGetComponent(out AbilitySystem abilities) &&
+            abilities.IsEnabled(DestructiblePassAbility.AbilityId);
+        int bombLayer = LayerMask.NameToLayer("Bomb");
+        foreach (Collider2D hit in impulseHits)
         {
-            useLayerMask = true,
-            layerMask = mask,
-            useTriggers = true
-        };
-
-        int count = Physics2D.OverlapBox(
-            worldPos,
-            Vector2.one * Mathf.Max(0.01f, tileSize * bombCollisionBoxSize),
-            0f,
-            filter,
-            bombHitBuffer);
-
-        for (int i = 0; i < count; i++)
-        {
-            Collider2D hit = bombHitBuffer[i];
-            bombHitBuffer[i] = null;
-
-            if (hit == null)
-                continue;
-
-            GameObject go = hit.attachedRigidbody != null ? hit.attachedRigidbody.gameObject : hit.gameObject;
-            if (go != null && go.TryGetComponent<Bomb>(out _))
-                return true;
+            if (hit == null || hit.gameObject.layer == bombLayer || hit.GetComponentInParent<Bomb>() != null ||
+                hit.GetComponentInParent<MovementController>() != null ||
+                passBlocks && hit.CompareTag("Destructibles")) continue;
+            return true;
         }
-
         return false;
     }
 
@@ -988,12 +987,6 @@ public sealed partial class BattleMode11ImpulseRopeController : MonoBehaviour, I
                 return;
             }
         }
-    }
-
-    void ResolveCollisionMasks()
-    {
-        if (bombCollisionMask.value == 0)
-            bombCollisionMask = LayerMask.GetMask("Bomb");
     }
 
     static Vector2 GetHeldCardinalDirection(PlayerInputManager input, int playerId)

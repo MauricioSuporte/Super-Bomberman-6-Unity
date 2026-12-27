@@ -84,4 +84,60 @@ public sealed partial class OnlineRoomEditModeTests
         yield return SceneManager.UnloadSceneAsync(arena);
         yield return new ExitPlayMode();
     }
+
+    [UnityTest]
+    public IEnumerator RopeFlightCrossesBombsStopsAtBlocksAndEndsItsProtection()
+    {
+        yield return new EnterPlayMode();
+        yield return SceneManager.LoadSceneAsync("TitleScreen");
+        Scene previousScene = SceneManager.GetActiveScene();
+        Scene arena = SceneManager.CreateScene("BattleMode_11");
+        SceneManager.SetActiveScene(arena);
+        var oldMode = NetSync.Mode;
+        NetSync.Mode = NetSync.NetMode.Offline;
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        GameObject Solid(string name, string layer, float x)
+        {
+            var solid = new GameObject(name) { layer = LayerMask.NameToLayer(layer) };
+            solid.transform.position = new Vector3(x, 100, 0);
+            solid.AddComponent<BoxCollider2D>().size = Vector2.one * .9f;
+            return solid;
+        }
+        var bomb = Solid("RopeBomb", "Bomb", 98); var block = Solid("RopeBlock", "Stage", 95);
+        var actor = new GameObject("RopeFlightActor"); actor.SetActive(false);
+        var mechanism = new GameObject("RopeFlightMechanism");
+        try
+        {
+            actor.transform.position = new Vector3(100, 100, 0);
+            actor.AddComponent<BoxCollider2D>().size = Vector2.one * .5f;
+            var movement = actor.AddComponent<MovementController>();
+            actor.GetComponent<Rigidbody2D>().gravityScale = 0;
+            var health = actor.GetComponent<CharacterHealth>();
+            if (health == null) health = actor.AddComponent<CharacterHealth>();
+            actor.SetActive(true); actor.tag = "Player"; movement.enabled = false;
+            var rope = mechanism.AddComponent<BattleMode11ImpulseRopeController>();
+            typeof(BattleMode11ImpulseRopeController).GetField("playerPreparingSeconds", flags).SetValue(rope, .01f);
+            typeof(BattleMode11ImpulseRopeController).GetField("playerImpulseSeconds", flags).SetValue(rope, 1f);
+            rope.StartCoroutine((IEnumerator)typeof(BattleMode11ImpulseRopeController).GetMethod("PlayerPreparingImpulseRoutine", flags)
+                .Invoke(rope, new object[] { movement, Vector3Int.zero, Vector2.right }));
+            bool protectedInFlight = false;
+            float deadline = Time.realtimeSinceStartup + 5;
+            while (movement.InputLocked && Time.realtimeSinceStartup < deadline)
+            {
+                protectedInFlight |= health.HasExternalInvulnerability;
+                yield return null;
+            }
+            Assert.IsFalse(movement.InputLocked, "The flight must finish.");
+            Assert.IsTrue(protectedInFlight, "The flight itself is safe.");
+            Assert.AreEqual(96f, movement.transform.position.x, .01f, "Past the bomb, up to the block.");
+            Assert.IsFalse(health.HasExternalInvulnerability || health.IsInvulnerable, "No protection is left after an early stop.");
+        }
+        finally
+        {
+            foreach (var item in new[] { mechanism, actor, bomb, block }) Object.DestroyImmediate(item);
+            NetSync.Mode = oldMode; SceneManager.SetActiveScene(previousScene);
+        }
+        yield return SceneManager.UnloadSceneAsync(arena);
+        yield return new ExitPlayMode();
+    }
 }

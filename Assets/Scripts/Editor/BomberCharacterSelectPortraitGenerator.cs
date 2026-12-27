@@ -177,14 +177,17 @@ public static class BomberCharacterSelectPortraitGenerator
 
         try
         {
-            if (character == "KamikazeBomber" || character == "Bookworm")
+            bool cossack = character == "CossackBomber";
+            if (cossack || BomberSkinResourceCatalog.UsesKamikazePalette(character))
             {
-                const string sharedPalettePath = OutputRoot + "/KamikazeSelectionPalette.png";
+                // The Cossack has the colors of the others plus a hat and a beard that change on their own.
+                string sharedPalettePath = OutputRoot + (cossack ? "/CossackSelectionPalette.png" : "/KamikazeSelectionPalette.png");
+                Vector2Int expected = cossack ? new(BomberSkinResourceCatalog.CossackPalettesPerForm + 1, 23) : new(44, 18);
                 characterPalette = BomberSkinSheetGenerator.LoadTexture(sharedPalettePath);
-                if (characterPalette == null || characterPalette.width != 44 || characterPalette.height != 18)
+                if (characterPalette == null || characterPalette.width != expected.x || characterPalette.height != expected.y)
                     throw new InvalidDataException($"Invalid selection palette: {sharedPalettePath}");
                 palette = characterPalette;
-                skinCount = Mathf.Min(palette.width - 1, BomberSkinResourceCatalog.BombermanSkins.Length);
+                skinCount = palette.width - 1;
             }
 
             // The global catalog includes palettes authored only for some characters.
@@ -237,8 +240,7 @@ public static class BomberCharacterSelectPortraitGenerator
                 Texture2D recolored = null;
                 try
                 {
-                    sheet = BomberSkinResourceCatalog.GetSheetName(
-                        character, BomberSkinResourceCatalog.BombermanSkins[i]);
+                    sheet = BomberSkinResourceCatalog.GetSheetName(character, (BomberSkin)(i + 1));
                     var colorMap = BomberSkinSheetGenerator.BuildPaletteMap(palette, i + 1);
 
                     // Entradas de paleta não definidas preservam a cor original.
@@ -558,7 +560,8 @@ sealed class BomberCharacterSelectPortraitImportProcessor : AssetPostprocessor
         importer.mipmapEnabled = false;
         importer.alphaIsTransparency = true;
         importer.isReadable = assetPath.EndsWith("/SelectionPalette.png", StringComparison.Ordinal) ||
-            assetPath.EndsWith("/KamikazeSelectionPalette.png", StringComparison.Ordinal);
+            assetPath.EndsWith("/KamikazeSelectionPalette.png", StringComparison.Ordinal) ||
+            assetPath.EndsWith("/CossackSelectionPalette.png", StringComparison.Ordinal);
         foreach (string platform in new[] { "Standalone", "Android", "iPhone", "WebGL" })
             importer.ClearPlatformTextureSettings(platform);
     }

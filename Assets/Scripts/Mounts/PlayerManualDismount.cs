@@ -246,7 +246,7 @@ public sealed class PlayerManualDismount : MonoBehaviour
             return;
 
         if (movement.TryGetComponent<PlayerPushedOutOfInvalidTile>(out var resolver) && resolver != null)
-            resolver.NotifyExternalPushed(facing);
+            resolver.NotifyDismounted(facing);
     }
 
     static void StartDetachedLouieInactivityLoop(

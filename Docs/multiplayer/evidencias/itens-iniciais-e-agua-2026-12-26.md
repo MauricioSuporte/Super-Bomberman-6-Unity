@@ -88,3 +88,36 @@ Python: 38/38 RoomDirectory e 245/245 Ci. EditMode completo: 3257 de 3285 passar
 - EditMode completo: 3259 de 3289 passaram e 3 falharam. Duas eram do recife, que passou de 44 para 15 quadros com a mesma duração; teste atualizado e aprovado. A outra é a falha conhecida `OldSaveKeepsPixelPerfectFullscreenAndBlackBars`.
 - Python: 249/249 do Ci e 39/39 do RoomDirectory.
 - Pendente: WAN, R36H, Android, controle físico.
+
+## Quique, ouriços, retratos e Bonsaber (2026-12-27)
+
+| Item | Conferido | Resultado |
+|---|---|---|
+| Miniatura da arena 20 e da comunidade com a água da fase | Imagem comparada com a fase | Atendido |
+| Pousar em bomba quica até um piso livre, mesmo que ela ainda deixe passar | Offline: arena 16, gêiser da 20, mola da 2-3. Online na 16: servidor e dois clientes no mesmo piso | Atendido |
+| Sem lugar para pousar, morre (cerca de 8 s na arena 16) | Offline, linha toda fechada | Atendido |
+| Pousar em explosão ou bloco do sudden death mata | Offline: explosão na 16 e no gêiser, bloco na 16 | Atendido; falta o bloco online |
+| Chute logo após plantar | Offline: sai com 0,69 tile de distância ou mais, e não com 0,5 | Já era assim; sem mudança |
+| Ouriços em momentos sorteados | Offline na tela da arena 20: os quatro lados deixaram de se mexer juntos | Atendido |
+| Jogador sem colisão ao perder o Louie na mola | Reproduzido na versão publicada; nove casos com a correção terminam com colisão. Online no gêiser, dois clientes | Atendido |
+| Retratos de Grampa, Cossack e Bonsaber | Todas as paletas em teste; seleção na tela | Atendido |
+| Bonsaber jogável | Offline: andar, montar, visor, morte. Online: visto pelo outro cliente, com HUD | Atendido |
+
+- O quique da arena 16 acontecia só sobre bomba sólida. Agora qualquer bomba no chão conta para quem cai do ar.
+- Ouriços: intervalo de 3,5 a 9,5 s entre movimentos, por grupo (15 na arena 20, 36 na 3-3). Os que dividem o mesmo tile andam juntos. É só arte: cada tela sorteia o seu.
+- A mola espera o desmonte terminar antes de lançar. O quique de desmonte não começa com o jogador no ar.
+- `BonsaberBomber` nasce liberado, com a paleta de 43 cores do Kamikaze. A folha final do artista, com os quadros 81 a 92 de costas, substituiu a provisória; os testes não foram repetidos depois da troca, por pedido.
+- As molduras vermelhas dos retratos da HUD não vieram na folha e foram acrescentadas.
+- Falta a pose de foco do Cossack na seleção: por ora repete a neutra. Bonsaber recebeu a dele, e Grampa e Bookworm receberam correções na deles.
+- A seleção passou a usar no máximo duas linhas; com onze personagens, a terceira cobria a prévia.
+- Nenhuma mensagem de rede mudou; o protocolo segue 92. Cliente antigo não tem a folha do Bonsaber: publicar cliente e servidor juntos.
+- Por pedido, só rodaram os testes ligados a estes ajustes. Pendente: suíte completa, WAN, R36H, Android.
+
+## Impulso das cordas da arena 11 (2026-12-27)
+
+- A proteção valia pela duração prevista do voo. Quando algo o interrompia no começo, sobrava invencibilidade no chão. Agora ela acaba junto com o voo.
+- Bombas não interrompem mais o impulso. Quem termina em cima de uma quica adiante, como nos outros pousos.
+- Blocos destrutíveis e peças sólidas do criador agora param o impulso; antes só bomba e bloco duro paravam. Quem tem o item de atravessar blocos continua passando.
+- As IAs calculam o voo pelas mesmas regras e evitam terminar em cima de bomba.
+- Nenhuma mensagem de rede mudou; o servidor decide e o protocolo segue 92.
+- Conferido: offline, voo livre, bomba no caminho, bomba no fim, bomba própria embaixo, bloco destrutível à frente e colado; online (servidor e dois clientes), voo por cima de bomba com o mesmo pouso nas três telas e nenhum erro; 89 testes EditMode ligados aos ajustes. O bloco destrutível não foi repetido online. Pendente: WAN, R36H, Android.

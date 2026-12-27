@@ -53,6 +53,11 @@ public class PlayerBomberSkinController : MonoBehaviour
     };
     // Lifts the tea bowl, holds the last sip and lowers it again.
     static readonly int[] GrampaBomberAfkFrames = { 128, 128, 129, 130, 131, 131, 130, 129 };
+    // Lowers the visor, lets the light run across it and raises it again.
+    static readonly int[] BonsaberBomberAfkFrames =
+    {
+        131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 136, 136, 135, 134, 133, 132
+    };
     static readonly int[] DismountedAfk2Frames = { 19, 20, 65, 66, 89, 90, 42, 43 };
     static readonly int[] BombermanTimeOverFrames = { 98, 97, 96, 95, 94 };
     static readonly int[] TinyBomberTimeOverFrames = { 98, 97, 96, 95, 94 };
@@ -649,7 +654,8 @@ public class PlayerBomberSkinController : MonoBehaviour
         if (folderName == "MinerBomber")
             return MinerBomberEndStageFrames;
 
-        if (folderName == "KamikazeBomber")
+        // Both sheets keep the end of the victory in the same cells.
+        if (folderName is "KamikazeBomber" or "BonsaberBomber")
             return KamikazeBomberEndStageFrames;
 
         if (folderName == "BigBomber")
@@ -692,6 +698,9 @@ public class PlayerBomberSkinController : MonoBehaviour
 
         if (folderName == "GrampaBomber")
             return GrampaBomberAfkFrames;
+
+        if (folderName == "BonsaberBomber")
+            return BonsaberBomberAfkFrames;
 
         return character switch
         {

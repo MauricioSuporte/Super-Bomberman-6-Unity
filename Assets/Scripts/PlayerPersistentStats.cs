@@ -20,10 +20,10 @@ public static partial class PlayerPersistentStats
 
     public sealed class PlayerState
     {
-        public int Life = 999;
+        public int Life = 1;
         public int BombAmount = 9;
         public int ExplosionRadius = 9;
-        public int SpeedInternal = BaseSpeedNormal + (SpeedStep * 9);
+        public int SpeedInternal = BaseSpeedNormal + (SpeedStep * 0);
         public bool CanKickBombs = false;
         public bool CanPunchBombs = false;
         public bool HasPowerGlove = true;

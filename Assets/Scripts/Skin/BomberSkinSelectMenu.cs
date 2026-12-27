@@ -283,7 +283,8 @@ public partial class BomberSkinSelectMenu : MonoBehaviour
 
     bool menuActive;
     int SelectableSlotCount => selectableCharacters != null ? selectableCharacters.Count : 0;
-    int VisibleColumnCount => Mathf.Max(1, Mathf.Min(columns, Mathf.Max(1, SelectableSlotCount)));
+    // Two rows at most: a third one would reach the preview above the grid.
+    int VisibleColumnCount => Mathf.Clamp(Mathf.Max(columns, (SelectableSlotCount + 1) / 2), 1, Mathf.Max(1, SelectableSlotCount));
 
     public static string PendingModeScene { get; set; }
     public static BomberSkinSelectMenu Embedded { get; private set; }

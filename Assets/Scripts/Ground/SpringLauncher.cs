@@ -181,6 +181,15 @@ public sealed class SpringLauncher : MonoBehaviour
                 {
                     if (mover == null || rb == null || mover.isDead || mover.IsEndingStage || !mover.gameObject.activeInHierarchy) yield break;
                     if (GamePauseController.IsPaused) { yield return null; continue; }
+                    // Losing the mount here plays its own arc: launch only after the rider is back on the ground.
+                    if (riding != null && riding.IsPlaying)
+                    {
+                        rb.position = center;
+                        tEnd = Time.time + Mathf.Max(0f, channelSeconds);
+                        yield return null;
+                        if (mover != null) mover.SetInputLocked(true, forceIdle: false);
+                        continue;
+                    }
                     heldDir = ReadHeldCardinal(mover);
 
                     if (heldDir != Vector2.zero)
@@ -377,7 +386,7 @@ public sealed class SpringLauncher : MonoBehaviour
                 Vector2 wrappedLanding = WrapFlightPosition(end, launchRoomBounds, tileSize);
                 bool wrapApplied = Vector2.SqrMagnitude(wrappedLanding - end) > 0.0001f;
 
-                if (wrapApplied || (launchRoomBounds != null && !isIdleBounce))
+                if (wrapApplied || !isIdleBounce)
                 {
                     // The arc runs from Update while the player normally
                     // moves in FixedUpdate. Keep control locked through one
@@ -831,7 +840,7 @@ public sealed class SpringLauncher : MonoBehaviour
             return;
         }
 
-        resolver.NotifyExternalPushed(launchDirection);
+        resolver.NotifyLanded(launchDirection);
     }
 
     private Vector2 ReadHeldCardinal(MovementController mover)

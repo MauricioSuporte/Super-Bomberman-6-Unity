@@ -7,7 +7,7 @@ description: Adicione um personagem jogável (Bomber) ao Super-Bomberman-6-Unity
 
 O elenco é descoberto por pasta. Uma pasta em `Assets/Resources/Sprites/Bombers/<Nome>` com folha e paleta já vira personagem: não edite `BomberCharacter`, cenas ou listas serializadas. O ID salvo vem do nome da pasta, então **nunca renomeie uma pasta publicada**.
 
-Leia o `AGENTS.md` e [o mapa de personagens](../super-bomberman-6-unity/references/characters-and-skins.md). Exemplo completo mais recente: `GrampaBomber`.
+Leia o `AGENTS.md` e [o mapa de personagens](../super-bomberman-6-unity/references/characters-and-skins.md). Exemplos completos: `GrampaBomber` (paleta de 25) e `BonsaberBomber` (paleta de 43 do Kamikaze).
 
 ## 1. Conferir a folha
 
@@ -40,7 +40,7 @@ python .codex/skills/playable-character-authoring/scripts/import_character.py im
 
 - `<Nome>` é PascalCase só com letras. Dígito no fim é lido como folha de paleta gerada.
 - Sem `--palette`, usa a paleta padrão do Bomberman (coluna 0 é a referência, 25 variantes). As cores da folha que não estão na coluna 0 ficam iguais em todas as variantes; confira se é o desejado para pele, barba e acessórios.
-- Para paleta própria, passe um PNG que já esteja em `Assets` com `.meta`. Ela pode exigir ajustes no cursor (`BomberPortraitSelectionCursor`) e no gerador de seleção, que hoje tratam Kamikaze, Bookworm e Cossack por nome.
+- Para paleta própria, passe um PNG que já esteja em `Assets` com `.meta`. Ela pode exigir ajustes no cursor (`BomberPortraitSelectionCursor`) e no gerador de seleção, que tratam por nome o Cossack e quem usa a paleta do Kamikaze (`BomberSkinResourceCatalog.UsesKamikazePalette`).
 - Só importe a versão final da folha. Os geradores pulam folhas de paleta que já existem; para trocar a arte depois, remova as folhas geradas daquele personagem, com seus `.meta`, e gere de novo.
 
 ## 3. Animações
@@ -64,7 +64,7 @@ Sem esta etapa o personagem aparece bloqueado para sempre. Se o usuário não di
 ## 5. Retratos e geração
 
 - **HUD:** saem da coluna de seis molduras vermelhas de 32×32 da folha, na ordem padrão, morto, tempo esgotado, encurralado, inatividade e vitória.
-- **Seleção:** arte própria de 32×64 (neutro em cima, focado embaixo) em `Assets/Sprites/CharacterSelect/<Nome>.png`, com as cores da coluna 0 de `SelectionPalette.png`. Sem ela, a seleção usa o retrato do HUD. Não invente essa arte; avise o usuário.
+- **Seleção:** arte própria de 32×64 (neutro em cima, focado embaixo) em `Assets/Sprites/CharacterSelect/<Nome>.png`, com as cores da coluna 0 de `SelectionPalette.png` (ou `KamikazeSelectionPalette.png`; o Cossack tem a própria, `CossackSelectionPalette.png`, com linhas extras para chapéu e barba). Sem ela, a seleção usa o retrato do HUD. Não invente essa arte; avise o usuário.
 
 Feche o Editor conforme o `AGENTS.md` e gere tudo em lote com `Tools/Ci/release.py:unity`, usando `-quit -executeMethod BomberSkinSheetGenerator.GenerateMissingBombermanSheets`. No Editor aberto, a recompilação já dispara a geração. Confira:
 

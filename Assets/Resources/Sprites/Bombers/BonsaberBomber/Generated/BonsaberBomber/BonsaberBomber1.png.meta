@@ -1,0 +1,3957 @@
+fileFormatVersion: 2
+guid: 7c07494b9cced3147b2eee9b91543a7a
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1350059941538245730
+    second: BonsaberBomber1_0
+  - first:
+      213: 2965020904784627515
+    second: BonsaberBomber1_1
+  - first:
+      213: 773733796660373952
+    second: BonsaberBomber1_2
+  - first:
+      213: 382207897598459004
+    second: BonsaberBomber1_3
+  - first:
+      213: 1967643213609993972
+    second: BonsaberBomber1_4
+  - first:
+      213: 1579894623002480348
+    second: BonsaberBomber1_5
+  - first:
+      213: 271057488308601396
+    second: BonsaberBomber1_6
+  - first:
+      213: 684563459474653865
+    second: BonsaberBomber1_7
+  - first:
+      213: 3279510701993765470
+    second: BonsaberBomber1_8
+  - first:
+      213: 3938168681599228277
+    second: BonsaberBomber1_9
+  - first:
+      213: 4324390240750891520
+    second: BonsaberBomber1_10
+  - first:
+      213: 67022177995970930
+    second: BonsaberBomber1_11
+  - first:
+      213: 3728261271197003358
+    second: BonsaberBomber1_12
+  - first:
+      213: 1247872456565184817
+    second: BonsaberBomber1_13
+  - first:
+      213: 2928592329045740594
+    second: BonsaberBomber1_14
+  - first:
+      213: 1363908968626010196
+    second: BonsaberBomber1_15
+  - first:
+      213: 1969942563349130462
+    second: BonsaberBomber1_16
+  - first:
+      213: 3847578331213560356
+    second: BonsaberBomber1_17
+  - first:
+      213: 1860441563760435988
+    second: BonsaberBomber1_18
+  - first:
+      213: 2484500838554906264
+    second: BonsaberBomber1_19
+  - first:
+      213: 3249685910939619384
+    second: BonsaberBomber1_20
+  - first:
+      213: 4386431524955387044
+    second: BonsaberBomber1_21
+  - first:
+      213: 1622629410780161209
+    second: BonsaberBomber1_22
+  - first:
+      213: 2075360789307201146
+    second: BonsaberBomber1_23
+  - first:
+      213: 346340082520062390
+    second: BonsaberBomber1_24
+  - first:
+      213: 3619131520084682328
+    second: BonsaberBomber1_25
+  - first:
+      213: 2834907272369409671
+    second: BonsaberBomber1_26
+  - first:
+      213: 2757877286767263357
+    second: BonsaberBomber1_27
+  - first:
+      213: 3258205405204750852
+    second: BonsaberBomber1_28
+  - first:
+      213: 1666887461851809099
+    second: BonsaberBomber1_29
+  - first:
+      213: 2815027809209043607
+    second: BonsaberBomber1_30
+  - first:
+      213: 3807860298079850618
+    second: BonsaberBomber1_31
+  - first:
+      213: 1923911699402601362
+    second: BonsaberBomber1_32
+  - first:
+      213: 4438903455247617320
+    second: BonsaberBomber1_33
+  - first:
+      213: 1623170536978375287
+    second: BonsaberBomber1_34
+  - first:
+      213: 4093828258380402721
+    second: BonsaberBomber1_35
+  - first:
+      213: 3527342077519887356
+    second: BonsaberBomber1_36
+  - first:
+      213: 3540958294541320796
+    second: BonsaberBomber1_37
+  - first:
+      213: 1050911338937345252
+    second: BonsaberBomber1_38
+  - first:
+      213: 422379520048352793
+    second: BonsaberBomber1_39
+  - first:
+      213: 4358589248463980882
+    second: BonsaberBomber1_40
+  - first:
+      213: 2811651540714628668
+    second: BonsaberBomber1_41
+  - first:
+      213: 574983518516114514
+    second: BonsaberBomber1_42
+  - first:
+      213: 575779800591945144
+    second: BonsaberBomber1_43
+  - first:
+      213: 4589295593365583964
+    second: BonsaberBomber1_44
+  - first:
+      213: 3623468156691916076
+    second: BonsaberBomber1_45
+  - first:
+      213: 3705032806416510741
+    second: BonsaberBomber1_46
+  - first:
+      213: 2836497744564719437
+    second: BonsaberBomber1_47
+  - first:
+      213: 1803694442158245002
+    second: BonsaberBomber1_48
+  - first:
+      213: 1592377269522127649
+    second: BonsaberBomber1_49
+  - first:
+      213: 1475719375991786062
+    second: BonsaberBomber1_50
+  - first:
+      213: 1922869702399941777
+    second: BonsaberBomber1_51
+  - first:
+      213: 3671707001977081147
+    second: BonsaberBomber1_52
+  - first:
+      213: 3828741240484225575
+    second: BonsaberBomber1_53
+  - first:
+      213: 3796472259181772808
+    second: BonsaberBomber1_54
+  - first:
+      213: 1692078387947343523
+    second: BonsaberBomber1_55
+  - first:
+      213: 1711553901022780459
+    second: BonsaberBomber1_56
+  - first:
+      213: 2412250009263327406
+    second: BonsaberBomber1_57
+  - first:
+      213: 1165307213647113806
+    second: BonsaberBomber1_58
+  - first:
+      213: 3713949730930686811
+    second: BonsaberBomber1_59
+  - first:
+      213: 4005787980410897335
+    second: BonsaberBomber1_60
+  - first:
+      213: 1965908133712212952
+    second: BonsaberBomber1_61
+  - first:
+      213: 220937119124872800
+    second: BonsaberBomber1_62
+  - first:
+      213: 3726707160158267956
+    second: BonsaberBomber1_63
+  - first:
+      213: 1628189116653201685
+    second: BonsaberBomber1_64
+  - first:
+      213: 3036825727539460747
+    second: BonsaberBomber1_65
+  - first:
+      213: 561112476428354551
+    second: BonsaberBomber1_66
+  - first:
+      213: 4467579270771780162
+    second: BonsaberBomber1_67
+  - first:
+      213: 4535410134207795855
+    second: BonsaberBomber1_68
+  - first:
+      213: 2145806429149509072
+    second: BonsaberBomber1_69
+  - first:
+      213: 115859346017133340
+    second: BonsaberBomber1_70
+  - first:
+      213: 2044584699901056799
+    second: BonsaberBomber1_71
+  - first:
+      213: 2874233253694272203
+    second: BonsaberBomber1_72
+  - first:
+      213: 3639577308654306850
+    second: BonsaberBomber1_73
+  - first:
+      213: 2042823792249751887
+    second: BonsaberBomber1_74
+  - first:
+      213: 1594973171157981908
+    second: BonsaberBomber1_75
+  - first:
+      213: 2468698192695001534
+    second: BonsaberBomber1_76
+  - first:
+      213: 3614993393475547250
+    second: BonsaberBomber1_77
+  - first:
+      213: 370921747277078248
+    second: BonsaberBomber1_78
+  - first:
+      213: 3127038376307372694
+    second: BonsaberBomber1_79
+  - first:
+      213: 2103478384813204602
+    second: BonsaberBomber1_80
+  - first:
+      213: 1046354377103067334
+    second: BonsaberBomber1_81
+  - first:
+      213: 2775785720670650850
+    second: BonsaberBomber1_82
+  - first:
+      213: 124952110605033940
+    second: BonsaberBomber1_83
+  - first:
+      213: 3673413025238103004
+    second: BonsaberBomber1_84
+  - first:
+      213: 3747614200930835058
+    second: BonsaberBomber1_85
+  - first:
+      213: 667739980275776765
+    second: BonsaberBomber1_86
+  - first:
+      213: 993534150328346786
+    second: BonsaberBomber1_87
+  - first:
+      213: 2834412540139912026
+    second: BonsaberBomber1_88
+  - first:
+      213: 3373321028209719245
+    second: BonsaberBomber1_89
+  - first:
+      213: 4054106743195066214
+    second: BonsaberBomber1_90
+  - first:
+      213: 1141504322275981792
+    second: BonsaberBomber1_91
+  - first:
+      213: 3818659491787808429
+    second: BonsaberBomber1_92
+  - first:
+      213: 2939125371893521254
+    second: BonsaberBomber1_93
+  - first:
+      213: 95304016579685286
+    second: BonsaberBomber1_94
+  - first:
+      213: 1647085267373861907
+    second: BonsaberBomber1_95
+  - first:
+      213: 2550323729015761647
+    second: BonsaberBomber1_96
+  - first:
+      213: 3157309591425459534
+    second: BonsaberBomber1_97
+  - first:
+      213: 2056750918790877801
+    second: BonsaberBomber1_98
+  - first:
+      213: 1797139684855687577
+    second: BonsaberBomber1_99
+  - first:
+      213: 2196722285283350046
+    second: BonsaberBomber1_100
+  - first:
+      213: 1294496263514664143
+    second: BonsaberBomber1_101
+  - first:
+      213: 250585166489889826
+    second: BonsaberBomber1_102
+  - first:
+      213: 3080584390689049819
+    second: BonsaberBomber1_103
+  - first:
+      213: 274672441061600244
+    second: BonsaberBomber1_104
+  - first:
+      213: 406191966730996676
+    second: BonsaberBomber1_105
+  - first:
+      213: 4524692218529386885
+    second: BonsaberBomber1_106
+  - first:
+      213: 3528488627062772029
+    second: BonsaberBomber1_107
+  - first:
+      213: 3820166834446104750
+    second: BonsaberBomber1_108
+  - first:
+      213: 2543001027793417628
+    second: BonsaberBomber1_109
+  - first:
+      213: 1593988969461031967
+    second: BonsaberBomber1_110
+  - first:
+      213: 608298637149034176
+    second: BonsaberBomber1_111
+  - first:
+      213: 1756898602757206927
+    second: BonsaberBomber1_112
+  - first:
+      213: 3941913608521300282
+    second: BonsaberBomber1_113
+  - first:
+      213: 59712042320984100
+    second: BonsaberBomber1_114
+  - first:
+      213: 3624283948208289243
+    second: BonsaberBomber1_115
+  - first:
+      213: 464229515103167229
+    second: BonsaberBomber1_116
+  - first:
+      213: 612220342388569490
+    second: BonsaberBomber1_117
+  - first:
+      213: 17661084865192027
+    second: BonsaberBomber1_118
+  - first:
+      213: 3903160424934502473
+    second: BonsaberBomber1_119
+  - first:
+      213: 1705987311752003463
+    second: BonsaberBomber1_120
+  - first:
+      213: 2286436423130658615
+    second: BonsaberBomber1_121
+  - first:
+      213: 659767436930490387
+    second: BonsaberBomber1_122
+  - first:
+      213: 3103074744008050753
+    second: BonsaberBomber1_123
+  - first:
+      213: 2950198450976490683
+    second: BonsaberBomber1_124
+  - first:
+      213: 720979289029395868
+    second: BonsaberBomber1_125
+  - first:
+      213: 3200322583400452456
+    second: BonsaberBomber1_126
+  - first:
+      213: 3343823192060076710
+    second: BonsaberBomber1_127
+  - first:
+      213: 1476145202324946970
+    second: BonsaberBomber1_128
+  - first:
+      213: 3324829834785973238
+    second: BonsaberBomber1_129
+  - first:
+      213: 1729043455051317861
+    second: BonsaberBomber1_130
+  - first:
+      213: 384708878562835041
+    second: BonsaberBomber1_131
+  - first:
+      213: 3882200304251811499
+    second: BonsaberBomber1_132
+  - first:
+      213: 3017975666705802281
+    second: BonsaberBomber1_133
+  - first:
+      213: 926155101087104577
+    second: BonsaberBomber1_134
+  - first:
+      213: 1775709871132415137
+    second: BonsaberBomber1_135
+  - first:
+      213: 2957753124649658110
+    second: BonsaberBomber1_136
+  - first:
+      213: 2817379558816132678
+    second: BonsaberBomber1_137
+  - first:
+      213: 4083686504958313302
+    second: BonsaberBomber1_138
+  - first:
+      213: 1701216435057793283
+    second: BonsaberBomber1_139
+  - first:
+      213: 3023762305614974070
+    second: BonsaberBomber1_140
+  - first:
+      213: 1397525932298148785
+    second: BonsaberBomber1_141
+  - first:
+      213: 4521861108923649598
+    second: BonsaberBomber1_142
+  - first:
+      213: 3443259590267860019
+    second: BonsaberBomber1_143
+  - first:
+      213: 2572212345557509838
+    second: BonsaberBomber1_144
+  - first:
+      213: 3832254058936750866
+    second: BonsaberBomber1_145
+  - first:
+      213: 3511237703192148412
+    second: BonsaberBomber1_146
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: BonsaberBomber1_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 224070bb22765af584a61d2e95b983a2
+      internalID: 1350059941538245730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 567970596bd75239a1905270039564c4
+      internalID: 2965020904784627515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f668860a127e563396016713909a1946
+      internalID: 773733796660373952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09ebb4fba5ab5712b8f608088ee1ad4d
+      internalID: 382207897598459004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_4
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28a39883d7b65555a28bf123250caf70
+      internalID: 1967643213609993972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_5
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f33b2c57dd155096ab83aeb3f480ca7d
+      internalID: 1579894623002480348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_6
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1dbd3579c175e8cbad5d95eae1dd61a
+      internalID: 271057488308601396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_7
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65ee9e8b27245cc584baa02adb697b2e
+      internalID: 684563459474653865
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_8
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44705371f3c351dc89e2e172d9901494
+      internalID: 3279510701993765470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_9
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: def81258528c593592d4b21ea3ed21ba
+      internalID: 3938168681599228277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_10
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba3a6d6e7e935166a166f18d5a7155e6
+      internalID: 4324390240750891520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_11
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90bd24c357b759279f3a20771ff34f0a
+      internalID: 67022177995970930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_12
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f58d25cb81e65cac87b4fe9e88fe9958
+      internalID: 3728261271197003358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_13
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e80f9a1b75855ff3a69e7f80ae11c014
+      internalID: 1247872456565184817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_14
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cddba4012dc5521b9abdd7e8e99fd8bd
+      internalID: 2928592329045740594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_15
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f297ca8a9b25249b1d4219abf7df9cd
+      internalID: 1363908968626010196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_16
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a24f007300d95693a1eb84f654237925
+      internalID: 1969942563349130462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_17
+      rect:
+        serializedVersion: 2
+        x: 1088
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 695fa576bf285cba9ce4823fe4f9404e
+      internalID: 3847578331213560356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_18
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aea510108b2f58ab95049abcad1d3cea
+      internalID: 1860441563760435988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_19
+      rect:
+        serializedVersion: 2
+        x: 1216
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 028641698959592d9933d9955dfb7405
+      internalID: 2484500838554906264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_20
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29fc7fc9d5a8567faa672138406392dd
+      internalID: 3249685910939619384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_21
+      rect:
+        serializedVersion: 2
+        x: 1344
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e627a3078dc5ad291c77cb5fd88fe31
+      internalID: 4386431524955387044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_22
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e3024e581b25bb2b130fed6bccabee2
+      internalID: 1622629410780161209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_23
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 463510ade4605be2b0047875b6b60051
+      internalID: 2075360789307201146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_24
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae1e434f406e52799c4ef4c019e0772c
+      internalID: 346340082520062390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_25
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0266a8e60d13567f8d39bce7ce3dd805
+      internalID: 3619131520084682328
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_26
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e203cb25be595af39d5beb9a1bfb0ad5
+      internalID: 2834907272369409671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_27
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55a3c064b33253f7b27d963bfd5fb2a9
+      internalID: 2757877286767263357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_28
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3697b3957d05f3a87e522a0b1cf2432
+      internalID: 3258205405204750852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_29
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4833d438d65c5ad680bd6e88cf93dba9
+      internalID: 1666887461851809099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_30
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c8395fecd1f5cbb80bad7d00862e7b2
+      internalID: 2815027809209043607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_31
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32780d5dc5475258b7aebede2d409dc3
+      internalID: 3807860298079850618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_32
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff2a32a897aa5386a91e37e379b4850e
+      internalID: 1923911699402601362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_33
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99b059c5dc28596785b536d2494ebf38
+      internalID: 4438903455247617320
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_34
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4cb4ce63de8a556fa6dcdb5b96d44fd7
+      internalID: 1623170536978375287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_35
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dcad4fe771f56e7b37145d6f148f576
+      internalID: 4093828258380402721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_36
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7c661c37bfd5a33b4c80f7ea91c6545
+      internalID: 3527342077519887356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_37
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03a21a556a7355e8a0dbaa916b6f2722
+      internalID: 3540958294541320796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_38
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b690a98c5cfd51bab7d9eaa8bf4c936a
+      internalID: 1050911338937345252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_39
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aaa42e876e265c3e920397655bd3f740
+      internalID: 422379520048352793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_40
+      rect:
+        serializedVersion: 2
+        x: 1088
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49bbd90d3e1c5b3d891a2042218c3a4a
+      internalID: 4358589248463980882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_41
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a278bc2c5002564d8cdfd0e1f67c58a5
+      internalID: 2811651540714628668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_42
+      rect:
+        serializedVersion: 2
+        x: 1216
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ae99637e9b65d3296eb95f68a24e5d4
+      internalID: 574983518516114514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_43
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 943f42f126075ef8b660e4e11afe8e35
+      internalID: 575779800591945144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_44
+      rect:
+        serializedVersion: 2
+        x: 1344
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c24741938475b7d9ac42f55fabcdbd3
+      internalID: 4589295593365583964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_45
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4be406734ec55cb8ab9bb28a0b7ee309
+      internalID: 3623468156691916076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_46
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f739673ace265044ace1a6ba6f6a853b
+      internalID: 3705032806416510741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_47
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a530e4b14cd55f359406636e2f4444fe
+      internalID: 2836497744564719437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_48
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 941d632489cc5583804b312dc5107e4f
+      internalID: 1803694442158245002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_49
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed8b0bd187915b87a307d1ad976dd089
+      internalID: 1592377269522127649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_50
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 608feee7797f5797bf382a514e3f8db3
+      internalID: 1475719375991786062
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_51
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 207d61da04a65e398bfac5260f450374
+      internalID: 1922869702399941777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_52
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6506102835ec5245b346fc8c84c44373
+      internalID: 3671707001977081147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_53
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c391232c4be253d2918a0891afce57f5
+      internalID: 3828741240484225575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_54
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58c3ae60d71d525aafe1a30eba905b85
+      internalID: 3796472259181772808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_55
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a656f8f9e03550d8bb3ad24cf63df92
+      internalID: 1692078387947343523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_56
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d5fba7b9f93562b8216d5ce1ddf5744
+      internalID: 1711553901022780459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_57
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a09574dcb685cc58f48c11cda67a45f
+      internalID: 2412250009263327406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_58
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e65e710abc755c79ea4e28a96ced41f
+      internalID: 1165307213647113806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_59
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e7e3e92ed7856fd848aa7fde27b2d84
+      internalID: 3713949730930686811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_60
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 469b5e016ae05414ad4fc96f0bc3dea7
+      internalID: 4005787980410897335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_61
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e99c289a8fae5ff394b49eca35338319
+      internalID: 1965908133712212952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_62
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b29650fd69cd589cb9f85291d11d3754
+      internalID: 220937119124872800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_63
+      rect:
+        serializedVersion: 2
+        x: 1088
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a7812e713ef51809ceedfd30a67ecb1
+      internalID: 3726707160158267956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_64
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42afb141475756c9af5dd0a51c863117
+      internalID: 1628189116653201685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_65
+      rect:
+        serializedVersion: 2
+        x: 1216
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 812ffd29b801586d8335718e4f054108
+      internalID: 3036825727539460747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_66
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6635bb4a0b425bd7a0e77c56ec5b1732
+      internalID: 561112476428354551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_67
+      rect:
+        serializedVersion: 2
+        x: 1344
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a703798261e45501a5ef66e8742c7dfd
+      internalID: 4467579270771780162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_68
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2695b83d3eda5a6a9f19714ccfa84dc9
+      internalID: 4535410134207795855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_69
+      rect:
+        serializedVersion: 2
+        x: 1472
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f832b83c1bc5b9888bf3ccd2c921fbd
+      internalID: 2145806429149509072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_70
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91b567da41645d319abc0cf2c76af597
+      internalID: 115859346017133340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_71
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e519f1cd0435d999b71157918175028
+      internalID: 2044584699901056799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_72
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d33a3596691d561ba71b7e064d6e5bf9
+      internalID: 2874233253694272203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_73
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09dc99b9292759c2b38d76ee5248b7e0
+      internalID: 3639577308654306850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_74
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f317f9ad1acc5596bf2e97773d726798
+      internalID: 2042823792249751887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_75
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e0ce076a78b5d1f893dbb435c5fd1b0
+      internalID: 1594973171157981908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_76
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7071e1e53aa4525ab0fe686c93e16503
+      internalID: 2468698192695001534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_77
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0997b087d685ed4a4a5010c27984b0d
+      internalID: 3614993393475547250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_78
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 445f926166605e54be12e2ed241831c3
+      internalID: 370921747277078248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_79
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b475c1bbdae15fdc9202817b68661275
+      internalID: 3127038376307372694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_80
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3c13c3ec30a57ee8101a3d5aab93631
+      internalID: 2103478384813204602
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_81
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89ec2033cf9f5af78fcf88569219e635
+      internalID: 1046354377103067334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_82
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17b3f93924cf55f0912c1e3771463ee9
+      internalID: 2775785720670650850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_83
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d25d2331a63b57e290537a15b0d675c2
+      internalID: 124952110605033940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_84
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acacc4a6376459958ec51930c2b3f1d5
+      internalID: 3673413025238103004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_85
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c734e8d753885ef5bc539eeda8254a0f
+      internalID: 3747614200930835058
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_86
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39abd509a0c95243bd94b391999c7741
+      internalID: 667739980275776765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_87
+      rect:
+        serializedVersion: 2
+        x: 1088
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fb75f0858f65962b550fd389c3e7a02
+      internalID: 993534150328346786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_88
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7082d18e90a15263a4e4cd0ca5a26417
+      internalID: 2834412540139912026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_89
+      rect:
+        serializedVersion: 2
+        x: 1216
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cb00feb566a51d7a900c688563ac563
+      internalID: 3373321028209719245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_90
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfadd0265ab3562bab1ac6f7ba4b2659
+      internalID: 4054106743195066214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_91
+      rect:
+        serializedVersion: 2
+        x: 1344
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d8c3cdb36215f6d96ff3a55b68ee64d
+      internalID: 1141504322275981792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_92
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e70bb290c185b9d94c59a879918e0f3
+      internalID: 3818659491787808429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_93
+      rect:
+        serializedVersion: 2
+        x: 1472
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4760a069f8a5bd09ff36a895cf949fc
+      internalID: 2939125371893521254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_94
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1fee73d58e45e4aa655fad9be7edec2
+      internalID: 95304016579685286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_95
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2852a9fa601d5bc0bf9930bf7e244eb4
+      internalID: 1647085267373861907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_96
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7dee9936fc25fa59076392a7c718c26
+      internalID: 2550323729015761647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_97
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ff6acaac4b35751b36ea0d261efb0ac
+      internalID: 3157309591425459534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_98
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74ac347accb25ccf9e99a27be0eb96ad
+      internalID: 2056750918790877801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_99
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 515d1013da38524ab38d4edc9dbd98fb
+      internalID: 1797139684855687577
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_100
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: def7e84635545f308bea1f8a067ec39e
+      internalID: 2196722285283350046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_101
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d69f6d21f3a65bcb9ec8d493784f69aa
+      internalID: 1294496263514664143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_102
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b59ecd1c920509ea306dcb43655c465
+      internalID: 250585166489889826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_103
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8675652739f653bf8b2a3eb4e059a8cb
+      internalID: 3080584390689049819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_104
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6df3c21a038555094390a77c46ac2bc
+      internalID: 274672441061600244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_105
+      rect:
+        serializedVersion: 2
+        x: 1088
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc15d2a19d7f5c4da9619598e98235d3
+      internalID: 406191966730996676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_106
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9db43ac8c679525093548513e7f1d147
+      internalID: 4524692218529386885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_107
+      rect:
+        serializedVersion: 2
+        x: 1216
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59fc8cb425f15850ae8a0ea124a0e622
+      internalID: 3528488627062772029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_108
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f02ef37b62759e2bea9442ce96bfef6
+      internalID: 3820166834446104750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_109
+      rect:
+        serializedVersion: 2
+        x: 1344
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c165de5f074a5a02a0588b1b7ddf45a0
+      internalID: 2543001027793417628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_110
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07281cd2992258478156c1a5e4af75b0
+      internalID: 1593988969461031967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_111
+      rect:
+        serializedVersion: 2
+        x: 1472
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a04451e880c75a439733f2bd0854a918
+      internalID: 608298637149034176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_112
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cebc33e16fb45f06a79d9fccab15e617
+      internalID: 1756898602757206927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_113
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80a1aa5c547b546588634d37279c20f5
+      internalID: 3941913608521300282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_114
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bbdd389fad95fb8a49a69712f0cb380
+      internalID: 59712042320984100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_115
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a1d7b47f8085b229255d2ed8d356996
+      internalID: 3624283948208289243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_116
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f867c83d9f6852d589d8ab3ae0dce141
+      internalID: 464229515103167229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_117
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82abb7db774c5793905c6b02163ed945
+      internalID: 612220342388569490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_118
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 823d117f579a5dceafd2d4997c47fd84
+      internalID: 17661084865192027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_119
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77093325592151689c18bfb671a8c513
+      internalID: 3903160424934502473
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_120
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 634836abaf0552f1ae00801638b3ceed
+      internalID: 1705987311752003463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_121
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a02510c5ceb5ed08d47a5f3475e9b90
+      internalID: 2286436423130658615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_122
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 796c63ceb7e25fdbb3fa92433368ddcf
+      internalID: 659767436930490387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_123
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae8e9e0c90fa53a18cc546bc74dcdfe9
+      internalID: 3103074744008050753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_124
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a3c4214d0b6539189b786527b1057a7
+      internalID: 2950198450976490683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_125
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee3d26f60bda51b3ac5472d0e3c97c03
+      internalID: 720979289029395868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_126
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 719bf106e02c5271a910515ae8f4d9e2
+      internalID: 3200322583400452456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_127
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf39e2675d855d8f8873a3122836d0b3
+      internalID: 3343823192060076710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_128
+      rect:
+        serializedVersion: 2
+        x: 1344
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bee808262a3957f6b80b344f8996df93
+      internalID: 1476145202324946970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_129
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89fb701754e65482958479251a72bc30
+      internalID: 3324829834785973238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_130
+      rect:
+        serializedVersion: 2
+        x: 1472
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8f6e58727c05518ae8303ff3b65ca51
+      internalID: 1729043455051317861
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_131
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df51d02515825857aee2c7707d6be067
+      internalID: 384708878562835041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_132
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9082a30293e75f4981394b4b032534b1
+      internalID: 3882200304251811499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_133
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f2937d45dd05b8eabb397d97e68a4c1
+      internalID: 3017975666705802281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_134
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b44dd282a4f75cb882ff026e44b77821
+      internalID: 926155101087104577
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_135
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9080a52ee6b556b9b258f6f224a29be2
+      internalID: 1775709871132415137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_136
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e553a6c6416f5d39bd38764b77f895a4
+      internalID: 2957753124649658110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_137
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce6596e37d9a56a4b03f1963d3c8f545
+      internalID: 2817379558816132678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_138
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fdb6f385cf152aca1970416fc35fb33
+      internalID: 4083686504958313302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_139
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d149b0cc27ba5c0abec1586aafa81092
+      internalID: 1701216435057793283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_140
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6814b0e8d525f7fbdffb199efe1ef65
+      internalID: 3023762305614974070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_141
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a29409b6aab75e0abecd3ae01492fbb0
+      internalID: 1397525932298148785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_142
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bedf0611fac859a3bc96be4e226eb44c
+      internalID: 4521861108923649598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_143
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d985d44166a5153a430f39e9ded5eb2
+      internalID: 3443259590267860019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_144
+      rect:
+        serializedVersion: 2
+        x: 1472
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 597a4a4062825e89946a336c7bfb9d2b
+      internalID: 2572212345557509838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_145
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77da8e60af1c5eb58450d952c72888cc
+      internalID: 3832254058936750866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BonsaberBomber1_146
+      rect:
+        serializedVersion: 2
+        x: 1472
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77cfe5abf703539c983b2d7867caeeb5
+      internalID: 3511237703192148412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: bbec4456dd3c92c4bb47f3e68a4fa1d1
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      BonsaberBomber1_0: 1350059941538245730
+      BonsaberBomber1_1: 2965020904784627515
+      BonsaberBomber1_10: 4324390240750891520
+      BonsaberBomber1_100: 2196722285283350046
+      BonsaberBomber1_101: 1294496263514664143
+      BonsaberBomber1_102: 250585166489889826
+      BonsaberBomber1_103: 3080584390689049819
+      BonsaberBomber1_104: 274672441061600244
+      BonsaberBomber1_105: 406191966730996676
+      BonsaberBomber1_106: 4524692218529386885
+      BonsaberBomber1_107: 3528488627062772029
+      BonsaberBomber1_108: 3820166834446104750
+      BonsaberBomber1_109: 2543001027793417628
+      BonsaberBomber1_11: 67022177995970930
+      BonsaberBomber1_110: 1593988969461031967
+      BonsaberBomber1_111: 608298637149034176
+      BonsaberBomber1_112: 1756898602757206927
+      BonsaberBomber1_113: 3941913608521300282
+      BonsaberBomber1_114: 59712042320984100
+      BonsaberBomber1_115: 3624283948208289243
+      BonsaberBomber1_116: 464229515103167229
+      BonsaberBomber1_117: 612220342388569490
+      BonsaberBomber1_118: 17661084865192027
+      BonsaberBomber1_119: 3903160424934502473
+      BonsaberBomber1_12: 3728261271197003358
+      BonsaberBomber1_120: 1705987311752003463
+      BonsaberBomber1_121: 2286436423130658615
+      BonsaberBomber1_122: 659767436930490387
+      BonsaberBomber1_123: 3103074744008050753
+      BonsaberBomber1_124: 2950198450976490683
+      BonsaberBomber1_125: 720979289029395868
+      BonsaberBomber1_126: 3200322583400452456
+      BonsaberBomber1_127: 3343823192060076710
+      BonsaberBomber1_128: 1476145202324946970
+      BonsaberBomber1_129: 3324829834785973238
+      BonsaberBomber1_13: 1247872456565184817
+      BonsaberBomber1_130: 1729043455051317861
+      BonsaberBomber1_131: 384708878562835041
+      BonsaberBomber1_132: 3882200304251811499
+      BonsaberBomber1_133: 3017975666705802281
+      BonsaberBomber1_134: 926155101087104577
+      BonsaberBomber1_135: 1775709871132415137
+      BonsaberBomber1_136: 2957753124649658110
+      BonsaberBomber1_137: 2817379558816132678
+      BonsaberBomber1_138: 4083686504958313302
+      BonsaberBomber1_139: 1701216435057793283
+      BonsaberBomber1_14: 2928592329045740594
+      BonsaberBomber1_140: 3023762305614974070
+      BonsaberBomber1_141: 1397525932298148785
+      BonsaberBomber1_142: 4521861108923649598
+      BonsaberBomber1_143: 3443259590267860019
+      BonsaberBomber1_144: 2572212345557509838
+      BonsaberBomber1_145: 3832254058936750866
+      BonsaberBomber1_146: 3511237703192148412
+      BonsaberBomber1_15: 1363908968626010196
+      BonsaberBomber1_16: 1969942563349130462
+      BonsaberBomber1_17: 3847578331213560356
+      BonsaberBomber1_18: 1860441563760435988
+      BonsaberBomber1_19: 2484500838554906264
+      BonsaberBomber1_2: 773733796660373952
+      BonsaberBomber1_20: 3249685910939619384
+      BonsaberBomber1_21: 4386431524955387044
+      BonsaberBomber1_22: 1622629410780161209
+      BonsaberBomber1_23: 2075360789307201146
+      BonsaberBomber1_24: 346340082520062390
+      BonsaberBomber1_25: 3619131520084682328
+      BonsaberBomber1_26: 2834907272369409671
+      BonsaberBomber1_27: 2757877286767263357
+      BonsaberBomber1_28: 3258205405204750852
+      BonsaberBomber1_29: 1666887461851809099
+      BonsaberBomber1_3: 382207897598459004
+      BonsaberBomber1_30: 2815027809209043607
+      BonsaberBomber1_31: 3807860298079850618
+      BonsaberBomber1_32: 1923911699402601362
+      BonsaberBomber1_33: 4438903455247617320
+      BonsaberBomber1_34: 1623170536978375287
+      BonsaberBomber1_35: 4093828258380402721
+      BonsaberBomber1_36: 3527342077519887356
+      BonsaberBomber1_37: 3540958294541320796
+      BonsaberBomber1_38: 1050911338937345252
+      BonsaberBomber1_39: 422379520048352793
+      BonsaberBomber1_4: 1967643213609993972
+      BonsaberBomber1_40: 4358589248463980882
+      BonsaberBomber1_41: 2811651540714628668
+      BonsaberBomber1_42: 574983518516114514
+      BonsaberBomber1_43: 575779800591945144
+      BonsaberBomber1_44: 4589295593365583964
+      BonsaberBomber1_45: 3623468156691916076
+      BonsaberBomber1_46: 3705032806416510741
+      BonsaberBomber1_47: 2836497744564719437
+      BonsaberBomber1_48: 1803694442158245002
+      BonsaberBomber1_49: 1592377269522127649
+      BonsaberBomber1_5: 1579894623002480348
+      BonsaberBomber1_50: 1475719375991786062
+      BonsaberBomber1_51: 1922869702399941777
+      BonsaberBomber1_52: 3671707001977081147
+      BonsaberBomber1_53: 3828741240484225575
+      BonsaberBomber1_54: 3796472259181772808
+      BonsaberBomber1_55: 1692078387947343523
+      BonsaberBomber1_56: 1711553901022780459
+      BonsaberBomber1_57: 2412250009263327406
+      BonsaberBomber1_58: 1165307213647113806
+      BonsaberBomber1_59: 3713949730930686811
+      BonsaberBomber1_6: 271057488308601396
+      BonsaberBomber1_60: 4005787980410897335
+      BonsaberBomber1_61: 1965908133712212952
+      BonsaberBomber1_62: 220937119124872800
+      BonsaberBomber1_63: 3726707160158267956
+      BonsaberBomber1_64: 1628189116653201685
+      BonsaberBomber1_65: 3036825727539460747
+      BonsaberBomber1_66: 561112476428354551
+      BonsaberBomber1_67: 4467579270771780162
+      BonsaberBomber1_68: 4535410134207795855
+      BonsaberBomber1_69: 2145806429149509072
+      BonsaberBomber1_7: 684563459474653865
+      BonsaberBomber1_70: 115859346017133340
+      BonsaberBomber1_71: 2044584699901056799
+      BonsaberBomber1_72: 2874233253694272203
+      BonsaberBomber1_73: 3639577308654306850
+      BonsaberBomber1_74: 2042823792249751887
+      BonsaberBomber1_75: 1594973171157981908
+      BonsaberBomber1_76: 2468698192695001534
+      BonsaberBomber1_77: 3614993393475547250
+      BonsaberBomber1_78: 370921747277078248
+      BonsaberBomber1_79: 3127038376307372694
+      BonsaberBomber1_8: 3279510701993765470
+      BonsaberBomber1_80: 2103478384813204602
+      BonsaberBomber1_81: 1046354377103067334
+      BonsaberBomber1_82: 2775785720670650850
+      BonsaberBomber1_83: 124952110605033940
+      BonsaberBomber1_84: 3673413025238103004
+      BonsaberBomber1_85: 3747614200930835058
+      BonsaberBomber1_86: 667739980275776765
+      BonsaberBomber1_87: 993534150328346786
+      BonsaberBomber1_88: 2834412540139912026
+      BonsaberBomber1_89: 3373321028209719245
+      BonsaberBomber1_9: 3938168681599228277
+      BonsaberBomber1_90: 4054106743195066214
+      BonsaberBomber1_91: 1141504322275981792
+      BonsaberBomber1_92: 3818659491787808429
+      BonsaberBomber1_93: 2939125371893521254
+      BonsaberBomber1_94: 95304016579685286
+      BonsaberBomber1_95: 1647085267373861907
+      BonsaberBomber1_96: 2550323729015761647
+      BonsaberBomber1_97: 3157309591425459534
+      BonsaberBomber1_98: 2056750918790877801
+      BonsaberBomber1_99: 1797139684855687577
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

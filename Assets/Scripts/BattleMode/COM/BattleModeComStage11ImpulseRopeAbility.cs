@@ -521,17 +521,23 @@ public sealed class BattleModeComStage11ImpulseRopeAbility :
         landingTile = approachTile;
         Vector2Int launchDirection = -impactDirection;
         int traveled = 0;
+        bool onBomb = false;
+        // The flight crosses bombs; stopping on one bounces onward to somewhere unknown.
         for (int i = 0; i < ImpulseTiles; i++)
         {
             Vector2Int next = landingTile + launchDirection;
-            if (!controller.IsAbilityTileWalkable(next, approachTile))
+            onBomb = controller.IsAbilityTileBlockedByBomb(next);
+            if (!onBomb && !controller.IsAbilityTileWalkable(next, approachTile))
+            {
+                onBomb = traveled > 0 && controller.IsAbilityTileBlockedByBomb(landingTile);
                 break;
+            }
 
             landingTile = next;
             traveled++;
         }
 
-        if (traveled < 2)
+        if (traveled < 2 || onBomb)
         {
             trace = $"landing blocked traveled:{traveled}";
             return false;

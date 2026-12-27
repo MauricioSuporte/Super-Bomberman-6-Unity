@@ -143,6 +143,9 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
         if (pinkJump != null && pinkJump.JumpActive)
             return;
 
+        if (mover.TryGetComponent(out PlayerRidingController rider) && rider.IsPlaying)
+            return;
+
         bool hasSpringAbility =
             mover.TryGetComponent(out BattleModeComStage4SpringEscapeAbility springAbility);
         if (!TryPickLandingCell(mover, springCell, out Vector3Int landingCell))
@@ -341,7 +344,7 @@ public sealed class BattleMode4SpringTileController : MonoBehaviour, IGroundTile
             direction = Vector2.right;
 
         if (mover.TryGetComponent(out PlayerPushedOutOfInvalidTile resolver) && resolver != null)
-            resolver.NotifyExternalPushed(direction);
+            resolver.NotifyLanded(direction);
     }
 
     void CancelActiveMountMovementAbilities(MovementController mover)

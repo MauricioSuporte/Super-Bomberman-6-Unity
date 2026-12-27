@@ -180,6 +180,9 @@ public static class BomberSkinResourceCatalog
         return characterFolderName + Mathf.Max(1, (int)skin);
     }
 
+    public static bool UsesKamikazePalette(string characterFolderName) =>
+        characterFolderName is "KamikazeBomber" or "Bookworm" or "BonsaberBomber";
+
     public static int GetPaletteNumber(BomberSkin skin)
     {
         int value = (int)skin;

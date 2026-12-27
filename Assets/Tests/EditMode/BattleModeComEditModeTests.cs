@@ -918,6 +918,26 @@ public abstract class BattleModeComEditModeTests
         }
     }
 
+    [Test]
+    public void UrchinsRestLongerAndMoveAtUnevenTimes()
+    {
+        var tile = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimatedTile>("Assets/Tiles/World3/Stage_3-3/Reef/Urchin_0.asset");
+        var method = typeof(AnimatedTile).GetMethod("RestedSprites", BindingFlags.Static | BindingFlags.NonPublic);
+        Sprite[] Roll(int seed) => (Sprite[])method.Invoke(null, new object[] { tile.m_AnimatedSprites, seed });
+        var rest = tile.m_AnimatedSprites[0];
+        for (int seed = 0; seed < 20; seed++)
+        {
+            var frames = Roll(seed);
+            CollectionAssert.AreEqual(frames, Roll(seed));
+            var starts = new List<int>();
+            for (int i = 1; i < frames.Length; i++)
+                if (frames[i] != rest && frames[i - 1] == rest && (starts.Count == 0 || i - starts[^1] > 6)) starts.Add(i);
+            Assert.GreaterOrEqual(starts.Count, 2);
+            for (int i = 1; i < starts.Count; i++) Assert.GreaterOrEqual(starts[i] - starts[i - 1], 35);
+        }
+        CollectionAssert.AreNotEqual(Roll(1), Roll(2));
+    }
+
     // The reef art was redrawn over the same cells: every piece still has to stop the players and the fire.
     [Test]
     public void ReefBorderIsSolidAndItsUrchinsMove([Values("BattleMode_20", "Stage_3-3")] string name)
@@ -941,6 +961,7 @@ public abstract class BattleModeComEditModeTests
                 if (tile is not AnimatedTile urchin) continue;
                 urchins++;
                 Assert.AreEqual(15, urchin.m_AnimatedSprites.Length);
+                Assert.Greater(urchin.m_RestGroup, 0);
                 CollectionAssert.AllItemsAreNotNull(urchin.m_AnimatedSprites);
             }
             Assert.AreEqual(name == "Stage_3-3" ? 396 : 108, solid);

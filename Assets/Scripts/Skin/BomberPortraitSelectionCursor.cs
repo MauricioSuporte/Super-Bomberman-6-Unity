@@ -55,7 +55,7 @@ public sealed class BomberPortraitSelectionCursor : MonoBehaviour
         Vector2 pixel = portraitSize / 32f;
         Color tint = Color.white;
         string characterFolder = BomberSkinResourceCatalog.GetCharacterFolderName(character);
-        bool usesKamikazePalette = characterFolder == "KamikazeBomber" || characterFolder == "Bookworm";
+        bool usesKamikazePalette = BomberSkinResourceCatalog.UsesKamikazePalette(characterFolder);
         Texture2D selectedPalette = usesKamikazePalette ? kamikazePalette : palette;
         if (characterFolder == "CossackBomber")
             selectedPalette = cossackPalette;

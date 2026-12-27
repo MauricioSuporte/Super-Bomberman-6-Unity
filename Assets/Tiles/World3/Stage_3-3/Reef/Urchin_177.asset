@@ -34,3 +34,4 @@ MonoBehaviour:
   UseSpecifiedTime: 0
   SpecifiedTime: 0.25
   m_TileColliderType: 2
+  m_RestGroup: 36

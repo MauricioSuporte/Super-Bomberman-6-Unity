@@ -69,7 +69,8 @@ public static class UnlockProgress
 
     // Playable on a new save, offline and online, without an achievement.
     public static bool IsStartingCharacter(BomberCharacter character) =>
-        character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber;
+        character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber ||
+        BomberSkinResourceCatalog.GetCharacterFolderName(character) == "BonsaberBomber";
 
     // Stable bit positions shared by the client profile and the room roster.
     static readonly string[] characterRewards =

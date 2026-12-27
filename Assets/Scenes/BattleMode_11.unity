@@ -5061,10 +5061,6 @@ MonoBehaviour:
   playerImpulseTiles: 8
   playerImpulseSeconds: 0.75
   preparingMaxOffsetTiles: 0.5
-  bombCollisionBoxSize: 0.6
-  bombCollisionMask:
-    serializedVersion: 2
-    m_Bits: 128
 --- !u!114 &2300600003
 MonoBehaviour:
   m_ObjectHideFlags: 0

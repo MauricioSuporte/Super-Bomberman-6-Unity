@@ -101,8 +101,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         if (!crossObstacleOnly)
         {
             // Bombs, blocks, walls and the frame only make the hop bounce again.
-            // A cell closed by sudden death is still a dead end.
-            if (IsActiveSuddenDeathIndestructibleAt(start + direction * size)) return false;
+            // Coming down on a block of the sudden death is fatal, so the jump is a risk of the player.
             _resolveRoutine = StartCoroutine(MazeJump(start, direction, size, true));
             return true;
         }
@@ -111,7 +110,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
             Vector2 point = start + direction * (i * size);
             if (!MazeJumpAbility.InBounds(point) || IsActiveSuddenDeathIndestructibleAt(point))
                 return false;
-            if (IsBlockedAtPosition(point, direction)) continue;
+            if (IsBlockedAtPosition(point, direction, landing: true)) continue;
             if (i == 1) return false;
             _resolveRoutine = StartCoroutine(MazeJump(start, direction, size, false));
             return true;
@@ -128,7 +127,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         _move.SetAllSpritesVisible(false);
         Vector2 cell = origin;
         // Recheck every landing. A bomb or sudden death can close the route mid-flight.
-        bool returning = false;
+        bool landed = false;
         for (int step = 0; step < 48 && !_move.isDead; step++)
         {
             Vector2 next = cell + direction * size;
@@ -138,10 +137,8 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
                 TeleportWrappedBounce(cell, direction);
                 continue;
             }
-            if (!(leaveArena || MazeJumpAbility.InBounds(next)) || IsActiveSuddenDeathIndestructibleAt(next))
+            if (!leaveArena && !MazeJumpAbility.InBounds(next))
             {
-                if (returning) break;
-                returning = true;
                 direction = -direction;
                 continue;
             }
@@ -149,17 +146,30 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
             PlayBounceSfx();
             yield return MoveOneTile(cell, next, step == 0 ? 0.34f : 0.17f, direction, size, step == 0 ? 2f : 1f);
             cell = next;
-            if (MazeJumpAbility.InBounds(cell) && !IsActiveSuddenDeathIndestructibleAt(cell) && !IsBlockedAtPosition(cell, direction))
-                break;
+            landed = MazeJumpAbility.InBounds(cell) && !IsBlockedAtPosition(cell, direction, landing: true);
+            if (landed || IsActiveSuddenDeathIndestructibleAt(cell)) break;
         }
 
+        // Crushed on a sudden death block, or bouncing for too long with nowhere to land.
         ResetResolveState();
-        if (!_move.isDead) _move.ForceFacingDirection(direction);
-        if (!_move.isDead && IsBlockedAtPosition(cell, direction))
-            NotifyExternalPushed(direction);
+        if (_move.isDead) yield break;
+        _move.ForceFacingDirection(direction);
+        if (!landed) _move.Kill();
     }
 
-    public void NotifyExternalPushed(Vector2 pushDir)
+    // Whoever gets off a mount in the air is still being carried, and the carrier settles the landing.
+    public void NotifyDismounted(Vector2 direction)
+    {
+        if (_col.enabled) NotifyExternalPushed(direction);
+    }
+
+    // Springs and geysers: whoever comes down bounces on bombs too, dies on a sudden death block
+    // and does not bounce forever.
+    public void NotifyLanded(Vector2 direction) => NotifyExternalPushed(direction, true);
+
+    public void NotifyExternalPushed(Vector2 pushDir) => NotifyExternalPushed(pushDir, false);
+
+    private void NotifyExternalPushed(Vector2 pushDir, bool landing)
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
         pushDir = NormalizeCardinal(pushDir);
@@ -173,7 +183,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         }
 
         _resolveRoomCellBoundsReady = false;
-        _resolveRoutine = StartCoroutine(ResolveIfStuckRoutine(pushDir));
+        _resolveRoutine = StartCoroutine(ResolveIfStuckRoutine(pushDir, landing));
     }
 
     private void OnDisable()
@@ -201,7 +211,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         }
     }
 
-    private IEnumerator ResolveIfStuckRoutine(Vector2 pushDir)
+    private IEnumerator ResolveIfStuckRoutine(Vector2 pushDir, bool landing)
     {
         try
         {
@@ -241,10 +251,11 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         if (IsActiveSuddenDeathIndestructibleAt(pos))
         {
             _resolveRoutine = null;
+            if (landing) _move.Kill();
             yield break;
         }
 
-        if (!IsBlockedAtPosition(pos, pushDir))
+        if (!IsBlockedAtPosition(pos, pushDir, landing))
         {
             _resolveRoutine = null;
             yield break;
@@ -257,8 +268,6 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
             game != null ? game.indestructibleTilemap : null,
             StageAssets.World3RoomProgressionController.FindRoomBoundsContaining(_rb.position),
             out _resolveRoomCellBounds);
-
-        bool prevColliderEnabled = _col.enabled;
 
         if (lockInputWhileResolving)
             _move.SetInputLocked(true, true);
@@ -274,13 +283,14 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         float travelTime = 1f / speedTilesPerSec;
 
         Vector2 cur = pos;
+        bool fatal = landing;
 
         for (int step = 0; step < maxResolveSteps; step++)
         {
             if (IsOnHole(cur))
             {
                 ClearActiveBounceVisual(Vector2.zero);
-                _col.enabled = prevColliderEnabled;
+                _col.enabled = true;
                 _move.KillByHoleFromPusher();
                 _resolveRoutine = null;
                 yield break;
@@ -291,8 +301,9 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
                 break;
             }
 
-            if (!IsBlockedAtPosition(cur, pushDir))
+            if (!IsBlockedAtPosition(cur, pushDir, landing))
             {
+                fatal = false;
                 break;
             }
 
@@ -300,6 +311,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
 
             if (!TryStepWithWrap(cur, pushDir, tileSize, out Vector2 next, out bool didWrap))
             {
+                fatal = false;
                 break;
             }
 
@@ -314,7 +326,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
             {
                 yield return MoveOneTile(cur, next, travelTime, pushDir, tileSize);
                 ClearActiveBounceVisual(pushDir);
-                _col.enabled = prevColliderEnabled;
+                _col.enabled = true;
                 _move.KillByHoleFromPusher();
                 _resolveRoutine = null;
                 yield break;
@@ -329,13 +341,14 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         transform.position = cur;
 
         ClearActiveBounceVisual(pushDir);
-        _col.enabled = prevColliderEnabled;
+        _col.enabled = true;
         _move.EnableExclusiveFromState();
 
         if (lockInputWhileResolving && !_move.isDead)
             _move.SetInputLocked(false, true);
 
         _resolveRoutine = null;
+        if (fatal && !_move.isDead) _move.Kill();
         }
         finally { EmitNetworkBounce(transform.position, transform.position, 0, 0, false); }
     }
@@ -547,9 +560,22 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         return hit.CompareTag(holeTag);
     }
 
-    private bool IsBlockedAtPosition(Vector2 targetPosition, Vector2 dirForSize)
+    // A bomb stops whoever lands on it, even one that still lets its owner walk out.
+    private static bool HasBombAt(Vector2 position, float tileSize)
+    {
+        foreach (var bomb in Bomb.ActiveBombs)
+        {
+            if (!bomb || bomb.HasExploded || bomb.IsBeingHeldByPowerGlove || bomb.IsBeingPunched) continue;
+            Vector2 offset = bomb.GetLogicalPosition() - position;
+            if (Mathf.Abs(offset.x) < tileSize * 0.5f && Mathf.Abs(offset.y) < tileSize * 0.5f) return true;
+        }
+        return false;
+    }
+
+    private bool IsBlockedAtPosition(Vector2 targetPosition, Vector2 dirForSize, bool landing = false)
     {
         float tileSize = Mathf.Max(0.0001f, _move.tileSize);
+        if (landing && HasBombAt(targetPosition, tileSize)) return true;
 
         Vector2 size =
             Mathf.Abs(dirForSize.x) > 0f

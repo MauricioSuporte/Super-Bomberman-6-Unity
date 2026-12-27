@@ -24,7 +24,8 @@ public static class HudCharacterPortraitCatalog
         if (selectionCache.TryGetValue(key, out Sprite cached))
             return cached;
 
-        string sheet = BomberSkinResourceCatalog.GetSheetName(character, skin);
+        // Both forms of the Cossack share their portraits.
+        string sheet = BomberSkinResourceCatalog.GetSheetName(character, (BomberSkin)BomberSkinResourceCatalog.GetPaletteNumber(skin));
         string folder = BomberSkinResourceCatalog.GetCharacterFolderName(character);
         string path = $"Sprites/CharacterSelect/{folder}/{sheet}_{Mathf.Clamp(expressionIndex, 0, 1)}";
         string defaultSheet = BomberSkinResourceCatalog.GetSheetName(character, BomberSkin.Palette1);
