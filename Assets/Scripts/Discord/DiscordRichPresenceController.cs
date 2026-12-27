@@ -9,9 +9,10 @@ using UnityEngine.SceneManagement;
 public sealed class DiscordRichPresenceController : MonoBehaviour
 {
     const string ApplicationId = "1514671580762869981";
-    const string LargeImageKey = "sb6_cover_v2";
+    // Art Assets of the Discord application. The pictures live in Docs/discord, one file per key.
+    internal const string LargeImageKey = "sb6_cover_v3";
     const string LargeImageText = "Super Bomberman 6";
-    const string SmallImageKey = "sb6_logo";
+    internal const string SmallImageKey = "sb6_icon_v3";
     const string SmallImageText = "Super Bomberman 6";
     const float RefreshSeconds = 15f;
 
@@ -253,40 +254,30 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
         {
             bool connected = Mirror.NetworkClient.isConnected || Mirror.NetworkServer.active;
             activity.Details = "Online Lobby";
-            activity.State = "Browsing online rooms";
-            if (connected)
-            {
-                string mode = BombermanNetworkManager.RoomMode switch
-                {
-                    OnlineRoomMode.NormalGame => "Normal Game",
-                    OnlineRoomMode.BossRush => "Boss Rush",
-                    _ => "Battle Mode"
-                };
-                activity.State = mode + " - Waiting for players";
-                activity.PartyId = OnlineRoomBrowser.CurrentRoomId;
-                activity.JoinSecret = OnlineRoomBrowser.CurrentJoinSecret;
-                activity.PartySize = Mathf.Max(1, BombermanNetworkManager.RoomPlayers.Length);
-                activity.PartyMax = BombermanNetworkManager.RoomCapacity;
-            }
-            return activity;
+            activity.State = connected ? RoomModeName() + " - Waiting for players" : "Browsing online rooms";
+            return WithRoom(activity);
         }
 
         if (sceneName.StartsWith("Stage_", StringComparison.Ordinal))
         {
             activity.Details = AdventureSession.Active
-                ? "Adventure - " + FormatNormalGameDifficulty(AdventureSession.Difficulty)
+                ? "Custom Adventure - " + FormatNormalGameDifficulty(AdventureSession.Difficulty)
                 : BossRushSession.IsActive
                 ? "Boss Rush - " + FormatBossRushDifficulty(BossRushSession.CurrentDifficulty)
                 : "Normal Game - " + FormatNormalGameDifficulty(SaveSystem.GetActiveNormalGameDifficulty());
             activity.State = (AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
-            return activity;
+            activity.LargeImageKey = PictureOf(sceneName);
+            activity.LargeImageText = AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
+            return WithRoom(activity);
         }
 
         if (sceneName.StartsWith("BattleMode_", StringComparison.Ordinal))
         {
             activity.Details = FormatBattleModeDetails();
             activity.State = FormatBattleModeName(sceneName) + " - " + playerText;
-            return activity;
+            activity.LargeImageKey = PictureOf(sceneName);
+            activity.LargeImageText = FormatBattleModeName(sceneName);
+            return WithRoom(activity);
         }
 
         switch (sceneName)
@@ -314,6 +305,7 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
             case "BossRush":
                 activity.Details = "Boss Rush";
                 activity.State = "Preparing a run";
+                activity.LargeImageKey = "boss_rush";
                 break;
 
             case "BattleModeMenu":
@@ -322,8 +314,9 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
                 break;
 
             case StageTestPlay.EditorScene:
-                activity.Details = "Creating a stage";
-                activity.State = "Stage Creator";
+                activity.Details = "Stage Creator";
+                activity.State = "Building and sharing stages";
+                activity.LargeImageKey = "stage_creator";
                 break;
 
             case "ControlsMenu":
@@ -337,7 +330,39 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
                 break;
         }
 
+        return WithRoom(activity);
+    }
+
+    static string RoomModeName() => BombermanNetworkManager.RoomMode switch
+    {
+        OnlineRoomMode.NormalGame => "Normal Game",
+        OnlineRoomMode.BossRush => "Boss Rush",
+        _ => "Battle Mode"
+    };
+
+    // Everyone in an online room shares one party, in the lobby, its menus and the match, so Discord offers
+    // "Invite" and "Join". Who joins during a match watches it until the next one.
+    static DiscordRichPresenceActivity WithRoom(DiscordRichPresenceActivity activity)
+    {
+        if (!(Mirror.NetworkClient.isConnected || Mirror.NetworkServer.active) ||
+            string.IsNullOrEmpty(OnlineRoomBrowser.CurrentRoomId)) return activity;
+        activity.PartyId = PartyIdOf(OnlineRoomBrowser.CurrentRoomId);
+        activity.JoinSecret = OnlineRoomBrowser.CurrentJoinSecret;
+        activity.PartySize = Mathf.Max(1, BombermanNetworkManager.RoomPlayers.Length);
+        activity.PartyMax = Mathf.Max(activity.PartySize, BombermanNetworkManager.RoomCapacity);
         return activity;
+    }
+
+    // Discord refuses an activity whose party id equals its join secret.
+    internal static string PartyIdOf(string roomId) => "room-" + roomId;
+
+    internal static string PictureOf(string sceneName)
+    {
+        if (sceneName == "BattleMode_" + BattleArenaLayout.CustomStage || sceneName == "Stage_Custom") return "stage_creator";
+        if (sceneName == StageAssets.World3HallPortalSelectionController.SceneName) return "world3_hall";
+        if (sceneName.StartsWith("BattleMode_", StringComparison.Ordinal)) return "arena_" + sceneName.Substring("BattleMode_".Length);
+        if (sceneName.StartsWith("Stage_", StringComparison.Ordinal)) return "stage_" + sceneName.Substring("Stage_".Length).Replace('-', '_').ToLowerInvariant();
+        return LargeImageKey;
     }
 
     static int GetActivePlayerCount(int partyMax)
@@ -376,15 +401,18 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
         return 0;
     }
 
-    static string FormatStageName(string sceneName)
+    internal static string FormatStageName(string sceneName)
     {
+        if (sceneName == StageAssets.World3HallPortalSelectionController.SceneName) return "World 3 Hall";
+        if (sceneName == "Stage_Custom") return "Custom Stage";
         return "Stage " + sceneName.Substring("Stage_".Length);
     }
 
-    static string FormatBattleModeName(string sceneName)
+    internal static string FormatBattleModeName(string sceneName)
     {
         if (sceneName == "BattleMode_" + BattleArenaLayout.CustomStage) return "Custom Stage";
-        return "Battle Stage " + sceneName.Substring("BattleMode_".Length);
+        string id = sceneName.Substring("BattleMode_".Length);
+        return "Stage " + id + ": " + StageText.Look(id);
     }
 
     static string FormatNormalGameDifficulty(NormalGameDifficulty difficulty)

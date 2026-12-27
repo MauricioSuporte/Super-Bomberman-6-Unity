@@ -84,7 +84,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 3
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -1215669777, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
+  m_Sprite: {fileID: 542616045, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -153,14 +153,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: -1215669777, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
+  idleSprite: {fileID: 542616045, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   animationSprite:
-  - {fileID: 2011955972, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   - {fileID: -970936274, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   - {fileID: -243477981, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   - {fileID: -338105018, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   - {fileID: 571379850, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   - {fileID: 889026480, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
+  - {fileID: -1233504186, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}
   allowFlipX: 0
   animationTime: 0.083333336
   useSequenceDuration: 0

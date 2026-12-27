@@ -146,6 +146,7 @@ public partial class StageIntroTransition
             waiting.enabled = false;
             title.fontSize = 18;
             title.rectTransform.anchoredPosition = Vector2.zero;
+            if (MazeJumpAbility.InArena && !(NetSync.IsOnline && OnlineVersionAuthenticator.RequestSpectator)) ShowJumpHint(safe, waiting);
         }
         Vector2 cursorOrigin = cursor != null ? cursor.rectTransform.anchoredPosition : Vector2.zero;
         double cursorStartedAt = Time.realtimeSinceStartupAsDouble;
@@ -172,6 +173,38 @@ public partial class StageIntroTransition
         TryStartDefaultMusicNormalFlow();
         if (NetSync.IsOnline && OnlineVersionAuthenticator.RequestSpectator)
             BombermanNetworkManager.ApplySpectatorBattlePresentation();
+    }
+
+    // This arena gives everybody a jump that no HUD icon shows, so the countdown teaches the button.
+    static void ShowJumpHint(RectTransform safe, TextMeshProUGUI label)
+    {
+        label.text = string.Format(StageText.Get("JumpHint"), JumpButtons());
+        label.color = new Color32(255, 216, 106, 255);
+        label.rectTransform.anchoredPosition = new Vector2(0, -24);
+        label.enabled = true;
+        var plate = new GameObject("HintPlate", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        plate.transform.SetParent(safe, false);
+        plate.transform.SetSiblingIndex(label.transform.GetSiblingIndex());
+        plate.rectTransform.anchoredPosition = label.rectTransform.anchoredPosition;
+        plate.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(label.GetPreferredValues().x * 0.5f) * 2f + 12f, 16f);
+        plate.color = new Color32(20, 12, 48, 224);
+        plate.raycastTarget = false;
+    }
+
+    // The name printed on what each local player holds: a pad button, a key or the touch button.
+    static string JumpButtons()
+    {
+        var names = new System.Collections.Generic.List<string>();
+        void Add(int id)
+        {
+            string name = PlayerInputManager.Instance != null ? PlayerInputManager.Instance.ButtonName(id, PlayerAction.ActionL, "L") : "L";
+            if (!names.Contains(name)) names.Add(name);
+        }
+        if (NetSync.IsOnline) Add(1);
+        else
+            foreach (var player in PlayerIdentity.ActivePlayers)
+                if (SaveSystem.GetBattleModePlayerControlMode(player.playerId) == BattleModePlayerControlMode.Man) Add(player.playerId);
+        return names.Count > 0 ? string.Join(" / ", names) : "L";
     }
 
     // Ignore encoder padding and the quiet tail below -40 dB when cueing the voice.

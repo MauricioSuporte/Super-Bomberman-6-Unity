@@ -297,10 +297,18 @@ public sealed partial class OnlineRoomEditModeTests
             geyser.AddComponent<GeyserLauncherBootstrap>();
             geyser.SetActive(true); Physics2D.SyncTransforms();
             var query = typeof(BombController).GetMethod("HasIndestructibleAt", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsTrue((bool)query.Invoke(bombs, new object[] { new Vector2(75, 75) }));
-            Assert.IsFalse((bool)query.Invoke(bombs, new object[] { new Vector2(76, 75) }));
+            bool Blocks(float x, bool fire) => (bool)query.Invoke(bombs, new object[] { new Vector2(x, 75), fire });
+            Assert.IsTrue(Blocks(75, true), "Campaign geysers stop the fire.");
+            Assert.IsFalse(Blocks(76, true));
+            var launcher = geyser.GetComponent<SpringLauncher>();
+            if (!launcher) launcher = geyser.AddComponent<SpringLauncher>();
+            var bounds = typeof(SpringLauncher).GetField("arenaBounds", BindingFlags.Instance | BindingFlags.NonPublic);
+            bounds.SetValue(launcher, collider);
+            Assert.IsFalse(Blocks(75, true), "Battle arena geysers let the fire through.");
+            Assert.IsTrue(Blocks(75, false), "They still refuse bombs and items.");
+            bounds.SetValue(launcher, null);
             collider.enabled = false; Physics2D.SyncTransforms();
-            Assert.IsFalse((bool)query.Invoke(bombs, new object[] { new Vector2(75, 75) }));
+            Assert.IsFalse(Blocks(75, true));
         }
         finally { Object.DestroyImmediate(actor); Object.DestroyImmediate(geyser); }
     }

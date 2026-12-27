@@ -11100,7 +11100,7 @@ public sealed class BattleModeComController : MonoBehaviour
     private bool BlocksExplosionAtIndestructible(Vector2Int tile)
     {
         if (!HasIndestructibleTile(tile))
-            return gameManager?.Reef is { } reef && reef.Device(tile) == 'G';
+            return false;
 
         if (!TryGetTileFlag(tile, BlastPassKnown, out bool passThrough))
             passThrough = StoreTileFlag(tile, BlastPassKnown, IsExplosionPassThroughTile(tile));
@@ -11194,10 +11194,6 @@ public sealed class BattleModeComController : MonoBehaviour
     /// </summary>
     private bool IsBombBlastReachingTile(Bomb bomb, Vector2Int bombTile, Vector2Int tile, int radius)
     {
-        // Blasts stop in front of a geyser, so whoever charges on it is out of their reach.
-        if (tile != bombTile && gameManager?.Reef is { } reef && reef.Device(tile) == 'G')
-            return false;
-
         if (bomb != null && bomb.IsPierceBomb)
             return IsTileInBlastLine(bombTile, tile, radius,
                 blocksPierceExplosionCheck ??= BlocksExplosionForPierce);

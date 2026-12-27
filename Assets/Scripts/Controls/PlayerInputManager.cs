@@ -871,6 +871,20 @@ public class PlayerInputManager : MonoBehaviour
             ? profile.GetBinding(action)
             : PlayerInputProfile.NintendoBinding(action, profile.playerId);
 
+    // What to press on the pad this player holds, or the key without one. Touch buttons carry the plain letter.
+    internal string ButtonName(int playerId, PlayerAction action, string plain)
+    {
+        var profile = GetPlayer(playerId);
+        var pad = playerId > 0 && playerId < assignedPads.Length ? assignedPads[playerId] : null;
+        if (pad != null)
+        {
+            var button = ControllerBinding(profile, action);
+            return button.kind == BindKind.JoyButton ? Assets.Scripts.Netcode.OnlineChatOverlay.ButtonName(pad, button.joyButton) : plain;
+        }
+        var key = profile.GetBinding(action);
+        return key.kind == BindKind.Key && key.key != KeyCode.None && !Application.isMobilePlatform ? ControlsConfigMenu.PrettyKeyName(key.key) : plain;
+    }
+
     // Chat reads raw input even while its overlay blocks gameplay.
     public int ChatButton(InputDevice device, PlayerAction action, int fallback)
     {

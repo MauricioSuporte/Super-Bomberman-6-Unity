@@ -86,11 +86,21 @@ def apply(install, manifest, work, channel=PREFIX):
         (install / GAME).chmod((install / GAME).stat().st_mode | 0o111)
         (install / 'GameUpdater.py').chmod((install / 'GameUpdater.py').stat().st_mode | 0o111)
     except Exception:
+        # A backup that cannot be restored is the only copy left of the old game.
+        (work / RECOVERY).write_text('Keep the backup folder: it restores the previous game version.', encoding='utf-8')
         for name in reversed(touched):
             target, saved = install / name, backup / name
             if saved.is_file(): shutil.copy2(saved, target)
             elif target.is_file(): target.unlink()
+        (work / RECOVERY).unlink()
         raise
+
+def clean_work(work):
+    if not WORK_NAME.fullmatch(work.name) or (work / RECOVERY).exists(): return
+    shutil.rmtree(work, ignore_errors=True)
+
+RECOVERY = 'recovery-needed.txt'
+WORK_NAME = re.compile(r'SB6Updater-[a-z0-9_]{8}')
 
 def main():
     parser = argparse.ArgumentParser()
@@ -131,6 +141,7 @@ def main():
     except Exception as error:
         print('Update failed:', error, flush=True)
         # Reopen the intact or rolled-back game even after a download failure.
+    clean_work(work)
     subprocess.Popen([str(install / GAME)], cwd=install, start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

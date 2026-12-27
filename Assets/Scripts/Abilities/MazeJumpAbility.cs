@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Granted by the arena, independent of the saved item loadout.
-// Claim Y after network input, before the mount abilities check InputLocked.
+// Reads L after network input, before the mount abilities check InputLocked.
 [DefaultExecutionOrder(-10)]
 [DisallowMultipleComponent]
 public sealed class MazeJumpAbility : MonoBehaviour
@@ -16,6 +16,11 @@ public sealed class MazeJumpAbility : MonoBehaviour
         }
     }
     internal static bool InBounds(Vector2 p) => p.x >= -7 && p.x <= 5 && p.y >= -6 && p.y <= 4;
+    // The wall frame around the floor: the last place a hop touches before it wraps.
+    internal static bool InFrame(Vector2 p) => p.x >= -8 && p.x <= 6 && p.y >= -7 && p.y <= 5;
+    internal static Vector2 OppositeFrame(Vector2 p, Vector2 direction) =>
+        direction.x > 0 ? new Vector2(-8, p.y) : direction.x < 0 ? new Vector2(6, p.y) :
+        direction.y > 0 ? new Vector2(p.x, -7) : new Vector2(p.x, 5);
 
     MovementController movement;
     PlayerPushedOutOfInvalidTile bounce;
@@ -74,18 +79,11 @@ public sealed class MazeJumpAbility : MonoBehaviour
 
         var input = PlayerInputManager.Instance;
         int id = movement.PlayerId;
-        // ActionC is the west face button (SNES Y).
         if (!input) return;
         // A synthetic press may arrive after Update, before the next frame's edge snapshot.
-        bool pressed = ReadJumpPress(ref jumpHeld, input.Get(id, PlayerAction.ActionC),
-            input.GetDown(id, PlayerAction.ActionC));
+        bool pressed = ReadJumpPress(ref jumpHeld, input.Get(id, PlayerAction.ActionL),
+            input.GetDown(id, PlayerAction.ActionL));
         if (!pressed && queuedUntil <= Time.time) return;
-        if (movement.IsMounted)
-        {
-            queuedUntil = 0;
-            if (pressed && !movement.InputLocked && FacingStone(direction)) bounce.TryMazeJump(direction, false);
-            return;
-        }
         if (pressed)
         {
             if (input.Get(id, PlayerAction.MoveUp)) direction = Vector2.up;

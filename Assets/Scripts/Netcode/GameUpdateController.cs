@@ -40,6 +40,50 @@ namespace Assets.Scripts.Netcode
             catch (UnauthorizedAccessException) { Debug.LogWarning("[Updater] PortMaster storage is read-only."); }
         }
 
+        // Updaters up to 0.5.0 left the download, the extracted game and a backup in the
+        // temporary folder after every update. A game that starts no longer needs them.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void CleanUpdateLeftovers()
+        {
+#if (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX) && !UNITY_EDITOR && !UNITY_SERVER
+            if (!Application.isBatchMode)
+                new System.Threading.Thread(() =>
+                {
+                    // The updater that opened the game may still be closing.
+                    System.Threading.Thread.Sleep(15000);
+                    RemoveUpdateLeftovers(Path.GetTempPath(), DateTime.UtcNow);
+                }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest }.Start();
+#endif
+        }
+
+        internal static void RemoveUpdateLeftovers(string temp, DateTime now)
+        {
+            string[] folders;
+            try { folders = Directory.GetDirectories(temp, "SB6Updater-*"); }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { return; }
+            foreach (string folder in folders)
+                try
+                {
+                    string id = Path.GetFileName(folder).Substring("SB6Updater-".Length);
+                    bool windows = System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[0-9a-f]{32}\z");
+                    if (!windows && !System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[a-z0-9_]{8}\z")) continue;
+                    if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 ||
+                        File.Exists(Path.Combine(folder, "recovery-needed.txt"))) continue;
+                    if (windows)
+                    {
+                        // Windows refuses to open a program for writing while it runs.
+                        string updater = Path.Combine(folder, "Updater.exe");
+                        if (File.Exists(updater)) using (File.Open(updater, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+                    }
+                    // Linux has no such lock, so a recent folder may still be in use.
+                    else if (now - Directory.GetLastWriteTimeUtc(folder) < TimeSpan.FromHours(2)) continue;
+                    foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+                        File.SetAttributes(file, FileAttributes.Normal);
+                    Directory.Delete(folder, true);
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
+        }
+
         public static IEnumerator CheckAvailability(Action<bool> completed)
         {
             completed(false);

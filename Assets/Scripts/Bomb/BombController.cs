@@ -958,14 +958,17 @@ public partial class BombController : MonoBehaviour
 
     private readonly List<Collider2D> explosionBarrierHits = new();
 
-    private bool HasIndestructibleAt(Vector2 worldPos)
+    // Battle arena geysers let the fire through, so nobody is safe while charging on one.
+    // They still refuse bombs and items, and campaign geysers keep stopping the fire.
+    private bool HasIndestructibleAt(Vector2 worldPos, bool forFire = false)
     {
         if (GeyserLauncherBootstrap.MayHaveExplosionBarriers)
         {
             var filter = new ContactFilter2D { useTriggers = true, useLayerMask = false };
             Physics2D.OverlapPoint(worldPos, filter, explosionBarrierHits);
             foreach (var hit in explosionBarrierHits)
-                if (hit != null && hit.GetComponentInParent<GeyserLauncherBootstrap>() != null)
+                if (hit != null && hit.GetComponentInParent<GeyserLauncherBootstrap>() is { } geyser && geyser &&
+                    !(forFire && geyser.TryGetComponent(out SpringLauncher launcher) && launcher.InArena))
                     return true;
         }
 
@@ -2054,7 +2057,7 @@ public partial class BombController : MonoBehaviour
             if (HasHoleAt(position))
                 break;
 
-            if (HasIndestructibleAt(position))
+            if (HasIndestructibleAt(position, forFire: true))
             {
                 bool passThrough = TryHandleIndestructibleTileHit(position, origin);
 
@@ -2332,7 +2335,7 @@ public partial class BombController : MonoBehaviour
             if (HasHoleAt(position))
                 break;
 
-            if (HasIndestructibleAt(position))
+            if (HasIndestructibleAt(position, forFire: true))
             {
                 bool passThrough = TryHandleIndestructibleTileHit(position, origin);
 

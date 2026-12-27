@@ -117,7 +117,9 @@ Linux ships `GameUpdater.py` alongside `SB6.x86_64`. It requires Python 3.9+,
 copies itself out of the installation, waits for the game to exit, verifies SHA256
 and paths, backs up managed files, rolls back on a failed copy, and restarts the
 game. Files outside `client-files.json`, including user saves, are preserved.
-The temporary `SB6Updater-*` directory holds `update.log` if installation fails.
+The temporary `SB6Updater-*` directory is removed when the update ends, also after a
+failure that was rolled back. It stays, with `recovery-needed.txt`, only if the backup
+could not be restored. The game also removes folders left by older updaters.
 For the first ZIP install, extract and run `chmod +x SB6.x86_64` before launching.
 
 Android downloads and verifies the matching APK in the app cache. The installer

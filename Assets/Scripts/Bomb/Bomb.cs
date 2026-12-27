@@ -691,6 +691,26 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         return true;
     }
 
+    // Client view of IsPunchLandingBlocked, from the replicated maps and colliders only.
+    public bool PredictsOccupiedLanding(Vector2 target, float tileSize)
+    {
+        if (tileSize <= 0) return false;
+        if (HasIndestructibleAt(target)) return true;
+        var map = GameManager.Instance != null ? GameManager.Instance.destructibleTilemap : null;
+        if (map != null && map.HasTile(map.WorldToCell(target))) return true;
+        var filter = new ContactFilter2D { useTriggers = true };
+        filter.SetLayerMask(LayerMask.GetMask("Stage", "Player", "Enemy", "Bomb"));
+        int count = Physics2D.OverlapBox(target, Vector2.one * (tileSize * 0.6f), 0, filter, kickPredictionHits);
+        int characters = LayerMask.GetMask("Player", "Enemy", "Bomb");
+        for (int i = 0; i < count; i++)
+        {
+            var hit = kickPredictionHits[i];
+            if (hit == null || hit.transform == transform || hit.transform.IsChildOf(transform) || IsHoleCollider(hit)) continue;
+            if (!hit.isTrigger || (characters & (1 << hit.gameObject.layer)) != 0) return true;
+        }
+        return false;
+    }
+
     public bool CanPredictRubberWallBounce(Vector2 target, float tileSize)
     {
         if (HasIndestructibleAt(target)) return true;
@@ -1021,6 +1041,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             int minBounces = RubberBombBounceSequence.MinimumBounces(RubberBounceSeed);
             int bouncesDone = 0;
             int sequenceIndex = 0;
+            Vector2 heading = kickDirection;
 
             for (int b = 0; b < extraLimit; b++)
             {
@@ -1033,7 +1054,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                     break;
 
                 RubberBounceIndex = sequenceIndex++;
-                Vector2 dir = RubberBombBounceSequence.Direction(RubberBounceSeed, RubberBounceIndex);
+                Vector2 dir = heading = RubberBombBounceSequence.NextDirection(RubberBounceSeed, RubberBounceIndex, heading, !safeNow);
 
                 if (!TryStepWithWrapDir(cur, dir, out var next, out var didWrap))
                     break;

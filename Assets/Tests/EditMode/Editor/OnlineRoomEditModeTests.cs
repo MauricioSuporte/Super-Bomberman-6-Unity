@@ -4026,7 +4026,16 @@ public sealed partial class OnlineRoomEditModeTests
             otherFx.ReceiveKickMotion(rubber);
             Assert.Less(Vector2.Distance(anticipated, replica.transform.position), 0.07f, "Confirmation must preserve the predicted arc phase.");
             playback = playbackMap[bomb]; Assert.That((float)playback.GetType().GetField("elapsed").GetValue(playback), Is.EqualTo(0.05f).Within(0.001f));
-            rubber.revision = 10; rubber.moving = false; otherFx.ReceiveKickMotion(rubber);
+            // The same landing over a wall goes straight on, on the client too.
+            map.SetTile(new Vector3Int(2005, 2000), tile);
+            typeof(Bomb).GetField("indestructibleTilemap", flags).SetValue(bomb, map);
+            rubber.revision = 10; rubber.first = true; rubber.start = new Vector2(2004, 2000); rubber.end = new Vector2(2005, 2000); rubber.bounceIndex = -1;
+            rubber.serverTime += 1; otherFx.ReceiveKickMotion(rubber);
+            playback = playbackMap[bomb]; playback.GetType().GetField("elapsed").SetValue(playback, 0.15f);
+            typeof(NetworkBombFx).GetMethod("PresentFrame", flags).Invoke(otherFx, new object[] { 0f, 0f });
+            Assert.Greater(replica.transform.position.x, 2005.3f);
+            map.SetTile(new Vector3Int(2005, 2000), null);
+            rubber.revision = 11; rubber.moving = false; otherFx.ReceiveKickMotion(rubber);
             playback.GetType().GetField("elapsed").SetValue(playback, 0.1f);
             typeof(NetworkBombFx).GetMethod("PresentFrame", flags).Invoke(otherFx, new object[] { 0f, 0f });
             Assert.IsTrue(collider.enabled);
@@ -4081,6 +4090,11 @@ public sealed partial class OnlineRoomEditModeTests
             Assert.AreNotEqual(seed, RubberBombBounceSequence.Seed(new Vector2(-3, 7), 1, Vector2.up, 3));
             Assert.That(RubberBombBounceSequence.MinimumBounces(seed), Is.InRange(3, 5));
             Assert.AreEqual(Vector2.up, RubberBombBounceSequence.Direction(0, 0));
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.AreEqual(Vector2.left, RubberBombBounceSequence.NextDirection(seed, i, Vector2.left, true), "An occupied landing keeps the heading.");
+                Assert.AreEqual(expected[i], RubberBombBounceSequence.NextDirection(seed, i, Vector2.left, false));
+            }
         }
         finally { Random.state = saved; }
     }

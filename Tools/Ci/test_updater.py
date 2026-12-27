@@ -53,6 +53,9 @@ if (args[1] == "progress") {
  else if (args[1] == "validate") type.GetMethod("ValidatePackage", flags).Invoke(null, new object[] { args[2], args[3], args[4] });
  else if (args[1] == "extract") type.GetMethod("Extract", flags).Invoke(null, new object[] { args[2], args[3], args[4], args[5] });
  else type.GetMethod("Install", flags).Invoke(null, new object[] { args[2], args[3], args[4] });
+} else if (args[1] == "clean") {
+ type.GetMethod("CleanWork", flags).Invoke(null, new object[] { args[3] });
+ type.GetMethod("RemoveOldWork", flags).Invoke(null, new object[] { args[2], args[3] });
 } else if (args[1] == "language") {
  Console.WriteLine(type.GetMethod("ReadLanguage", flags).Invoke(null, new object[] { args[2] }));
 } else {
@@ -204,6 +207,26 @@ if (args[1] == "progress") {
             self.assertNotIn("100%", result.stdout.decode("utf-8-sig"))
             self.assertEqual("old", (target / "a.txt").read_text(encoding="utf-8"))
             self.assertEqual("keep", (target / "OnlineMotion.log").read_text(encoding="utf-8"))
+
+    def test_temporary_files_of_past_updates_are_removed(self):
+        with tempfile.TemporaryDirectory(prefix="sb6-clean-test-") as temporary:
+            root = Path(temporary)
+            def work(name):
+                folder = root / name
+                (folder / "stage/Game").mkdir(parents=True); (folder / "backup").mkdir()
+                (folder / "download.zip").write_bytes(b"package")
+                (folder / "stage/Game/file.dll").write_bytes(b"x"); (folder / "stage/Game/file.dll").chmod(0o444)
+                (folder / "Updater.exe").write_bytes(b"updater")
+                return folder
+            current, old, busy = work("SB6Updater-" + "a" * 32), work("SB6Updater-" + "b" * 32), work("SB6Updater-" + "c" * 32)
+            others = [work("SB6Updater-notes"), work("Holiday pictures")]
+            with open(busy / "Updater.exe", "rb"):
+                self.assertEqual(0, self.run_native([self.probe, self.executable, "clean", root, current]).returncode)
+            self.assertEqual(["Updater.exe"], [item.name for item in current.iterdir()])
+            self.assertFalse(old.exists())
+            for folder in [busy, *others]:
+                self.assertTrue((folder / "stage/Game/file.dll").exists(), folder.name)
+                (folder / "stage/Game/file.dll").chmod(0o666)
 
     def test_removes_only_obsolete_files_tracked_by_the_previous_package(self):
         with tempfile.TemporaryDirectory(prefix="sb6-install-test-") as temporary:

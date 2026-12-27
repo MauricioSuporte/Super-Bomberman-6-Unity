@@ -852,7 +852,34 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ReefComTreatsAChargingGeyserAsShelterFromBlasts()
+    public void GameStartRemovesOnlyFinishedUpdateLeftovers()
+    {
+        string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sb6-leftovers-" + System.Guid.NewGuid().ToString("N"));
+        string Folder(string name, string extra = "download.zip")
+        {
+            string path = System.IO.Path.Combine(root, name);
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(path, "backup"));
+            System.IO.File.WriteAllText(System.IO.Path.Combine(path, "Updater.exe"), "x");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(path, extra), "x");
+            return path;
+        }
+        try
+        {
+            string old = Folder("SB6Updater-" + new string('a', 32)), running = Folder("SB6Updater-" + new string('b', 32));
+            string recovery = Folder("SB6Updater-" + new string('c', 32), "recovery-needed.txt");
+            string linux = Folder("SB6Updater-abc_1234"), personal = Folder("SB6Updater-my notes");
+            using (System.IO.File.Open(System.IO.Path.Combine(running, "Updater.exe"), System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read))
+                Assets.Scripts.Netcode.GameUpdateController.RemoveUpdateLeftovers(root, System.DateTime.UtcNow);
+            Assert.IsFalse(System.IO.Directory.Exists(old));
+            foreach (string kept in new[] { running, recovery, linux, personal }) Assert.IsTrue(System.IO.Directory.Exists(kept), kept);
+            Assets.Scripts.Netcode.GameUpdateController.RemoveUpdateLeftovers(root, System.DateTime.UtcNow.AddHours(3));
+            Assert.IsFalse(System.IO.Directory.Exists(linux));
+        }
+        finally { System.IO.Directory.Delete(root, true); }
+    }
+
+    [Test]
+    public void ReefComKnowsBlastsCrossTheGeysers()
     {
         const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
         var root = new GameObject("Reef COM", typeof(Grid));
@@ -880,8 +907,8 @@ public abstract class BattleModeComEditModeTests
             Assert.IsTrue(Burns(new Vector2Int(-5, 2)), "Without the reef this is ordinary floor.");
             game.Reef = reef;
             Assert.IsTrue(Burns(new Vector2Int(-6, 2)));
-            Assert.IsFalse(Burns(new Vector2Int(-5, 2)), "The blast stops in front of the geyser.");
-            Assert.IsFalse(Burns(new Vector2Int(-4, 2)), "Nothing passes behind it either.");
+            Assert.IsTrue(Burns(new Vector2Int(-5, 2)), "Charging on a geyser is not a shelter.");
+            Assert.IsTrue(Burns(new Vector2Int(-4, 2)), "The blast goes on behind it.");
             Assert.IsTrue(reef.HasDeviceWithin(new Vector2Int(-3, 0), 4));
             Assert.IsFalse(reef.HasDeviceWithin(new Vector2Int(-3, 0), 3));
         }
@@ -913,7 +940,7 @@ public abstract class BattleModeComEditModeTests
                 Assert.AreEqual(Tile.ColliderType.Grid, walls.GetColliderType(cell), cell.ToString());
                 if (tile is not AnimatedTile urchin) continue;
                 urchins++;
-                Assert.AreEqual(44, urchin.m_AnimatedSprites.Length);
+                Assert.AreEqual(15, urchin.m_AnimatedSprites.Length);
                 CollectionAssert.AllItemsAreNotNull(urchin.m_AnimatedSprites);
             }
             Assert.AreEqual(name == "Stage_3-3" ? 396 : 108, solid);
@@ -1636,6 +1663,52 @@ public abstract class BattleModeComEditModeTests
         Assert.IsFalse(MazeJumpAbility.ReadJumpPress(ref held, false, false));
         Assert.IsTrue(MazeJumpAbility.ReadJumpPress(ref held, true, false));
         Assert.IsTrue(MazeJumpAbility.ReadJumpPress(ref held, true, true));
+    }
+
+    [Test]
+    public void MazeJumpLeavesThroughTheFrameAndReturnsOnTheOppositeSide()
+    {
+        Assert.IsTrue(MazeJumpAbility.InBounds(new Vector2(5, 4)));
+        Assert.IsFalse(MazeJumpAbility.InBounds(new Vector2(6, 4)));
+        Assert.IsTrue(MazeJumpAbility.InFrame(new Vector2(6, 4)));
+        Assert.IsFalse(MazeJumpAbility.InFrame(new Vector2(7, 4)));
+        foreach (var direction in new[] { Vector2.right, Vector2.left, Vector2.up, Vector2.down })
+        {
+            Vector2 cell = new(-1, -1);
+            while (MazeJumpAbility.InFrame(cell + direction)) cell += direction;
+            Vector2 other = MazeJumpAbility.OppositeFrame(cell, direction);
+            Assert.IsTrue(MazeJumpAbility.InFrame(other) && !MazeJumpAbility.InBounds(other), direction.ToString());
+            Assert.IsFalse(MazeJumpAbility.InFrame(other - direction), direction.ToString());
+            Assert.IsTrue(MazeJumpAbility.InBounds(other + direction), direction.ToString());
+        }
+    }
+
+    [Test]
+    public void VolcanoMountainBlocksEveryCell()
+    {
+        foreach (string name in new[] { "Vulcano1x1", "Vulcano1x2", "Vulcano1x3", "Vulcano2x1", "Vulcano2x2", "Vulcano2x3", "Vulcano_36", "Vulcano_37", "Vulcano_38" })
+        {
+            var tile = UnityEditor.AssetDatabase.LoadAssetAtPath<TileBase>("Assets/Sprites/Tiles/3-2/" + name + ".asset");
+            Assert.IsNotNull(tile, name);
+            var type = tile is Tile plain ? plain.colliderType : ((AnimatedTile)tile).m_TileColliderType;
+            Assert.AreEqual(Tile.ColliderType.Grid, type, name);
+        }
+    }
+
+    [Test]
+    public void DiscordPresenceNamesEveryStageAndSeparatesPartyFromSecret()
+    {
+        string room = new string('a', 32);
+        Assert.AreNotEqual(room, DiscordRichPresenceController.PartyIdOf(room));
+        Assert.AreEqual("Stage 19: VOLCANO", DiscordRichPresenceController.FormatBattleModeName("BattleMode_19"));
+        Assert.AreEqual("Custom Stage", DiscordRichPresenceController.FormatBattleModeName("BattleMode_0"));
+        foreach (var scene in UnityEditor.EditorBuildSettings.scenes)
+        {
+            string name = System.IO.Path.GetFileNameWithoutExtension(scene.path);
+            string picture = DiscordRichPresenceController.PictureOf(name);
+            Assert.That(picture, Does.Match("^[a-z0-9_]{2,32}$"), name);
+            FileAssert.Exists("Docs/discord/" + picture + ".png", name);
+        }
     }
 
     [Test]

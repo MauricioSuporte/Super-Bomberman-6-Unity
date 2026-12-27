@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 647854dae32d7cd4d816594a34fcb443, type: 3}
+  m_Name: Urchin_191
+  m_EditorClassIdentifier: Assembly-CSharp::AnimatedTile
+  m_AnimatedSprites:
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 2898556562837367810, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 2271407441397524559, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 2898556562837367810, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  - {fileID: 4284372442645041384, guid: 93bb50d9735638962336629a77db0056, type: 3}
+  m_MinSpeed: 10
+  m_MaxSpeed: 10
+  m_AnimationStartTime: 0
+  UseSpecifiedTime: 0
+  SpecifiedTime: 0.25
+  m_TileColliderType: 2

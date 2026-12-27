@@ -2418,6 +2418,8 @@ public class GameManager : MonoBehaviour
                 if (!player.CompareTag("Player") || !winner) continue;
                 foreach (var renderer in player.GetComponentsInChildren<AnimatedSpriteRenderer>(true))
                     renderer.SetManualAnimationUpdate(false);
+                // A client only tracks its own player's saddle; everybody celebrates on the mount they ride.
+                if (player.ShowsMountedBody && !player.IsMounted) player.SetMountedOnLouie(true);
                 player.PlayEndStageSequence(new Vector2(Mathf.Round(player.transform.position.x),
                     Mathf.Round(player.transform.position.y)), snapToPortalCenter: true);
                 winners.Add(player);

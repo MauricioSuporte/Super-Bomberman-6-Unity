@@ -186,7 +186,11 @@ internal static class SB6Updater
                 catch (ArgumentException) { } // The game may already have exited.
             }
             string installDirectory = Path.GetFullPath(args[1]);
-            Update(installDirectory);
+            string work = AppDomain.CurrentDomain.BaseDirectory;
+            bool installed = false;
+            try { Update(installDirectory); installed = true; }
+            finally { if (IsWorkFolder(work) && !File.Exists(Path.Combine(work, RecoveryMarker))) CleanWork(work); }
+            if (installed) RemoveOldWork(Path.GetTempPath(), work);
             Process.Start(new ProcessStartInfo(Path.Combine(installDirectory, Game))
                 { UseShellExecute = true, WorkingDirectory = installDirectory });
             return 0;
@@ -257,7 +261,57 @@ internal static class SB6Updater
         Install(source, install, Path.Combine(work, "backup"));
         FinishProgress();
         Console.WriteLine(Text("Game updated successfully. Version ", "更新が完了しました。バージョン ", "Juego actualizado. Versión ", "Jogo atualizado com sucesso. Versão ") + update["version"] + ".");
-        Console.WriteLine(Text("Backup and temporary files: ", "バックアップと一時ファイル: ", "Copia de seguridad y archivos temporales: ", "Backup e arquivos temporários: ") + work);
+    }
+
+    // A backup that could not be restored is the only copy left of the old game.
+    const string RecoveryMarker = "recovery-needed.txt";
+
+    static bool IsWorkFolder(string path)
+    {
+        return System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(path.TrimEnd('\\', '/')), @"\ASB6Updater-[0-9a-f]{32}\z");
+    }
+
+    // The running copy of the updater cannot delete itself; the next update or game start does.
+    static void CleanWork(string work)
+    {
+        foreach (string name in new[] { "download.zip", "stage", "backup" }) Remove(Path.Combine(work, name));
+    }
+
+    static void Remove(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) { File.SetAttributes(path, FileAttributes.Normal); File.Delete(path); }
+            if (!Directory.Exists(path)) return;
+            foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(path, true);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    // Every past update left its download, the extracted game and a backup behind.
+    static void RemoveOldWork(string temp, string current)
+    {
+        string keep = Path.GetFullPath(current).TrimEnd('\\', '/');
+        string[] folders;
+        try { folders = Directory.GetDirectories(temp, "SB6Updater-*"); }
+        catch (IOException) { return; }
+        catch (UnauthorizedAccessException) { return; }
+        foreach (string folder in folders)
+        {
+            if (!IsWorkFolder(folder) || string.Equals(Path.GetFullPath(folder), keep, StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) continue;
+                // Windows refuses to open a program for writing while it runs.
+                string updater = Path.Combine(folder, "Updater.exe");
+                if (File.Exists(updater)) using (File.Open(updater, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            Remove(folder);
+        }
     }
 
     static void Extract(string archive, string stage, string folder, string commit)
@@ -345,6 +399,13 @@ internal static class SB6Updater
         }
     }
 
+    static void TryMarkRecovery(string backup)
+    {
+        try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(backup)), RecoveryMarker), "Keep the backup folder: it restores the previous game version."); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
     static void Install(string source, string target, string backup)
     {
         Directory.CreateDirectory(backup);
@@ -402,6 +463,7 @@ internal static class SB6Updater
                 }
                 catch (Exception rollbackError) { errors.Add(rollbackError); }
             }
+            if (errors.Count > 1) TryMarkRecovery(backup);
             if (errors.Count > 1) throw new IOException(Text("Update failed. Recovery backup: ", "更新失敗。復元用バックアップ: ", "Actualización fallida. Copia de recuperación: ", "Falha na atualização. Backup para recuperação: ") + backup, new AggregateException(errors));
             throw;
         }

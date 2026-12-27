@@ -33,6 +33,7 @@ public sealed class SpringLauncher : MonoBehaviour
 
     // Battle arenas have no campaign rooms, but their jumps wrap in the same way.
     internal void ConfigureArena(Collider2D bounds) => arenaBounds = bounds;
+    internal bool InArena => arenaBounds;
 
     // A crossing also covers the stretch outside the screen on both sides.
     internal const float ArenaCrossingSeconds = 1.1f;

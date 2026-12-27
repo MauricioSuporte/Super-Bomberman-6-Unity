@@ -46,21 +46,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode8RoofController
   roofTilemap: {fileID: 0}
   roofTiles:
-  - closedTile: {fileID: -2724052696254799706, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: -1812275790804965091, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: 6461354508393854119, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: 5895400210212302803, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: -9191401103368850505, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: -1514757226595372476, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: 3328857592433798674, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: -7137474222489469414, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: -2445312068876556716, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: -6226901966285983726, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: -3698863397141176401, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: -5310963461691847753, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: 698369941883041303, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: -8055113389005129797, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: 8197441583271790431, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: 2275901339169652783, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - closedTile: {fileID: -7458373041240332849, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-    openTile: {fileID: -5660808546629591740, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: -7883618620635122005, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: -375094297394295779, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: 4957113871385423912, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: 307698449215020565, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: -617442663546248720, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: 6966079490170838938, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: 5456038711131531829, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: -3853618515041702520, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: -4541066984654229628, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: 4939808650190249062, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: 957101585911224564, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: -2788462416271885115, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: -7257509213060515193, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: -2530794802980580503, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: 4559003693663537098, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: 4580554635752532043, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - closedTile: {fileID: -2095726381518885527, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    openTile: {fileID: -6128206443747680001, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}

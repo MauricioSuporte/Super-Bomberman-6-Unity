@@ -2179,7 +2179,7 @@ public class ControlsConfigMenu : MonoBehaviour
         };
     }
 
-    static string PrettyKeyName(KeyCode key)
+    internal static string PrettyKeyName(KeyCode key)
     {
         return key switch
         {

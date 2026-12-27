@@ -516,7 +516,7 @@ public static partial class StageEditorAssetBuilder
     {
         if (collecting) return;
         var cells = new Dictionary<(byte, TileBase), List<Vector3Int>>();
-        foreach (var (name, layer) in new[] { ("Ground", (byte)0), ("Indestructibles", (byte)1) })
+        foreach (var (name, layer) in new[] { ("Water", (byte)0), ("Ground", (byte)0), ("Indestructibles", (byte)1) })
         {
             if (!maps.TryGetValue(name, out var map)) continue;
             map.CompressBounds();

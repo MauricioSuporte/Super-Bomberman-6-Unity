@@ -64,3 +64,27 @@ Python: 38/38 RoomDirectory e 245/245 Ci. EditMode completo: 3257 de 3285 passar
 - Apagar 35 GB de pacotes antigos deixou o disco da VPS com gravações de 9 a 24 s. O serviço de salas esperava o banco da comunidade abrir e passou do prazo da ativação; o rollback voltou à versão anterior.
 - O serviço agora responde antes, e a comunidade abre em segundo plano, com nova tentativa a cada 30 s. Enquanto isso ela responde 503 `storage`.
 - Conferido com um atraso simulado de 6 s: salas em 0,6 s, comunidade em 6,2 s. Python: 39/39 do RoomDirectory e 246/246 do Ci.
+
+## Ajustes do modo batalha, Discord e atualizador (2026-12-26, noite)
+
+| Item | Conferido | Resultado |
+|---|---|---|
+| Vulcão (arena 19) sólido, borda da 3-2, olhos no centro | Offline na tela; online com dois clientes | Atendido |
+| Blocos quebrados pelo meteoro | Servidor e dois clientes: 57 para 51 blocos, mapas iguais | Atendido |
+| Pulo da arena 16 com L, por cima de tudo e pela borda | Offline na tela; online com montaria: nenhum quadro com Louie ou piloto oculto nos dois clientes | Atendido |
+| Dica do pulo na contagem | Offline em português, japonês e espanhol; online em inglês | Atendido |
+| Vitória montada | Online, nas duas telas | Atendido |
+| Água nas laterais da arena 21 | Offline na tela | Atendido |
+| Explosão sobre o gêiser da arena 20 | Offline: o jogador que carrega o salto morre. Online: perde vida no servidor e o fogo passa nas duas telas | Atendido |
+| Bomba de borracha mantém a direção sobre tile ocupado | Testes EditMode do servidor e da previsão do cliente | Falta partida online real |
+| Convite do Discord | O Discord recusa `party.id` igual ao segredo e aceita o formato novo | Falta aceitar o convite com duas contas |
+| Atualizador apaga download, extração e backup | Testes do executável Windows e do Python Linux; limpeza ao iniciar em EditMode | Falta uma atualização real publicada |
+
+- Na campanha (3-3) os gêiseres continuam barrando o fogo. Só as arenas do modo batalha mudaram.
+- Gêiseres ainda não aceitam bomba nem item. A IA deixou de usá-los como abrigo.
+- `SB6Updater-*` só fica na pasta temporária se a restauração do backup falhar (`recovery-needed.txt`). As sobras antigas saem 15 s depois de abrir o jogo no Windows; no Linux, após duas horas sem uso. Android e PortMaster já limpavam.
+- As imagens do Rich Presence estão em `Docs/discord`; o nome do arquivo é a chave. Sem o envio no portal do Discord, a presença aparece sem imagem.
+- Nenhuma mensagem de rede mudou; o protocolo segue 92.
+- EditMode completo: 3259 de 3289 passaram e 3 falharam. Duas eram do recife, que passou de 44 para 15 quadros com a mesma duração; teste atualizado e aprovado. A outra é a falha conhecida `OldSaveKeepsPixelPerfectFullscreenAndBlackBars`.
+- Python: 249/249 do Ci e 39/39 do RoomDirectory.
+- Pendente: WAN, R36H, Android, controle físico.

@@ -355,8 +355,9 @@ public static class StageText
         ["TractorsInfo"] = ("Tractors cross the columns that have no wall from top to bottom.", "Tratores atravessam as colunas sem parede de cima a baixo.", "Los tractores cruzan las columnas sin muros de arriba abajo.", "上から下まで壁のない列をトラクターが走ります。"),
         ["Regrow"] = ("BLOCKS GROW BACK", "BLOCOS RENASCEM", "BLOQUES RENACEN", "ブロック復活"),
         ["RegrowInfo"] = ("Broken blocks come back after a while.", "Blocos quebrados voltam depois de um tempo.", "Los bloques rotos vuelven tras un rato.", "壊れたブロックがしばらくすると戻ります。"),
+        ["JumpHint"] = ("PRESS {0} TO JUMP!", "APERTE {0} PARA PULAR!", "¡PULSA {0} PARA SALTAR!", "{0}でジャンプ！"),
         ["WallJump"] = ("JUMP OVER WALLS", "PULAR PAREDES", "SALTAR MUROS", "壁ジャンプ"),
-        ["WallJumpInfo"] = ("Everybody can hop over a single wall, like in Hopping Maze.", "Todos pulam por cima de uma parede, como em Hopping Maze.", "Todos saltan un muro, como en Hopping Maze.", "HOPPING MAZEのように壁を1つ跳び越えられます。"),
+        ["WallJumpInfo"] = ("Press L to jump over bombs, blocks and walls, even out of the arena.", "Aperte L para pular bombas, blocos e paredes, até para fora da arena.", "Pulsa L para saltar bombas, bloques y muros, incluso fuera de la arena.", "Lで爆弾もブロックも壁も跳び越え、場外から反対側にも出られます。"),
 
         ["Night"] = ("NIGHT", "NOITE", "NOCHE", "夜"),
         ["NightInfo"] = ("Everybody sees only the light ahead. Torches help. Like stage 3-4.", "Cada um só enxerga a luz à sua frente. Tochas ajudam. Como na fase 3-4.", "Cada uno ve solo la luz que lleva delante. Las antorchas ayudan. Como en la 3-4.", "前方の光だけが頼り。たいまつが助けになります。3-4と同じ暗さ。"),

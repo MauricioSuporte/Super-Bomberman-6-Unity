@@ -69,7 +69,7 @@ public sealed class DiscordIpcClient : IDisposable
     }
 
     [Serializable] sealed class Dispatch { public string evt = ""; public JoinData data = null; }
-    [Serializable] sealed class JoinData { public string secret = ""; }
+    [Serializable] sealed class JoinData { public string secret = ""; public string message = ""; }
     static void ReadEvents(Stream stream)
     {
         try
@@ -84,6 +84,7 @@ public sealed class DiscordIpcClient : IDisposable
                 if (bytes.Length != length) return;
                 if (opcode != FrameOpcode) continue;
                 var message = JsonUtility.FromJson<Dispatch>(Encoding.UTF8.GetString(bytes));
+                if (message?.evt == "ERROR") Debug.LogWarning("Discord Rich Presence refused: " + message.data?.message);
                 if (message?.evt == "ACTIVITY_JOIN" && message.data?.secret != null)
                     System.Threading.Interlocked.Exchange(ref DiscordRichPresenceController.IncomingInvite, message.data.secret);
             }

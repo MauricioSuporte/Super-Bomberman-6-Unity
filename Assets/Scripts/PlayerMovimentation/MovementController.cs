@@ -1540,9 +1540,20 @@ public partial class MovementController : MonoBehaviour, IKillable
         return true;
     }
 
+    // Remote players keep isMounted off on a client; their replicated mount still says who is riding.
+    public bool ShowsMountedBody
+    {
+        get
+        {
+            if (isMounted || Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return isMounted;
+            if (cachedCompanion == null) TryGetComponent(out cachedCompanion);
+            return cachedCompanion != null && cachedCompanion.HasMountedLouie();
+        }
+    }
+
     public void ApplyMountedBounceVisual(Vector2 faceDir, bool preferHeadOnly)
     {
-        if (!isMounted)
+        if (!ShowsMountedBody)
             return;
 
         DisableAllFootSprites();

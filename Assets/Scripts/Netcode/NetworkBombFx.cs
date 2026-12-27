@@ -76,7 +76,7 @@ namespace Assets.Scripts.Netcode
             public int predictedFrame = -1;
             public double endpointWaitAt = -1;
             public Vector2 presented, correction;
-            public bool predictedContinuation, unconfirmed, predictedBounce, predictedLandingBounce, approvedOnly;
+            public bool predictedContinuation, unconfirmed, predictedBounce, predictedLandingBounce, landingDecided, landingOccupied, approvedOnly;
             public uint startInputTick;
             public bool colliderWasEnabled, colliderCaptured, sortingCaptured;
             public int originalSorting;
@@ -278,6 +278,10 @@ namespace Assets.Scripts.Netcode
             return Vector2.LerpUnclamped(start, end, Mathf.Clamp(elapsed / duration, 0, 1 + extra / duration));
         }
 
+        // The first arc starts at the thrower's hand, a little above its own row.
+        static Vector2 Heading(Vector2 step) => step == Vector2.zero ? step :
+            Mathf.Abs(step.x) >= Mathf.Abs(step.y) ? new Vector2(Mathf.Sign(step.x), 0) : new Vector2(0, Mathf.Sign(step.y));
+
         Vector2 SamplePlayback(Bomb movingBomb, KickPlayback playback)
         {
             var motion = playback.motion;
@@ -305,13 +309,20 @@ namespace Assets.Scripts.Netcode
             }
             if (motion.kind == BombMotionKind.Lift || motion.kind == BombMotionKind.Carry)
                 return SampleCarry(motion, transform.position, playback.elapsed);
-            if (!playback.approvedOnly && IsFlightArc(motion.kind) && motion.kind != BombMotionKind.Revenge && motion.rubber && motion.bounceDuration > 0 && playback.elapsed > motion.duration &&
-                motion.bounceIndex + 1 < RubberBombBounceSequence.MinimumBounces(motion.bounceSeed))
+            if (!playback.approvedOnly && IsFlightArc(motion.kind) && motion.kind != BombMotionKind.Revenge && motion.rubber && motion.bounceDuration > 0 && playback.elapsed > motion.duration)
             {
-                Vector2 direction = RubberBombBounceSequence.Direction(motion.bounceSeed, motion.bounceIndex + 1);
                 float tile = TryGetComponent<MovementController>(out var actor) ? actor.tileSize : 1;
+                // Decide the turn once per landing: a passer-by must not swing the drawn bomb around mid-bounce.
+                if (!playback.landingDecided)
+                {
+                    playback.landingDecided = true;
+                    playback.landingOccupied = movingBomb.PredictsOccupiedLanding(motion.end, tile);
+                }
+                Vector2 direction = playback.landingOccupied || motion.bounceIndex + 1 < RubberBombBounceSequence.MinimumBounces(motion.bounceSeed)
+                    ? RubberBombBounceSequence.NextDirection(motion.bounceSeed, motion.bounceIndex + 1, Heading(motion.end - motion.start), playback.landingOccupied)
+                    : Vector2.zero;
                 if (movingBomb.TryPreviewNetworkPunch(motion.end, direction, tile, 1, out var next, out _) &&
-                    movingBomb.CanPredictKickContinuation(next, tile))
+                    (playback.landingOccupied || movingBomb.CanPredictKickContinuation(next, tile)))
                 {
                     if (!playback.predictedLandingBounce && GameplayLatencyDiagnostics.Enabled)
                         GameplayLatencyDiagnostics.Write(GameplayLatencyDiagnostics.For("rubber_landing_prediction", actor, movingBomb,

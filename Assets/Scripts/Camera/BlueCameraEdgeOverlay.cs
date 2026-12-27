@@ -3,9 +3,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Puts the stage under water: a blue tone with the light of the surface moving over everything, and a
-/// blue fade at the top and bottom. One tiled picture, one draw, and the stage itself never moves, so
-/// no art is cut at the borders and weak devices keep their frame rate.
+/// Puts the stage under water: the light of the surface moves over everything and the picture grows
+/// darker and teal toward the top and bottom. It multiplies the picture instead of covering it, so
+/// outlines stay dark and the middle stays clear. One tiled picture, one draw, and the stage itself
+/// never moves, so no art is cut at the borders and weak devices keep their frame rate.
 /// The overlay is fitted to the same final pixel-perfect viewport as the
 /// gameplay camera, leaving letterbox bars and HUD elements untouched.
 /// </summary>
@@ -14,8 +15,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
     const string OverlayName = "BlueCameraEdgeOverlay";
     const string UnderwaterStageSceneName = "Stage_3-3";
     const string UnderwaterArenaSceneName = "BattleMode_20";
-    const float EdgeCoverage = 0.34f;
-    const float EdgeOpacity = 0.3f;
+    const float PulseWeakest = 0.8f;
     const float PulseHalfCycleSeconds = 3f;
     const float ReferenceScreenHeight = 224f;
     const float NormalGameHudHeight = 23f;
@@ -23,10 +23,13 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
     const float PixelsPerUnit = 16f;
     const float LightFramesPerSecond = 6f;
     const string LightResources = "StageAssets/Underwater";
+    const string TintShader = "StageAssets/UnderwaterTint";
+    static readonly Color EdgeTint = new Color(0.52f, 0.71f, 0.77f, 1f);
 
     static BlueCameraEdgeOverlay instance;
 
     Canvas canvas;
+    Material tint;
     CanvasGroup canvasGroup;
     RectTransform safeFrame;
     RectTransform topGradient;
@@ -66,6 +69,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
 
+        if (tint != null) Destroy(tint);
         if (instance == this)
             instance = null;
     }
@@ -81,6 +85,8 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.overrideSorting = true;
         canvas.sortingOrder = -1000;
+        Shader shader = Resources.Load<Shader>(TintShader);
+        if (shader != null) tint = new Material(shader) { name = "UnderwaterTint" };
         GameObject frame = new GameObject("PixelPerfectViewport", typeof(RectTransform), typeof(UICameraViewportFitter));
         safeFrame = frame.GetComponent<RectTransform>();
         safeFrame.SetParent(transform, false);
@@ -88,6 +94,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         light = new GameObject("Light", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
         light.rectTransform.SetParent(safeFrame, false);
         light.raycastTarget = false;
+        light.material = tint;
         light.enabled = false;
 
         // Only the fades pulse.
@@ -106,9 +113,9 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         if (canvasGroup == null || canvas == null || !canvas.enabled)
             return;
 
-        // Begin fully visible, then smoothly fade out and back in over six seconds.
+        // Begin at full strength, then breathe a little weaker and back over six seconds.
         float pulse = Mathf.PingPong(Time.unscaledTime / PulseHalfCycleSeconds + 1f, 1f);
-        canvasGroup.alpha = Mathf.SmoothStep(0f, 1f, pulse);
+        canvasGroup.alpha = Mathf.SmoothStep(PulseWeakest, 1f, pulse);
     }
 
     // After the camera moved.
@@ -147,7 +154,7 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         }
         lightFrame = -1;
         view = null;
-        light.enabled = on && lightFrames.Length > 0;
+        light.enabled = on && tint != null && lightFrames.Length > 0;
         light.rectTransform.anchorMin = Vector2.zero;
         light.rectTransform.anchorMax = new Vector2(1f, 1f - hudHeight / ReferenceScreenHeight);
         light.rectTransform.offsetMin = light.rectTransform.offsetMax = Vector2.zero;
@@ -159,13 +166,14 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         RectTransform rectTransform = gradientObject.GetComponent<RectTransform>();
         rectTransform.SetParent(parent, false);
         rectTransform.anchorMin = new Vector2(0f, top ? 0.5f : 0f);
-        rectTransform.anchorMax = new Vector2(1f, top ? 1f : EdgeCoverage);
+        rectTransform.anchorMax = new Vector2(1f, top ? 1f : 0.5f);
         rectTransform.offsetMin = Vector2.zero;
         rectTransform.offsetMax = Vector2.zero;
 
         BlueEdgeGradientGraphic graphic = gradientObject.GetComponent<BlueEdgeGradientGraphic>();
-        graphic.Configure(top, new Color(0.04f, 0.25f, 0.78f, EdgeOpacity));
+        graphic.Configure(top, EdgeTint);
         graphic.raycastTarget = false;
+        graphic.material = tint;
         return rectTransform;
     }
 
@@ -174,10 +182,10 @@ public sealed class BlueCameraEdgeOverlay : MonoBehaviour
         bool arena = string.Equals(scene.name, UnderwaterArenaSceneName, System.StringComparison.OrdinalIgnoreCase) ||
             CustomArena.Shows(scene.name, CustomStage.Effect.Underwater);
         if (canvas != null)
-            canvas.enabled = arena || string.Equals(
+            canvas.enabled = tint != null && (arena || string.Equals(
                 scene.name,
                 UnderwaterStageSceneName,
-                System.StringComparison.OrdinalIgnoreCase);
+                System.StringComparison.OrdinalIgnoreCase));
 
         ApplyTopGradientLayout(arena);
         ShowLight(canvas != null && canvas.enabled);

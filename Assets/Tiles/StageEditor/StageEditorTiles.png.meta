@@ -13420,6 +13420,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Tile 604
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 288
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a200504c6481a634b9c09070dd641175
+      internalID: 1760223006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -14038,6 +14060,7 @@ TextureImporter:
       Tile 601: 1453096578
       Tile 602: -1437843659
       Tile 603: 1644531645
+      Tile 604: 1760223006
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -86,7 +86,8 @@ namespace StageAssets
             firstBurst = true;
             groundTilemap = floor;
             Vector3 origin = floor.GetCellCenterWorld(center);
-            transform.position = origin;
+            // The eyes sit half a cell under the crater, like in stage 3-2.
+            transform.position = origin + Vector3.down * 0.5f;
             eruptionOrigin = origin + Vector3.up;
             suddenDeath = FindAnyObjectByType<BattleSuddenDeathController>();
         }
@@ -338,7 +339,9 @@ namespace StageAssets
             if (CanSimulate)
             {
                 ResolveBombController();
-                bombController?.SpawnSingleTileExplosionDamageForEffect(eruption.Target, EruptionImpactSeconds);
+                // The campaign rooms replicate their own tilemaps; an arena has to announce the broken block.
+                if (IsArena) bombController?.StrikeTileForEffect(eruption.Target, EruptionImpactSeconds);
+                else bombController?.SpawnSingleTileExplosionDamageForEffect(eruption.Target, EruptionImpactSeconds);
             }
 
             if (eruption.TargetRenderer != null)

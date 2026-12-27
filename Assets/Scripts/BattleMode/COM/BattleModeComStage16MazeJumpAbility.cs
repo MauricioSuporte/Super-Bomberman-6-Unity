@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Mounted COMs may only cross stone, the same rule as a human pressing Y while facing it.
+// COMs hop only to cross an obstacle, and mounted ones only to cross stone.
 [DisallowMultipleComponent]
 public sealed class BattleModeComStage16MazeJumpAbility : BattleModeComShortcutAbility
 {

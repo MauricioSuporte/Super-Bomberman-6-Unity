@@ -66,4 +66,14 @@ class LinuxUpdaterTests(unittest.TestCase):
                     updater.apply(install, {'linuxUrl': 'unused', 'linuxSha256': hashlib.sha256(package.read_bytes()).hexdigest()}, work)
             self.assertEqual(b'old', (install / updater.GAME).read_bytes())
 
+    def test_finished_update_leaves_nothing_in_the_temporary_folder(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for name, marked, kept in (('SB6Updater-abc_1234', False, False), ('SB6Updater-abcd1234', True, True), ('Holiday pictures', False, True)):
+                work = Path(temp) / name
+                (work / 'backup').mkdir(parents=True)
+                (work / 'update.zip').write_bytes(b'package')
+                if marked: (work / updater.RECOVERY).write_text('keep')
+                updater.clean_work(work)
+                self.assertEqual(kept, work.exists(), name)
+
 if __name__ == '__main__': unittest.main()

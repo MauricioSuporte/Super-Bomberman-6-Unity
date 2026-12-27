@@ -415,7 +415,8 @@ public sealed class InactivityAnimation : MonoBehaviour
 
     public bool CanUseManualEmoteDirection()
     {
-        if (!isActiveAndEnabled || externalPoseActive || movement == null ||
+        // L jumps in the arenas with the maze jump.
+        if (!isActiveAndEnabled || externalPoseActive || movement == null || MazeJumpAbility.InArena ||
             (movement.SuppressInactivityAnimation &&
              (!TryGetComponent<CorneredAnimation>(out var cornered) || !cornered.IsPlaying)))
             return false;
@@ -425,11 +426,9 @@ public sealed class InactivityAnimation : MonoBehaviour
 
     private bool TryStartManualEmote()
     {
-        if (!CompareTag("Player") || !CanUseManualEmoteDirection())
-            return false;
-
         var input = PlayerInputManager.Instance;
-        if (input == null || !input.Get(movement.PlayerId, PlayerAction.ActionL))
+        if (input == null || movement == null || !input.Get(movement.PlayerId, PlayerAction.ActionL) ||
+            !CompareTag("Player") || !CanUseManualEmoteDirection())
             return false;
 
         PlayerAction? pressed = null;

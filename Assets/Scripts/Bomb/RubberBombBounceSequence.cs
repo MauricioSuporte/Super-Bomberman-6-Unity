@@ -26,6 +26,10 @@ public static class RubberBombBounceSequence
 
     public static int MinimumBounces(uint seed) => 3 + (int)(seed % 3);
 
+    // Over an occupied cell the bomb keeps its heading; only a free landing may turn it.
+    public static Vector2 NextDirection(uint seed, int index, Vector2 heading, bool occupied) =>
+        occupied ? heading : Direction(seed, index);
+
     public static Vector2 Direction(uint seed, int index)
     {
         uint step;

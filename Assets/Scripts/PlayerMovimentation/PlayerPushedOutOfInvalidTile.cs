@@ -98,20 +98,28 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         if (direction == Vector2.zero) return false;
         float size = _move.tileSize;
         Vector2 start = SnapToGrid(_rb.position, size);
+        if (!crossObstacleOnly)
+        {
+            // Bombs, blocks, walls and the frame only make the hop bounce again.
+            // A cell closed by sudden death is still a dead end.
+            if (IsActiveSuddenDeathIndestructibleAt(start + direction * size)) return false;
+            _resolveRoutine = StartCoroutine(MazeJump(start, direction, size, true));
+            return true;
+        }
         for (int i = 1; i <= 12; i++)
         {
             Vector2 point = start + direction * (i * size);
             if (!MazeJumpAbility.InBounds(point) || IsActiveSuddenDeathIndestructibleAt(point))
                 return false;
             if (IsBlockedAtPosition(point, direction)) continue;
-            if (crossObstacleOnly && i == 1) return false;
-            _resolveRoutine = StartCoroutine(MazeJump(start, direction, size));
+            if (i == 1) return false;
+            _resolveRoutine = StartCoroutine(MazeJump(start, direction, size, false));
             return true;
         }
         return false;
     }
 
-    private IEnumerator MazeJump(Vector2 origin, Vector2 direction, float size)
+    private IEnumerator MazeJump(Vector2 origin, Vector2 direction, float size, bool leaveArena)
     {
         MazeJumpActive = true;
         _move.SetInputLocked(true, true);
@@ -121,10 +129,16 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
         Vector2 cell = origin;
         // Recheck every landing. A bomb or sudden death can close the route mid-flight.
         bool returning = false;
-        for (int step = 0; step < 24 && !_move.isDead; step++)
+        for (int step = 0; step < 48 && !_move.isDead; step++)
         {
             Vector2 next = cell + direction * size;
-            if (!MazeJumpAbility.InBounds(next) || IsActiveSuddenDeathIndestructibleAt(next))
+            if (leaveArena && !MazeJumpAbility.InFrame(next))
+            {
+                cell = MazeJumpAbility.OppositeFrame(cell, direction);
+                TeleportWrappedBounce(cell, direction);
+                continue;
+            }
+            if (!(leaveArena || MazeJumpAbility.InBounds(next)) || IsActiveSuddenDeathIndestructibleAt(next))
             {
                 if (returning) break;
                 returning = true;
@@ -135,7 +149,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
             PlayBounceSfx();
             yield return MoveOneTile(cell, next, step == 0 ? 0.34f : 0.17f, direction, size, step == 0 ? 2f : 1f);
             cell = next;
-            if (!IsActiveSuddenDeathIndestructibleAt(cell) && !IsBlockedAtPosition(cell, direction))
+            if (MazeJumpAbility.InBounds(cell) && !IsActiveSuddenDeathIndestructibleAt(cell) && !IsBlockedAtPosition(cell, direction))
                 break;
         }
 
@@ -410,7 +424,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
 
     private bool TryUseMountedBounceVisual(Vector2 direction)
     {
-        if (_move == null || !_move.IsMounted)
+        if (_move == null || !_move.ShowsMountedBody)
             return false;
 
         MountVisualController mountVisual = GetMountVisual();
