@@ -32,8 +32,19 @@ public sealed class RogueTally
         }
     }
 
+    // What came after an earlier moment of the same run.
+    public RogueTally Without(RogueTally earlier)
+    {
+        var rest = Copy();
+        foreach (var pair in fields)
+            if (pair.Key is not ("best" or "chain")) pair.Value.SetValue(rest, Mathf.Max(0, (int)pair.Value.GetValue(this) - (int)pair.Value.GetValue(earlier)));
+        return rest;
+    }
+
     public RogueTally Copy() => JsonUtility.FromJson<RogueTally>(JsonUtility.ToJson(this));
 }
+
+[Serializable] public sealed class RogueCounted { public int seed, sparks; public RogueTally tally = new(); }
 
 // Kept in the profile of the player. Nothing here is ever lost by dying.
 [Serializable]
@@ -46,6 +57,7 @@ public sealed class RogueProfile
     public List<string> found = new();      // Relics, curses and fusions met in a run.
     public List<int> characters = new(), skins = new(); // The choice of every seat. The other modes keep their own.
     public float bestTime;
+    public List<RogueCounted> counted = new(); // What each of the last runs has already brought. A run may be left and go on many times.
 
     public static bool Opens(string unlock, RogueTally tally) => Progress(unlock, tally) >= 1f;
 
@@ -89,7 +101,7 @@ public sealed class RogueProfile
     }
 
     // The characters that this book opened, in the order that the rooms use for the ones of the achievements.
-    public byte CharacterMask() => UnlockProgress.MaskOf(folder => Has(RogueContent.Find(RogueContent.Characters, folder)));
+    public ushort CharacterMask() => UnlockProgress.MaskOf(folder => Has(RogueContent.Find(RogueContent.Characters, folder)));
 
     public bool Has(RogueItem item) => item != null && Opens(item.unlock, tally);
     public int Level(RogueItem upgrade) => upgrades.FindAll(id => id == upgrade.id).Count;
@@ -116,8 +128,22 @@ public sealed class RogueProfile
     }
 
     // Adds a finished run. Returns what it opened.
-    public List<(string kind, RogueItem item)> Finish(RogueTally run, int sparks, float seconds)
+    const int MostCounted = 12;
+
+    public List<(string kind, RogueItem item)> Finish(RogueTally run, int sparks, float seconds, int seed = 0)
     {
+        if (seed != 0)
+        {
+            var before = counted.Find(entry => entry.seed == seed);
+            counted.Remove(before);
+            counted.Add(new RogueCounted { seed = seed, sparks = Mathf.Max(sparks, before?.sparks ?? 0), tally = run.Copy() });
+            if (counted.Count > MostCounted) counted.RemoveAt(0);
+            if (before != null)
+            {
+                run = run.Without(before.tally);
+                sparks = Mathf.Max(0, sparks - before.sparks);
+            }
+        }
         tally.Add(run);
         wallet += sparks;
         if (run.wins > 0 && (bestTime <= 0f || seconds < bestTime)) bestTime = seconds;

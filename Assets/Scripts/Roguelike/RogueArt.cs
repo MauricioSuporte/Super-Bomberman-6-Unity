@@ -7,9 +7,9 @@ public static class RogueArt
     public const int Columns = 10;
     public enum Mark
     {
-        Portal = 70, Boss = 74, Lock = 75, Spark = 76, Damage = 77, Unknown = 78, Chest = 79,
+        Renew = 69, Portal = 70, Boss = 74, Lock = 75, Spark = 76, Damage = 77, Unknown = 78, Chest = 79,
         Fill = 80, Frame = 81, Warning = 82, Frost = 84, Bubble = 85, Arrow = 86, Curse = 87, Plate = 88, Star = 89,
-        Coin = 100, Coins = 104, Purse = 105, ArrowRight = 106, ArrowLeft = 107, Shop = 108, SmallCoin = 109, Digit = 110, BareSkill = 120, BareSpecial = 126, BareEgg = 127, AnyItem = 128,
+        Coin = 100, Coins = 104, Purse = 105, ArrowRight = 106, ArrowLeft = 107, Shop = 108, SmallCoin = 109, Digit = 110, BareSkill = 120, BareSpecial = 126, BareEgg = 127, AnyItem = 128, SmallPowder = 129,
         Rarity = 130, FirstBare = 133, Skull = 139, FirstBomb = 90, Elite = 96, Check = 97, Book = 98, Hammer = 99
     }
 
@@ -75,6 +75,14 @@ public static class RogueArt
     // A skill without its square, in the order of BareSkill.
     static readonly ItemType[] bareSkills = { ItemType.BombKick, ItemType.LineBomb, ItemType.BombPunch, ItemType.PowerGlove, ItemType.DestructiblePass, ItemType.BombPass };
     public static Sprite BareSkill(ItemType item) => item == ItemType.FullFire ? Get(Mark.BareSkill, 8) : Get(Mark.BareSkill, Mathf.Max(0, Array.IndexOf(bareSkills, item)));
+
+    // Only the seven pixels that a place in the bar on top has.
+    static Sprite powder;
+    public static Sprite Powder()
+    {
+        if (!powder && Get(Mark.SmallPowder) is { } cell && cell) powder = Sprite.Create(cell.texture, new Rect(cell.rect.position, Vector2.one * 7f), Vector2.one * 0.5f, 16f);
+        return powder;
+    }
 
     // Over a door there is only the thing itself, without the square of an item.
     public static Sprite Door(RogueOffer door) => door.rare ? Get(Mark.FirstBare, 5) : door.Stop == RogueStop.Shop ? Get(Mark.Shop) : Bare(door.Prize);

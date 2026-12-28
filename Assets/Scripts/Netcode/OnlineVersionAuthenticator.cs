@@ -10,7 +10,7 @@ namespace Assets.Scripts.Netcode
     public sealed class OnlineVersionAuthenticator : NetworkAuthenticator
     {
         // Bump when wire messages, network prefabs or gameplay content become incompatible.
-        public const int ProtocolVersion = 97;
+        public const int ProtocolVersion = 98;
         public static string BuildIdentity
         {
             get
@@ -120,7 +120,7 @@ namespace Assets.Scripts.Netcode
 
         internal sealed class ParticipantProfile
         {
-            public byte unlocks, rogueUnlocks; // The Roguelike mode opens its own characters.
+            public ushort unlocks, rogueUnlocks; // The Roguelike mode opens its own characters.
             public int character, skin;
         }
 
@@ -129,7 +129,7 @@ namespace Assets.Scripts.Netcode
             public string gameVersion;
             public string buildIdentity, password, playerName;
             public int protocol;
-            public byte characterUnlocks, rogueUnlocks;
+            public ushort characterUnlocks, rogueUnlocks;
             public int preferredCharacter, preferredSkin;
             public bool spectator;
         }

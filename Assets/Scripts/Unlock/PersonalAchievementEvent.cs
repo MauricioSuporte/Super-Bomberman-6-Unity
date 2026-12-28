@@ -3,7 +3,7 @@ using Assets.Scripts.SaveSystem;
 using Mirror;
 using UnityEngine;
 
-public enum AchievementAction : byte { BattleMatchWin, CampaignStageClear, BossRushClear, KonamiCode }
+public enum AchievementAction : byte { BattleMatchWin, CampaignStageClear, BossRushClear, KonamiCode, EndlessRoundWin }
 
 // The server chooses recipients. Criteria run on each recipient's own history, including repeat clears.
 public struct PersonalAchievementEvent : NetworkMessage
@@ -13,6 +13,8 @@ public struct PersonalAchievementEvent : NetworkMessage
     public string stage;
     public int difficulty;
     public bool metTimeTarget;
+
+    public const int BonsaberRound = 30; // Of the Endless mode, alone or with friends.
 
     public void ApplyTo(SaveData profile)
     {
@@ -56,6 +58,9 @@ public struct PersonalAchievementEvent : NetworkMessage
             case AchievementAction.KonamiCode:
                 Add(profile.unlockedCharacters, "TinyBomber");
                 break;
+            case AchievementAction.EndlessRoundWin:
+                if (stageIndex >= BonsaberRound) Add(profile.unlockedCharacters, "BonsaberBomber");
+                break;
         }
     }
 
@@ -71,13 +76,13 @@ public struct PersonalAchievementEvent : NetworkMessage
         var snapshot = new PersonalAchievementData();
         profile.CopyAchievementsTo(snapshot);
         string before = JsonUtility.ToJson(snapshot);
-        byte previousMask = UnlockProgress.CharacterUnlockMask(profile);
+        ushort previousMask = UnlockProgress.CharacterUnlockMask(profile);
         ApplyTo(profile);
         profile.CopyAchievementsTo(snapshot);
         if (JsonUtility.ToJson(snapshot) == before) return;
         var earned = UnlockProgress.NewlyEarned(JsonUtility.FromJson<PersonalAchievementData>(before), profile, AchievementCatalog.All);
         SaveSystem.SavePersonalProfile();
-        byte mask = UnlockProgress.CharacterUnlockMask(profile);
+        ushort mask = UnlockProgress.CharacterUnlockMask(profile);
         if (mask != previousMask && NetworkClient.isConnected && NetworkClient.connection.isAuthenticated)
             NetworkClient.Send(new Assets.Scripts.Netcode.PersonalRosterChanged { mask = mask, rogue = RogueRun.Own.CharacterMask() });
         UnlockProgress.AnnounceAchievements(earned);

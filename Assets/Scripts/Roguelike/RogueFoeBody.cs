@@ -31,6 +31,9 @@ public sealed class RogueFoeBody : MonoBehaviour
     float barHeight, baseSpeed, burnLeft, burnPerSecond, burnTick;
     bool small, raging, shielded, called, paid;
     int cost;
+    float[] nextTrick;
+    float shieldUntil;
+    RogueSnapshot.Foe kept; // Set for one that comes back with a run that goes on.
     Transform bar;
     SpriteRenderer back, under, fill, plate, bubble;
     int shownLife = -1, shownArmor = -1;
@@ -43,13 +46,48 @@ public sealed class RogueFoeBody : MonoBehaviour
         enemy.gameObject.AddComponent<RogueFoeBody>().Movement = enemy;
     }
 
-    public static RogueFoeBody AdoptBoss(GameObject bomber)
+    public static RogueFoeBody AdoptBoss(GameObject bomber, RogueSnapshot.Foe kept = null)
     {
         var body = bomber.AddComponent<RogueFoeBody>();
         body.Boss = true;
+        body.kept = kept;
         body.Prepare(RogueBalance.At(RogueContent.Balance.bossHp, RogueRun.World - 1) / RogueBalance.At(RogueContent.Balance.hpScale, RogueRun.State.room), 0);
         body.Health.hitInvulnerableDuration = 1f;
         return body;
+    }
+
+    // ----- A run that goes on later -----
+
+    internal void Return(RogueSnapshot.Foe foe) => kept = foe;
+
+    // Null for one that is already gone. Who still has to fall apart comes back for a last blow.
+    internal RogueSnapshot.Foe Portray()
+    {
+        if (!Health) return null;
+        bool gone = Health.IsDead || Health.life <= 0;
+        if (gone && !(Movement && Movement.SplitsOnDeath)) return null;
+        return new RogueSnapshot.Foe
+        {
+            kind = gameObject.name.Replace("(Clone)", ""), place = transform.position, life = Mathf.Max(1, Health.life), full = FullLife, armor = Armor, fullArmor = fullArmor,
+            speed = Boss && TryGetComponent<MovementController>(out var walk) ? walk.SpeedInternal : 0, boss = Boss, elite = Elite, small = small, called = called || gone, raging = raging,
+            safe = Health.SafeSeconds, shield = shielded ? Mathf.Max(0f, shieldUntil - Time.time) : 0f, tricks = nextTrick ?? System.Array.Empty<float>()
+        };
+    }
+
+    void ComeBack()
+    {
+        FullLife = Mathf.Max(1, kept.full);
+        Health.life = Mathf.Clamp(kept.life, 1, FullLife);
+        fullArmor = Mathf.Max(0, kept.fullArmor);
+        Armor = Mathf.Clamp(kept.armor, 0, fullArmor);
+        if (Boss)
+        {
+            var saved = PlayerPersistentStats.Get(StageBoss.PlayerId);
+            saved.Life = Health.life;
+            if (kept.speed > 0 && TryGetComponent<MovementController>(out var walk)) { walk.ApplySpeedInternal(kept.speed); saved.SpeedInternal = walk.SpeedInternal; }
+        }
+        if (kept.raging) Rage(false);
+        if (kept.safe > 0f) Health.StartTemporaryInvulnerability(Mathf.Min(kept.safe, 3f));
     }
 
     public static bool Hunts(EnemyMovementController enemy) =>
@@ -88,11 +126,13 @@ public sealed class RogueFoeBody : MonoBehaviour
     void Start()
     {
         if (Boss || Health) return;
+        if (kept != null) (small, called, Elite) = (kept.small, kept.called, kept.elite);
         var kind = RogueDirector.KindOf(gameObject.name);
         // The one that waits on the place of the elite is the elite.
         cost = kind?.cost ?? 0;
-        Elite = RogueRun.IsElite && RogueDirector.Instance && RogueDirector.Instance.ClaimElite(transform.position, out var elite) && (kind = elite) != null;
-        if (Elite) Prepare(RogueBalance.At(RogueContent.Balance.eliteHp, RogueRun.World - 1) / RogueBalance.At(RogueContent.Balance.hpScale, RogueRun.State.room) * kind.hp / 100f, kind.armor);
+        if (kept == null) Elite = RogueRun.IsElite && RogueDirector.Instance && RogueDirector.Instance.ClaimElite(transform.position, out var elite) && (kind = elite) != null;
+        else if (Elite) kind = RogueRun.Plan?.eliteFoe ?? kind;
+        if (Elite && kind != null) Prepare(RogueBalance.At(RogueContent.Balance.eliteHp, RogueRun.World - 1) / RogueBalance.At(RogueContent.Balance.hpScale, RogueRun.State.room) * kind.hp / 100f, kind.armor);
         else Prepare(kind?.hp ?? 10, (kind?.armor ?? 0) + (RogueRun.Plan?.extraArmor ?? 0));
     }
 
@@ -128,6 +168,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         }
         else if (Boss) Hurry(tricks[RogueStat.speed]);
         if (Elite) Health.SetPersistentTint(new Color(1f, 0.72f, 0.3f), 0.28f);
+        if (kept != null) ComeBack();
         BuildBar();
         if (Elite || Boss) StartCoroutine(Tricks());
     }
@@ -209,13 +250,15 @@ public sealed class RogueFoeBody : MonoBehaviour
             }
         }
         if (tricks == null) return;
-        if (!raging && tricks.Has(RogueStat.rage) && Health.life * 2 < FullLife)
-        {
-            raging = true;
-            if (Movement) Movement.speed = baseSpeed * (1f + tricks[RogueStat.rage] / 100f);
-            else if (Boss) Hurry(tricks[RogueStat.rage]);
-            Health.SetPersistentTint(new Color(1f, 0.25f, 0.2f), 0.45f);
-        }
+        if (!raging && tricks.Has(RogueStat.rage) && Health.life * 2 < FullLife) Rage(true);
+    }
+
+    void Rage(bool hurry)
+    {
+        raging = true;
+        if (Movement) Movement.speed = baseSpeed * (1f + tricks[RogueStat.rage] / 100f);
+        else if (Boss && hurry) Hurry(tricks[RogueStat.rage]);
+        Health.SetPersistentTint(new Color(1f, 0.25f, 0.2f), 0.45f);
     }
 
     // ----- Tricks -----
@@ -226,7 +269,11 @@ public sealed class RogueFoeBody : MonoBehaviour
         float trail = tricks.Has(RogueStat.bombTrail) ? 3.6f : 0f, frost = tricks.Has(RogueStat.frost) ? 6f : 0f, regen = 0f, hurtAt = -9f;
         int healed = 0;
         // Each one begins a little later than the other, so they can be read one at a time.
-        float nextSummon = summon * 0.6f, nextShield = shield, nextBlink = blink + 1f, nextMeteor = meteor + 0.5f, nextTrail = trail + 1.5f, nextFrost = frost + 2f;
+        nextTrick = new[] { summon * 0.6f, shield, blink + 1f, meteor + 0.5f, trail + 1.5f, frost + 2f };
+        if (kept != null && kept.tricks.Length == nextTrick.Length) kept.tricks.CopyTo(nextTrick, 0);
+        ref float Next(int trick) => ref nextTrick[trick];
+        while (kept is { shield: > 0f } && !(RogueDirector.Instance && RogueDirector.Instance.Fighting)) yield return null;
+        if (kept is { shield: > 0f }) yield return Shield(Mathf.Min(kept.shield, 2f));
         while (Health && !Health.IsDead)
         {
             yield return null;
@@ -243,14 +290,14 @@ public sealed class RogueFoeBody : MonoBehaviour
                 healed = Health.life = Mathf.Min(FullLife, Health.life + (int)regen);
                 regen -= (int)regen;
             }
-            if (summon > 0f && (nextSummon -= step) <= 0f) { nextSummon = summon; director.Summon(transform.position, 1, false); }
-            if (blink > 0f && (nextBlink -= step) <= 0f) { nextBlink = blink; director.Blink(this); }
-            if (meteor > 0f && (nextMeteor -= step) <= 0f) { nextMeteor = meteor; director.Meteor(); }
-            if (trail > 0f && (nextTrail -= step) <= 0f) { nextTrail = trail; director.LayBomb(transform.position, Boss ? 3 : 2); }
-            if (frost > 0f && (nextFrost -= step) <= 0f) { nextFrost = frost; director.Frost(transform.position); }
-            if (shield > 0f && (nextShield -= step) <= 0f)
+            if (summon > 0f && (Next(0) -= step) <= 0f) { Next(0) = summon; director.Summon(transform.position, 1, false); }
+            if (blink > 0f && (Next(2) -= step) <= 0f) { Next(2) = blink; director.Blink(this); }
+            if (meteor > 0f && (Next(3) -= step) <= 0f) { Next(3) = meteor; director.Meteor(); }
+            if (trail > 0f && (Next(4) -= step) <= 0f) { Next(4) = trail; director.LayBomb(transform.position, Boss ? 3 : 2); }
+            if (frost > 0f && (Next(5) -= step) <= 0f) { Next(5) = frost; director.Frost(transform.position); }
+            if (shield > 0f && (Next(1) -= step) <= 0f)
             {
-                nextShield = shield;
+                Next(1) = shield;
                 yield return Shield(2f);
             }
         }
@@ -261,6 +308,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         while (!Health.IsDead && (Health.IsInvulnerable || Movement && Movement.Airborne)) yield return null;
         if (Health.IsDead) yield break;
         shielded = true;
+        shieldUntil = Time.time + seconds;
         Health.SetExternalInvulnerability(true);
         bubble.enabled = true;
         yield return new WaitForSeconds(seconds);

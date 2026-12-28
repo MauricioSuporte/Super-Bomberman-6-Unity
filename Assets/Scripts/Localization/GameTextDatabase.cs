@@ -1217,6 +1217,7 @@ public static partial class GameTextDatabase
         HintClearNormalHard = "CLEAR NORMAL GAME ON HARD DIFFICULTY",
         HintClearNormalHardcore = "CLEAR NORMAL GAME ON HARDCORE DIFFICULTY",
         HintClearBossRushEasy = "CLEAR BOSS RUSH ON EASY",
+        HintEndlessRound30 = "WIN ROUND 30 OF THE ENDLESS MODE",
         HintClearBossRushNormal = "CLEAR BOSS RUSH ON NORMAL",
         HintClearBossRushHard = "CLEAR BOSS RUSH ON HARD",
         HintClearBossRushEasyUnder8 = "CLEAR BOSS RUSH ON EASY UNDER 8:00",
@@ -1260,6 +1261,7 @@ public static partial class GameTextDatabase
         HintClearNormalHard = "ハード難易度でノーマルゲームをクリア",
         HintClearNormalHardcore = "ハードコア難易度でノーマルゲームをクリア",
         HintClearBossRushEasy = "イージーでボスラッシュをクリア",
+        HintEndlessRound30 = "エンドレスモードのラウンド30をクリア",
         HintClearBossRushNormal = "ノーマルでボスラッシュをクリア",
         HintClearBossRushHard = "ハードでボスラッシュをクリア",
         HintClearBossRushEasyUnder8 = "イージーのボスラッシュを8:00以内にクリア",
@@ -1303,6 +1305,7 @@ public static partial class GameTextDatabase
         HintClearNormalHard = "COMPLETA EL JUEGO NORMAL EN DIFÍCIL",
         HintClearNormalHardcore = "COMPLETA EL JUEGO NORMAL EN EXTREMO",
         HintClearBossRushEasy = "COMPLETA JEFE RUSH EN FÁCIL",
+        HintEndlessRound30 = "GANA LA RONDA 30 DEL MODO INFINITO",
         HintClearBossRushNormal = "COMPLETA JEFE RUSH EN NORMAL",
         HintClearBossRushHard = "COMPLETA JEFE RUSH EN DIFÍCIL",
         HintClearBossRushEasyUnder8 = "COMPLETA JEFE RUSH FÁCIL EN MENOS DE 8:00",
@@ -1346,6 +1349,7 @@ public static partial class GameTextDatabase
         HintClearNormalHard = "COMPLETE O JOGO NORMAL NO DIFÍCIL",
         HintClearNormalHardcore = "COMPLETE O JOGO NORMAL NO EXTREMO",
         HintClearBossRushEasy = "COMPLETE A CORRIDA DE CHEFES NO FÁCIL",
+        HintEndlessRound30 = "VENÇA A RODADA 30 DO MODO INFINITO",
         HintClearBossRushNormal = "COMPLETE A CORRIDA DE CHEFES NO NORMAL",
         HintClearBossRushHard = "COMPLETE A CORRIDA DE CHEFES NO DIFÍCIL",
         HintClearBossRushEasyUnder8 = "COMPLETE A CORRIDA DE CHEFES FÁCIL EM MENOS DE 8:00",
@@ -1659,6 +1663,7 @@ public sealed class UnlockText
     public string HintClearNormalHard;
     public string HintClearNormalHardcore;
     public string HintClearBossRushEasy;
+    public string HintEndlessRound30;
     public string HintClearBossRushNormal;
     public string HintClearBossRushHard;
     public string HintClearBossRushEasyUnder8;

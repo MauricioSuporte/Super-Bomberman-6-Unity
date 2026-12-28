@@ -45,7 +45,7 @@ public static class RogueCombat
         if (build.shield > 0)
         {
             build.shield--;
-            target.StartTemporaryInvulnerability(1.5f);
+            target.StartTemporaryInvulnerability(CharacterHealth.PlayerHitSeconds);
             RogueRun.Changed();
             return 0;
         }
@@ -117,6 +117,10 @@ public static class RogueCombat
     }
 
     // Everything that adds, adds together. Only a critical hit multiplies.
+    // What one explosion takes from anybody, before luck and what depends on the target. The number of the bar and of the pause.
+    public static int Power(RoguePlayer build, int more = 0) =>
+        Mathf.RoundToInt(RogueRun.BasePoints * Mathf.Max(0.2f, 1f + ((build.damage + more) * RogueContent.Balance.damageStep + RogueRun.Stats(build.id)[RogueStat.damage]) / 100f));
+
     public static float Points(RoguePlayer build, RogueStats stats, RogueBlast blast, RogueFoeBody foe)
     {
         float more = build.damage * RogueContent.Balance.damageStep + stats[RogueStat.damage] + stats[RogueStat.chain] * blast.chain;

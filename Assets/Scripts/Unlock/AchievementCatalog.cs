@@ -11,7 +11,8 @@ public static class AchievementCatalog
         public readonly string RewardText;
         public readonly Func<PersonalAchievementData, bool> MeetsRequirement;
         public readonly Action Announce;
-        public readonly Func<Sprite> LoadIcon;
+        public readonly Func<Sprite> LoadIcon; // With its frame, 32x32.
+        public readonly Func<Sprite> LoadSmallIcon; // Only the thing itself, 16x16.
 
         public bool IsUnlocked(PersonalAchievementData profile) =>
             profile.earnedAchievementIds?.Contains(Id) == true || MeetsRequirement(profile);
@@ -23,7 +24,8 @@ public static class AchievementCatalog
             string rewardText,
             Func<PersonalAchievementData, bool> isUnlocked,
             Func<Sprite> loadIcon,
-            Action announce = null)
+            Action announce = null,
+            Func<Sprite> loadSmallIcon = null)
         {
             Id = id;
             Name = name;
@@ -32,6 +34,7 @@ public static class AchievementCatalog
             MeetsRequirement = isUnlocked;
             Announce = announce;
             LoadIcon = loadIcon;
+            LoadSmallIcon = loadSmallIcon ?? loadIcon;
         }
     }
 
@@ -51,13 +54,14 @@ public static class AchievementCatalog
             Character("Bookworm"),
             Character("CossackBomber"),
             Character("GrampaBomber"),
+            Character("BonsaberBomber"),
             new(
                 "BossRush",
                 text.AchievementBossRush,
                 text.HintClearNormalAny,
                 text.RewardBossRush,
                 profile => profile.bossRushUnlocked,
-                UnlockToastCatalog.LoadBossRushIcon, UnlockProgress.AnnounceBossRush
+                UnlockToastCatalog.LoadBossRushIcon, UnlockProgress.AnnounceBossRush, () => Small("BossRush")
             ),
             new(
                 "BossRushNightmare",
@@ -65,7 +69,7 @@ public static class AchievementCatalog
                 text.HintClearBossRushHard,
                 text.RewardBossRushNightmare,
                 profile => profile.nightmareUnlocked,
-                UnlockToastCatalog.LoadNightmareIcon, UnlockToastPresenter.ShowNightmareUnlocked
+                UnlockToastCatalog.LoadNightmareIcon, UnlockToastPresenter.ShowNightmareUnlocked, () => Small("NightmareDifficulty")
             ),
             new(
                 "Hardcore",
@@ -73,7 +77,7 @@ public static class AchievementCatalog
                 text.HintClearNormalHard,
                 text.RewardHardcore,
                 profile => profile.hardcoreUnlocked,
-                UnlockToastCatalog.LoadHardcoreIcon, UnlockProgress.AnnounceHardcore
+                UnlockToastCatalog.LoadHardcoreIcon, UnlockProgress.AnnounceHardcore, () => Small("Hardcore")
             ),
             BattleStage(11, text.HintWinBattleStage10, profile => profile.battleModeStage11Unlocked),
             BattleStage(12, text.HintWinBattleStages7And9, profile => profile.battleModeStage12Unlocked),
@@ -88,8 +92,11 @@ public static class AchievementCatalog
         return new AchievementInfo(
             name, name, SkinUnlockHintCatalog.GetHint(name), name,
             profile => profile.unlockedCharacters.Contains(name),
-            () => UnlockToastCatalog.LoadIcon(name), () => UnlockProgress.AnnounceCharacter(name));
+            () => UnlockToastCatalog.LoadIcon(name), () => UnlockProgress.AnnounceCharacter(name), () => Small(name));
     }
+
+    // Drawn by Tools/Achievements/make_icons.py.
+    private static Sprite Small(string name) => Resources.Load<Sprite>("UI/Unlocks/Small/" + name);
 
     private static AchievementInfo BattleStage(int stageIndex, string hint, Func<PersonalAchievementData, bool> isUnlocked)
     {
@@ -101,7 +108,7 @@ public static class AchievementCatalog
             hint,
             string.Format(text.RewardBattleStage, stageIndex),
             isUnlocked,
-            () => UnlockToastCatalog.LoadBattleModeStageIcon(stageIndex), () => UnlockProgress.AnnounceStage(stageIndex)
+            () => UnlockToastCatalog.LoadBattleModeStageIcon(stageIndex), () => UnlockProgress.AnnounceStage(stageIndex), () => Small("Stage" + stageIndex)
         );
     }
 }

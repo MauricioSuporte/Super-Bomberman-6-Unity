@@ -152,17 +152,40 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
-    public void BonsaberBomberStartsUnlockedWithAllItsPalettesAndPortraits()
+    public void BonsaberBomberIsTheRewardOfEndlessRound30WithAllItsPalettesAndPortraits()
     {
         var character = (BomberCharacter)495354350;
-        Assert.IsTrue(UnlockProgress.IsStartingCharacter(character));
-        Assert.IsTrue(UnlockProgress.CanSelectWithMask(character, 0));
+        Assert.IsFalse(UnlockProgress.IsStartingCharacter(character));
+        var profile = new SaveData();
+        void Win(int round) => new PersonalAchievementEvent { action = AchievementAction.EndlessRoundWin, stageIndex = round }.ApplyTo(profile);
+        Win(29);
+        Assert.IsFalse(UnlockProgress.CanSelectWithMask(character, UnlockProgress.CharacterUnlockMask(profile)));
+        Win(30);
+        Win(31);
+        Assert.AreEqual(1, profile.unlockedCharacters.FindAll(name => name == "BonsaberBomber").Count);
+        Assert.IsTrue(UnlockProgress.CanSelectWithMask(character, UnlockProgress.CharacterUnlockMask(profile)));
+        // The other characters keep their places in the mask, and none shares one.
+        Assert.AreEqual(1 << 8, UnlockProgress.CharacterUnlockMask(profile));
+        Assert.IsFalse(UnlockProgress.CanSelectWithMask((BomberCharacter)17755030, UnlockProgress.CharacterUnlockMask(profile)));
+        var entry = Array.Find(AchievementCatalog.All, candidate => candidate.Id == "BonsaberBomber");
+        Assert.IsTrue(entry.IsUnlocked(profile));
+        Assert.IsNotEmpty(entry.Hint);
         for (int palette = 1; palette <= 43; palette++)
         {
             var skin = (BomberSkin)palette;
             Assert.IsTrue(BomberSkinResourceCatalog.IsGeneratedSkin(character, skin), skin.ToString());
             for (int expression = 0; expression < 6; expression++)
                 Assert.IsNotNull(HudCharacterPortraitCatalog.Load(character, skin, expression), skin + " portrait " + expression);
+        }
+    }
+
+    [Test]
+    public void EveryAchievementHasASmallAndAFramedPicture()
+    {
+        foreach (var entry in AchievementCatalog.All)
+        {
+            Assert.AreEqual(new Vector2(32f, 32f), entry.LoadIcon().rect.size, entry.Id);
+            Assert.AreEqual(new Vector2(16f, 16f), entry.LoadSmallIcon().rect.size, entry.Id);
         }
     }
 

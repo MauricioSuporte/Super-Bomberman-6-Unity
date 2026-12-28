@@ -5,6 +5,79 @@ using UnityEngine;
 
 public sealed class RoguelikeEditModeTests
 {
+    static RogueSnapshot Moment()
+    {
+        var plan = RogueRooms.Build(7, 3, false, 2, 0, false, new List<string>());
+        var state = new RogueState { seed = 7, room = 3, sparks = 12, seconds = 90f };
+        foreach (int id in new[] { 1, 2 }) state.players.Add(new RoguePlayer { id = id, gold = id * 5 });
+        var moment = new RogueSnapshot { version = 1, state = state, stage = plan.stage.ToJson() };
+        moment.people.Add(new RogueSnapshot.Person { id = 1, life = 2, place = new Vector2(1f, 2f) });
+        moment.people.Add(new RogueSnapshot.Person { id = 2, down = true });
+        moment.foes.Add(new RogueSnapshot.Foe { kind = "Foe", life = 4, full = 9 });
+        moment.bombs.Add(new RogueSnapshot.Charge { owner = 2, fuse = 0.7f });
+        return moment;
+    }
+
+    static RogueSnapshot Again(RogueSnapshot moment) => RogueSave.Read(RogueSave.Pack(JsonUtility.ToJson(moment)));
+
+    [Test]
+    public void AKeptRunComesBackAsItWas()
+    {
+        var moment = Moment();
+        Assert.That(JsonUtility.ToJson(Again(moment)), Is.EqualTo(JsonUtility.ToJson(moment)));
+    }
+
+    [Test]
+    public void ABrokenOrTamperedRunIsRefused()
+    {
+        Assert.That(RogueSave.Read(null), Is.Null);
+        Assert.That(RogueSave.Read(new byte[] { 1, 2, 3, 4 }), Is.Null);
+        Assert.That(RogueSave.Read(RogueSave.Pack("{")), Is.Null);
+        Assert.That(RogueSave.Read(RogueSave.Pack(new string(' ', 3 << 20))), Is.Null, "longer than any run");
+        void Refused(string what, Action<RogueSnapshot> change)
+        {
+            var moment = Moment();
+            change(moment);
+            Assert.That(Again(moment), Is.Null, what);
+        }
+        Refused("another version", moment => moment.version = 99);
+        Refused("a room that does not exist", moment => moment.state.room = 999);
+        Refused("a run that is over", moment => moment.state.phase = (int)RoguePhase.Lost);
+        Refused("nobody stands", moment => moment.people[0].down = true);
+        Refused("no stage", moment => moment.stage = "");
+        Refused("a player without a body", moment => moment.people.RemoveAt(1));
+        var odd = Moment();
+        odd.state.sparks = int.MaxValue;
+        odd.foes[0].life = 0;
+        Assert.That(Again(odd).state.sparks, Is.LessThanOrEqualTo(5000));
+        Assert.That(Again(odd).foes, Is.Empty);
+    }
+
+    [Test]
+    public void AKeptRunFitsTheSeatsOfTheNewRoom()
+    {
+        var moment = Moment();
+        Assert.That(RogueSave.Seat(moment, new[] { 3 }), Is.False, "another number of players");
+        Assert.That(RogueSave.Seat(moment, new[] { 4, 2 }), Is.True);
+        Assert.That(moment.state.players.ConvertAll(build => build.id), Is.EqualTo(new[] { 2, 4 }));
+        Assert.That(moment.people.ConvertAll(person => person.id), Is.EqualTo(new[] { 2, 4 }));
+        Assert.That(moment.bombs[0].owner, Is.EqualTo(4));
+    }
+
+    [Test]
+    public void LeavingAndGoingOnPaysOnce()
+    {
+        var once = new RogueProfile();
+        var often = new RogueProfile();
+        once.Finish(new RogueTally { runs = 1, kills = 9 }, 30, 100f, 5);
+        often.Finish(new RogueTally { runs = 1, kills = 4 }, 10, 50f, 5);
+        often.Finish(new RogueTally { runs = 1, kills = 4 }, 10, 50f, 5);
+        often.Finish(new RogueTally { runs = 1, kills = 9 }, 30, 100f, 5);
+        Assert.That((often.wallet, often.tally.runs, often.tally.kills), Is.EqualTo((once.wallet, once.tally.runs, once.tally.kills)));
+        often.Finish(new RogueTally { runs = 1, kills = 1 }, 3, 10f, 6);
+        Assert.That((often.wallet, often.tally.runs), Is.EqualTo((33, 2)), "another run counts again");
+    }
+
     [Test]
     public void EveryRoomOfManyRunsCanBePlayedByOneToFour()
     {
@@ -44,6 +117,9 @@ public sealed class RoguelikeEditModeTests
             Assert.That(plan.stage.blockCells, Does.Not.Contain(CustomStage.Always.ToString()), plan.room);
             Assert.That(plan.doors, Has.Length.EqualTo(3));
             Assert.That(plan.doors, Has.No.Member(plan.stage.spawns[0]), plan.room);
+            for (int one = 0; one < plan.doors.Length; one++)
+            for (int two = 0; two < one; two++)
+                Assert.That(RogueDirector.Beside(plan.doors[one], plan.doors[two]), Is.False, plan.room + ": a door hides another one");
             // The row of the stock, and a second one for a group.
             for (int i = 0; i < RogueRun.StockSize; i++)
             for (int row = 0; stop == RogueStop.Shop && row < 2; row++)
@@ -237,6 +313,10 @@ public sealed class RoguelikeEditModeTests
         Assert.That(RogueDirector.StaysReachable(2, new HashSet<int> { 4 }, starts, Corridor), Is.False);
         Assert.That(RogueDirector.StaysReachable(6, new HashSet<int> { 4 }, starts, (x, y) => y < 2), Is.True);
         Assert.That(RogueDirector.Touches(1, new[] { 0 }), Is.True);
+        Assert.That(RogueDirector.Beside(0, 3 * CustomStage.Width), Is.True, "the sign of the lower door reaches the upper one");
+        Assert.That(RogueDirector.Beside(0, 4 * CustomStage.Width), Is.False);
+        Assert.That(RogueDirector.Hides(2 * CustomStage.Width, 0), Is.True);
+        Assert.That(RogueDirector.Hides(0, 2 * CustomStage.Width), Is.False, "nothing hangs below a door");
         Assert.That(RogueDirector.Touches(CustomStage.Width + 1, new[] { 0 }), Is.True);
         Assert.That(RogueDirector.Touches(2, new[] { 0 }), Is.False);
         Assert.That(RogueDirector.Touches(CustomStage.Width, new[] { CustomStage.Width - 1 }), Is.False, "the end of a row is not beside the start of the next");

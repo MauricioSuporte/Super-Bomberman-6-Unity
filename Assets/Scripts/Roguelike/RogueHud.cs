@@ -77,7 +77,7 @@ public sealed class RogueHud : RoguePages
     }
 
     bool wasFight, wasLeaving;
-    int doorsShown, armorBroken;
+    int doorsShown, armorBroken, rerollsLeft;
     float doorsAt = -1f;
 
     // What happens in the arena, heard by everybody at the same moment as they see it.
@@ -87,6 +87,10 @@ public sealed class RogueHud : RoguePages
         if (entered && state.Phase == RoguePhase.Fight && (RogueRun.IsElite || RogueRun.IsBoss)) Play(Sound.Danger);
         if (state.tally.armorBreaks > armorBroken) Play(Sound.Armor);
         armorBroken = state.tally.armorBreaks;
+        int rerolls = 0;
+        foreach (var build in state.players) rerolls += build.rerolls;
+        if (!entered && rerolls < rerollsLeft) Play(Sound.Reroll);
+        rerollsLeft = rerolls;
         if (doorsShown == 0 && state.doors.Count > 0) doorsAt = Time.unscaledTime + RogueDirector.DoorsAfter;
         doorsShown = state.doors.Count;
         if (state.leaving && !wasLeaving) Play(Sound.Enter);
@@ -276,7 +280,7 @@ public sealed class RogueHud : RoguePages
         list.Add(new Carried(Portrait(build.character, (int)PlayerPersistentStats.Get(build.id).Skin), person?.Name ?? RogueText.Get("Player", build.id),
             build.passive && person is { effects: { Length: > 0 } } ? RogueText.Get("Passive") + ": " + person.Description : RogueText.Get("NoPassive")));
         var stats = RogueRun.Stats(build.id);
-        string power = $"{RogueRun.BasePoints * (1f + (build.damage * RogueContent.Balance.damageStep + stats[RogueStat.damage]) / 100f):0}";
+        string power = RogueCombat.Power(build).ToString();
         list.Add(new Carried(null, RogueText.Get("Power", power), RogueText.Get("PowerText", build.damage, build.damage * RogueContent.Balance.damageStep), label: power));
         if (build.fused && build.bombs.Count > 1)
         {
@@ -416,8 +420,8 @@ public sealed class RogueHud : RoguePages
             foreach (var offer in state.prizes) Measure(offer, offer.cell);
             if (RogueDirector.RerollCell >= 0) Measure(null, RogueDirector.RerollCell);
         }
-        // What a picture already says needs no words: doors, basic items and coins have no card.
-        bool open = star || near != null && near.Prize is RoguePrize.Relic or RoguePrize.Curse or RoguePrize.Special or RoguePrize.Skill;
+        // What a picture already says needs no words: doors, basic items and coins have no card. Whoever pays wants to know, so all goods have one.
+        bool open = star || near != null && near.Prize is RoguePrize.Relic or RoguePrize.Curse or RoguePrize.Special or RoguePrize.Skill || near is { price: > 0 };
         if (card.root.gameObject.activeSelf != open) card.root.gameObject.SetActive(open);
         guide = !choosing ? "" : state.doorTimer > 0f ? RogueText.Get("Leaving", state.doorTimer.ToString("0"))
             : state.prizes.Count > 0 && state.prizes[0].Prize == RoguePrize.Curse ? RogueText.Get("ChooseCurse") : "";
@@ -454,6 +458,10 @@ public sealed class RogueHud : RoguePages
                 card.Say(RogueText.Bomb((RogueBombs.Kind)grows.kind), RogueText.BombDetail((RogueBombs.Kind)grows.kind, Mathf.Min(grows.level + (offer.rare ? 2 : 1), RogueBombs.MaxLevel)));
                 break;
             case RoguePrize.Skill: card.Say(RogueText.Get("Skill" + offer.bomb), RogueText.Get("SkillText" + offer.bomb)); break;
+            case RoguePrize.Damage:
+                card.Say(RogueText.Get("GoodsDamage"), build == null ? "" : RogueText.Get("GoodsDamageText", RogueCombat.Power(build), RogueCombat.Power(build, offer.rare ? 2 : 1)));
+                break;
+            default: card.Say(RogueText.Get("Goods" + offer.Prize), RogueText.Get("Goods" + offer.Prize + "Text")); break;
         }
     }
 

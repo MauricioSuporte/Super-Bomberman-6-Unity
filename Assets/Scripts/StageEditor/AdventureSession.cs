@@ -226,6 +226,7 @@ public static class AdventureSession
     {
         StageStart.Equip(Stage);
         if (HasBomberBoss) StageBoss.Equip(PlayerPersistentStats.Get(StageBoss.PlayerId), Stage);
+        RogueSave.Dress();
         if (StageIntroTransition.Instance is not { } intro) return;
         intro.world = 0;
         intro.stageNumber = Index + 1;

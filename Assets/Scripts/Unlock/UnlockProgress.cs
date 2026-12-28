@@ -69,28 +69,27 @@ public static class UnlockProgress
 
     // Playable on a new save, offline and online, without an achievement.
     public static bool IsStartingCharacter(BomberCharacter character) =>
-        character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber ||
-        BomberSkinResourceCatalog.GetCharacterFolderName(character) == "BonsaberBomber";
+        character == BomberCharacter.Bomberman || character == BomberCharacter.LadyBomber;
 
     // Stable bit positions shared by the client profile and the room roster.
     static readonly string[] characterRewards =
     {
         "TinyBomber", "MechaBomber", "MinerBomber", "KamikazeBomber",
-        "BigBomber", "Bookworm", "CossackBomber", "GrampaBomber"
+        "BigBomber", "Bookworm", "CossackBomber", "GrampaBomber", "BonsaberBomber"
     };
 
-    public static byte CharacterUnlockMask(SaveData profile) => MaskOf(profile.unlockedCharacters.Contains);
+    public static ushort CharacterUnlockMask(SaveData profile) => MaskOf(profile.unlockedCharacters.Contains);
 
-    internal static byte MaskOf(Predicate<string> opened)
+    internal static ushort MaskOf(Predicate<string> opened)
     {
-        byte mask = 0;
+        ushort mask = 0;
         for (int i = 0; i < characterRewards.Length; i++)
             if (opened(characterRewards[i]))
-                mask |= (byte)(1 << i);
+                mask |= (ushort)(1 << i);
         return mask;
     }
 
-    public static bool CanSelectWithMask(BomberCharacter character, byte mask)
+    public static bool CanSelectWithMask(BomberCharacter character, ushort mask)
     {
         if (IsStartingCharacter(character))
             return true;

@@ -1250,7 +1250,7 @@ public class PlayerMountCompanion : MonoBehaviour
         if (!blinkPlayerTogetherWithLouie || playerHealth == null || mountedLouieHealth == null)
             return;
 
-        float seconds = mountedLouieHealth.hitInvulnerableDuration;
+        float seconds = mountedLouieHealth.HitSeconds;
         if (seconds <= 0f)
             return;
 
@@ -2038,7 +2038,7 @@ public class PlayerMountCompanion : MonoBehaviour
         }
 
         if (movement != null && movement.TryGetComponent<CharacterHealth>(out var health))
-            health.StartTemporaryInvulnerability(playerInvulnerabilityAfterLoseLouieSeconds);
+            health.StartTemporaryInvulnerability(Mathf.Max(health.HitSeconds, playerInvulnerabilityAfterLoseLouieSeconds));
 
         if (currentLouie == null)
             RequestAutoRemountFromQueue();

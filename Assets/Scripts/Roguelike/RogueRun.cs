@@ -97,7 +97,33 @@ public static class RogueRun
 
     // ----- Beginning -----
 
-    public static void Begin(IReadOnlyList<int> players, int seed = 0)
+    // Goes on with a kept run, from the moment in which it was left.
+    public static bool Resume(RogueSnapshot moment, IReadOnlyList<int> players)
+    {
+        if (!RogueSave.Seat(moment, players) || CustomStage.FromJson(moment.stage) is not { } stage) return false;
+        Gather(players);
+        State = moment.state;
+        // The workshop of the beginning counts. What was bought since then is for the next run.
+        if (State.owner.Length == 0) State.owner = ",";
+        State.leaving = false;
+        State.doorTimer = 0f;
+        foreach (var build in State.players) build.door = -1;
+        Active = true;
+        ResetCount();
+        world = null;
+        Plan = new RogueRooms.Plan
+        {
+            stage = stage, room = State.plan, elite = moment.elite, reward = moment.reward, doors = moment.doors, extraArmor = moment.extraArmor,
+            eliteFoe = Array.Find(RogueContent.Elites, foe => foe.id == moment.eliteFoe) ?? Array.Find(RogueContent.Enemies, foe => foe.id == moment.eliteFoe)
+        };
+        RogueSave.Prepare(moment);
+        SceneManager.sceneLoaded -= SceneLoaded;
+        SceneManager.sceneLoaded += SceneLoaded;
+        AdventureSession.OpenRogueRoom(stage, State.room);
+        return true;
+    }
+
+    static void Gather(IReadOnlyList<int> players)
     {
         PlayerPersistentStats.EnsureSessionBooted();
         if (GameSession.Instance == null) new GameObject("GameSession").AddComponent<GameSession>(); // The hub opened without the title before it.
@@ -108,6 +134,12 @@ public static class RogueRun
             GameSession.Instance.SetActivePlayerIds(new List<int>(players));
         }
         PlayerPersistentStats.ResetGameplayPersistenceToBaseValues();
+    }
+
+    public static void Begin(IReadOnlyList<int> players, int seed = 0)
+    {
+        Gather(players);
+        RogueSave.Drop(); // One run at a time.
         // The rooms of the last run wait a while before they come back.
         State = new RogueState { seed = seed != 0 ? seed : UnityEngine.Random.Range(1, int.MaxValue), recent = seed != 0 ? new List<string>() : new List<string>(State.recent) };
         Active = true;
@@ -785,11 +817,11 @@ public static class RogueRun
         if (Counted || !Active) return;
         Counted = true;
         // The lent book grows as well, so the next run of the room has what this one opened.
-        if (NetSync.IsServer && !ReferenceEquals(Host, Own)) Host.Finish(State.tally.Copy(), State.sparks, State.seconds);
+        if (NetSync.IsServer && !ReferenceEquals(Host, Own)) Host.Finish(State.tally.Copy(), State.sparks, State.seconds, State.seed);
         if (Application.isBatchMode && NetSync.IsServer) return;
         var more = State.tally.Copy();
         NewRecord = more.best > Own.tally.best;
-        Opened = Own.Finish(more, State.sparks, State.seconds);
+        Opened = Own.Finish(more, State.sparks, State.seconds, State.seed);
         foreach (var build in State.players)
         {
             foreach (string relic in build.relics) Own.Discover("relic", relic);
@@ -799,6 +831,13 @@ public static class RogueRun
         // A character that this run opened can be chosen in the same room.
         if (NetSync.IsOnline && Mirror.NetworkClient.isConnected && Mirror.NetworkClient.connection.isAuthenticated)
             Mirror.NetworkClient.Send(new PersonalRosterChanged { mask = SaveSystem.PersonalCharacterUnlockMask, rogue = Own.CharacterMask() });
+    }
+
+    // For a kept run that nobody goes on with. Normally it was counted when they left, but the game may have been cut off.
+    internal static void CountLate(RogueState old)
+    {
+        Own.Finish(old.tally, old.sparks, old.seconds, old.seed);
+        SaveSystem.SavePersonalProfile();
     }
 
     public static void Again()
@@ -813,6 +852,7 @@ public static class RogueRun
 
     public static void Leave()
     {
+        if (RogueDirector.Instance) RogueDirector.Instance.Keep(true);
         Count();
         End();
         GamePauseController.ClearPauseFlag();

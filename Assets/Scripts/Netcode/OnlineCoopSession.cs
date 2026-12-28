@@ -60,6 +60,7 @@ namespace Assets.Scripts.Netcode
         void InitializeCoopSessionClient()
         {
             InitializeCoopClient();
+            InitializeRogueSaveClient();
             NetworkClient.RegisterHandler<DebugItemView>(message => DebugMenu.Receive(message.values));
             NetworkClient.RegisterHandler<CoopSessionState>(message =>
             {

@@ -703,6 +703,12 @@ public partial class GamePauseController : MonoBehaviour
         return v;
     }
 
+    // A kept game goes on from here when its player is ready.
+    public void WaitInPause()
+    {
+        if (!IsPaused) TogglePause();
+    }
+
     // The debug menu stops the game without the window of the pause.
     internal static void HoldForDebug(bool hold)
     {

@@ -267,6 +267,28 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
+    public void APlayerIsSafeFor140PicturesAfterAHitInEveryMode()
+    {
+        var player = new GameObject("Player", typeof(BoxCollider2D), typeof(PlayerIdentity), typeof(CharacterHealth));
+        var louie = new GameObject("Louie", typeof(BoxCollider2D), typeof(CharacterHealth));
+        var enemy = new GameObject("Enemy", typeof(BoxCollider2D), typeof(CharacterHealth));
+        try
+        {
+            louie.transform.SetParent(player.transform);
+            player.GetComponent<CharacterHealth>().hitInvulnerableDuration = 0.6f;
+            enemy.GetComponent<CharacterHealth>().hitInvulnerableDuration = 1f;
+            Assert.That(player.GetComponent<CharacterHealth>().HitSeconds, Is.EqualTo(140f / 60f));
+            Assert.That(louie.GetComponent<CharacterHealth>().HitSeconds, Is.EqualTo(140f / 60f));
+            Assert.That(enemy.GetComponent<CharacterHealth>().HitSeconds, Is.EqualTo(1f));
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(enemy);
+        }
+    }
+
+    [Test]
     public void LateBattleSpectatorRemovesStaleBlocksAndRestoresMovedBlocks()
     {
         var root = new GameObject("Grid", typeof(Grid));

@@ -26,6 +26,7 @@ public sealed class AdventureStage : MonoBehaviour
         var parent = game.groundTilemap.transform.parent.parent;
         if (RogueRun.Active) RogueDirector.Create(game, map, parent);
         if (EndlessRun.Active) EndlessDirector.Create(game);
+        if (RogueRun.Active && RogueDirector.Instance.BringBack()) return; // A run that goes on has its own enemies.
         foreach (int cell in map.EnemyCells)
         {
             var kind = StageFoe.Load(map.Stage.Foe(cell));

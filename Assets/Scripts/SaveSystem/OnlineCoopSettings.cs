@@ -26,7 +26,7 @@ public static partial class SaveSystem
         return copy;
     }
 
-    public static byte PersonalCharacterUnlockMask => UnlockProgress.CharacterUnlockMask(coopOfflineData ?? Data);
+    public static ushort PersonalCharacterUnlockMask => UnlockProgress.CharacterUnlockMask(coopOfflineData ?? Data);
 
     // A room plays battles or the campaign. Sending both kinds of creations could pass the size limit.
     public static string CaptureRoomOwnerSave(bool? battle = null)

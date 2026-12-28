@@ -156,9 +156,18 @@ public static class EndlessRun
         State.phase = (int)EndlessPhase.Clear;
         State.kills += foes;
         Changed();
+        Reward(Round);
         // Nobody looks for a portal in the dark.
         if (StageBlackout.Instance) StageBlackout.Instance.SetBlackoutActive(false);
         if (game.TryGetComponent<AdventureStage>(out var stage)) stage.PlaceExit();
+    }
+
+    // Whoever fell in this round won it with the team.
+    internal static void Reward(int round)
+    {
+        var won = new PersonalAchievementEvent { action = AchievementAction.EndlessRoundWin, stageIndex = round };
+        if (NetSync.IsOnline) BombermanNetworkManager.ServerAwardParticipants(won);
+        else won.RecordLocally();
     }
 
     // Somebody stepped into the portal. The next round begins for everybody.
@@ -167,10 +176,9 @@ public static class EndlessRun
         if (!Active || State.Phase != EndlessPhase.Clear || State.leaving) return;
         State.leaving = true;
         Changed();
-        game.EndRogueRoom(NextRound, LeaveSeconds);
+        game.EndRogueRoom(NextRound);
     }
 
-    const float LeaveSeconds = 0.6f;
 
     static bool AnybodyStands()
     {

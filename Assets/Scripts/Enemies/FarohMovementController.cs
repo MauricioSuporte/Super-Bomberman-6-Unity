@@ -22,6 +22,11 @@ public sealed class FarohMovementController : JunctionTurningEnemyMovementContro
     [SerializeField] private AnimatedSpriteRenderer fireVisual;
     [SerializeField] private LayerMask fireTargetMask;
 
+    // An elite of the Roguelike mode stays as far away as its flames reach.
+    private const int EliteDistanceTiles = 3;
+    private const float EliteLookSeconds = 0.15f;
+    private float standUntil;
+
     private float retreatRemaining;
     private float nextFireAt;
     private float fireRemaining;
@@ -68,11 +73,37 @@ public sealed class FarohMovementController : JunctionTurningEnemyMovementContro
         }
 
         UpdateFireBreath();
+        // It breathes standing still, with the flames towards the player.
+        if (RogueFoeBody.Hunts(this) && (Time.time < standUntil || fireRemaining > 0f))
+        {
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
         base.FixedUpdate();
     }
 
+    protected override bool CanHunt => !RogueFoeBody.Hunts(this);
+
     protected override void DecideNextTile()
     {
+        if (rb != null && RogueFoeBody.Hunts(this) && KeepAway(EliteDistanceTiles, out bool stands))
+        {
+            MovementController prey = EnemyTemper.Prey(rb.position);
+            Vector2 way = (Vector2)prey.transform.position - rb.position;
+            bool inReach = Mathf.Min(Mathf.Abs(way.x), Mathf.Abs(way.y)) < 0.5f * tileSize && way.magnitude < (EliteDistanceTiles + 0.5f) * tileSize;
+            if (inReach && Time.time >= nextFireAt)
+            {
+                stands = true;
+                targetTile = rb.position;
+                direction = Facing(prey);
+                UpdateSpriteDirection(direction);
+                StartFire();
+            }
+            if (stands)
+                standUntil = Time.time + EliteLookSeconds;
+            return;
+        }
+
         if (rb == null)
         {
             base.DecideNextTile();
@@ -123,11 +154,8 @@ public sealed class FarohMovementController : JunctionTurningEnemyMovementContro
         if (retreatRemaining > 0f)
             retreatRemaining = Mathf.Max(0f, retreatRemaining - Time.fixedDeltaTime);
 
-        if (fireRemaining <= 0f && Time.time >= nextFireAt)
-        {
-            fireRemaining = fireDurationSeconds;
-            nextFireBurstAt = Time.time;
-        }
+        if (fireRemaining <= 0f && Time.time >= nextFireAt && !RogueFoeBody.Hunts(this))
+            StartFire();
 
         if (fireRemaining <= 0f)
             return;
@@ -144,6 +172,12 @@ public sealed class FarohMovementController : JunctionTurningEnemyMovementContro
             HideFire();
             ScheduleNextFire();
         }
+    }
+
+    private void StartFire()
+    {
+        fireRemaining = fireDurationSeconds;
+        nextFireBurstAt = Time.time;
     }
 
     private void EmitFireBurst()

@@ -184,7 +184,7 @@ public sealed class OnlineLobbyInputEditModeTests
         {
             NetSync.Mode = mode;
             roster.SetValue(null, new[] { 1, 2, 3 });
-            masks.SetValue(null, new byte[] { 0, UnlockProgress.CharacterUnlockMask(p2), 0 });
+            masks.SetValue(null, new ushort[] { 0, UnlockProgress.CharacterUnlockMask(p2), 0 });
             var menu = root.AddComponent<BomberSkinSelectMenu>();
             Call(menu, "EnsureSelectableCharacters");
             var cursors = (IList)Field(menu, "players");

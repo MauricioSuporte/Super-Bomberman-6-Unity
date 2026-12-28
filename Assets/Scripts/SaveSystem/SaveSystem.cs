@@ -1056,6 +1056,8 @@ public static partial class SaveSystem
         if (!d.unlockedCharacters.Contains("GrampaBomber") && d.bossRushTimes.Exists(entry =>
                 entry?.topTimes is { Count: > 0 } && entry.difficulty == (int)BossRushDifficulty.EASY))
             d.unlockedCharacters.Add("GrampaBomber");
+        if (!d.unlockedCharacters.Contains("BonsaberBomber") && d.endless != null && Mathf.Max(d.endless.solo, d.endless.team) >= PersonalAchievementEvent.BonsaberRound)
+            d.unlockedCharacters.Add("BonsaberBomber");
 
         NormalizeSelectedCharacter(d, roomSelections, ref d.player1SelectedCharacter);
         NormalizeSelectedCharacter(d, roomSelections, ref d.player2SelectedCharacter);

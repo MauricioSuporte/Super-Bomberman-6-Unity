@@ -284,26 +284,55 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         targetTile = rb.position + direction * tileSize;
     }
 
+    // For the ones that fight from afar: goes to the closest place that many tiles from the player, best in line, and never
+    // through a closer one. Stands there and looks at the player. False when nobody is there.
+    protected bool KeepAway(int tiles, out bool stands)
+    {
+        stands = false;
+        var prey = EnemyTemper.Prey(rb.position);
+        if (!prey) return false;
+        Vector2 step = HuntStep(int.MaxValue, tiles);
+        stands = step == Vector2.zero;
+        isStuck = false;
+        direction = stands ? Facing(prey) : step;
+        UpdateSpriteDirection(direction);
+        targetTile = rb.position + step * tileSize;
+        return true;
+    }
+
+    protected Vector2 Facing(MovementController prey)
+    {
+        Vector2 way = (Vector2)prey.transform.position - rb.position;
+        return Mathf.Abs(way.x) >= Mathf.Abs(way.y) ? way.x >= 0f ? Vector2.right : Vector2.left : way.y >= 0f ? Vector2.up : Vector2.down;
+    }
+
+    static float Steps(Vector2 way) => Mathf.Abs(way.x) + Mathf.Abs(way.y);
+
+    // How far a place is from what this enemy wants. Out of line counts as half a tile.
+    static float Miss(Vector2 way, int away) => away == 0 ? way.sqrMagnitude : Mathf.Abs(Steps(way) - away) + (Mathf.Min(Mathf.Abs(way.x), Mathf.Abs(way.y)) > 0.5f ? 0.5f : 0f);
+
     // First step of the shortest way. When blocks or bombs close every way, of the one that ends closest to the player.
-    Vector2 HuntStep(int reach)
+    Vector2 HuntStep(int reach, int away = 0)
     {
         var prey = EnemyTemper.Prey(rb.position);
         if (!prey) return Vector2.zero;
         Vector2 goal = prey.transform.position;
+        // Somebody between two tiles counts for the closest one, or the best place would never be good enough.
+        if (away > 0) goal = rb.position + (Vector2)Vector2Int.RoundToInt(goal - rb.position);
         huntQueue.Clear();
         huntSteps.Clear();
         huntQueue.Enqueue(rb.position);
         huntSteps[Vector2Int.RoundToInt(rb.position)] = Vector2.zero;
         Vector2 best = Vector2.zero;
         int obstacles = obstacleMask.value;
-        float bestGap = (goal - rb.position).sqrMagnitude;
+        float bestGap = Miss(goal - rb.position, away);
         while (huntQueue.Count > 0)
         {
             Vector2 here = huntQueue.Dequeue();
             Vector2 first = huntSteps[Vector2Int.RoundToInt(here)];
             // Another enemy only matters on the next tile. Further away it will have moved.
             if (first != Vector2.zero) obstacleMask = obstacles & ~enemyLayerMask.value;
-            float gap = (goal - here).sqrMagnitude;
+            float gap = Miss(goal - here, away);
             if (gap < bestGap - 0.01f) { bestGap = gap; best = first; }
             if (gap < 0.3f) break;
             var gone = here - rb.position;
@@ -313,6 +342,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
                 Vector2 next = here + dir * tileSize;
                 var key = Vector2Int.RoundToInt(next);
                 if (huntSteps.ContainsKey(key) || !RogueDirector.Inside(next) || IsTileBlocked(next)) continue;
+                if (away > 0 && Steps(goal - next) < away - 0.1f && Steps(goal - next) < Steps(goal - here)) continue;
                 huntSteps[key] = first == Vector2.zero ? dir : first;
                 huntQueue.Enqueue(next);
             }
@@ -452,6 +482,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
     protected const float SplitDeathSeconds = 0.5f;
     protected const float SplitSafeSeconds = 0.5f;
     public virtual bool SplitsOnDeath => false;
+    public virtual GameObject Pieces => null; // What it falls into.
 
     protected virtual float GetDeathAnimationDuration()
     {

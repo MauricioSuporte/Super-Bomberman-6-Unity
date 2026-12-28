@@ -19,7 +19,7 @@ public abstract class RoguePages : MonoBehaviour
     float nextStep;
     bool swallow = true, wasTouching;
 
-    protected enum Sound { Move, Select, Back, Denied, Prize, Doors, Enter, Armor, Danger, Fusion, LevelUp, Lost, Won }
+    protected enum Sound { Move, Select, Back, Denied, Prize, Doors, Enter, Armor, Danger, Fusion, LevelUp, Lost, Won, Reroll }
 
     protected static void Play(Sound sound)
     {
@@ -27,7 +27,7 @@ public abstract class RoguePages : MonoBehaviour
         if (!sounds) return;
         var clip = sound switch { Sound.Move => sounds.move, Sound.Select => sounds.select, Sound.Back => sounds.back, Sound.Denied => sounds.denied,
             Sound.Doors => InTune(sounds.doors), Sound.Enter => InTune(sounds.enter), Sound.Armor => sounds.armor, Sound.Danger => sounds.danger, Sound.Fusion => sounds.fusion, Sound.LevelUp => sounds.levelUp,
-            Sound.Lost => sounds.lost, Sound.Won => sounds.won, _ => sounds.prize };
+            Sound.Lost => sounds.lost, Sound.Won => sounds.won, Sound.Reroll => sounds.reroll, _ => sounds.prize };
         if (clip && GameMusicController.Instance) GameMusicController.Instance.PlayLocalSfxIgnoringListenerPause(clip, sound == Sound.Move ? 0.6f : 0.9f);
     }
 

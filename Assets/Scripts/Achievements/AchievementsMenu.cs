@@ -61,10 +61,10 @@ public sealed class AchievementsMenu : MonoBehaviour
     [SerializeField, Min(0.01f)] private float extraScaleMultiplier = 1f;
     [SerializeField, Min(0.01f)] private float minScale = 0.5f;
     [SerializeField, Min(0.01f)] private float maxScale = 10f;
-    [SerializeField, Min(1)] private int visibleRowCount = 9;
+    [SerializeField, Min(1)] private int visibleRowCount = 8;
     [SerializeField] private Vector2 listOffset = new(0f, 18f);
     [SerializeField] private Vector2 listSize = new(880f, 440f);
-    [SerializeField] private float rowHeight = 46f;
+    [SerializeField] private float rowHeight = 54f;
     [SerializeField] private float rowCheckX = -398f;
     [SerializeField] private float rowIconX = -342f;
     [SerializeField] private float rowTextX = 80f;
@@ -222,6 +222,10 @@ public sealed class AchievementsMenu : MonoBehaviour
         RectTransform detailRoot = CreatePanel("AchievementDetails", contentRoot, detailOffset, detailSize, new Color(0.20f, 0.18f, 0.11f, 0.92f), new Color(1f, 0.76f, 0.08f, 1f));
         detailIcon = CreateImage("DetailIcon", detailRoot, new Vector2(-360f, 0f), new Vector2(96f, 96f));
         detailTitleText = CreateText("DetailTitle", detailRoot, "", new Vector2(75f, 35f), new Vector2(700f, 38f), detailFontSize + 6, TextAlignmentOptions.Left);
+        detailTitleText.textWrappingMode = TextWrappingModes.NoWrap;
+        detailTitleText.enableAutoSizing = true;
+        detailTitleText.fontSizeMax = detailTitleText.fontSize;
+        detailTitleText.fontSizeMin = detailFontSize - 4;
         detailDescriptionText = CreateText("DetailDescription", detailRoot, "", new Vector2(75f, 2f), new Vector2(700f, 42f), detailFontSize - 2, TextAlignmentOptions.Left);
         detailUnlocksText = CreateText("DetailUnlocks", detailRoot, "", new Vector2(75f, -38f), new Vector2(700f, 34f), detailFontSize - 2, TextAlignmentOptions.Left);
     }
@@ -272,7 +276,7 @@ public sealed class AchievementsMenu : MonoBehaviour
 
         Image check = CreateImage("Check", rowRoot, new Vector2(rowCheckX, 0f), new Vector2(32f, 32f));
         check.preserveAspect = true;
-        Image icon = CreateImage("Icon", rowRoot, new Vector2(rowIconX, 0f), new Vector2(38f, 38f));
+        Image icon = CreateImage("Icon", rowRoot, new Vector2(rowIconX, 0f), new Vector2(48f, 48f));
         TextMeshProUGUI label = CreateText("Label", rowRoot, "", new Vector2(rowTextX, 0f), new Vector2(rowTextWidth, rowHeight - 4f), rowDescriptionFontSize, TextAlignmentOptions.Left);
 
         return new RowVisual
@@ -338,7 +342,7 @@ public sealed class AchievementsMenu : MonoBehaviour
 
             row.CheckImage.sprite = unlocked ? checkboxCheckedSprite : checkboxUncheckedSprite;
             row.CheckImage.color = Color.white;
-            row.Icon.sprite = entry.LoadIcon != null ? entry.LoadIcon() : null;
+            row.Icon.sprite = entry.LoadSmallIcon != null ? entry.LoadSmallIcon() : null;
             row.Icon.color = unlocked ? Color.white : new Color(0.52f, 0.52f, 0.52f, 0.9f);
             LocalizedTmpFontFallback.Apply(row.Label);
             row.Label.text = entry.Hint;

@@ -1271,6 +1271,29 @@ public partial class BombController : MonoBehaviour
         finally { twinOf = null; }
     }
 
+    // A bomb of a run that goes on: the same powers and what was left of its fuse.
+    internal bool ReturnRogueBomb(RogueSnapshot.Charge kept)
+    {
+        if (!kept.rogue) twinOf = null;
+        else
+        {
+            twinOf = new RogueBombs.Charge { first = (RogueBombs.Kind)kept.first, second = (RogueBombs.Kind)kept.second, Fused = kept.fused, player = playerId };
+            for (int i = 0; i < Mathf.Min(kept.levels.Length, twinOf.levels.Length); i++) twinOf.levels[i] = kept.levels[i];
+        }
+        GameObject placed;
+        try
+        {
+            if (!TryPlaceBombAtIgnoringInputLock(kept.place, out placed, consumeBomb: !kept.extra, playSfx: false,
+                trackOwnerBombTraversal: ((Vector2)transform.position - kept.place).sqrMagnitude < 1f)) return false;
+        }
+        finally { twinOf = null; }
+        if (!placed || !placed.TryGetComponent<Bomb>(out var bomb)) return false;
+        bomb.IsExtra = kept.extra;
+        if (kept.rogue && bomb.Rogue is { blast: { } blast }) (blast.crit, blast.solo) = (kept.crit, kept.solo);
+        if (kept.fuse > 0f) bomb.SetFuseSeconds(kept.fuse);
+        return true;
+    }
+
     // The button only wakes the bomb up. It blinks for a moment and then goes off.
     IEnumerator ArmRogueBomb(Bomb bomb)
     {

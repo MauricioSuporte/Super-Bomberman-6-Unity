@@ -822,10 +822,10 @@ MonoBehaviour:
   extraScaleMultiplier: 1
   minScale: 0.5
   maxScale: 10
-  visibleRowCount: 9
+  visibleRowCount: 8
   listOffset: {x: 0, y: 18}
   listSize: {x: 880, y: 440}
-  rowHeight: 46
+  rowHeight: 54
   rowCheckX: -398
   rowIconX: -342
   rowTextX: 80

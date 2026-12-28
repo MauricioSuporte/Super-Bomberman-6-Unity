@@ -6,7 +6,8 @@ Rodadas sem fim: o objetivo é chegar o mais longe possível. É um modo separad
 
 - Valem as regras do Normal Game: uma explosão tira uma vida, os blocos escondem itens e o que foi coletado fica para a rodada seguinte.
 - O jogo começa com o básico e uma vida. Quem cai volta na rodada seguinte com o que tinha ao entrar. A partida acaba quando todos caem.
-- O último inimigo cai sem aviso e sem som: o som do portal basta. O portal abre no centro da arena (ou na casa livre mais perto, longe de quem está em pé). O jogador recolhe os itens com calma e entra quando quiser. Não há dança nem apresentação: a tela apaga em 0,25 s e a próxima rodada já começa jogando. Em grupo, o primeiro a entrar leva todos. Quem entra fica preso no centro do portal, como no jogo normal.
+- O último inimigo cai sem aviso e sem som: o som do portal basta. O portal abre no centro da arena (ou na casa livre mais perto, longe de quem está em pé). O jogador recolhe os itens com calma e entra quando quiser. Entrar no portal faz o mesmo que no fim de uma fase do Normal Game: todos dançam, ninguém controla mais nada e a tela apaga em 3 s. Só a música de fim de fase não toca. A próxima rodada já começa jogando. Em grupo, o primeiro a entrar leva todos. Quem entra fica preso no centro do portal, como no jogo normal.
+- Depois de sofrer dano o jogador fica 140 quadros (2,33 s) sem poder ser atingido (`CharacterHealth.PlayerHitSeconds`, igual em todos os modos).
 - Cada rodada começa com 3 s de proteção: um inimigo rápido na mesma linha derrubava o jogador antes de ele olhar a sala.
 - O tempo corre até alguém entrar no portal, porque coletar itens também fortalece.
 - Morrer depois de vencer a rodada encerra a partida, mas a rodada conta.
@@ -40,6 +41,8 @@ No chão da arena 8 (`QuickRooms.Swamp`), nos dois modos, jogadores, montarias, 
 ## Recorde
 
 `EndlessRecord`, no perfil pessoal, guarda separadamente o melhor resultado sozinho e em grupo: rodadas vencidas e, no empate, o menor tempo. Online, cada jogador grava no próprio perfil.
+
+Vencer a rodada 30 libera o Bonsaber Bomber para todos da partida (`PersonalAchievementEvent.EndlessRoundWin`). Um recorde antigo de 30 rodadas ou mais já conta.
 
 ## Online
 

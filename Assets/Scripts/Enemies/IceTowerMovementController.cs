@@ -192,6 +192,7 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
     }
 
     public override bool SplitsOnDeath => miniIceTowerPrefab != null;
+    public override GameObject Pieces => miniIceTowerPrefab;
 
     protected override float GetDeathAnimationDuration() => SplitDeathSeconds;
 

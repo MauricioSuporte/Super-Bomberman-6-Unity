@@ -280,6 +280,12 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         return scratch.Count == 0 ? null : scratch.ToArray();
     }
 
+    // The same changes for the peers, who built the arena from its drawing.
+    internal void Share(Vector3Int[] path)
+    {
+        if (path is { Length: > 0 }) BombermanNetworkManager.SendBattleFeedback(Feedback, cell: default, value: 0f, direction: default, steps: (int)Act.Restore, path: path);
+    }
+
     void Restore(Vector3Int[] path)
     {
         if (path == null) return;

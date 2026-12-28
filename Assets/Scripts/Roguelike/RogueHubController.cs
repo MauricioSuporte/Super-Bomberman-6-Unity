@@ -43,6 +43,73 @@ public sealed class RogueHubController : RoguePages
     {
         Run();
         ShowGift();
+        FollowQuestion();
+    }
+
+    // ----- The run that was left -----
+
+    static string Where(RogueRoomName at) => $"{RogueText.Get("World" + (at.room / RogueRun.RoomsPerWorld + 1))} - {(at.stop == (int)RogueStop.Shop ? RogueText.Get("Shop") : RogueText.Get("Room", at.room % RogueRun.RoomsPerWorld + 1))} - {AdventureSession.FormatTime(at.seconds)}";
+
+    readonly struct RogueRoomName
+    {
+        public readonly int room, stop;
+        public readonly float seconds;
+        public RogueRoomName(int room, int stop, float seconds) => (this.room, this.stop, this.seconds) = (room, stop, seconds);
+    }
+
+    void GoOn(RogueSnapshot kept) => Leave(() =>
+    {
+        if (GameMusicController.Instance != null && !RogueRun.HubSong) GameMusicController.Instance.StopMusic();
+        if (RogueRun.Resume(kept, kept.state.players.ConvertAll(build => build.id))) { RogueRun.Load(); return; }
+        // Something in it no longer exists.
+        RogueSave.Abandon();
+        SceneManager.LoadScene(RogueRun.HubScene);
+    });
+
+    void AskNew()
+    {
+        var page = Open("NewRun", true);
+        ui.Window(page.root, new Rect(24f, 66f, 208f, 92f), StageUi.Dark);
+        ui.Label(page.root, new Rect(30f, 72f, 196f, 14f), RogueText.Get("NewRun"), 10f, TextAlignmentOptions.Center, StageUi.Focus);
+        ui.Label(page.root, new Rect(32f, 88f, 192f, 34f), RogueText.Get("LoseKept"), 7f, TextAlignmentOptions.Top, StageUi.Text, true);
+        page.Add(new Rect(32f, 128f, 92f, 24f), RogueText.Get("NewRun"), null, () => { RogueSave.Abandon(); Go(); }, StageUi.Bad, size: 8f);
+        page.SetFocus(page.Add(new Rect(132f, 128f, 92f, 24f), RogueText.Get("Back"), null, Close, size: 8f));
+    }
+
+    // In a room everybody sees the question, and its owner answers.
+    StagePage question;
+
+    void FollowQuestion()
+    {
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline || Assets.Scripts.Netcode.NetSync.IsServer && Application.isBatchMode) return;
+        var asked = Assets.Scripts.Netcode.BombermanNetworkManager.RogueAsked;
+        if (asked.open == (question != null)) return;
+        if (!asked.open)
+        {
+            while (pages.Contains(question)) Close();
+            question = null;
+            return;
+        }
+        question = OpenScreen("Title");
+        question.back = null;
+        var card = new Card(ui, question.root, new Rect(20f, 70f, 216f, 44f));
+        card.Say(RogueText.Get("KeptRun"), Where(new RogueRoomName(asked.room, asked.stop, asked.seconds)) + "\n" + RogueText.Get("KeptText"));
+        if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsRoomAdmin)
+        {
+            ui.Label(question.root, new Rect(20f, 134f, 216f, 14f), RogueText.Get("Waiting"), 7f, TextAlignmentOptions.Center, StageUi.Soft);
+            return;
+        }
+        bool sent = false;
+        void Answer(bool goOn)
+        {
+            if (sent) return;
+            sent = true;
+            if (!goOn && RogueSave.Read(RogueSave.Load(true)) is { } old) RogueRun.CountLate(old.state);
+            Mirror.NetworkClient.Send(new Assets.Scripts.Netcode.RogueRunAnswer { goOn = goOn });
+        }
+        var yes = question.Add(new Rect(20f, 128f, 104f, 26f), RogueText.Get("Continue"), RogueArt.Get(RogueArt.Mark.Portal), () => Answer(true), StageUi.Good, size: 8f);
+        question.Add(new Rect(132f, 128f, 104f, 26f), RogueText.Get("NewRun"), null, () => Answer(false), size: 8f);
+        question.SetFocus(yes);
     }
 
     // The selection of a room is the same as in the other modes. What a character does here goes under it.
@@ -72,6 +139,24 @@ public sealed class RogueHubController : RoguePages
         OpenWorkshopNext = false;
         curtain.gameObject.SetActive(false);
         ui.Fit();
+        if (Assets.Scripts.Netcode.NetSync.IsServer)
+        {
+            var team = new List<int>();
+            GameSession.Instance.GetActivePlayerIds(team);
+            RogueSnapshot kept = null;
+            yield return Assets.Scripts.Netcode.BombermanNetworkManager.ServerOfferRogueRun(team, run => kept = run);
+            if (SceneManager.GetActiveScene() != gameObject.scene || Leaving) yield break;
+            if (kept != null)
+            {
+                Assets.Scripts.Netcode.BombermanNetworkManager.ServerUseFaces(kept);
+                if (RogueRun.Resume(kept, team))
+                {
+                    BomberSkinSelectMenu.PendingModeScene = null;
+                    RogueRun.Load();
+                    yield break;
+                }
+            }
+        }
         var frames = new MenuBackgroundFrames().CharacterSelect(MenuBackgroundStyle.Roguelike);
         yield return BomberSkinSelectMenu.OpenModeSelection(RogueRun.HubScene, ui.root, null, frames, () => { }, () => { });
         curtain.color = Color.black;
@@ -203,7 +288,17 @@ public sealed class RogueHubController : RoguePages
                 card.Say(item?.Name ?? "", item?.Description ?? "");
             };
         }
-        var go = page.Add(new Rect(12f, 147f, 114f, 26f), RogueText.Get("Play"), RogueArt.Get(RogueArt.Mark.Portal), Go, StageUi.Good, size: 9f);
+        // A run that was left comes first. It needs a row of its own.
+        var kept = RogueSave.Kept();
+        float high = kept != null ? 19f : 26f, second = kept != null ? 167f : 147f, third = kept != null ? 188f : 178f;
+        StageWidget goOn = null;
+        if (kept != null)
+        {
+            goOn = page.Add(new Rect(12f, 146f, 114f, 19f), RogueText.Get("Continue"), RogueArt.Get(RogueArt.Mark.Portal), () => GoOn(kept), StageUi.Good, size: 8f);
+            goOn.focused = () => card.Say(RogueText.Get("KeptRun") + ": " + RogueText.Get("Players", kept.state.players.Count), Where(new RogueRoomName(kept.state.room, kept.state.stop, kept.state.seconds)) + "\n" + RogueText.Get("KeptText"));
+        }
+        var go = kept != null ? page.Add(new Rect(130f, 146f, 114f, 19f), RogueText.Get("NewRun"), null, AskNew, size: 8f)
+            : page.Add(new Rect(12f, 147f, 114f, 26f), RogueText.Get("Play"), RogueArt.Get(RogueArt.Mark.Portal), Go, StageUi.Good, size: 9f);
         // What a player gets out of the next run is the best reason to start it.
         go.focused = () =>
         {
@@ -211,11 +306,11 @@ public sealed class RogueHubController : RoguePages
             if (item != null) card.Say(RogueText.Get("Next") + ": " + item.Name, RogueText.Unlock(item.unlock, Mine.tally));
             else card.Say(RogueText.Get("Play"), "");
         };
-        var count = page.Add(new Rect(130f, 147f, 114f, 26f), RogueText.Get("Players", players), null, () => players = players % MostPlayers + 1, refresh: widget => widget.label.text = RogueText.Get("Players", players), size: 8f);
+        var count = page.Add(new Rect(kept != null ? 12f : 130f, second, kept != null ? 232f : 114f, high), RogueText.Get("Players", players), null, () => players = players % MostPlayers + 1, refresh: widget => widget.label.text = RogueText.Get("Players", players), size: 8f);
         count.focused = () => card.Say(RogueText.Get("Players", players), "");
-        page.Add(new Rect(12f, 178f, 114f, 24f), RogueText.Get("Workshop"), RogueArt.Get(RogueArt.Mark.Hammer), OpenWorkshop, size: 8f);
-        page.Add(new Rect(130f, 178f, 114f, 24f), RogueText.Get("Collection"), RogueArt.Get(RogueArt.Mark.Book), () => OpenCollection(0), size: 8f);
-        page.SetFocus(go);
+        page.Add(new Rect(12f, third, 114f, kept != null ? 19f : 24f), RogueText.Get("Workshop"), RogueArt.Get(RogueArt.Mark.Hammer), OpenWorkshop, size: 8f);
+        page.Add(new Rect(130f, third, 114f, kept != null ? 19f : 24f), RogueText.Get("Collection"), RogueArt.Get(RogueArt.Mark.Book), () => OpenCollection(0), size: 8f);
+        page.SetFocus(goOn ?? go);
     }
 
     void Go() => Leave(() =>

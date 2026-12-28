@@ -114,6 +114,10 @@ def main():
     s.add(.85, kick(), .9).add(.85, crash(), .35).add(.85, brass([55, 60, 64, 67, 72, 76], .8, 3200), 1)
     for i, k in enumerate((96, 100, 103)): s.add(.9 + i * .08, bell(k), .45, .4 * (-1) ** i)
     s.save("Revive")
+    # Other doors: the air turns around twice, small steps tumble down and up again, and it stops on a question that is answered.
+    s = Sound(1.2); s.add(0, sweep(5000, 700, .26, 1.2), .5, -.6).add(.2, sweep(700, 7000, .3, 1.6), .5, .6)
+    for i, k in enumerate((88, 83, 79, 76, 79, 83, 88)): s.add(i * .055, pluck(k), .55, .7 * (-1) ** i).add(i * .055, bell(k), .16, -.7 * (-1) ** i)
+    s.add(.42, kick(), .6).add(.42, spark(91), .7, -.3).add(.54, spark(96), .8, .3).add(.54, bell(100), .3); s.save("Reroll")
 
 
 if __name__ == "__main__":

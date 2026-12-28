@@ -21,7 +21,7 @@ namespace Assets.Scripts.Netcode
         public int[] players;
         public string[] names, spectatorNames;
         public int spectatorLimit;
-        public byte[] characterUnlocks;
+        public ushort[] characterUnlocks;
         public OnlineRoomMode mode;
         public string settings;
         public string menu;
@@ -83,7 +83,7 @@ namespace Assets.Scripts.Netcode
     }
 
     public struct OnlineConfigureRoomMessage : NetworkMessage { public string ownerSave; public int bossDifficulty; }
-    public struct PersonalRosterChanged : NetworkMessage { public byte mask, rogue; }
+    public struct PersonalRosterChanged : NetworkMessage { public ushort mask, rogue; }
     public struct OnlineLeaveRoomMessage : NetworkMessage { }
 
     public struct OnlinePauseMessage : NetworkMessage
@@ -109,11 +109,11 @@ namespace Assets.Scripts.Netcode
         internal static void PrepareClientRoom(OnlineRoomMode mode) => RoomMode = mode;
         static int roomPlayerLimit;
         public static int RoomCapacity => roomPlayerLimit >= 2 ? Mathf.Min(roomPlayerLimit, OnlineRoomRules.Capacity(RoomMode)) : OnlineRoomRules.Capacity(RoomMode);
-        static byte[] roomCharacterUnlocks = Array.Empty<byte>();
+        static ushort[] roomCharacterUnlocks = Array.Empty<ushort>();
         public static bool CanChooseCharacter(int playerId, BomberCharacter character)
         {
             int index = Array.IndexOf(RoomPlayers, playerId);
-            byte mask = index >= 0 && index < roomCharacterUnlocks.Length ? roomCharacterUnlocks[index] : (byte)0;
+            ushort mask = index >= 0 && index < roomCharacterUnlocks.Length ? roomCharacterUnlocks[index] : (ushort)0;
             return UnlockProgress.CanSelectWithMask(character, mask);
         }
 
@@ -253,6 +253,7 @@ namespace Assets.Scripts.Netcode
             });
             NetworkServer.RegisterHandler<OnlineLobbySlotRequest>(ChangeLobbySlot);
             NetworkServer.RegisterHandler<RogueChoice>(HandleRogueChoice);
+            InitializeRogueSaveServer();
             NetworkServer.RegisterHandler<DebugItemRequest>(HandleDebugItems);
             NetworkServer.RegisterHandler<OnlineConfigureRoomMessage>((connection, message) =>
             {
@@ -334,7 +335,7 @@ namespace Assets.Scripts.Netcode
             bool presenceChanged = RoomPlayers.Length != (message.players?.Length ?? 0) ||
                 RoomAdminPlayerId != message.adminPlayerId || RoomMode != message.mode;
             RoomPlayers = message.players ?? Array.Empty<int>();
-            roomCharacterUnlocks = message.characterUnlocks ?? Array.Empty<byte>();
+            roomCharacterUnlocks = message.characterUnlocks ?? Array.Empty<ushort>();
             RoomSpectators = message.spectatorNames ?? Array.Empty<string>();
             RoomSpectatorLimit = message.spectatorLimit;
             RoomPlayerNames = message.names ?? Array.Empty<string>();
@@ -581,7 +582,7 @@ namespace Assets.Scripts.Netcode
             RoomPlayers = new List<int>(playerIdByConnection.Values).ToArray();
             Array.Sort(RoomPlayers);
             RoomPlayerNames = new string[RoomPlayers.Length];
-            roomCharacterUnlocks = new byte[RoomPlayers.Length];
+            roomCharacterUnlocks = new ushort[RoomPlayers.Length];
             if (authenticator is OnlineVersionAuthenticator names)
                 foreach (var connection in playerIdByConnection)
                 {
@@ -772,7 +773,7 @@ namespace Assets.Scripts.Netcode
             RoomCompleted = false; CompletedRunTime = 0;
             RoomAdminPlayerId = 0;
             DedicatedRoom = false;
-            roomCharacterUnlocks = Array.Empty<byte>();
+            roomCharacterUnlocks = Array.Empty<ushort>();
             RoomPlayers = Array.Empty<int>(); RoomPlayerNames = Array.Empty<string>();
             roomPlayerLimit = 0;
             RoomSpectators = Array.Empty<string>(); RoomSpectatorLimit = 0;

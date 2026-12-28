@@ -12,6 +12,7 @@ public static class SkinUnlockHintCatalog
             "BigBomber" => text.HintClearBossRushNightmare,
             "Bookworm" => text.HintClearBossRushHardUnder10,
             "GrampaBomber" => text.HintClearBossRushEasy,
+            "BonsaberBomber" => text.HintEndlessRound30,
             "CossackBomber" => text.HintClearNormalHardcore,
             _ => string.Empty
         };

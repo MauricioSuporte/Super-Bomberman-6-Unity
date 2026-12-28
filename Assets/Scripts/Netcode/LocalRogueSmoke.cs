@@ -64,7 +64,7 @@ namespace Assets.Scripts.Netcode
                 yield return Until(() => Ready(now), 40f, "room " + room);
                 yield return new WaitForSecondsRealtime(2f);
                 Say($"server room={room} foes={RogueFoeBody.All.Count}");
-                if (room == 1) yield return FallOnce();
+                if (room == 1) { yield return LeaveAndGoOn(); yield return FallOnce(); }
                 float end = Time.realtimeSinceStartup + 25f;
                 while (RogueRun.State.Phase == RoguePhase.Fight && Time.realtimeSinceStartup < end)
                 {
@@ -129,6 +129,36 @@ namespace Assets.Scripts.Netcode
             Say("server done");
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit(0);
+        }
+
+        // The whole room leaves in the middle of a fight. The machine of the owner keeps the run, and it goes on from there.
+        IEnumerator LeaveAndGoOn()
+        {
+            static string Brief(RogueSnapshot moment)
+            {
+                var people = moment.people.ConvertAll(person => $"{person.id}:{person.life}:{person.bombs}:{person.fire}:{person.character}:{person.skin}:{person.place}");
+                var foes = moment.foes.ConvertAll(foe => $"{foe.kind}:{foe.life}/{foe.full}+{foe.armor}");
+                foes.Sort(StringComparer.Ordinal);
+                return string.Join(";", people) + "|" + string.Join(";", foes) + "|" + Hash(string.Join(",", Array.ConvertAll(moment.blocks, one => one > 0))) + "|" + moment.coins.Count + "|" +
+                    string.Join(";", moment.state.players.ConvertAll(JsonUtility.ToJson));
+            }
+            foreach (var build in RogueRun.State.players) RogueDirector.Body(build.id).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(5f);
+            foreach (var foe in RogueFoeBody.All) if (foe.Movement) foe.Movement.speed = 0f;
+            RogueFoeBody.All[0].Hurt(3);
+            RogueDirector.Instance.DropCoin(BattleArenaLayout.CellCenter(6, 5), 3f);
+            GamePauseController.Instance.WaitInPause();
+            yield return new WaitForSecondsRealtime(0.5f);
+            string was = Brief(RogueDirector.Instance.Portray());
+            int seed = RogueRun.State.seed, room = RogueRun.State.room;
+            RogueRun.Leave();
+            yield return Until(() => !RogueRun.Active && SceneManager.GetActiveScene().name == RogueRun.HubScene, 20f, "hub of the kept run");
+            yield return Until(() => Ready(room) && GamePauseController.IsPaused, 60f, "kept run");
+            string now = Brief(RogueDirector.Instance.Portray());
+            Say($"server return same={now == was} seed={RogueRun.State.seed == seed}");
+            if (now != was) Say($"before {was}\nafter {now}");
+            yield return new WaitForSecondsRealtime(2f);
+            GamePauseController.ForceUnpause();
+            yield return new WaitForSecondsRealtime(1f);
         }
 
         // Each of them falls once with a second life, so both see their own and that of the other.
@@ -229,6 +259,8 @@ namespace Assets.Scripts.Netcode
                 yield return Until(() => EndlessRun.Active && EndlessDirector.Instance && EndlessDirector.Instance.Fighting, 40f, "last round");
                 yield return new WaitForSecondsRealtime(2f);
                 Say("server party falls");
+                // The first game pays round 29 and the second one round 30, so the prize of a long game is seen in a short check.
+                EndlessRun.Reward(PersonalAchievementEvent.BonsaberRound - 1 + run);
                 EndlessRun.Fail(0);
                 if (run == 0) yield return Until(() => EndlessRun.Active && EndlessRun.State.seed != seed && RoundReady(0), 40f, "second run");
             }
@@ -277,7 +309,7 @@ namespace Assets.Scripts.Netcode
                 if (state.Phase != EndlessPhase.Lost) continue;
                 runs++;
                 yield return new WaitForSecondsRealtime(3f);
-                Say($"client result counted={EndlessRun.Counted} best={EndlessRun.Own.team} runs={EndlessRun.Own.runs}");
+                Say($"client result counted={EndlessRun.Counted} best={EndlessRun.Own.team} runs={EndlessRun.Own.runs} bonsaber={(global::SaveSystem.PersonalProfile.unlockedCharacters.Contains("BonsaberBomber"))}");
                 Shoot("result" + runs);
                 yield return new WaitForSecondsRealtime(1f);
                 if (BombermanNetworkManager.IsRoomAdmin) NetworkClient.Send(new RogueChoice { again = runs == 1 });
@@ -308,9 +340,28 @@ namespace Assets.Scripts.Netcode
             }
         }
 
+        // Everybody sees the question, the owner answers it. Afterwards the room waits in the pause.
+        IEnumerator ReportReturn()
+        {
+            while (!BombermanNetworkManager.RogueAsked.open) yield return null;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Say($"client question room={BombermanNetworkManager.RogueAsked.room} owner={BombermanNetworkManager.IsRoomAdmin} kept={RogueSave.Load(true).Length > 0}");
+            Shoot("question");
+            yield return new WaitForSecondsRealtime(0.5f);
+            if (BombermanNetworkManager.IsRoomAdmin) NetworkClient.Send(new RogueRunAnswer { goOn = true });
+            while (!GamePauseController.IsPaused || !RogueRun.Active) yield return null;
+            yield return new WaitForSecondsRealtime(1f);
+            Say($"client back room={RogueRun.State.room} paused={GamePauseController.IsPaused} question={BombermanNetworkManager.RogueAsked.open}");
+            Shoot("back");
+            while (RogueRun.Active && RogueRun.State.Phase != RoguePhase.Lost) yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+            Say($"client kept={RogueSave.Load(true).Length > 0}");
+        }
+
         IEnumerator Report()
         {
             StartCoroutine(ReportRise());
+            StartCoroutine(ReportReturn());
             int runs = 0;
             bool answered = false;
             while (true)

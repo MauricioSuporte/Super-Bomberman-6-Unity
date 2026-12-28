@@ -33,42 +33,12 @@ public class UnlockToastPresenter : MonoBehaviour
     private readonly float queueGapDuration = 0.05f;
     private readonly float unlockSfxDebounceSeconds = 0.20f;
 
-    [Header("Dynamic Scale (Pixel Perfect friendly)")]
-    [SerializeField] bool dynamicScale = true;
-    [SerializeField] int referenceWidth = 256;
-    [SerializeField] int referenceHeight = 224;
-    [SerializeField] bool useIntegerUpscale = true;
-    [SerializeField, Min(1)] int designUpscale = 4;
-    [SerializeField, Min(0.01f)] float extraScaleMultiplier = 1f;
-    [SerializeField, Min(0.01f)] float minScale = 0.5f;
-    [SerializeField, Min(0.01f)] float maxScale = 10f;
-
-    [Header("Toast Design Size")]
-    [SerializeField, Min(1)] float baseToastWidthAtDesign = 160f;
-    [SerializeField, Min(1)] float baseToastHeightAtDesign = 48f;
-    [SerializeField] Vector2 anchoredOffsetAtDesign = new(-8f, -8f);
-
-    [Header("Toast Extra Scaling")]
-    [SerializeField, Min(0.5f)] float toastScaleMultiplier = 1.75f;
-    [SerializeField, Min(0.5f)] float textScaleMultiplier = 1.10f;
-    [SerializeField, Range(0.20f, 0.90f)] float maxToastWidthPercentOfRoot = 0.70f;
-
-    [Header("Layout")]
-    [SerializeField, Min(1)] float baseLeftPadding = 8f;
-    [SerializeField, Min(1)] float baseRightPadding = 8f;
-    [SerializeField, Min(1)] float baseTopPadding = 8f;
-    [SerializeField, Min(1)] float baseBottomPadding = 8f;
-    [SerializeField, Min(1)] float baseIconSize = 32f;
-    [SerializeField, Min(0)] float baseGapAfterIcon = 8f;
-    [SerializeField, Min(0)] float baseTextVerticalOffset = 0f;
-    [SerializeField, Min(1)] int baseTitleFontSizeAtDesign = 16;
-    [SerializeField, Min(1)] int baseSubtitleFontSizeAtDesign = 12;
-    [SerializeField, Min(0)] float baseLineSpacing = 2f;
-    [SerializeField, Min(0)] float baseSafetyRightPadding = 6f;
-
-    [Header("TMP Auto Size")]
-    [SerializeField, Range(0.4f, 1f)] float titleMinScaleRatio = 0.72f;
-    [SerializeField, Range(0.4f, 1f)] float subtitleMinScaleRatio = 0.78f;
+    // Everything is measured in pixels of the game (256 x 224) and then scaled like the picture itself:
+    // sharp pixels, proportional or stretched, whatever the video settings ask for.
+    const float Width = 160f, Height = 48f, Margin = 6f;
+    const float IconLeft = 8f, IconSize = 32f, TextLeft = 46f, TextRight = 9f;
+    const float TitleTop = 9f, TitleHeight = 10f, SubtitleTop = 20f, SubtitleHeight = 20f;
+    const float TitleSize = 8f, SubtitleSize = 7f, SmallestText = 4.5f;
 
     [Header("Colors")]
     [SerializeField] Color backgroundColor = new(1f, 1f, 1f, 1f);
@@ -76,10 +46,8 @@ public class UnlockToastPresenter : MonoBehaviour
     [SerializeField] Color titleColor = new(0.98f, 0.90f, 0.36f, 1f);
     [SerializeField] Color subtitleColor = new(0.45f, 0.87f, 1f, 1f);
     [SerializeField] Color outlineColor = new(0.11f, 0.11f, 0.11f, 1f);
-    [SerializeField, Range(0f, 1f)] float outlineWidth = 0.22f;
+    [SerializeField, Range(0f, 1f)] float outlineWidth = 0f; // The panel is dark. An outline swallows the thin strokes of the Japanese letters.
 
-    RectTransform targetRoot;
-    RectTransform persistentCanvasRoot;
     RectTransform toastRoot;
     Image backgroundImage;
     Image iconImage;
@@ -98,13 +66,8 @@ public class UnlockToastPresenter : MonoBehaviour
     readonly Queue<ToastRequest> queue = new();
     Coroutine playRoutine;
 
-    float lastUiScale = -999f;
-    int lastBaseScaleInt = -999;
-    Rect lastCamPixelRect;
-    Rect lastCamViewportRect;
-    Vector2 lastRootSize = new(float.MinValue, float.MinValue);
-
-    readonly Vector3[] targetWorldCorners = new Vector3[4];
+    Rect viewport;
+    Vector3 scale = Vector3.one;
 
     sealed class ToastRequest
     {
@@ -117,7 +80,6 @@ public class UnlockToastPresenter : MonoBehaviour
     {
         if (instanceInScene != null && instanceInScene.gameObject != null)
         {
-            instanceInScene.RefreshTargetRoot();
             instanceInScene.EnsureBuilt();
             SLog($"EnsureInScene | reused cached instance | activeInHierarchy={instanceInScene.gameObject.activeInHierarchy}");
             return;
@@ -127,7 +89,6 @@ public class UnlockToastPresenter : MonoBehaviour
         if (existing != null)
         {
             instanceInScene = existing;
-            instanceInScene.RefreshTargetRoot();
             instanceInScene.EnsureBuilt();
             SLog($"EnsureInScene | found existing presenter | activeInHierarchy={instanceInScene.gameObject.activeInHierarchy}");
             return;
@@ -262,12 +223,6 @@ public class UnlockToastPresenter : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
 
-        lastUiScale = -999f;
-        lastBaseScaleInt = -999;
-        lastCamPixelRect = default;
-        lastCamViewportRect = default;
-        lastRootSize = new Vector2(float.MinValue, float.MinValue);
-
         EnsureBuilt();
         HideImmediatelyIfIdle();
         SLog("OnEnable");
@@ -300,8 +255,7 @@ public class UnlockToastPresenter : MonoBehaviour
 
     void Update()
     {
-        RefreshTargetRootIfNeeded();
-        ApplyRectScaleIfNeeded();
+        Fit();
     }
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -309,9 +263,7 @@ public class UnlockToastPresenter : MonoBehaviour
         if (this == null)
             return;
 
-        RefreshTargetRoot();
         EnsureBuilt();
-        ApplyRectScaleIfNeeded(force: true);
         HideImmediatelyIfIdle();
 
         SLog($"OnSceneLoaded | scene={scene.name} | mode={mode}");
@@ -378,7 +330,6 @@ public class UnlockToastPresenter : MonoBehaviour
 
             SLog($"PlayQueue dequeue | title={request.Title} | remaining={queue.Count}");
 
-            RefreshTargetRoot();
             EnsureBuilt();
             ApplyToast(request);
 
@@ -458,7 +409,7 @@ public class UnlockToastPresenter : MonoBehaviour
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = false;
 
-        ApplyRectScaleIfNeeded(force: true);
+        Fit();
         toastRoot.anchoredPosition = GetHiddenPosition();
 
         SLog($"ApplyToast | title={titleText.text} | subtitle={subtitleText.text} | iconEnabled={iconImage.enabled} | toastSize={(toastRoot != null ? toastRoot.sizeDelta.ToString() : "null")} | hiddenPos={toastRoot.anchoredPosition}");
@@ -528,10 +479,6 @@ public class UnlockToastPresenter : MonoBehaviour
     void EnsureBuilt()
     {
         EnsurePersistentCanvas();
-        RefreshTargetRoot();
-
-        RectTransform rootRect = transform as RectTransform;
-        ApplyRootStretch(rootRect);
 
         transform.SetAsLastSibling();
 
@@ -598,10 +545,11 @@ public class UnlockToastPresenter : MonoBehaviour
         backgroundImage.type = bgSprite != null ? Image.Type.Sliced : Image.Type.Simple;
         backgroundImage.color = backgroundColor;
 
-        ApplyRectScaleIfNeeded(force: true);
+        Arrange();
+        Fit();
         HideImmediatelyIfIdle();
 
-        SLog($"EnsureBuilt | targetRoot={(targetRoot != null ? targetRoot.name : "null")} | fontLoaded={(fontAsset != null)} | bgLoaded={(bgSprite != null)}");
+        SLog($"EnsureBuilt | fontLoaded={(fontAsset != null)} | bgLoaded={(bgSprite != null)}");
     }
 
     void EnsurePersistentCanvas()
@@ -648,8 +596,6 @@ public class UnlockToastPresenter : MonoBehaviour
             selfRt.anchoredPosition = Vector2.zero;
             selfRt.localScale = Vector3.one;
         }
-
-        persistentCanvasRoot = transform as RectTransform;
 
         SLog("EnsurePersistentCanvas | configured persistent overlay canvas on presenter root");
     }
@@ -719,10 +665,12 @@ public class UnlockToastPresenter : MonoBehaviour
         }
 
         text.raycastTarget = false;
-        text.alignment = TextAlignmentOptions.Left;
-        text.textWrappingMode = TextWrappingModes.Normal;
+        text.alignment = isTitle ? TextAlignmentOptions.Left : TextAlignmentOptions.TopLeft;
+        text.textWrappingMode = isTitle ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
         text.overflowMode = TextOverflowModes.Overflow;
         text.enableAutoSizing = true;
+        text.fontSizeMax = isTitle ? TitleSize : SubtitleSize;
+        text.fontSizeMin = SmallestText;
         text.color = isTitle ? titleColor : subtitleColor;
         LocalizedTmpFontFallback.Apply(text);
 
@@ -742,32 +690,6 @@ public class UnlockToastPresenter : MonoBehaviour
 
         if (mat.HasProperty("_OutlineWidth"))
             mat.SetFloat("_OutlineWidth", outlineWidth);
-    }
-
-    void RefreshTargetRoot()
-    {
-        targetRoot = FindTargetRoot();
-    }
-
-    void RefreshTargetRootIfNeeded()
-    {
-        if (targetRoot == null || !targetRoot.gameObject.scene.isLoaded)
-        {
-            RefreshTargetRoot();
-            ApplyRectScaleIfNeeded(force: true);
-            HideImmediatelyIfIdle();
-            SLog($"RefreshTargetRootIfNeeded | currentRoot={(targetRoot != null ? targetRoot.name : "null")}");
-            return;
-        }
-
-        Vector2 rootSize = targetRoot.rect.size;
-        if (rootSize != lastRootSize)
-        {
-            lastRootSize = rootSize;
-            ApplyRectScaleIfNeeded(force: true);
-            HideImmediatelyIfIdle();
-            SLog($"RefreshTargetRootIfNeeded | root size changed to {rootSize}");
-        }
     }
 
     static UnlockToastPresenter FindAnyPresenter()
@@ -791,291 +713,47 @@ public class UnlockToastPresenter : MonoBehaviour
         return first;
     }
 
-    static RectTransform FindTargetRoot()
+    void Fit()
     {
-        GameObject safeFrameGo = GameObject.Find("SafeFrame4x3");
-        if (safeFrameGo != null &&
-            safeFrameGo.activeInHierarchy &&
-            safeFrameGo.TryGetComponent<RectTransform>(out RectTransform safeFrameRt))
-        {
-            SLog("FindTargetRoot | using active SafeFrame4x3");
-            return safeFrameRt;
-        }
-
-        UICameraViewportFitter[] fitters = FindObjectsByType<UICameraViewportFitter>(FindObjectsInactive.Include);
-        for (int i = 0; i < fitters.Length; i++)
-        {
-            if (fitters[i] == null || !fitters[i].gameObject.activeInHierarchy)
-                continue;
-
-            RectTransform rt = fitters[i].transform as RectTransform;
-            if (rt != null && rt.gameObject.activeInHierarchy)
-            {
-                SLog($"FindTargetRoot | using active UICameraViewportFitter root={rt.name}");
-                return rt;
-            }
-        }
-
-        SLog("FindTargetRoot | no scene safe root found, using overlay canvas");
-        return null;
-    }
-
-    Rect GetMainCameraViewportRect()
-    {
-        Camera cam = Camera.main;
-        if (cam == null)
-            return new Rect(0f, 0f, 1f, 1f);
-
-        return cam.rect;
-    }
-
-    Rect GetMainCameraPixelRect()
-    {
-        Camera cam = Camera.main;
-        if (cam == null)
-            return new Rect(0f, 0f, Screen.width, Screen.height);
-
-        return cam.pixelRect;
-    }
-
-    Rect GetTargetScreenRect()
-    {
-        if (targetRoot != null)
-        {
-            targetRoot.GetWorldCorners(targetWorldCorners);
-
-            Vector3 bl = RectTransformUtility.WorldToScreenPoint(null, targetWorldCorners[0]);
-            Vector3 tr = RectTransformUtility.WorldToScreenPoint(null, targetWorldCorners[2]);
-
-            Rect rect = Rect.MinMaxRect(bl.x, bl.y, tr.x, tr.y);
-            return rect;
-        }
-
-        return GetMainCameraPixelRect();
-    }
-
-    float UiScale
-    {
-        get
-        {
-            float canvasScale = 1f;
-            if (persistentCanvas != null)
-                canvasScale = Mathf.Max(0.01f, persistentCanvas.scaleFactor);
-
-            if (!dynamicScale)
-            {
-                float fallback = 1f / canvasScale;
-                lastBaseScaleInt = -1;
-                lastUiScale = fallback;
-                return fallback;
-            }
-
-            float usedW;
-            float usedH;
-
-            if (targetRoot != null)
-            {
-                Vector2 rootSize = targetRoot.rect.size;
-                usedW = Mathf.Max(1f, rootSize.x);
-                usedH = Mathf.Max(1f, rootSize.y);
-            }
-            else
-            {
-                Rect camPixelRect = GetMainCameraPixelRect();
-                usedW = camPixelRect.width;
-                usedH = camPixelRect.height;
-            }
-
-            float sx = usedW / Mathf.Max(1f, referenceWidth);
-            float sy = usedH / Mathf.Max(1f, referenceHeight);
-            float baseScaleRaw = Mathf.Min(sx, sy);
-
-            float baseScaleForUi = useIntegerUpscale ? Mathf.Round(baseScaleRaw) : baseScaleRaw;
-            if (baseScaleForUi < 1f)
-                baseScaleForUi = 1f;
-
-            int baseScaleInt = Mathf.Max(1, Mathf.RoundToInt(baseScaleForUi));
-
-            float normalized = baseScaleInt / Mathf.Max(1f, designUpscale);
-            float ui = normalized * Mathf.Max(0.01f, extraScaleMultiplier);
-
-            ui /= canvasScale;
-            ui = Mathf.Clamp(ui, minScale, maxScale);
-
-            lastBaseScaleInt = baseScaleInt;
-            lastUiScale = ui;
-
-            return ui;
-        }
-    }
-
-    int TextS(int baseSize)
-    {
-        return Mathf.Clamp(Mathf.RoundToInt(baseSize * UiScale * textScaleMultiplier), 8, 300);
-    }
-
-    float ToastPx(float basePx)
-    {
-        return Mathf.Round(basePx * UiScale * toastScaleMultiplier);
-    }
-
-    float TextPx(float basePx)
-    {
-        return Mathf.Round(basePx * UiScale * textScaleMultiplier);
-    }
-
-    void ApplyRootStretch(RectTransform rootRect)
-    {
-        if (rootRect == null)
+        if (toastRoot == null)
             return;
 
-        rootRect.anchorMin = Vector2.zero;
-        rootRect.anchorMax = Vector2.one;
-        rootRect.pivot = new Vector2(0.5f, 0.5f);
-        rootRect.offsetMin = Vector2.zero;
-        rootRect.offsetMax = Vector2.zero;
-        rootRect.anchoredPosition = Vector2.zero;
-        rootRect.localScale = Vector3.one;
-    }
+        Rect next = PixelPerfectViewport.ResolveFinalPixelRect(Camera.main);
+        if (next.width < 1f || next.height < 1f)
+            next = new Rect(0f, 0f, Screen.width, Screen.height);
 
-    void ApplyRectScaleIfNeeded(bool force = false)
-    {
-        if (toastRoot == null || backgroundImage == null || iconImage == null || titleText == null || subtitleText == null)
+        Vector3 nextScale = PixelPerfectViewport.ResolveUiScale(next.size, SaveSystem.GetVideoSettings().displayMode);
+        if (next == viewport && nextScale == scale)
             return;
 
-        Rect camPixelRect = GetMainCameraPixelRect();
-        Rect camViewportRect = GetMainCameraViewportRect();
-        float uiScale = UiScale;
-        Vector2 rootSize = targetRoot != null ? targetRoot.rect.size : new Vector2(Screen.width, Screen.height);
-
-        bool changed =
-            force ||
-            camPixelRect != lastCamPixelRect ||
-            camViewportRect != lastCamViewportRect ||
-            Mathf.Abs(lastUiScale - uiScale) > 0.001f ||
-            rootSize != lastRootSize;
-
-        if (!changed)
-            return;
-
-        lastCamPixelRect = camPixelRect;
-        lastCamViewportRect = camViewportRect;
-        lastRootSize = rootSize;
-
-        ApplyRootStretch(transform as RectTransform);
-
-        float left = ToastPx(baseLeftPadding);
-        float right = ToastPx(baseRightPadding + baseSafetyRightPadding);
-        float top = ToastPx(baseTopPadding);
-        float bottom = ToastPx(baseBottomPadding);
-        float iconSize = ToastPx(baseIconSize);
-        float gap = ToastPx(baseGapAfterIcon);
-        float textOffsetY = TextPx(baseTextVerticalOffset);
-        float lineSpacing = TextPx(baseLineSpacing);
-
-        int titleMaxSize = TextS(baseTitleFontSizeAtDesign);
-        int subtitleMaxSize = TextS(baseSubtitleFontSizeAtDesign);
-
-        titleText.enableAutoSizing = true;
-        titleText.fontSizeMax = titleMaxSize;
-        titleText.fontSizeMin = Mathf.Max(8, Mathf.RoundToInt(titleMaxSize * titleMinScaleRatio));
-        titleText.textWrappingMode = TextWrappingModes.Normal;
-        titleText.overflowMode = TextOverflowModes.Overflow;
-
-        subtitleText.enableAutoSizing = true;
-        subtitleText.fontSizeMax = subtitleMaxSize;
-        subtitleText.fontSizeMin = Mathf.Max(8, Mathf.RoundToInt(subtitleMaxSize * subtitleMinScaleRatio));
-        subtitleText.textWrappingMode = TextWrappingModes.Normal;
-        subtitleText.overflowMode = TextOverflowModes.Overflow;
-
-        float minWidth = ToastPx(baseToastWidthAtDesign);
-        float minHeight = ToastPx(baseToastHeightAtDesign);
-
-        float maxWidthFromRoot = rootSize.x > 0f
-            ? Mathf.Floor(rootSize.x * maxToastWidthPercentOfRoot)
-            : minWidth;
-
-        if (maxWidthFromRoot < minWidth)
-            maxWidthFromRoot = minWidth;
-
-        float availableTextWidthAtMax = Mathf.Max(16f, maxWidthFromRoot - left - iconSize - gap - right);
-
-        float measureHeight = Mathf.Max(200f, rootSize.y > 0f ? rootSize.y : 200f);
-        titleText.rectTransform.sizeDelta = new Vector2(availableTextWidthAtMax, measureHeight);
-        subtitleText.rectTransform.sizeDelta = new Vector2(availableTextWidthAtMax, measureHeight);
-
-        titleText.ForceMeshUpdate();
-        subtitleText.ForceMeshUpdate();
-
-        float preferredTextWidth = Mathf.Max(titleText.preferredWidth, subtitleText.preferredWidth);
-        float contentWidth = left + iconSize + gap + preferredTextWidth + right;
-        float finalWidth = Mathf.Clamp(Mathf.Ceil(contentWidth), minWidth, maxWidthFromRoot);
-        float finalTextWidth = Mathf.Max(16f, finalWidth - left - iconSize - gap - right);
-
-        titleText.rectTransform.sizeDelta = new Vector2(finalTextWidth, measureHeight);
-        subtitleText.rectTransform.sizeDelta = new Vector2(finalTextWidth, measureHeight);
-        titleText.ForceMeshUpdate();
-        subtitleText.ForceMeshUpdate();
-
-        float titleHeight = Mathf.Ceil(Mathf.Max(titleMaxSize + TextPx(6f), titleText.preferredHeight + TextPx(4f)));
-        float subtitleHeight = Mathf.Ceil(Mathf.Max(subtitleMaxSize + TextPx(6f), subtitleText.preferredHeight + TextPx(4f)));
-        float contentTextHeight = top + bottom + titleHeight + lineSpacing + subtitleHeight;
-        float contentIconHeight = top + bottom + iconSize;
-        float contentHeight = Mathf.Max(minHeight, contentTextHeight, contentIconHeight);
-        float finalHeight = Mathf.Ceil(contentHeight);
-
-        toastRoot.anchorMin = new Vector2(1f, 1f);
-        toastRoot.anchorMax = new Vector2(1f, 1f);
-        toastRoot.pivot = new Vector2(1f, 1f);
-        toastRoot.sizeDelta = new Vector2(finalWidth, finalHeight);
+        viewport = next;
+        scale = nextScale;
+        toastRoot.localScale = scale;
         toastRoot.anchoredPosition = canvasGroup != null && canvasGroup.alpha > 0.001f ? GetShownPosition() : GetHiddenPosition();
-
-        RectTransform bgRt = backgroundImage.rectTransform;
-        bgRt.anchorMin = Vector2.zero;
-        bgRt.anchorMax = Vector2.one;
-        bgRt.offsetMin = Vector2.zero;
-        bgRt.offsetMax = Vector2.zero;
-
-        RectTransform iconRt = iconImage.rectTransform;
-        iconRt.anchorMin = new Vector2(0f, 0.5f);
-        iconRt.anchorMax = new Vector2(0f, 0.5f);
-        iconRt.pivot = new Vector2(0f, 0.5f);
-        iconRt.sizeDelta = new Vector2(iconSize, iconSize);
-        iconRt.anchoredPosition = new Vector2(left, 0f);
-        iconImage.preserveAspect = true;
-
-        float textLeft = left + iconSize + gap;
-        float textRightInset = right;
-
-        RectTransform titleRt = titleText.rectTransform;
-        titleRt.anchorMin = new Vector2(0f, 1f);
-        titleRt.anchorMax = new Vector2(1f, 1f);
-        titleRt.pivot = new Vector2(0f, 1f);
-        titleRt.offsetMin = new Vector2(textLeft, -(top + titleHeight + textOffsetY));
-        titleRt.offsetMax = new Vector2(-textRightInset, -(top + textOffsetY));
-
-        RectTransform subtitleRt = subtitleText.rectTransform;
-        subtitleRt.anchorMin = new Vector2(0f, 1f);
-        subtitleRt.anchorMax = new Vector2(1f, 1f);
-        subtitleRt.pivot = new Vector2(0f, 1f);
-        subtitleRt.offsetMin = new Vector2(textLeft, -(top + titleHeight + lineSpacing + subtitleHeight + textOffsetY));
-        subtitleRt.offsetMax = new Vector2(-textRightInset, -(top + titleHeight + lineSpacing + textOffsetY));
     }
 
-    Vector2 GetShownPosition()
+    void Arrange()
     {
-        Rect targetScreenRect = GetTargetScreenRect();
-        float x = (targetScreenRect.xMax - Screen.width) + ToastPx(anchoredOffsetAtDesign.x);
-        float y = (targetScreenRect.yMax - Screen.height) + ToastPx(anchoredOffsetAtDesign.y);
-        return new Vector2(x, y);
+        toastRoot.anchorMin = toastRoot.anchorMax = Vector2.zero;
+        toastRoot.pivot = Vector2.one;
+        toastRoot.sizeDelta = new Vector2(Width, Height);
+        Place(backgroundImage.rectTransform, 0f, 0f, Width, Height);
+        Place(iconImage.rectTransform, IconLeft, (Height - IconSize) * 0.5f, IconSize, IconSize);
+        Place(titleText.rectTransform, TextLeft, TitleTop, Width - TextLeft - TextRight, TitleHeight);
+        Place(subtitleText.rectTransform, TextLeft, SubtitleTop, Width - TextLeft - TextRight, SubtitleHeight);
     }
 
-    Vector2 GetHiddenPosition()
+    static void Place(RectTransform rect, float left, float top, float width, float height)
     {
-        Vector2 shown = GetShownPosition();
-        float extra = toastRoot != null ? toastRoot.sizeDelta.y + ToastPx(10f) : ToastPx(baseToastHeightAtDesign);
-        return new Vector2(shown.x, shown.y + extra);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(left, -top);
+        rect.sizeDelta = new Vector2(width, height);
     }
+
+    Vector2 GetShownPosition() => viewport.max - new Vector2(Margin * scale.x, Margin * scale.y);
+
+    // Above the screen.
+    Vector2 GetHiddenPosition() => new(GetShownPosition().x, Screen.height + (Height + Margin) * scale.y);
 
     public static void ShowNightmareUnlocked()
     {

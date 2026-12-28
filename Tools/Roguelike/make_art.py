@@ -277,7 +277,7 @@ def signs():
     for n in range(3): result[130 + n] = stars(n + 1)
     # The skills and the prizes without their square: kick, line, punch, glove, blocks, bombs, special, egg, full fire.
     for n, (column, row) in enumerate(((38, 3), (39, 3), (40, 3), (41, 3), (32, 1), (41, 0), (33, 2), (36, 3), (36, 0))): result[120 + n] = cell(column, row) if row == 1 else bare(column, row)
-    result[126], result[127], result[128] = special_bomb(), egg(), any_item()
+    result[126], result[127], result[128], result[129] = special_bomb(), egg(), any_item(), small_powder()
     return result
 
 
@@ -370,6 +370,26 @@ def fused(one, two, size):
             for place in ((x + 1, y), (x, y + 1), (x + 1, y + 1)) if not small else ((x, y + 1),):
                 if place in body and place not in spots: px[place] = TONES[kind][0] + (255,)
         for place, ink in spots.items(): px[place] = ink + (255,)
+    return im
+
+
+def renew():
+    """Two arrows that chase each other clockwise: other doors. The second one is the first one turned around."""
+    half = ['................', '....wwwww.......', '..wwwwwwwww.....', '..www...www.....', '.ww......ww.....', '.ww....wwwwww...', '........wwww....', '.........ww.....']
+    spots = {place for y, line in enumerate(half) for x, c in enumerate(line) if c == 'w' for place in ((x, y), (15 - x, 15 - y))}
+    im = Image.new('RGBA', (16, 16))
+    for x, y in spots:
+        for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            if 0 <= x + a < 16 and 0 <= y + b < 16: im.putpixel((x + a, y + b), DARK)
+    for x, y in spots: im.putpixel((x, y), (255, 255, 255, 255) if (x, y - 1) not in spots else (24, 136, 216, 255) if (x, y + 1) not in spots else (120, 216, 255, 255))
+    return im
+
+
+def small_powder():
+    """Gunpowder in the seven pixels of a place in the bar on top, as dark as its neighbours because a number stands on it."""
+    im = Image.new('RGBA', (16, 16)); tone = {'r': (224, 32, 16), 'o': (255, 136, 0), 'd': (136, 24, 8), 'm': (152, 64, 0), 'b': (24, 40, 128), 'k': (8, 8, 16)}
+    for y, line in enumerate(['rkkrkkr', 'krooork', 'kdmkmdk', 'dmbkbmd', 'kdmkmdk', 'kddkddk', 'dkkkkkd']):
+        for x, c in enumerate(line): im.putpixel((x, 9 + y), tone[c] + (255,))
     return im
 
 
@@ -494,6 +514,7 @@ def main():
             item['icon'] = f'{(first + n) % 10},{(first + n) // 10}'
     (OUT / 'content.json').write_text(json.dumps(content, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
     for n, (column, row) in enumerate(((32, 0), (33, 0), (34, 0), (33, 1))): put(133 + n, bare(column, row, row == 1))
+    put(69, renew())
     put(137, marks()[77]); put(138, bare(38, 6, True)); put(139, skull())
     shop = stall()
     sheet.save(OUT / 'RogueSheet.png')

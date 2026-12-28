@@ -102,17 +102,6 @@ public sealed class EndStagePortal : EndStage
 
     protected override bool CanTrigger(Collider2D other) => open && base.CanTrigger(other);
 
-    // The endless mode goes on at once: no dance, no fanfare.
-    protected override void OnTriggerEnter2D(Collider2D other)
-    {
-        if (!EndlessRun.Active) { base.OnTriggerEnter2D(other); return; }
-        if (!CanTrigger(other)) return;
-        isActivated = true;
-        SendPlayersOff(other);
-        if (enterSfx != null && other.TryGetComponent<AudioSource>(out var voice)) GameAudioSettings.PlaySfx(voice, enterSfx);
-        EndlessRun.Enter(gameManager);
-    }
-
     public void SetForceHiddenVisuals(bool value)
     {
         forceHiddenVisuals = value;

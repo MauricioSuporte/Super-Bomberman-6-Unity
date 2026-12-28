@@ -31,6 +31,7 @@ public class HogeraMovementController : JunctionTurningEnemyMovementController
     private int SpawnCount => Mathf.Max(1, MiniHogeraCount);
 
     public override bool SplitsOnDeath => miniHogeraPrefab != null;
+    public override GameObject Pieces => miniHogeraPrefab;
 
     protected override float GetDeathAnimationDuration() => SplitsOnDeath ? SplitDeathSeconds : base.GetDeathAnimationDuration();
 

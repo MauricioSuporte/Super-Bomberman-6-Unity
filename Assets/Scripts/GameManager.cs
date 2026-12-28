@@ -94,7 +94,7 @@ public class GameManager : MonoBehaviour
         MountedType.Tank
     };
 
-    static readonly WaitForSecondsRealtime waitNextStageDelay = new(3f);
+    static readonly WaitForSecondsRealtime waitNextStageDelay = new(StageEndSeconds);
     static readonly WaitForSecondsRealtime waitBattleVictoryDelay = new(1f);
     const float BattleDrawPreFadeDuration = 1f;
     const float BattleTimeUpDelayAfterTimerExpiredSeconds = 1f;
@@ -1276,24 +1276,24 @@ public class GameManager : MonoBehaviour
     }
 
     // A room of the quick modes ends as soon as somebody chooses the next one.
-    public void EndRogueRoom(Action next, float seconds = RogueDoorSeconds)
+    public void EndRogueRoom(Action next)
     {
         if (endStageTriggered) return;
         endStageTriggered = true;
         CaptureAllPlayersForStageEnd();
         PlayerPersistentStats.CommitStage();
         if (next == null) return;
-        if (StageIntroTransition.Instance != null) StageIntroTransition.Instance.StartFadeOut(seconds);
+        if (StageIntroTransition.Instance != null) StageIntroTransition.Instance.StartFadeOut(StageEndSeconds);
         StartCoroutine(Go());
 
         IEnumerator Go()
         {
-            yield return new WaitForSecondsRealtime(seconds + (Assets.Scripts.Netcode.NetSync.IsOnline ? 0.15f : 0.02f));
+            yield return new WaitForSecondsRealtime(StageEndSeconds + (Assets.Scripts.Netcode.NetSync.IsOnline ? 0.15f : 0.02f));
             next();
         }
     }
 
-    const float RogueDoorSeconds = 0.25f;
+    const float StageEndSeconds = 3f; // As long as after a stage of the Normal Game.
 
     IEnumerator NextAdventureStageRoutine()
     {
@@ -2821,6 +2821,16 @@ public class GameManager : MonoBehaviour
             rb.position = spawnWorldPosition;
 
         Physics2D.SyncTransforms();
+    }
+
+    // A mount that waits on the floor for somebody.
+    internal void PlaceMount(GameObject prefab, MountedType type, Vector3 place)
+    {
+        if (!prefab) return;
+        hiddenMountPrefabTypes[prefab] = type;
+        var mount = Instantiate(prefab, place, Quaternion.identity);
+        PrepareSpawnedHiddenObject(mount, prefab, place);
+        Assets.Scripts.Netcode.NetSpawn.Server(mount);
     }
 
     static void StartHiddenMountWorldAnimation(GameObject spawned, MovementController movement)

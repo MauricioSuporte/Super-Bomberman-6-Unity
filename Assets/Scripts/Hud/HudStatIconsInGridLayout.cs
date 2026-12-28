@@ -128,6 +128,9 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
     [SerializeField] private Sprite destructiblePassPowerupSprite;
     [SerializeField] private Sprite fullFirePowerupSprite;
 
+    // In a run of the roguelike the place of the bomb type shows the damage. The type stands in the bar below.
+    private readonly Image[] damageTens = new Image[4], damageOnes = new Image[4];
+
     private CharacterHealth[] playerHealthCache = new CharacterHealth[4];
     bool runtimeSiblingOrderApplied;
 
@@ -164,7 +167,9 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
             SetIconSprite(refs.bombAmountIcon, bombAmountSprite);
             SetIconSprite(refs.firePowerIcon, firePowerSprite);
             SetIconSprite(refs.speedIcon, speedSprite);
-            SetIconSprite(refs.bombTypeIcon, GetCurrentBombTypeSprite(state));
+            var build = Application.isPlaying && RogueRun.Active ? RogueRun.Player(playerId) : null;
+            SetIconSprite(refs.bombTypeIcon, build != null ? RogueArt.Powder() : GetCurrentBombTypeSprite(state));
+            ShowDamage(i, refs.bombTypeIcon, build);
 
             SetNumberSprite(refs.bombAmountNumber, state.BombAmount);
             SetNumberSprite(refs.firePowerNumber, state.ExplosionRadius);
@@ -205,6 +210,32 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
         }
     }
 
+    void ShowDamage(int index, Image icon, RoguePlayer build)
+    {
+        if (icon == null || build == null && damageOnes[index] == null)
+            return;
+
+        if (damageOnes[index] == null)
+        {
+            damageTens[index] = NewNumber("DamageTens", icon);
+            damageOnes[index] = NewNumber("DamageOnes", icon);
+        }
+
+        int power = build != null ? Mathf.Clamp(RogueCombat.Power(build), 0, 99) : -1;
+        SetConditionalNumberSprite(damageTens[index], power >= 10 ? power / 10 : -1);
+        SetConditionalNumberSprite(damageOnes[index], power >= 0 ? power % 10 : -1);
+    }
+
+    static Image NewNumber(string name, Image icon)
+    {
+        var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+        image.transform.SetParent(icon.transform.parent, false);
+        image.gameObject.layer = icon.gameObject.layer;
+        image.raycastTarget = false;
+        image.material = icon.material;
+        return image;
+    }
+
     void UpdateLayout()
     {
         for (int i = 0; i < playerIcons.Length; i++)
@@ -227,6 +258,9 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
             ApplyElementLayout(refs.bombAmountNumber, logicalGridWidth, gridHeight, bombAmountNumberOffset + playerAdjust, bombAmountNumberSize, true);
             ApplyElementLayout(refs.firePowerNumber, logicalGridWidth, gridHeight, firePowerNumberOffset + playerAdjust, firePowerNumberSize, true);
             ApplyElementLayout(refs.speedNumber, logicalGridWidth, gridHeight, speedNumberOffset + playerAdjust, speedNumberSize, true);
+            // A digit stands at the right end of its picture, so the tens go four pixels to the left.
+            ApplyElementLayout(damageTens[i], logicalGridWidth, gridHeight, bombTypeIconOffset + playerAdjust + Vector2.left * 4f, bombTypeIconSize, true);
+            ApplyElementLayout(damageOnes[i], logicalGridWidth, gridHeight, bombTypeIconOffset + playerAdjust, bombTypeIconSize, true);
             ApplyElementLayout(refs.lifePowerupNumber, logicalGridWidth, gridHeight, lifePowerupNumberOffset + playerAdjust, lifePowerupNumberSize, true);
 
             ApplyElementLayout(refs.kickOrBombPassPowerup, logicalGridWidth, gridHeight, kickOrBombPassPowerupOffset + playerAdjust, kickOrBombPassPowerupSize);

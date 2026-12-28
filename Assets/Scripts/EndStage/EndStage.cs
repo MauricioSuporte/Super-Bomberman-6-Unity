@@ -110,9 +110,9 @@ public abstract class EndStage : MonoBehaviour
 
         isActivated = true;
 
-        bool hasNightmareBomber = SendPlayersOff(other);
-
         AudioSource audio = other.GetComponent<AudioSource>();
+
+        bool hasNightmareBomber = SendPlayersOff(other.GetComponent<MovementController>(), GetPortalCenterWorld(other));
 
         EndStageVoiceSfx.TryPlayVictoryVoice(
             audio,
@@ -121,6 +121,13 @@ public abstract class EndStage : MonoBehaviour
             playSkullForNightmareBomber,
             skullVolume,
             "StageEnd");
+
+        // The endless mode does the same without the jingle, which is the sound of the portal, and its song goes on.
+        if (EndlessRun.Active)
+        {
+            EndlessRun.Enter(gameManager);
+            return;
+        }
 
         if (audio != null && enterSfx != null)
             GameAudioSettings.PlaySfx(audio, enterSfx);
@@ -139,11 +146,8 @@ public abstract class EndStage : MonoBehaviour
     }
 
     // Whoever stepped in stands in the middle of the portal, and nobody moves any more. True when a Nightmare Bomber is here.
-    protected bool SendPlayersOff(Collider2D other)
+    public static bool SendPlayersOff(MovementController triggerMovement, Vector2 portalCenter)
     {
-        MovementController triggerMovement = other.GetComponent<MovementController>();
-        Vector2 portalCenter = GetPortalCenterWorld(other);
-
         MovementController[] players = FrameObjectCache<MovementController>.Active();
 
         bool hasNightmareBomber = EndStageVoiceSfx.HasAnyActiveNightmareBomber(players, "StageEnd");

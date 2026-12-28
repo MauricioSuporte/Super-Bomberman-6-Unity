@@ -120,6 +120,23 @@ Mesmo protocolo 97: nenhuma mensagem nem SyncVar mudou. O retorno usa `ServerFin
 
 Sem medição online: caminho da Search com atraso de rede e o Mageko. Quem cai em buraco não tem animação própria de volta: levanta na casa livre mais perto.
 
+## Ajustes de 28/12/2026, terceira rodada
+
+Protocolo 98: mensagens para guardar e continuar uma partida, e máscara de personagens de 16 bits.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline | `-rogueMode resume`: sair e continuar no meio da luta, duas vezes seguidas, com prêmios no chão, contra o elite, contra o rival e depois dele; queda final apaga o que foi guardado | Atendido |
+| Offline | `tour` (loja: cada item mostra o que faz), `menus` (conquistas), `endless` (Bonsaber só na rodada 30), `faroh` (elite a 3 casas, chamas alcançam o jogador, recua 6 de 6 vezes), `polish` (portas sem cobrir outra porta, prêmio ou setas) | Atendido |
+| Online | Servidor dedicado e dois clientes, 13 salas: na sala 2 a sala é guardada, os dois veem a pergunta, só o dono responde, a partida volta em pausa no mesmo momento e o que foi guardado some na derrota | Atendido em loopback |
+| Online | Modo infinito, 11 rodadas: o prêmio da rodada 30, pago pelo servidor, chega aos dois clientes e o da 29 não | Atendido em loopback. O prêmio foi disparado pela checagem, sem jogar 30 rodadas |
+
+Entrar na porta ou no portal do modo infinito agora faz a dança de fim de fase por 3 s, com comandos travados e sem a música nem o som "Stage Clear" do portal (`tour`, `endless`). Depois de um golpe o jogador fica 140 quadros sem ser atingido, em todos os modos: 2,33 s medidos em `faroh`; fora do Roguelike coberto só por EditMode. O aviso de conquista segue a escala da tela nos três tipos (`toast`).
+
+Sem medição online: som da troca de portas, elite faraó e textos da loja. O som e os textos saem do estado que cada cliente já recebe; o faraó e as chamas são decididos no servidor, como antes.
+
+O que não volta exato ao continuar: o ataque em andamento de um inimigo recomeça, os relógios dos mecanismos da arena e o fogo já aceso não são guardados. A partida online fica na máquina do dono da sala e pede o mesmo número de jogadores.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

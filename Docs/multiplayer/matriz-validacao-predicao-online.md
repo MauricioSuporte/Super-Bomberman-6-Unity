@@ -879,6 +879,8 @@ Artefatos Logs/P0-final-summary.json e P0-comparacao/correlation/motion-audit-ca
 
 Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-2026-12-27.md).
 
+28/12/2026, terceira rodada: protocolo 98. Mensagens novas para guardar e continuar uma partida do Roguelike (`RogueRunKept`, `RogueRunWanted`, `RogueRunAsked`, `RogueRunAnswer`); a máscara de personagens passou de 8 para 16 bits para caber o Bonsaber Bomber.
+
 28/12/2026, segunda rodada: reviver com animação de morte provado com servidor dedicado e dois clientes; busca da Search bomb e elite Mageko provados só offline.
 
 | Cenário | Evidência | Estado |

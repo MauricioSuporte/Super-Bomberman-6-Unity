@@ -9,6 +9,9 @@ public class CharacterHealth : MonoBehaviour
     [Header("Health")]
     public int life = 1;
 
+    // How long nothing hurts a player after a hit, in every mode, on foot or on a Louie: 140 pictures of 1/60 s.
+    public const float PlayerHitSeconds = 140f / 60f;
+
     [Header("Hit / Invulnerability")]
     public float hitInvulnerableDuration = 3f;
     public float hitBlinkInterval = 0.01f;
@@ -42,6 +45,12 @@ public class CharacterHealth : MonoBehaviour
 
     public bool IsInvulnerable => isInvulnerable;
     public bool InvulnerabilityBlinks { get; private set; }
+    float safeUntil;
+    // Enemies, bosses and the bombers that play a boss keep their own time.
+    bool BelongsToPlayer => GetComponentInParent<PlayerIdentity>() is { } who && who && !AdventureSession.IsBoss(who.playerId);
+    public float HitSeconds => hitInvulnerableDuration > 0f && BelongsToPlayer ? PlayerHitSeconds : hitInvulnerableDuration;
+
+    public float SafeSeconds => isInvulnerable ? Mathf.Max(0f, safeUntil - Time.time) : 0f;
     public bool IsDead => isDead;
     private bool externalInvulnerability;
     public bool HasExternalInvulnerability => externalInvulnerability;
@@ -164,6 +173,7 @@ public class CharacterHealth : MonoBehaviour
         if (hitRoutine != null)
             StopCoroutine(hitRoutine);
 
+        safeUntil = Time.time + seconds;
         InvulnerabilityBlinks = withBlink;
         if (withBlink)
             hitRoutine = StartCoroutine(TemporaryInvulnerabilityRoutine(seconds));
@@ -375,11 +385,13 @@ public class CharacterHealth : MonoBehaviour
         if (hitRoutine != null)
             StopCoroutine(hitRoutine);
 
-        HitInvulnerabilityStarted?.Invoke(hitInvulnerableDuration);
-        hitRoutine = StartCoroutine(HitInvulnerabilityRoutine());
+        float seconds = HitSeconds;
+        safeUntil = Time.time + seconds;
+        HitInvulnerabilityStarted?.Invoke(seconds);
+        hitRoutine = StartCoroutine(HitInvulnerabilityRoutine(seconds));
     }
 
-    IEnumerator HitInvulnerabilityRoutine()
+    IEnumerator HitInvulnerabilityRoutine(float seconds)
     {
         isInvulnerable = true;
 
@@ -388,12 +400,12 @@ public class CharacterHealth : MonoBehaviour
 
         if (shouldBlink)
         {
-            bool enemyBlink = TryGetComponent<EnemyMovementController>(out _);
+            bool exact = BelongsToPlayer || TryGetComponent<EnemyMovementController>(out _);
             float startedAt = Time.time;
             float elapsed = 0f;
             bool faded = false;
 
-            while (elapsed < hitInvulnerableDuration)
+            while (elapsed < seconds)
             {
                 faded = !faded;
 
@@ -411,8 +423,8 @@ public class CharacterHealth : MonoBehaviour
                 }
 
                 float wait = hitBlinkInterval > 0f ? hitBlinkInterval : 0.05f;
-                yield return new WaitForSeconds(enemyBlink ? Mathf.Min(wait, hitInvulnerableDuration - elapsed) : wait);
-                elapsed = enemyBlink ? Time.time - startedAt : elapsed + wait;
+                yield return new WaitForSeconds(exact ? Mathf.Min(wait, seconds - elapsed) : wait);
+                elapsed = exact ? Time.time - startedAt : elapsed + wait;
             }
 
             for (int i = 0; i < spriteRenderers.Length; i++)
@@ -425,7 +437,7 @@ public class CharacterHealth : MonoBehaviour
                 if (spriteRenderers[i] != null)
                     spriteRenderers[i].color = GetBaseColorForRendererIndex(i);
 
-            yield return new WaitForSeconds(hitInvulnerableDuration);
+            yield return new WaitForSeconds(seconds);
         }
 
         isInvulnerable = false;
