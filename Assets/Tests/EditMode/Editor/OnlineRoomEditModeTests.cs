@@ -267,6 +267,24 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
+    public void TheUpdaterShowsHowMuchCameAndChecksTheFile()
+    {
+        Assert.AreEqual("45%\n45.0 / 100.0 MB", GameUpdateController.ProgressText(0.45f, 45L << 20, 100L << 20));
+        Assert.AreEqual("100%\n100.0 / 100.0 MB", GameUpdateController.ProgressText(1.2f, 101L << 20, 100L << 20));
+        Assert.AreEqual("0%\n1.5 MB", GameUpdateController.ProgressText(-1f, 3L << 19, 0));
+        Assert.AreEqual("0%", GameUpdateController.ProgressText(0f, 0, 0));
+        string path = System.IO.Path.GetTempFileName();
+        try
+        {
+            System.IO.File.WriteAllText(path, "abc");
+            int read = 0;
+            Assert.AreEqual("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", GameUpdateController.FileHash(path, count => read += count));
+            Assert.AreEqual(3, read);
+        }
+        finally { System.IO.File.Delete(path); }
+    }
+
+    [Test]
     public void APlayerIsSafeFor140PicturesAfterAHitInEveryMode()
     {
         var player = new GameObject("Player", typeof(BoxCollider2D), typeof(PlayerIdentity), typeof(CharacterHealth));

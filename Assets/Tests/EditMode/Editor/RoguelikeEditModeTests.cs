@@ -235,6 +235,32 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void TheBombOfADoorFusesTwoFinishedBombsWithoutAnythingToCollect()
+    {
+        RoguePlayer Build(int one, int two)
+        {
+            var build = new RoguePlayer { id = 1 };
+            for (int i = 0; i < one; i++) RogueBombs.Give(build, RogueBombs.Kind.Power);
+            for (int i = 0; i < two; i++) RogueBombs.Give(build, RogueBombs.Kind.Rubber);
+            return build;
+        }
+        var tally = new RogueTally();
+        var ready = Build(3, 2);
+        Assert.That(RogueBombs.Evolve(ready, tally), Is.False);
+        Assert.That(RogueBombs.Complete(ready, tally), Is.True);
+        Assert.That(ready.fused, Is.True);
+        Assert.That(tally.fusions, Is.EqualTo(1));
+        Assert.That(RogueBombs.Complete(ready, tally), Is.False, "only once");
+        foreach (var (one, two) in new[] { (3, 1), (2, 2), (3, 0), (0, 0) })
+        {
+            var build = Build(one, two);
+            RogueBombs.Evolve(build, tally);
+            Assert.That(RogueBombs.Complete(build, tally), Is.False, $"{one} and {two} still have something to choose");
+            Assert.That(build.fused, Is.False);
+        }
+    }
+
+    [Test]
     public void BombLevelsFollowTheDesign()
     {
         Assert.That(new[] { RogueBombs.PowerReach(1), RogueBombs.PowerReach(2), RogueBombs.PowerReach(3) }, Is.EqualTo(new[] { 5, 10, 15 }));

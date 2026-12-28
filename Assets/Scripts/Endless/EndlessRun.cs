@@ -27,15 +27,18 @@ public sealed class EndlessRecord
 {
     public int solo, team, runs, kills; // Rounds that were cleared, alone and with friends.
     public float soloTime, teamTime;
+    public List<EndlessCounted> counted = new(); // The last games. One that goes on is still the same game.
     public int Best(bool together) => together ? team : solo;
 }
+
+[Serializable] public sealed class EndlessCounted { public int seed, kills; }
 
 // One round after the other until everybody falls. The rules are the ones of the Normal Game:
 // blocks hide the items, one explosion is one hit, and what was collected stays for the next round.
 public static class EndlessRun
 {
     public const string HubScene = "EndlessHub";
-    public const int BossEvery = 10, ThemeEvery = 3, MostFoes = 12;
+    public const int BossEvery = 10, ThemeEvery = 3, MostFoes = 12, LastKept = 100000;
 
     public static bool Active { get; private set; }
     public static EndlessState State { get; private set; } = new();
@@ -96,17 +99,39 @@ public static class EndlessRun
     public static void Begin(IReadOnlyList<int> players, int seed = 0, int round = 0)
     {
         if (seed == 0) (seed, CheckSeed) = (CheckSeed, 0);
+        Gather(players);
+        RogueSave.Drop(true); // One game at a time.
+        State = new EndlessState { seed = seed != 0 ? seed : UnityEngine.Random.Range(1, int.MaxValue), round = round, song = State.song, players = new List<int>(players) };
+        Active = true;
+        ResetCount();
+        Listen();
+        Open();
+    }
+
+    // Goes on with a kept game, from the moment in which it was left.
+    public static bool Resume(RogueSnapshot moment, IReadOnlyList<int> players)
+    {
+        if (!RogueSave.Seat(moment, players) || CustomStage.FromJson(moment.stage) is not { } stage) return false;
+        Gather(players);
+        State = moment.endless;
+        State.leaving = false;
+        State.revision++;
+        Active = true;
+        ResetCount();
+        Listen();
+        RogueSave.Prepare(moment);
+        AdventureSession.OpenQuickRoom(stage, State.round, State.round + 1, "Endless");
+        return true;
+    }
+
+    static void Gather(IReadOnlyList<int> players)
+    {
         PlayerPersistentStats.EnsureSessionBooted();
         if (GameSession.Instance == null) new GameObject("GameSession").AddComponent<GameSession>(); // The hub opened without the title before it.
         GameSession.Instance.EndBattleMatch();
         GameSession.Instance.ResetNormalGameLivesSession();
         GameSession.Instance.SetActivePlayerIds(new List<int>(players));
         PlayerPersistentStats.ResetGameplayPersistenceToBaseValues();
-        State = new EndlessState { seed = seed != 0 ? seed : UnityEngine.Random.Range(1, int.MaxValue), round = round, song = State.song, players = new List<int>(players) };
-        Active = true;
-        ResetCount();
-        Listen();
-        Open();
     }
 
     static void ResetCount()
@@ -176,9 +201,10 @@ public static class EndlessRun
         if (!Active || State.Phase != EndlessPhase.Clear || State.leaving) return;
         State.leaving = true;
         Changed();
-        game.EndRogueRoom(NextRound);
+        game.EndRogueRoom(NextRound, LeaveSeconds);
     }
 
+    const float LeaveSeconds = 0.6f;
 
     static bool AnybodyStands()
     {
@@ -221,14 +247,29 @@ public static class EndlessRun
     {
         bool together = state.players.Count > 1;
         int cleared = state.round + (state.Phase == EndlessPhase.Clear ? 1 : 0);
-        book.runs++;
-        book.kills += state.kills;
+        // A game that was left and goes on is counted again with what is new in it only.
+        var before = state.seed == 0 ? null : book.counted.Find(entry => entry.seed == state.seed);
+        if (before == null) book.runs++;
+        book.kills += Mathf.Max(0, state.kills - (before?.kills ?? 0));
+        if (state.seed != 0)
+        {
+            book.counted.Remove(before);
+            book.counted.Add(new EndlessCounted { seed = state.seed, kills = Mathf.Max(state.kills, before?.kills ?? 0) });
+            if (book.counted.Count > 12) book.counted.RemoveAt(0);
+        }
         int best = book.Best(together);
         float time = together ? book.teamTime : book.soloTime;
         if (cleared < best || cleared == 0 || cleared == best && time > 0f && state.seconds >= time) return false;
         if (together) { book.team = cleared; book.teamTime = state.seconds; }
         else { book.solo = cleared; book.soloTime = state.seconds; }
         return cleared > best;
+    }
+
+    // For a kept game that nobody goes on with. Normally it was counted when they left, but the game may have been cut off.
+    internal static void CountLate(EndlessState old)
+    {
+        Write(Own, old);
+        SaveSystem.SavePersonalProfile();
     }
 
     public static void Again()
@@ -243,6 +284,7 @@ public static class EndlessRun
 
     public static void Leave()
     {
+        if (EndlessDirector.Instance) EndlessDirector.Instance.Keep(true);
         End();
         GamePauseController.ClearPauseFlag();
         Time.timeScale = 1f;
@@ -260,6 +302,7 @@ public static class EndlessRun
         PlayerPersistentStats.RollbackStage();
         AdventureSession.End();
         PlayerPersistentStats.ResetGameplayPersistenceToBaseValues();
+        PlayerPersistentStats.RestoreSelections();
     }
 
     static void SceneLoaded(Scene scene, LoadSceneMode mode)

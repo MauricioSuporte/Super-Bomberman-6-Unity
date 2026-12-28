@@ -269,8 +269,22 @@ public sealed class RogueHud : RoguePages
         public readonly Sprite sprite;
         public readonly bool bad;
         public readonly string label, name, text; // The label stands in the place of a picture.
-        public Carried(Sprite sprite, string name, string text, bool bad = false, string label = "") =>
-            (this.sprite, this.name, this.text, this.bad, this.label) = (sprite, name, text, bad, label);
+        public readonly bool round; // It lies in the ring of a bomb.
+        public readonly string before; // Stands between this one and the last.
+        public Carried(Sprite sprite, string name, string text, bool bad = false, string label = "", bool round = false, string before = "") =>
+            (this.sprite, this.name, this.text, this.bad, this.label, this.round, this.before) = (sprite, name, text, bad, label, round, before);
+    }
+
+    // What the two bombs would become. Only somebody who has made this fusion before knows it.
+    static Carried Outcome(RoguePlayer build)
+    {
+        if (build.bombs.Count == RogueBombs.MaxKinds)
+        {
+            var (one, two) = ((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind);
+            if (RogueRun.Own.found.Contains("fusion/" + RogueBombs.FusedRow(one, two)))
+                return new Carried(RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1], RogueText.Fused(one, two), RogueText.Get("FusionText"), round: true, before: "=");
+        }
+        return new Carried(null, RogueText.Get("Fusion"), RogueText.Get("FusionText"), label: "?", round: true, before: "=");
     }
 
     static List<Carried> Things(RoguePlayer build)
@@ -289,14 +303,21 @@ public sealed class RogueHud : RoguePages
                 RogueText.Get("FusedText") + "\n" + RogueText.BombDetail(one, RogueBombs.MaxLevel, true) + "\n" + RogueText.BombDetail(two, RogueBombs.MaxLevel, true)));
         }
         else
-            foreach (var owned in build.bombs)
+        {
+            // Two places, and what comes out of them: one + other = ?
+            for (int slot = 0; slot < RogueBombs.MaxKinds; slot++)
             {
+                string plus = slot > 0 ? "+" : "";
+                if (slot >= build.bombs.Count) { list.Add(new Carried(null, RogueText.Get("EmptyBomb"), RogueText.Get("EmptyBombText"), round: true, before: plus)); continue; }
+                var owned = build.bombs[slot];
                 var kind = (RogueBombs.Kind)owned.kind;
                 // What it does now, and what the next level brings.
                 string words = RogueText.BombDetail(kind, owned.level);
                 if (owned.level < RogueBombs.MaxLevel) words += $"\n<color=#A8A4B8>{RogueText.Get("Level", owned.level + 1)}: {RogueText.BombDetail(kind, owned.level + 1)}</color>";
-                list.Add(new Carried(RogueArt.Bomb(kind), RogueText.Bomb(kind) + "  " + RogueText.Get("Level", owned.level), words));
+                list.Add(new Carried(RogueArt.Bomb(kind), RogueText.Bomb(kind) + "  " + RogueText.Get("Level", owned.level), words, round: true, before: plus));
             }
+            list.Add(Outcome(build));
+        }
         for (int i = 0; i < RogueRun.Skills; i++)
             if (RogueRun.HasSkill(build.id, i)) list.Add(new Carried(RogueArt.Skill(i), RogueText.Get("Skill" + i), RogueText.Get("SkillText" + i)));
         void Add(RogueItem[] from, string id, bool bad)
@@ -335,14 +356,17 @@ public sealed class RogueHud : RoguePages
         var list = NetSync.IsOnline ? state.players.FindAll(build => build.id == Me()) : state.players;
         var tricks = state.Phase == RoguePhase.Fight ? state.modifiers : new List<string>();
         bag.Clear();
+        var signs = new List<(Rect area, string text)>();
+        const float SignWidth = 8f;
         float y = 3f;
         foreach (var build in list)
         {
             float x = Left;
             foreach (var thing in Things(build))
             {
-                if (thing.label.Length == 0 && !thing.sprite) continue;
-                float width = thing.label.Length > 0 ? 20f : Step;
+                if (thing.label.Length == 0 && !thing.sprite && !thing.round) continue;
+                float width = thing.label.Length > 0 && !thing.round ? 20f : Step;
+                if (thing.before.Length > 0) { signs.Add((new Rect(x - 1f, y, SignWidth, Size), thing.before)); x += SignWidth - 1f; }
                 if (x + width > Right + Step) { x = Left + Step; y += Row; }
                 bag.Add((new Rect(x, y, width - 1f, Size), thing));
                 x += width;
@@ -362,8 +386,16 @@ public sealed class RogueHud : RoguePages
         for (int i = 0; i < tricks.Count; i++)
             if (RogueContent.Find(RogueContent.Modifiers, tricks[i]) is { } trick)
                 ui.Label(window, new Rect(5f, y + 1f + i * 9f, 230f, 8f), trick.Name + ": " + trick.Description, 5.5f, TextAlignmentOptions.Left, StageUi.Focus);
+        foreach (var (area, text) in signs) ui.Label(window, area, text, 7f, TextAlignmentOptions.Center, StageUi.Focus);
         foreach (var (area, thing) in bag)
         {
+            if (thing.round)
+            {
+                ui.Picture(window, area, RogueArt.Ring());
+                if (thing.sprite) ui.Picture(window, area, thing.sprite);
+                if (thing.label.Length > 0) ui.Label(window, area, thing.label, 7f, TextAlignmentOptions.Center, StageUi.Focus);
+                continue;
+            }
             if (thing.label.Length > 0)
             {
                 // The number of an explosion, on the picture of the item that makes it bigger.

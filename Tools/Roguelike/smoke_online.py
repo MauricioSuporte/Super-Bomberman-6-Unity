@@ -5,6 +5,20 @@ import argparse, json, os, re, secrets, subprocess, sys, time
 from pathlib import Path
 
 
+def check_return(logs, problems):
+    """The room leaves in the middle of a fight and goes on from the same moment."""
+    if "server return same=True seed=True" not in logs["server"]: problems.append("the kept run did not go on from the same moment")
+    owners = 0
+    for name in ("client-1", "client-2"):
+        asked = re.search(r"client question room=1 owner=(\w+) kept=(\w+)", logs[name])
+        if not asked: problems.append(f"{name} never saw the question"); continue
+        owners += asked[1] == "True"
+        if asked[1] != asked[2]: problems.append(f"{name}: owner {asked[1]}, but the run on this machine is {asked[2]}")
+        if "client back room=1 paused=True question=False" not in logs[name]: problems.append(f"{name} did not come back to the pause")
+        if "client kept=False" not in logs[name]: problems.append(f"{name}: a lost run can still be continued")
+    if owners != 1: problems.append(f"{owners} owners saw the question")
+
+
 def check_rogue(args, logs, problems, seen):
     for name in ("client-1", "client-2"):
         seen[name] = {}
@@ -17,17 +31,7 @@ def check_rogue(args, logs, problems, seen):
                 if (room, phase) not in seen[name]: problems.append(f"{name} never saw room {room} {phase}")
         if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
         if "client characters" not in logs[name]: problems.append(f"{name} never came back to the characters")
-    # Before that the room leaves in the middle of the fight and goes on from the same moment.
-    if "server return same=True seed=True" not in logs["server"]: problems.append("the kept run did not go on from the same moment")
-    owners = 0
-    for name in ("client-1", "client-2"):
-        asked = re.search(r"client question room=1 owner=(\w+) kept=(\w+)", logs[name])
-        if not asked: problems.append(f"{name} never saw the question"); continue
-        owners += asked[1] == "True"
-        if asked[1] != asked[2]: problems.append(f"{name}: owner {asked[1]}, but the run on this machine is {asked[2]}")
-        if "client back room=1 paused=True question=False" not in logs[name]: problems.append(f"{name} did not come back to the pause")
-        if "client kept=False" not in logs[name]: problems.append(f"{name}: a lost run can still be continued")
-    if owners != 1: problems.append(f"{owners} owners saw the question")
+    check_return(logs, problems)
     # Both fall once in the second room and stand up again, on the server and in both views.
     if len(re.findall(r"server rise player=\d+ rising=True life=1 left=0 phase=Fight", logs["server"])) != 2: problems.append("the server did not bring both back")
     for name in ("client-1", "client-2"):
@@ -51,6 +55,7 @@ def check_rogue(args, logs, problems, seen):
 
 
 def check_endless(args, logs, problems):
+    check_return(logs, problems)
     drawings = {}
     for name in ("client-1", "client-2"):
         for number, phase, stage, hud, foes, portal, swamp, wet in re.findall(r"client round=(\d+) phase=(\w+) stage=(\w+) hud=(\w+) foes=(\d+) portal=(\w+) swamp=(\w+) wet=(\d+)", logs[name]):

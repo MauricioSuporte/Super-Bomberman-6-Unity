@@ -77,7 +77,7 @@ public static class RoguePlayCheck
         Application.runInBackground = true;
         Application.logMessageReceived += Listen;
         steps.Clear();
-        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "polish" ? PolishRoutine() : mode == "hunts" ? HuntsRoutine() : mode == "faroh" ? FarohRoutine() : mode == "toast" ? ToastRoutine() : mode == "resume" ? ResumeRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "polish" ? PolishRoutine() : mode == "hunts" ? HuntsRoutine() : mode == "faroh" ? FarohRoutine() : mode == "toast" ? ToastRoutine() : mode == "updater" ? UpdaterRoutine() : mode == "fusion" ? FusionRoutine() : mode == "endlesssave" ? EndlessSaveRoutine() : mode == "slots" ? SlotsRoutine() : mode == "resume" ? ResumeRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
         EditorApplication.update += Step;
     }
 
@@ -573,6 +573,10 @@ public static class RoguePlayCheck
     {
         var text = new System.Text.StringBuilder();
         void Same<T>(string name, T one, T two) { if (!EqualityComparer<T>.Default.Equals(one, two)) text.Append($"{name}: {one} became {two}; "); }
+        (int, int, int, int, int) Round(RogueSnapshot moment) => moment.endless is { } one ? (one.round, one.phase, one.kills, one.seed, moment.summoned) : (0, 0, 0, 0, moment.summoned);
+        Same("round", Round(was), Round(now));
+        string Hidden(RogueSnapshot moment) { var list = moment.hidden.ConvertAll(item => $"{item.type}@{item.value}"); list.Sort(StringComparer.Ordinal); return string.Join(",", list); }
+        Same("hidden", Hidden(was), Hidden(now));
         Same("room", was.state.room, now.state.room);
         Same("phase", was.state.phase, now.state.phase);
         Same("sparks", was.state.sparks, now.state.sparks);
@@ -628,27 +632,145 @@ public static class RoguePlayCheck
         // A rival that is still falling holds the pause back.
         yield return Until(() => { if (!GamePauseController.IsPaused) pause.WaitInPause(); return GamePauseController.IsPaused; }, 12f, "pause");
         yield return 0.25f;
-        var was = RogueSave.Kept();
+        bool endless = EndlessRun.Active;
+        var was = RogueSave.Kept(endless);
         Judge(name + ": pausing keeps the run", was != null && GamePauseController.IsPaused);
         if (was == null) yield break;
         Shot(name + "-before");
         yield return 0.3f;
         int sparks = RogueRun.Own.wallet;
         AdventureSession.Leave();
-        yield return Until(() => SceneManager.GetActiveScene().name == RogueRun.HubScene, 15f, "hub");
+        yield return Until(() => SceneManager.GetActiveScene().name == (endless ? EndlessRun.HubScene : RogueRun.HubScene), 15f, "hub");
         yield return 1.2f;
-        Judge(name + ": it waits in the menu", RogueSave.Kept() != null && !RogueRun.Active, $"wallet {sparks} to {RogueRun.Own.wallet}");
+        Judge(name + ": it waits in the menu", RogueSave.Kept(endless) != null && !QuickRooms.Active, $"wallet {sparks} to {RogueRun.Own.wallet}");
         Shot(name + "-hub");
         yield return 0.3f;
-        var kept = RogueSave.Kept();
-        Judge(name + ": goes on", RogueRun.Resume(kept, kept.state.players.ConvertAll(build => build.id)));
-        RogueRun.Load();
-        yield return Until(() => RogueDirector.Instance && SceneManager.GetActiveScene().name == AdventureSession.SceneName && GamePauseController.IsPaused, 25f, "return");
+        var kept = RogueSave.Kept(endless);
+        Judge(name + ": goes on", endless ? EndlessRun.Resume(kept, new List<int>(kept.endless.players)) : RogueRun.Resume(kept, kept.state.players.ConvertAll(build => build.id)));
+        AdventureSession.Load();
+        yield return Until(() => (endless ? (QuickDirector)EndlessDirector.Instance : RogueDirector.Instance) && SceneManager.GetActiveScene().name == AdventureSession.SceneName && GamePauseController.IsPaused, 25f, "return");
         yield return 0.4f;
         Shot(name + "-after");
         yield return 0.3f;
-        string wrong = Differences(was, RogueDirector.Instance.Portray());
+        string wrong = Differences(was, endless ? EndlessDirector.Instance.Portray() : RogueDirector.Instance.Portray());
         Judge(name + ": the same moment", wrong.Length == 0, wrong);
+    }
+
+    static IEnumerator EndlessSaveRoutine()
+    {
+        yield return 1f;
+        if (!GamePauseController.Instance) new GameObject("Pause").AddComponent<GamePauseController>();
+        Vector2 At(int cell) => BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width);
+        IEnumerator Enter(int round, int players)
+        {
+            EndlessRun.Begin(Team(players), 77, round);
+            EndlessRun.Load();
+            yield return Until(() => EndlessDirector.Instance && EndlessDirector.Instance.Fighting && RogueDirector.Body(1), 25f, "round");
+            yield return 0.6f;
+        }
+        void Safe(float seconds) { foreach (int id in EndlessRun.State.players) if (RogueDirector.Body(id) is { } one && one) { one.GetComponent<CharacterHealth>().StopInvulnerability(); one.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(seconds); } }
+
+        // Two players in the middle of a fight, with one enemy less, open blocks, an item and two bombs.
+        yield return Enter(20, 2);
+        int runs = EndlessRun.Own.runs;
+        Safe(60f);
+        var body = RogueDirector.Body(1);
+        foreach (var item in new[] { ItemType.ExtraBomb, ItemType.ExtraBomb, ItemType.BlastRadius, ItemType.SpeedIncrese, ItemType.BombKick, ItemType.RandomLouieEgg }) RogueDirector.Give(body, item, true);
+        yield return 2f;
+        var foes = new List<EnemyMovementController>(UnityEngine.Object.FindObjectsByType<EnemyMovementController>());
+        foes.RemoveAll(foe => foe.gameObject.layer != LayerMask.NameToLayer("Enemy"));
+        foreach (var foe in foes) foe.speed = 0.01f;
+        foes[0].GetComponent<CharacterHealth>().StopInvulnerability();
+        foes[0].GetComponent<CharacterHealth>().TakeDamage(9);
+        var blocks = Game.destructibleTilemap;
+        int broken = 0;
+        for (int cell = 0; cell < CustomStage.Cells && broken < 5; cell++) if (blocks.HasTile(blocks.WorldToCell(At(cell)))) { blocks.SetTile(blocks.WorldToCell(At(cell)), null); broken++; }
+        var open = new List<int>();
+        for (int cell = 0; cell < CustomStage.Cells; cell++) if (!SolidAt(At(cell)) && !blocks.HasTile(blocks.WorldToCell(At(cell)))) open.Add(cell);
+        UnityEngine.Object.Instantiate(AutoItemDatabase.Get(ItemType.Heart), (Vector3)At(open[^1]), Quaternion.identity);
+        yield return 3f;
+        var hands = body.GetComponent<BombController>();
+        hands.TryPlaceBombAtIgnoringInputLock(At(open[^8]));
+        yield return 0.6f;
+        Safe(4f);
+        yield return LeaveAndReturn("endless-fight");
+        Judge("a game that was left is one game", EndlessRun.Own.runs == runs + 1, $"{runs} to {EndlessRun.Own.runs}");
+        GamePauseController.ForceUnpause();
+        Safe(60f);
+        yield return 3f;
+
+        // The last enemy falls and the way out is open.
+        for (double stop = EditorApplication.timeSinceStartup + 20; EndlessRun.State.Phase == EndlessPhase.Fight && EditorApplication.timeSinceStartup < stop;)
+        {
+            foreach (var foe in UnityEngine.Object.FindObjectsByType<EnemyMovementController>())
+                if (foe.gameObject.layer == LayerMask.NameToLayer("Enemy") && foe.TryGetComponent<CharacterHealth>(out var health) && !health.IsDead) { health.StopInvulnerability(); health.TakeDamage(9); }
+            yield return 0.2f;
+        }
+        int kills = EndlessRun.State.kills;
+        Judge("the ones from before the pause count too", kills >= foes.Count, $"{kills} of {foes.Count}");
+        yield return 1.5f;
+        Safe(3f);
+        var door = UnityEngine.Object.FindAnyObjectByType<EndStagePortal>().transform.position;
+        yield return LeaveAndReturn("endless-portal");
+        Judge("leaving again does not count twice", EndlessRun.Own.runs == runs + 1);
+        var doors = UnityEngine.Object.FindObjectsByType<EndStagePortal>();
+        Judge("one way out, in its place", doors.Length == 1 && Vector2.Distance(doors[0].transform.position, door) < 0.1f, doors.Length.ToString());
+        GamePauseController.ForceUnpause();
+        yield return 0.5f;
+        RogueDirector.Body(1).transform.position = door;
+        yield return Until(() => EndlessRun.State.round == 21 && EndlessDirector.Instance && EndlessDirector.Instance.Fighting, 25f, "next round");
+        Judge("the next round follows", true);
+
+        // A rival, then the end of the game.
+        yield return Enter(9, 1);
+        Safe(3f);
+        yield return 1f;
+        yield return LeaveAndReturn("endless-rival");
+        GamePauseController.ForceUnpause();
+        yield return 0.5f;
+        var mine = RogueDirector.Body(1).GetComponent<CharacterHealth>();
+        mine.StopInvulnerability();
+        mine.life = 1;
+        mine.TakeDamage(1);
+        yield return Until(() => EndlessRun.State.Phase == EndlessPhase.Lost, 12f, "end");
+        yield return 0.5f;
+        Judge("a lost game can not be continued", RogueSave.Kept(true) == null);
+        EndlessRun.Leave();
+        yield return Until(() => SceneManager.GetActiveScene().name == EndlessRun.HubScene, 15f, "hub");
+        yield return 1f;
+        Shot("endless-hub-new");
+        yield return 0.3f;
+    }
+
+    // The two places for bombs in the pause and what comes out of them.
+    static IEnumerator SlotsRoutine()
+    {
+        yield return 1.5f;
+        SaveSystem.SetLanguage(GameLanguage.PortugueseBr);
+        RogueRun.Begin(Team(1), 20261227);
+        RogueRun.Load();
+        yield return Until(Ready, 25f, "room");
+        yield return 1f;
+        RogueDirector.Body(1).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(300f);
+        var build = RogueRun.Player(1);
+        string key = "fusion/" + RogueBombs.FusedRow(RogueBombs.Kind.Power, RogueBombs.Kind.Search);
+        RogueRun.Own.found.Remove(key);
+        for (int step = 0; step < 5; step++)
+        {
+            if (step == 1) build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Power, level = 3 });
+            if (step == 2) build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Search, level = 2 });
+            if (step == 3) RogueRun.Own.found.Add(key);
+            if (step == 4) build.fused = true;
+            RogueRun.Changed();
+            Toggle();
+            yield return 0.3f;
+            for (int i = 0; i < (step == 4 ? 2 : 4); i++) yield return Press(PlayerAction.MoveRight);
+            yield return 0.2f;
+            Shot("slots" + step);
+            yield return 0.2f;
+            Toggle();
+            yield return 0.3f;
+        }
     }
 
     static IEnumerator ResumeRoutine()
@@ -1353,6 +1475,98 @@ public static class RoguePlayCheck
     // ----- Every menu, for the pictures of Discord -----
 
     // The notice of an achievement is as big as the picture of the game asks for, in the three ways to fill a screen.
+    // The special bomb behind the door of a rival is used up at once when it completes both bombs.
+    static IEnumerator FusionRoutine()
+    {
+        yield return 1.5f;
+        foreach (int second in new[] { 2, 1 })
+        {
+            RogueRun.Begin(Team(1), 20261228);
+            RogueRun.State.room = RogueRun.RoomsPerWorld - 2;
+            RogueRun.Player(1).bombs.Clear();
+            RogueRun.Player(1).bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Power, level = 3 });
+            RogueRun.Player(1).bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Rubber, level = second });
+            RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Special });
+            yield return Until(() => Ready() && RogueRun.IsBoss && RogueDirector.Body(StageBoss.PlayerId) && RogueDirector.Instance.Fighting, 25f, "rival");
+            yield return 1f;
+            var life = RogueDirector.Body(StageBoss.PlayerId).GetComponent<CharacterHealth>();
+            life.StopInvulnerability();
+            RogueCombat.Kill(life);
+            bool special = false, words = false, damage = false;
+            yield return Until(() => RogueRun.State.Phase == RoguePhase.Prize, 25f, "prize");
+            string text = RogueText.Get("BombsFused");
+            for (double stop = EditorApplication.timeSinceStartup + 1.2; EditorApplication.timeSinceStartup < stop;)
+            {
+                special |= RogueRun.State.prizes.Exists(offer => offer.Prize == RoguePrize.Special);
+                damage |= RogueRun.State.prizes.Exists(offer => offer.Prize == RoguePrize.Damage);
+                foreach (var label in UnityEngine.Object.FindObjectsByType<TMPro.TextMeshProUGUI>()) words |= label.text == text;
+                if (words && EditorApplication.timeSinceStartup > stop - 0.7) { Shot("fusion-" + second); break; }
+                yield return null;
+            }
+            yield return 0.3f;
+            var build = RogueRun.Player(1);
+            Judge($"3 and {second}: the prize is used only when it completes both", build.fused == (second == 2) && words == (second == 2) && special == (second == 1) && !damage, $"fused {build.fused} words {words} special {special} damage {damage}");
+            if (second == 2) Judge("the deals of the rival come next", RogueRun.State.prizes.Count > 0 && RogueRun.State.prizes.TrueForAll(offer => offer.Prize == RoguePrize.Curse) && !build.picked, RogueRun.State.prizes.Count.ToString());
+            RogueRun.Leave();
+            yield return 3f;
+        }
+    }
+
+    // The panel of the updater with a real download from a file of this computer.
+    static IEnumerator UpdaterRoutine()
+    {
+        const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var type = typeof(Assets.Scripts.Netcode.GameUpdateController);
+        string source = System.IO.Path.GetTempFileName(), target = source + ".copy";
+        var bytes = new byte[96 << 20];
+        new System.Random(5).NextBytes(bytes);
+        System.IO.File.WriteAllBytes(source, bytes);
+        string hash = System.BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(bytes)).Replace("-", "");
+        foreach (var size in new[] { new Vector2Int(1720, 900), new Vector2Int(640, 480), new Vector2Int(720, 1280) })
+        {
+            PlayModeWindow.SetCustomRenderingResolution((uint)size.x, (uint)size.y, "Updater");
+            foreach (var language in new[] { GameLanguage.PortugueseBr, GameLanguage.Japanese })
+            {
+                SaveSystem.SetLanguage(language);
+                yield return 0.3f;
+                Assets.Scripts.Netcode.GameUpdateController.Run();
+                var updater = UnityEngine.Object.FindAnyObjectByType<Assets.Scripts.Netcode.GameUpdateController>();
+                yield return 0.2f;
+                bool? right = null;
+                updater.StartCoroutine((IEnumerator)type.GetMethod("Download", hidden).Invoke(updater, new object[] { new System.Uri(source).AbsoluteUri, target, hash, 60, true, (Action<bool>)(value => right = value) }));
+                var fill = (RectTransform)type.GetField("fill", hidden).GetValue(updater);
+                float last = 0f, most = 0f;
+                int steps = 0;
+                double began = EditorApplication.timeSinceStartup;
+                while (right == null && EditorApplication.timeSinceStartup - began < 20)
+                {
+                    if (fill.anchorMax.x != last) { last = fill.anchorMax.x; steps++; most = Mathf.Max(most, last); }
+                    yield return null;
+                }
+                Judge($"{size} {language}: the download fills the bar and is accepted", right == true && steps > 2 && most > 0.5f && System.IO.File.Exists(target), $"{steps} steps up to {most:0.00}");
+                type.GetMethod("Progress", hidden).Invoke(updater, new object[] { language == GameLanguage.Japanese ? GameTextDatabase.Online.UpdateVerifying : GameTextDatabase.Online.UpdateDownloading, 0.45f, 45L << 20, 100L << 20 });
+                yield return 0.2f;
+                Shot($"updater-{size.x}-{language}");
+                yield return 0.3f;
+                if (size.x == 1720)
+                {
+                    right = null;
+                    updater.StartCoroutine((IEnumerator)type.GetMethod("Download", hidden).Invoke(updater, new object[] { new System.Uri(source).AbsoluteUri, target, new string('0', 64), 60, true, (Action<bool>)(value => right = value) }));
+                    yield return Until(() => right != null, 20f, "wrong file");
+                    Judge("a wrong file is refused and removed", right == false && !System.IO.File.Exists(target));
+                    type.GetMethod("Fail", hidden).Invoke(updater, new object[] { GameTextDatabase.Online.UpdateFailed });
+                    yield return 0.2f;
+                    Shot($"updater-failed-{language}");
+                    yield return 0.3f;
+                }
+                UnityEngine.Object.Destroy(updater.gameObject);
+                yield return 0.2f;
+            }
+        }
+        System.IO.File.Delete(source);
+        System.IO.File.Delete(target);
+    }
+
     static IEnumerator ToastRoutine()
     {
         PlayModeWindow.SetCustomRenderingResolution(1720, 900, "Toast");
@@ -1818,7 +2032,7 @@ public static class RoguePlayCheck
                 int smokes = 0;
                 foreach (var picture in UnityEngine.Object.FindObjectsByType<AnimatedSpriteRenderer>()) if (picture.name == "Smoke") smokes++;
                 foreach (var foe in falling)
-                    if (foe && foe.Health && foe.Health.IsDead)
+                    if (foe && foe.Health && foe.Health.IsDead && !(foe.TryGetComponent<EnemyMovementController>(out var parts) && parts.SplitsOnDeath)) // They show how they break.
                         foreach (var picture in foe.GetComponentsInChildren<SpriteRenderer>())
                             if (picture.enabled && picture.sprite && !picture.sprite.name.StartsWith("EnemyDeath")) { errors++; Say($"  WRONG: {foe.name} still shows {picture.name} {picture.sprite.name}"); }
                 Say($"  smoke {smokes} of {falling.Count}");
@@ -1870,12 +2084,14 @@ public static class RoguePlayCheck
             int place = RogueRun.State.room * 10 + RogueRun.State.stop;
             double left = EditorApplication.timeSinceStartup;
             yield return Until(() => RogueRun.State.leaving, 6f, "door");
-            yield return 0.6f;
+            double entered = EditorApplication.timeSinceStartup;
+            yield return 0.1f;
             var dancer = RogueDirector.Body(1).GetComponent<MovementController>();
             var song = GameMusicController.Instance.GetMusicSource();
             Judge("the door ends the room like a stage", dancer.IsEndingStage && dancer.InputLocked && Vector2.Distance(dancer.transform.position, BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width)) < 0.1f && song.isPlaying, song.clip ? song.clip.name : "no song");
             Shot($"room{room + 1:00}dance");
             yield return Until(() => RogueRun.State.room * 10 + RogueRun.State.stop != place || RogueRun.State.Phase == RoguePhase.Won, 12f, "next place");
+            Judge("the next room comes at once", EditorApplication.timeSinceStartup - entered < 2.5, $"{EditorApplication.timeSinceStartup - entered:0.00} s");
             Say($"  through the door in {EditorApplication.timeSinceStartup - left:0.0} s");
         }
         yield return 4f;

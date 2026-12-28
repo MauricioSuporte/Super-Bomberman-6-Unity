@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Mirror;
 using UnityEngine;
@@ -140,21 +141,26 @@ namespace Assets.Scripts.Netcode
                 var foes = moment.foes.ConvertAll(foe => $"{foe.kind}:{foe.life}/{foe.full}+{foe.armor}");
                 foes.Sort(StringComparer.Ordinal);
                 return string.Join(";", people) + "|" + string.Join(";", foes) + "|" + Hash(string.Join(",", Array.ConvertAll(moment.blocks, one => one > 0))) + "|" + moment.coins.Count + "|" +
-                    string.Join(";", moment.state.players.ConvertAll(JsonUtility.ToJson));
+                    string.Join(";", moment.state.players.ConvertAll(JsonUtility.ToJson)) + "|" + string.Join(";", moment.hidden.ConvertAll(item => item.type + ":" + item.value).OrderBy(text => text, StringComparer.Ordinal));
             }
-            foreach (var build in RogueRun.State.players) RogueDirector.Body(build.id).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(5f);
-            foreach (var foe in RogueFoeBody.All) if (foe.Movement) foe.Movement.speed = 0f;
-            RogueFoeBody.All[0].Hurt(3);
-            RogueDirector.Instance.DropCoin(BattleArenaLayout.CellCenter(6, 5), 3f);
+            bool endless = EndlessRun.Active;
+            RogueSnapshot Picture() => endless ? EndlessDirector.Instance.Portray() : RogueDirector.Instance.Portray();
+            foreach (int id in endless ? EndlessRun.State.players : RogueRun.State.players.ConvertAll(build => build.id)) RogueDirector.Body(id).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(5f);
+            foreach (var foe in FindObjectsByType<EnemyMovementController>()) foe.speed = 0f;
+            if (!endless)
+            {
+                RogueFoeBody.All[0].Hurt(3);
+                RogueDirector.Instance.DropCoin(BattleArenaLayout.CellCenter(6, 5), 3f);
+            }
             GamePauseController.Instance.WaitInPause();
             yield return new WaitForSecondsRealtime(0.5f);
-            string was = Brief(RogueDirector.Instance.Portray());
-            int seed = RogueRun.State.seed, room = RogueRun.State.room;
-            RogueRun.Leave();
-            yield return Until(() => !RogueRun.Active && SceneManager.GetActiveScene().name == RogueRun.HubScene, 20f, "hub of the kept run");
-            yield return Until(() => Ready(room) && GamePauseController.IsPaused, 60f, "kept run");
-            string now = Brief(RogueDirector.Instance.Portray());
-            Say($"server return same={now == was} seed={RogueRun.State.seed == seed}");
+            string was = Brief(Picture());
+            int seed = endless ? EndlessRun.State.seed : RogueRun.State.seed, room = endless ? EndlessRun.State.round : RogueRun.State.room;
+            AdventureSession.Leave();
+            yield return Until(() => !QuickRooms.Active && SceneManager.GetActiveScene().name == (endless ? EndlessRun.HubScene : RogueRun.HubScene), 20f, "hub of the kept run");
+            yield return Until(() => (endless ? RoundReady(room) : Ready(room)) && GamePauseController.IsPaused, 60f, "kept run");
+            string now = Brief(Picture());
+            Say($"server return same={now == was} seed={(endless ? EndlessRun.State.seed : RogueRun.State.seed) == seed}");
             if (now != was) Say($"before {was}\nafter {now}");
             yield return new WaitForSecondsRealtime(2f);
             GamePauseController.ForceUnpause();
@@ -232,7 +238,7 @@ namespace Assets.Scripts.Netcode
                 int now = round;
                 yield return Until(() => RoundReady(now), 40f, "round " + round);
                 yield return new WaitForSecondsRealtime(2f);
-                if (round == 1) EndlessRun.ChangeSong(1);
+                if (round == 1) { yield return LeaveAndGoOn(); EndlessRun.ChangeSong(1); }
                 Say($"server round={round} decor={Decor()} song={EndlessRun.Playing}");
                 float end = Time.realtimeSinceStartup + 25f;
                 while (EndlessRun.State.Phase == EndlessPhase.Fight && Time.realtimeSinceStartup < end)
@@ -345,17 +351,18 @@ namespace Assets.Scripts.Netcode
         {
             while (!BombermanNetworkManager.RogueAsked.open) yield return null;
             yield return new WaitForSecondsRealtime(1.5f);
-            Say($"client question room={BombermanNetworkManager.RogueAsked.room} owner={BombermanNetworkManager.IsRoomAdmin} kept={RogueSave.Load(true).Length > 0}");
+            Say($"client question room={BombermanNetworkManager.RogueAsked.room} owner={BombermanNetworkManager.IsRoomAdmin} kept={RogueSave.Load(true, BombermanNetworkManager.RogueAsked.endless).Length > 0}");
             Shoot("question");
             yield return new WaitForSecondsRealtime(0.5f);
             if (BombermanNetworkManager.IsRoomAdmin) NetworkClient.Send(new RogueRunAnswer { goOn = true });
-            while (!GamePauseController.IsPaused || !RogueRun.Active) yield return null;
+            while (!GamePauseController.IsPaused || !QuickRooms.Active) yield return null;
             yield return new WaitForSecondsRealtime(1f);
-            Say($"client back room={RogueRun.State.room} paused={GamePauseController.IsPaused} question={BombermanNetworkManager.RogueAsked.open}");
+            bool endless = EndlessRun.Active;
+            Say($"client back room={(endless ? EndlessRun.State.round : RogueRun.State.room)} paused={GamePauseController.IsPaused} question={BombermanNetworkManager.RogueAsked.open}");
             Shoot("back");
-            while (RogueRun.Active && RogueRun.State.Phase != RoguePhase.Lost) yield return null;
+            while (endless ? EndlessRun.Active && EndlessRun.State.Phase != EndlessPhase.Lost : RogueRun.Active && RogueRun.State.Phase != RoguePhase.Lost) yield return null;
             yield return new WaitForSecondsRealtime(2f);
-            Say($"client kept={RogueSave.Load(true).Length > 0}");
+            Say($"client kept={RogueSave.Load(true, endless).Length > 0}");
         }
 
         IEnumerator Report()

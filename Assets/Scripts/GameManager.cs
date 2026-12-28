@@ -94,7 +94,7 @@ public class GameManager : MonoBehaviour
         MountedType.Tank
     };
 
-    static readonly WaitForSecondsRealtime waitNextStageDelay = new(StageEndSeconds);
+    static readonly WaitForSecondsRealtime waitNextStageDelay = new(3f);
     static readonly WaitForSecondsRealtime waitBattleVictoryDelay = new(1f);
     const float BattleDrawPreFadeDuration = 1f;
     const float BattleTimeUpDelayAfterTimerExpiredSeconds = 1f;
@@ -924,6 +924,22 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // What the blocks still keep, for a game that somebody leaves and goes on with later.
+    internal List<(Vector3Int cell, ItemType item)> HiddenItems()
+    {
+        var list = new List<(Vector3Int, ItemType)>();
+        foreach (var entry in hiddenObjectSpawnsByCell)
+            if (entry.Value && destructibleTilemap.HasTile(entry.Key) && entry.Value.TryGetComponent<ItemPickup>(out var item)) list.Add((entry.Key, item.type));
+        return list;
+    }
+
+    internal void HideAgain(List<(Vector3Int cell, ItemType item)> items)
+    {
+        hiddenObjectSpawnsByCell.Clear();
+        foreach (var (cell, item) in items)
+            if (destructibleTilemap.HasTile(cell) && AutoItemDatabase.Get(item) is { } prefab && prefab) hiddenObjectSpawnsByCell[cell] = prefab.gameObject;
+    }
+
     internal void PlacePortal(Vector3Int cell)
     {
         if (portalPrefab == null) return;
@@ -1276,24 +1292,24 @@ public class GameManager : MonoBehaviour
     }
 
     // A room of the quick modes ends as soon as somebody chooses the next one.
-    public void EndRogueRoom(Action next)
+    public void EndRogueRoom(Action next, float seconds = RogueDoorSeconds)
     {
         if (endStageTriggered) return;
         endStageTriggered = true;
         CaptureAllPlayersForStageEnd();
         PlayerPersistentStats.CommitStage();
         if (next == null) return;
-        if (StageIntroTransition.Instance != null) StageIntroTransition.Instance.StartFadeOut(StageEndSeconds);
+        if (StageIntroTransition.Instance != null) StageIntroTransition.Instance.StartFadeOut(seconds);
         StartCoroutine(Go());
 
         IEnumerator Go()
         {
-            yield return new WaitForSecondsRealtime(StageEndSeconds + (Assets.Scripts.Netcode.NetSync.IsOnline ? 0.15f : 0.02f));
+            yield return new WaitForSecondsRealtime(seconds + (Assets.Scripts.Netcode.NetSync.IsOnline ? 0.15f : 0.02f));
             next();
         }
     }
 
-    const float StageEndSeconds = 3f; // As long as after a stage of the Normal Game.
+    const float RogueDoorSeconds = 0.25f; // The quick modes do not wait for the whole dance.
 
     IEnumerator NextAdventureStageRoutine()
     {

@@ -14,6 +14,8 @@ public sealed class RogueSnapshot
 {
     public int version;
     public RogueState state;
+    public EndlessState endless; // Set in place of the other one when the room belongs to the endless mode.
+    public List<Thing> hidden = new(); // What the blocks still keep.
     public string stage = "";
     public string eliteFoe = "";
     public int elite = -1, reward = -1, extraArmor, summoned, gift = -1;
@@ -70,7 +72,8 @@ public static class RogueSave
 {
     const int Version = 1, LongestFile = 1 << 17, LongestText = 1 << 20;
     static readonly object gate = new();
-    static int ticket, written;
+    static int ticket;
+    static readonly Dictionary<string, int> written = new();
 
     // The moment that the next room begins with.
     internal static RogueSnapshot Back { get; private set; }
@@ -79,7 +82,9 @@ public static class RogueSave
     static void ResetStatics() => Back = null;
 
     // A run in a room of the internet has its own page. It belongs to the owner of the room.
-    static string PathOf(bool online) => Path.Combine(SaveSystem.SaveDirectoryPath, online ? "rogue-run-online.dat" : "rogue-run.dat");
+    static string PathOf(bool online, bool endless) => Path.Combine(SaveSystem.SaveDirectoryPath, (endless ? "endless" : "rogue") + (online ? "-run-online.dat" : "-run.dat"));
+
+    static bool IsEndless(RogueSnapshot moment) => moment.endless is { players: { Count: > 0 } };
 
     // ----- Writing -----
 
@@ -89,43 +94,40 @@ public static class RogueSave
         string json = JsonUtility.ToJson(moment);
         if (NetSync.IsOnline)
         {
-            if (NetSync.IsServer) BombermanNetworkManager.ServerSendRogueRun(Pack(json));
+            if (NetSync.IsServer) BombermanNetworkManager.ServerSendRogueRun(Pack(json), IsEndless(moment));
             return;
         }
-        Write(() => Pack(json), false, now);
+        Write(() => Pack(json), PathOf(false, IsEndless(moment)), now);
     }
 
     // Nothing to go on with any more.
-    public static void Drop()
+    public static void Drop(bool endless = false)
     {
         if (!Application.isPlaying) return;
         if (NetSync.IsOnline)
         {
-            if (NetSync.IsServer) BombermanNetworkManager.ServerSendRogueRun(Array.Empty<byte>());
+            if (NetSync.IsServer) BombermanNetworkManager.ServerSendRogueRun(Array.Empty<byte>(), endless);
             return;
         }
-        Forget(false);
+        Write(null, PathOf(false, endless), true);
     }
 
-    internal static void Store(byte[] data)
+    internal static void Store(byte[] data, bool endless)
     {
-        if (data == null || data.Length == 0) Forget(true);
-        else if (data.Length <= LongestFile) Write(() => data, true, false);
+        if (data == null || data.Length == 0) Write(null, PathOf(true, endless), true);
+        else if (data.Length <= LongestFile) Write(() => data, PathOf(true, endless), false);
     }
-
-    static void Forget(bool online) => Write(null, online, true);
 
     // The packing and the disk stay out of the way of the game. The newest moment always wins.
-    static void Write(Func<byte[]> make, bool online, bool now)
+    static void Write(Func<byte[]> make, string path, bool now)
     {
         int mine = Interlocked.Increment(ref ticket);
-        string path = PathOf(online);
         void Work()
         {
             lock (gate)
             {
-                if (mine < written) return;
-                written = mine;
+                if (written.TryGetValue(path, out int last) && mine < last) return;
+                written[path] = mine;
                 try
                 {
                     if (make == null) { if (File.Exists(path)) File.Delete(path); return; }
@@ -144,13 +146,13 @@ public static class RogueSave
 
     // ----- Reading -----
 
-    internal static byte[] Load(bool online)
+    internal static byte[] Load(bool online, bool endless = false)
     {
         lock (gate)
         {
             try
             {
-                string path = PathOf(online);
+                string path = PathOf(online, endless);
                 return File.Exists(path) && new FileInfo(path).Length <= LongestFile ? File.ReadAllBytes(path) : Array.Empty<byte>();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return Array.Empty<byte>(); }
@@ -158,13 +160,20 @@ public static class RogueSave
     }
 
     // The run that waits on this machine. Null without one, or when this version of the game can not read it.
-    public static RogueSnapshot Kept() => Read(Load(false));
+    public static RogueSnapshot Kept(bool endless = false) => Read(Load(false, endless), endless);
 
     // What the abandoned run earned is still theirs.
-    public static void Abandon()
+    public static void Abandon(bool endless = false)
     {
-        if (Kept() is { } old) RogueRun.CountLate(old.state);
-        Drop();
+        CountLate(Kept(endless));
+        Drop(endless);
+    }
+
+    internal static void CountLate(RogueSnapshot old)
+    {
+        if (old == null) return;
+        if (IsEndless(old)) EndlessRun.CountLate(old.endless);
+        else RogueRun.CountLate(old.state);
     }
 
     public static byte[] Pack(string json)
@@ -179,7 +188,7 @@ public static class RogueSave
     }
 
     // In a room this comes from another machine, so nothing in it is taken on trust.
-    public static RogueSnapshot Read(byte[] data)
+    public static RogueSnapshot Read(byte[] data, bool endless = false)
     {
         if (data == null || data.Length == 0 || data.Length > LongestFile) return null;
         try
@@ -188,21 +197,36 @@ public static class RogueSave
             var buffer = new byte[LongestText];
             int length = 0, read;
             while (length < buffer.Length && (read = zip.Read(buffer, length, buffer.Length - length)) > 0) length += read;
-            return Check(JsonUtility.FromJson<RogueSnapshot>(Encoding.UTF8.GetString(buffer, 0, length)));
+            return Check(JsonUtility.FromJson<RogueSnapshot>(Encoding.UTF8.GetString(buffer, 0, length)), endless);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException) { return null; }
     }
 
-    static RogueSnapshot Check(RogueSnapshot moment)
+    static RogueSnapshot Check(RogueSnapshot moment, bool endless)
     {
-        if (moment is not { version: Version, state: { } state } || state.players.Count is < 1 or > BossSeat - 1) return null;
-        if (state.room < 0 || state.room >= RogueRun.Rooms || state.Phase is not (RoguePhase.Fight or RoguePhase.Prize) || CustomStage.FromJson(moment.stage) is not { InAdventure: true }) return null;
-        if (!state.players.TrueForAll(build => build.id > 0 && build.id < BossSeat && moment.people.Exists(person => person.id == build.id))) return null;
+        if (moment is not { version: Version, state: { } state } || IsEndless(moment) != endless) return null;
+        var seats = Seats(moment);
+        if (seats.Count is < 1 or > BossSeat - 1 || CustomStage.FromJson(moment.stage) is not { InAdventure: true }) return null;
+        if (!seats.TrueForAll(id => id > 0 && id < BossSeat && moment.people.Exists(person => person.id == id))) return null;
         if (moment.people.TrueForAll(person => person.down || person.id == BossSeat)) return null;
         // Tampered numbers may be odd, but never endless.
-        state.sparks = Mathf.Clamp(state.sparks, 0, 5000);
-        if (!Sound(state.seconds)) state.seconds = 0f;
-        state.seconds = Mathf.Max(0f, state.seconds);
+        if (endless)
+        {
+            var round = moment.endless;
+            if (round.round < 0 || round.round > EndlessRun.LastKept || round.Phase is not (EndlessPhase.Fight or EndlessPhase.Clear)) return null;
+            round.kills = Mathf.Clamp(round.kills, 0, (round.round + 1) * CustomStage.Cells);
+            round.song = Mathf.Clamp(round.song, 0, EndlessRun.Songs);
+            round.seconds = Sound(round.seconds) ? Mathf.Max(0f, round.seconds) : 0f;
+            Shorten(round.recent, 12);
+        }
+        else
+        {
+            if (state.room < 0 || state.room >= RogueRun.Rooms || state.Phase is not (RoguePhase.Fight or RoguePhase.Prize)) return null;
+            state.sparks = Mathf.Clamp(state.sparks, 0, 5000);
+            state.seconds = Sound(state.seconds) ? Mathf.Max(0f, state.seconds) : 0f;
+        }
+        moment.hidden.RemoveAll(item => !Sound(item.value));
+        Shorten(moment.hidden, CustomStage.Cells);
         moment.people.RemoveAll(person => !Sound(person.place) || person.id is < 1 or > BossSeat);
         moment.foes.RemoveAll(foe => !Sound(foe.place) || foe.life <= 0);
         moment.items.RemoveAll(item => !Sound(item.place));
@@ -218,18 +242,22 @@ public static class RogueSave
     static bool Sound(Vector2 place) => Sound(place.x) && Sound(place.y);
     static void Shorten<T>(List<T> list, int most) { if (list.Count > most) list.RemoveRange(most, list.Count - most); }
 
+    static List<int> Seats(RogueSnapshot moment) => IsEndless(moment) ? new List<int>(moment.endless.players) : moment.state.players.ConvertAll(build => build.id);
+
     // The seats of a new room may have other numbers than the ones of the old room.
     public static bool Seat(RogueSnapshot moment, IReadOnlyList<int> players)
     {
-        if (moment == null || moment.state.players.Count != players.Count) return false;
+        if (moment == null) return false;
+        var old = Seats(moment);
+        if (old.Count != players.Count) return false;
         var seats = new Dictionary<int, int>();
-        var old = moment.state.players.ConvertAll(build => build.id);
         var next = new List<int>(players);
         old.Sort();
         next.Sort();
         for (int i = 0; i < old.Count; i++) seats[old[i]] = next[i];
         int Of(int id) => seats.TryGetValue(id, out int seat) ? seat : id;
         foreach (var build in moment.state.players) build.id = Of(build.id);
+        if (IsEndless(moment)) moment.endless.players = moment.endless.players.ConvertAll(Of);
         foreach (var person in moment.people) person.id = Of(person.id);
         foreach (var bomb in moment.bombs) bomb.owner = Of(bomb.owner);
         return true;

@@ -6,10 +6,10 @@ using UnityEngine;
 namespace Assets.Scripts.Netcode
 {
     // The room plays the run, and the machine of its owner keeps the moment. Empty data means that there is nothing to keep.
-    public struct RogueRunKept : NetworkMessage { public byte[] data; }
-    public struct RogueRunWanted : NetworkMessage { }
-    // Shown to everybody in the menu of the mode: go on with the kept run, or begin a new one?
-    public struct RogueRunAsked : NetworkMessage { public bool open; public int room, stop; public float seconds; }
+    public struct RogueRunKept : NetworkMessage { public byte[] data; public bool endless; }
+    public struct RogueRunWanted : NetworkMessage { public bool endless; }
+    // Shown to everybody in the menu of the mode: go on with the kept run, or begin a new one? In the endless mode the room is the round.
+    public struct RogueRunAsked : NetworkMessage { public bool open, endless; public int room, stop; public float seconds; }
     public struct RogueRunAnswer : NetworkMessage { public bool goOn; }
 
     public partial class BombermanNetworkManager
@@ -27,7 +27,7 @@ namespace Assets.Scripts.Netcode
             {
                 if (!IsRoomOwner(connection) || rogueOffered) return;
                 rogueOffered = true;
-                offeredRun = RogueSave.Read(message.data);
+                offeredRun = RogueSave.Read(message.data, message.endless);
             });
             NetworkServer.RegisterHandler<RogueRunAnswer>((connection, message) =>
             {
@@ -38,23 +38,23 @@ namespace Assets.Scripts.Netcode
         static void InitializeRogueSaveClient()
         {
             RogueAsked = default;
-            NetworkClient.RegisterHandler<RogueRunKept>(message => RogueSave.Store(message.data));
-            NetworkClient.RegisterHandler<RogueRunWanted>(_ => NetworkClient.Send(new RogueRunKept { data = RogueSave.Load(true) }));
+            NetworkClient.RegisterHandler<RogueRunKept>(message => RogueSave.Store(message.data, message.endless));
+            NetworkClient.RegisterHandler<RogueRunWanted>(message => NetworkClient.Send(new RogueRunKept { data = RogueSave.Load(true, message.endless), endless = message.endless }));
             NetworkClient.RegisterHandler<RogueRunAsked>(message => RogueAsked = message);
         }
 
         bool IsRoomOwner(NetworkConnectionToClient connection) =>
             playerIdByConnection.TryGetValue(connection.connectionId, out int id) && id == RoomAdminPlayerId;
 
-        internal static void ServerSendRogueRun(byte[] data)
+        internal static void ServerSendRogueRun(byte[] data, bool endless)
         {
             if (!NetworkServer.active || singleton is not BombermanNetworkManager manager) return;
             foreach (var peer in NetworkServer.connections.Values)
-                if (peer != null && peer.isAuthenticated && manager.IsRoomOwner(peer)) peer.Send(new RogueRunKept { data = data });
+                if (peer != null && peer.isAuthenticated && manager.IsRoomOwner(peer)) peer.Send(new RogueRunKept { data = data, endless = endless });
         }
 
         // Asks the owner for a kept run of a group of this size and lets them choose. Null means a new run.
-        internal static IEnumerator ServerOfferRogueRun(System.Collections.Generic.List<int> players, Action<RogueSnapshot> decided)
+        internal static IEnumerator ServerOfferRogueRun(System.Collections.Generic.List<int> players, Action<RogueSnapshot> decided, bool endless = false)
         {
             RogueSnapshot found = null;
             if (NetworkServer.active && singleton is BombermanNetworkManager manager)
@@ -63,7 +63,7 @@ namespace Assets.Scripts.Netcode
                 manager.offeredRun = null;
                 manager.rogueAnswer = null;
                 foreach (var peer in NetworkServer.connections.Values)
-                    if (peer != null && peer.isAuthenticated && manager.IsRoomOwner(peer)) peer.Send(new RogueRunWanted());
+                    if (peer != null && peer.isAuthenticated && manager.IsRoomOwner(peer)) peer.Send(new RogueRunWanted { endless = endless });
                 for (float left = RogueOfferSeconds; left > 0f && !manager.rogueOffered; left -= Time.unscaledDeltaTime) yield return null;
                 manager.rogueOffered = true; // Too late counts as nothing.
                 var run = manager.offeredRun;
@@ -74,7 +74,8 @@ namespace Assets.Scripts.Netcode
                     {
                         if (again <= 0f)
                         {
-                            Ask(new RogueRunAsked { open = true, room = run.state.room, stop = run.state.stop, seconds = run.state.seconds });
+                            Ask(endless ? new RogueRunAsked { open = true, endless = true, room = run.endless.round, seconds = run.endless.seconds }
+                                : new RogueRunAsked { open = true, room = run.state.room, stop = run.state.stop, seconds = run.state.seconds });
                             again = 1f;
                         }
                         yield return null;

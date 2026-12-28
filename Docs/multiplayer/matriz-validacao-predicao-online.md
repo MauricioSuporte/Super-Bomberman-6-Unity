@@ -881,6 +881,8 @@ Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-20
 
 28/12/2026, terceira rodada: protocolo 98. Mensagens novas para guardar e continuar uma partida do Roguelike (`RogueRunKept`, `RogueRunWanted`, `RogueRunAsked`, `RogueRunAnswer`); a máscara de personagens passou de 8 para 16 bits para caber o Bonsaber Bomber.
 
+28/12/2026, quarta rodada: protocolo 99. As mesmas mensagens dizem de que modo é a partida (`endless`), e o modo infinito também guarda e continua. Servidor dedicado e dois clientes Windows na mesma máquina: 11 rodadas do infinito e 13 salas do Roguelike, com saída no meio da luta, pergunta ao dono e volta ao mesmo momento. EditMode 1347/1347. Sem execução: Android, PortMaster, Linux, macOS, WAN e três ou quatro clientes.
+
 28/12/2026, segunda rodada: reviver com animação de morte provado com servidor dedicado e dois clientes; busca da Search bomb e elite Mageko provados só offline.
 
 | Cenário | Evidência | Estado |

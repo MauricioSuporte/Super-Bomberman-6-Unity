@@ -5,7 +5,7 @@ using Assets.Scripts.Netcode;
 using UnityEngine;
 
 // Runs one room where the game is decided: the fight, the prizes on the floor, the doors and the tricks of the bosses.
-public sealed class RogueDirector : MonoBehaviour
+public sealed class RogueDirector : QuickDirector
 {
     const float DoorSeconds = 3f, WaitSeconds = 10f, DealSeconds = 20f; // Friends get this long to follow, to make up their minds, and to accept a deal.
     static readonly Vector2Int[] ways = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
@@ -15,9 +15,7 @@ public sealed class RogueDirector : MonoBehaviour
     public bool Clearing => clearing;
     public bool Fighting => RogueRun.State.Phase == RoguePhase.Fight && !game.IntroIsRunning;
 
-    GameManager game;
-    CustomLayout map;
-    Transform parent, floor;
+    Transform floor;
     bool eliteClaimed, waiting, clearing, leaving;
     int shownRevision = -1, summoned;
     float clock, shine;
@@ -29,131 +27,58 @@ public sealed class RogueDirector : MonoBehaviour
     public static void Create(GameManager game, CustomLayout map, Transform parent)
     {
         var director = game.gameObject.AddComponent<RogueDirector>();
-        director.game = game;
-        director.map = map;
-        director.parent = parent;
         Instance = director;
-        director.back = RogueSave.Take();
+        director.Begin(game, map, parent);
     }
 
     // ----- A run that goes on -----
 
-    RogueSnapshot back; // Until everything is in its place again.
-    const float KeepEvery = 3f, KeepGap = 1f;
-    float keepClock;
-    int keptLives, keptRevision;
-    bool keptPause;
+    protected override bool Endless => false;
+    protected override bool Leaving => leaving;
+    protected override int Revision => RogueRun.State.revision;
+    protected override bool Playing => RogueRun.State.Phase is RoguePhase.Fight or RoguePhase.Prize;
+    protected override MovementController Hands() => Source() is { } hands ? hands.GetComponent<MovementController>() : null;
 
-    // Where somebody stood in the kept run.
-    public static Vector3? PlaceOf(int playerId) => Instance && Instance.back?.people.Find(person => person.id == playerId) is { } person ? person.place : null;
-
-    // The blocks and the enemies, before the game counts them. False in a room that begins.
-    internal bool BringBack()
+    protected override int Lives
     {
-        if (back == null) return false;
-        var names = new Dictionary<string, UnityEngine.Tilemaps.TileBase>();
-        var stage = map.Stage;
-        void Know(UnityEngine.Tilemaps.TileBase tile) { if (tile) names.TryAdd(tile.name, tile); }
-        for (int cell = 0; cell < CustomStage.Cells; cell++)
+        get
         {
-            Know(game.destructibleTilemap.GetTile(Tile(cell)));
-            if (stage.blockCells[cell] is not (CustomStage.Empty or CustomStage.Clear)) Know(StageTiles.Block(stage.BlockTile(cell)));
+            int lives = 0;
+            foreach (var build in RogueRun.State.players) lives += (Alive(build.id) ? 100 + Life(build.id) : 0) + build.shield + build.revives * 1000;
+            return lives;
         }
-        Know(StageTiles.Block(stage.block));
-        if (back.blocks.Length == CustomStage.Cells)
-            for (int cell = 0; cell < CustomStage.Cells; cell++)
-                game.destructibleTilemap.SetTile(Tile(cell), back.blocks[cell] is var name && name > 0 && name <= back.tiles.Count && names.TryGetValue(back.tiles[name - 1], out var tile) ? tile : null);
-        if (game.Hazards && back.hazards.Length > 0) game.Hazards.Present(StageHazards.Act.Restore, default, default, 0f, back.hazards);
+    }
+
+    internal override bool BringBack()
+    {
+        if (!base.BringBack()) return false;
         (eliteClaimed, Harmed, greeted, summoned) = (back.eliteClaimed, back.harmed, back.greeted, back.summoned);
-        foreach (var foe in back.foes)
-        {
-            if (foe.boss || RogueSave.Prefab(foe.kind) is not { } prefab) continue;
-            if (AdventureStage.Spawn(prefab, foe.place, parent).TryGetComponent<RogueFoeBody>(out var body)) body.Return(foe);
-        }
         return true;
     }
 
-    static Vector3Int Tile(int cell) => BattleArenaLayout.Origin + new Vector3Int(cell % CustomStage.Width, -(cell / CustomStage.Width), 0);
+    protected override void PutBack(RogueSnapshot.Foe foe, GameObject body)
+    {
+        if (body.TryGetComponent<RogueFoeBody>(out var life)) life.Return(foe);
+    }
 
     // What lies on the floor can be seen while the picture opens.
     void LayOut()
     {
-        foreach (var item in back.items)
-            if (AutoItemDatabase.Get((ItemType)item.type) is { } prefab && prefab) NetSpawn.Server(Instantiate(prefab, item.place, Quaternion.identity).gameObject);
+        LayItems();
         foreach (var coin in back.coins)
             coins.Add(new Coin { from = coin.place, place = coin.place, value = coin.value, age = CoinRises, picture = RogueArt.Draw("Coin", floor, coin.place, RogueArt.Money(coin.value, 0), Mathf.Max(6, MarkOrder + 1)) });
         if (RogueRun.State.Phase == RoguePhase.Prize && StageBlackout.Instance) StageBlackout.Instance.SetBlackoutActive(false);
     }
 
-    // The rest needs everybody in the arena. Then the game waits in the pause, so nobody comes back into the middle of a fire.
-    void GoOn()
+    protected override void GoOn(RogueSnapshot moment)
     {
-        var moment = back;
-        back = null;
-        foreach (var person in moment.people)
-        {
-            if (Body(person.id) is not { } body || !body || !body.TryGetComponent<MovementController>(out var walk)) continue;
-            if (person.down) { walk.RemoveForBattleRevengeSwap(); continue; }
-            if (person.id != StageBoss.PlayerId && person.safe > 0f && body.TryGetComponent<CharacterHealth>(out var health)) health.StartTemporaryInvulnerability(Mathf.Min(person.safe, 5f));
-        }
-        foreach (var bomb in moment.bombs)
-        {
-            // The bomb of somebody who has fallen lies there all the same.
-            var body = Body(bomb.owner);
-            if (!body || body.GetComponent<MovementController>().isDead) body = Source() is { } other ? other.gameObject : null;
-            if (body && body.TryGetComponent<BombController>(out var hands)) hands.ReturnRogueBomb(bomb);
-        }
+        base.GoOn(moment);
         foreach (var trap in moment.traps) if (trap.cells.Length > 0 && Known(trap.cells[0])) LayBomb(Center(trap.cells[0]), Mathf.Clamp(trap.reach, 1, 9), Mathf.Clamp(trap.left, 0.05f, 9f));
         foreach (var strike in moment.strikes) StartCoroutine(Strike(new List<int>(System.Array.FindAll(strike.cells, Known)), Mathf.Clamp(strike.left, 0.05f, 9f)));
-        foreach (var mount in moment.mounts)
-            if (Source() is { } rider && rider.TryGetComponent<PlayerMountCompanion>(out var stable)) game.PlaceMount(stable.GetMountPrefabForType((MountedType)mount.type), (MountedType)mount.type, mount.place);
-        if (game.Hazards) game.Hazards.Share(moment.hazards);
         if (RogueRun.State.doors.Count > 0) doorsAt = Time.time - 10f; // They were already open.
-        if (GamePauseController.Instance) GamePauseController.Instance.WaitInPause();
     }
 
-    static bool Known(int cell) => cell >= 0 && cell < CustomStage.Cells;
-
-    // Runs all the time. A lost life counts at once, so nobody can go back to before it.
-    void Follow()
-    {
-        if (back != null || leaving || game.IntroIsRunning) return;
-        var state = RogueRun.State;
-        bool open = state.Phase is RoguePhase.Fight or RoguePhase.Prize;
-        if (!open || !FrameObjectCache<MovementController>.Active().Any(player => player && player.CompareTag("Player") && player.PlayerId != StageBoss.PlayerId && (!player.isDead || player.Rising)))
-        {
-            if (keptLives == int.MinValue) return;
-            keptLives = int.MinValue;
-            RogueSave.Drop();
-            return;
-        }
-        int lives = 0;
-        foreach (var build in state.players) lives += (Alive(build.id) ? 100 + Life(build.id) : 0) + build.shield + build.revives * 1000;
-        bool pause = GamePauseController.IsPaused, hurt = lives < keptLives || keptLives == int.MinValue, stops = pause && !keptPause;
-        keptPause = pause;
-        keepClock += Time.unscaledDeltaTime;
-        if (!hurt && !stops && (pause || keepClock < (state.revision != keptRevision ? KeepGap : KeepEvery))) { if (lives > keptLives) keptLives = lives; return; }
-        keptLives = lives;
-        Keep(false);
-    }
-
-    void OnApplicationQuit() => Keep(true);
-    void OnApplicationPause(bool away) { if (away) Keep(true); }
-
-    // Everything that a room needs to go on from here. Without a clear moment the last one stays.
-    internal void Keep(bool now)
-    {
-        if (back != null || leaving || !RogueRun.Active || !NetSync.ShouldSimulateLocally || AdventureSession.Stage == null || !game || game.IntroIsRunning) return;
-        if (Portray() is not { } moment) return;
-        keepClock = 0f;
-        keptRevision = RogueRun.State.revision;
-        RogueSave.Keep(moment, now);
-    }
-
-    CustomStage keptStage;
-    string keptDrawing = "";
-
-    public RogueSnapshot Portray()
+    public override RogueSnapshot Portray()
     {
         var state = RogueRun.State;
         if (state.Phase is not (RoguePhase.Fight or RoguePhase.Prize)) return null;
@@ -163,33 +88,10 @@ public sealed class RogueDirector : MonoBehaviour
         {
             state = state, elite = plan?.elite ?? -1, reward = plan?.reward ?? -1, doors = plan?.doors ?? System.Array.Empty<int>(), extraArmor = plan?.extraArmor ?? 0,
             eliteFoe = plan?.eliteFoe?.id ?? "", eliteClaimed = eliteClaimed, harmed = Harmed, greeted = greeted, summoned = summoned,
-            gift = giftCell is { } hidden ? CellOf(game.groundTilemap.GetCellCenterWorld(hidden)) : -1, hazards = game.Hazards ? game.Hazards.Snapshot() ?? System.Array.Empty<Vector3Int>() : System.Array.Empty<Vector3Int>()
+            gift = giftCell is { } hidden ? CellOf(game.groundTilemap.GetCellCenterWorld(hidden)) : -1
         };
 
-        // A rival that has fallen does not come back with its room.
-        var stage = AdventureSession.Stage;
-        if (keptStage != stage || !fight && stage.boss != 0)
-        {
-            keptStage = stage;
-            var drawing = stage.boss != 0 && !fight ? CustomStage.FromJson(stage.ToJson()) : stage;
-            if (!fight) drawing.boss = 0;
-            keptDrawing = drawing.ToJson();
-        }
-        moment.stage = keptDrawing;
-
-        foreach (var build in state.players)
-        {
-            var body = Body(build.id);
-            var walk = body ? body.GetComponent<MovementController>() : null;
-            bool rising = walk && walk.Rising, up = walk && !walk.isDead;
-            // Who is on the way back up already lost what they carried, but their book was written before that.
-            var person = RogueSave.Portray(build.id, up ? PlayerPersistentStats.Capture(walk, body.GetComponent<BombController>()) : PlayerPersistentStats.Get(build.id));
-            person.down = !up && !rising;
-            if (body) person.place = body.transform.position;
-            if (rising) (person.life, person.safe) = (1, 3f);
-            else if (up && body.TryGetComponent<CharacterHealth>(out var health)) (person.life, person.safe) = (health.life, health.SafeSeconds);
-            moment.people.Add(person);
-        }
+        PortrayPeople(moment, state.players.Select(build => build.id));
         if (moment.people.TrueForAll(person => person.down)) return null;
 
         if (fight)
@@ -199,40 +101,12 @@ public sealed class RogueDirector : MonoBehaviour
             {
                 // In the instant between the last blow and the prize, the moment before it stays.
                 if (!moment.foes.Exists(foe => foe.boss) || Body(StageBoss.PlayerId) is not { } rival || !rival) return null;
-                var person = RogueSave.Portray(StageBoss.PlayerId, PlayerPersistentStats.Capture(rival.GetComponent<MovementController>(), rival.GetComponent<BombController>()));
-                person.place = rival.transform.position;
-                moment.people.Add(person);
+                moment.people.Add(PortrayRival(rival));
             }
         }
 
-        moment.blocks = new int[CustomStage.Cells];
-        for (int cell = 0; cell < CustomStage.Cells; cell++)
-        {
-            if (game.destructibleTilemap.GetTile(Tile(cell)) is not { } tile || !tile) continue;
-            int name = moment.tiles.IndexOf(tile.name);
-            if (name < 0) { name = moment.tiles.Count; moment.tiles.Add(tile.name); }
-            moment.blocks[cell] = name + 1;
-        }
-        foreach (var item in FindObjectsByType<ItemPickup>()) if (Cell(item.transform.position) >= 0) moment.items.Add(new RogueSnapshot.Thing { type = (int)item.type, place = item.transform.position });
-        foreach (var mount in FindObjectsByType<MountWorldPickup>()) if (mount.IsAvailable && Cell(mount.transform.position) >= 0) moment.mounts.Add(new RogueSnapshot.Thing { type = (int)mount.Type, place = mount.transform.position });
+        PortrayRoom(moment, fight);
         foreach (var coin in coins) moment.coins.Add(new RogueSnapshot.Thing { value = coin.value, place = coin.place });
-        foreach (var bomb in Bomb.ActiveBombs)
-        {
-            if (!bomb || bomb.HasExploded || !bomb.Owner || !bomb.Owner.TryGetComponent<PlayerIdentity>(out var owner)) continue;
-            // The last bombs of a rival that has fallen go with it.
-            if (!fight && owner.playerId == StageBoss.PlayerId) continue;
-            int cell = Cell(bomb.transform.position);
-            // One in the air comes down on the next open place.
-            if (cell < 0 || !Open(cell % CustomStage.Width, cell / CustomStage.Width)) cell = FreeCell(bomb.transform.position, 0f, false);
-            if (cell < 0) continue;
-            var charge = bomb.Rogue;
-            moment.bombs.Add(new RogueSnapshot.Charge
-            {
-                owner = owner.playerId, place = Center(cell), fuse = Mathf.Max(0.05f, bomb.RemainingFuseSeconds), rogue = charge != null, extra = bomb.IsExtra,
-                first = (int)(charge?.first ?? 0), second = (int)(charge?.second ?? 0), fused = charge is { Fused: true }, levels = charge?.levels ?? System.Array.Empty<int>(),
-                crit = charge?.blast is { crit: true }, solo = charge?.blast is { solo: true }
-            });
-        }
         if (fight) { moment.traps.AddRange(traps); moment.strikes.AddRange(strikes); }
         return moment;
     }
@@ -756,22 +630,6 @@ public sealed class RogueDirector : MonoBehaviour
 
     // ----- Places -----
 
-    static Vector3 Center(int cell) => BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width);
-
-    static int Cell(Vector3 place)
-    {
-        var way = place - BattleArenaLayout.CellCenter(0, 0);
-        int x = Mathf.RoundToInt(way.x), y = -Mathf.RoundToInt(way.y);
-        return x < 0 || y < 0 || x >= CustomStage.Width || y >= CustomStage.Height ? -1 : y * CustomStage.Width + x;
-    }
-
-    bool Open(int x, int y)
-    {
-        if (x < 0 || y < 0 || x >= CustomStage.Width || y >= CustomStage.Height || map.IsWall(x, y)) return false;
-        var tile = BattleArenaLayout.Origin + new Vector3Int(x, -y, 0);
-        return !game.indestructibleTilemap.HasTile(tile) && !game.destructibleTilemap.HasTile(tile);
-    }
-
     int FreeCell(Vector3 from, float farFromPlayers, bool anywhere)
     {
         var players = Standing();
@@ -1002,7 +860,7 @@ public sealed class RogueDirector : MonoBehaviour
         if (!RogueRun.Active) return;
         if (RogueRun.State.Phase is RoguePhase.Lost or RoguePhase.Won) QuickRooms.Rest();
         if (leaving) { Spin(); return; }
-        if (back != null && !game.IntroIsRunning && BombermanNetworkManager.OnlineCoopPlayersReady) GoOn();
+        ReturnWhenReady();
         Follow();
         if (!greeted && Fighting) Greet();
         if (!GamePauseController.IsPaused && !game.IntroIsRunning && RogueRun.State.Phase is RoguePhase.Fight or RoguePhase.Prize) RogueRun.State.seconds += Time.deltaTime;
@@ -1259,11 +1117,9 @@ public sealed class RogueDirector : MonoBehaviour
         RogueRun.Changed();
         BombermanNetworkManager.ServerSendCoopSession();
         var chosen = state.doors[best];
-        // The same end as a stage of the Normal Game, without its song.
+        // The same end as a stage of the Normal Game, without its song, its wait and the voice the short wait would cut.
         var first = players.Find(player => RogueRun.Player(player.PlayerId).door == best);
-        EndStageVoiceSfx.ResetPlaybackState();
-        bool nightmare = EndStage.SendPlayersOff(first, Center(chosen.cell));
-        EndStageVoiceSfx.TryPlayVictoryVoice(first.GetComponent<AudioSource>(), nightmare, true, true, 1f, "RogueDoor");
+        EndStage.SendPlayersOff(first, Center(chosen.cell));
         game.EndRogueRoom(() => RogueRun.NextRoom(chosen));
     }
 

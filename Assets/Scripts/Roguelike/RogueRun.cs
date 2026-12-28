@@ -408,7 +408,11 @@ public static class RogueRun
         State.more = 0;
         if (IsElite || IsBoss)
             foreach (var build in State.players)
+            {
                 if (RogueBombs.Evolve(build, State.tally)) State.more = 1;
+                // The promised bomb is used up here, so there is nothing to collect.
+                else if (State.Prize == RoguePrize.Special && RogueBombs.Complete(build, State.tally)) { State.more = 1; build.picked = true; }
+            }
         if (State.room == Rooms - 1)
         {
             // The last rival has nothing to give but what stays after the run.
@@ -419,7 +423,8 @@ public static class RogueRun
             return;
         }
         // A rival leaves what its door promised. The deals come after it, and the doors after them.
-        OfferPrize(State.Prize, !IsBoss);
+        if (State.players.Exists(build => build.picked) && State.players.TrueForAll(build => build.picked || !RogueDirector.Alive(build.id))) Settle();
+        else OfferPrize(State.Prize, !IsBoss);
         Changed();
     }
 

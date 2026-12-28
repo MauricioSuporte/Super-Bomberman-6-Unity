@@ -7,9 +7,18 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Linq;
 using System.Net;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Web.Script.Serialization;
+
+// Without these Windows shows a program with no name.
+[assembly: AssemblyTitle("Super Bomberman 6 Updater")]
+[assembly: AssemblyProduct("Super Bomberman 6")]
+[assembly: AssemblyDescription("Downloads, checks and installs updates of the fan game Super Bomberman 6.")]
+[assembly: AssemblyCompany("MauricioSuporte")]
+[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
 
 internal static class SB6Updater
 {
@@ -199,7 +208,7 @@ internal static class SB6Updater
         catch (Exception error)
         {
             FinishProgress();
-            Console.Error.WriteLine(Text("Could not update: ", "更新できませんでした: ", "No se pudo actualizar: ", "Não foi possível atualizar: ") + error.Message);
+            Console.Error.WriteLine(Text("Could not update: ", "更新できませんでした: ", "No se pudo actualizar: ", "Não foi possível atualizar: ") + Explain(error));
             if (args.Length == 0 || args[0] == "--apply") Console.ReadLine();
             return 1;
         }
@@ -314,6 +323,52 @@ internal static class SB6Updater
         }
     }
 
+    // Windows writes its messages in its own language. The player reads them in the language of the save.
+    static string Explain(Exception error)
+    {
+        string blocked = BlockedText(error, null);
+        if (blocked != null) return blocked;
+        if (error is WebException)
+            return Text("could not download from the update server. Check your internet connection and try again.",
+                "更新サーバーからダウンロードできませんでした。インターネット接続を確認して、もう一度お試しください。",
+                "no se pudo descargar del servidor. Revisa tu conexión a internet e inténtalo de nuevo.",
+                "não foi possível baixar do servidor. Confira sua internet e tente de novo.");
+        if (error is InvalidDataException)
+            return Text("the downloaded package is damaged. Try again.", "ダウンロードしたパッケージが壊れています。もう一度お試しください。",
+                "el paquete descargado está dañado. Inténtalo de nuevo.", "o pacote baixado está corrompido. Tente de novo.");
+        switch (unchecked((uint)error.HResult))
+        {
+            case 0x80070005:
+                return Text("Windows denied access to a file. Check the permissions of the game folder.", "ファイルへのアクセスが拒否されました。ゲームのフォルダーの権限を確認してください。",
+                    "Windows denegó el acceso a un archivo. Revisa los permisos de la carpeta del juego.", "o Windows negou acesso a um arquivo. Confira as permissões da pasta do jogo.");
+            case 0x80070020:
+            case 0x80070021:
+                return Text("another program is using a file of the game. Close it and try again.", "別のプログラムがゲームのファイルを使用中です。終了して、もう一度お試しください。",
+                    "otro programa está usando un archivo del juego. Ciérralo e inténtalo de nuevo.", "outro programa está usando um arquivo do jogo. Feche-o e tente de novo.");
+            case 0x80070027:
+            case 0x80070070:
+                return Text("there is not enough disk space.", "ディスクの空き容量が足りません。", "no hay suficiente espacio en el disco.", "não há espaço suficiente no disco.");
+            case 0x80131620: // Written by this program.
+            case 0x80070057:
+                return error.Message;
+            default:
+                return Text("unexpected error", "予期しないエラー", "error inesperado", "erro inesperado") + " (0x" + error.HResult.ToString("X8") + ").";
+        }
+    }
+
+    // The antivirus refused to open or removed a file: ERROR_VIRUS_INFECTED and ERROR_VIRUS_DELETED.
+    static string BlockedText(Exception error, string file)
+    {
+        if (error.HResult != unchecked((int)0x800700E1) && error.HResult != unchecked((int)0x800700E2)) return null;
+        return (file == null
+            ? Text("the antivirus of this computer blocked the update. ", "このパソコンのウイルス対策ソフトが更新をブロックしました。", "el antivirus de este equipo bloqueó la actualización. ", "o antivírus deste computador bloqueou a atualização. ")
+            : Text("the antivirus of this computer blocked the file \"", "このパソコンのウイルス対策ソフトがファイルをブロックしました: \"", "el antivirus de este equipo bloqueó el archivo \"", "o antivírus deste computador bloqueou o arquivo \"") + file + "\". ") +
+            Text("Your game was not changed. Look at the protection history of the antivirus and send us the name it shows.",
+                "ゲームは変更されていません。ウイルス対策ソフトの保護の履歴に表示される名前をお知らせください。",
+                "Tu juego no cambió. Mira el historial de protección del antivirus y envíanos el nombre que aparece.",
+                "Seu jogo não foi alterado. Veja o histórico de proteção do antivírus e envie para nós o nome que aparece lá.");
+    }
+
     static void Extract(string archive, string stage, string folder, string commit)
     {
         Directory.CreateDirectory(stage);
@@ -330,9 +385,18 @@ internal static class SB6Updater
                 else
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(destination));
-                    using (var input = entry.Open())
-                    using (var output = File.Create(destination))
-                        CopyWithProgress(input, output, extracting, ref extracted, Math.Max(1, total));
+                    try
+                    {
+                        using (var input = entry.Open())
+                        using (var output = File.Create(destination))
+                            CopyWithProgress(input, output, extracting, ref extracted, Math.Max(1, total));
+                    }
+                    catch (IOException error)
+                    {
+                        string blocked = BlockedText(error, entry.FullName);
+                        if (blocked == null) throw;
+                        throw new IOException(blocked, error);
+                    }
                 }
                 Report(extracting, extracted, Math.Max(1, total));
             }
@@ -420,12 +484,14 @@ internal static class SB6Updater
         string[] files = incoming.Concat(obsolete).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         string installing = Text("Installing update...", "更新をインストール中...", "Instalando actualización...", "Instalando atualização...");
         long installed = 0;
+        string current = "";
         long installSize = Math.Max(1, incoming.Sum(file => new FileInfo(SafePath(source, file)).Length) + obsolete.Length);
         Report(installing, 0, installSize);
         try
         {
             foreach (string relative in files)
             {
+                current = relative;
                 string destination = SafePath(target, relative);
                 if (File.Exists(destination))
                 {
@@ -465,6 +531,8 @@ internal static class SB6Updater
             }
             if (errors.Count > 1) TryMarkRecovery(backup);
             if (errors.Count > 1) throw new IOException(Text("Update failed. Recovery backup: ", "更新失敗。復元用バックアップ: ", "Actualización fallida. Copia de recuperación: ", "Falha na atualização. Backup para recuperação: ") + backup, new AggregateException(errors));
+            string blocked = BlockedText(installError, current);
+            if (blocked != null) throw new IOException(blocked, installError);
             throw;
         }
     }

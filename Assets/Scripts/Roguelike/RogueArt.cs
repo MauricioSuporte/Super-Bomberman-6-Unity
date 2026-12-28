@@ -26,6 +26,24 @@ public static class RogueArt
         return index >= 0 && index < sheet.Length ? sheet[index] : null;
     }
 
+    static Sprite ring;
+
+    // The empty place of a bomb.
+    public static Sprite Ring()
+    {
+        if (ring) return ring;
+        const int Size = 12;
+        var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < Size; y++)
+        for (int x = 0; x < Size; x++)
+        {
+            float far = new Vector2(x - (Size - 1) * 0.5f, y - (Size - 1) * 0.5f).magnitude;
+            texture.SetPixel(x, y, far > 6f ? Color.clear : far > 4.9f ? new Color32(200, 196, 224, 255) : new Color32(16, 12, 28, 200));
+        }
+        texture.Apply();
+        return ring = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), Vector2.one * 0.5f, 16f);
+    }
+
     public static Sprite Get(Mark mark, int frame = 0) => Cell((int)mark + frame);
     public static Sprite Bomb(RogueBombs.Kind kind) => kind == RogueBombs.Kind.None ? Cell(0) : Cell((int)Mark.FirstBomb + (int)kind - 1);
 

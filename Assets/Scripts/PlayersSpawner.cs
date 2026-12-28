@@ -299,7 +299,7 @@ public sealed class PlayersSpawner : MonoBehaviour
 
     Vector3 ResolveSpawnPosition(int index, Vector2[] preset)
     {
-        if (RogueDirector.PlaceOf(index + 1) is { } kept)
+        if (QuickDirector.PlaceOf(index + 1) is { } kept)
             return kept;
 
         if (TryGetOverridePosition(index, out var customPos))

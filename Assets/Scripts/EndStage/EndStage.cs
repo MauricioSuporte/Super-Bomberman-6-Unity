@@ -114,6 +114,13 @@ public abstract class EndStage : MonoBehaviour
 
         bool hasNightmareBomber = SendPlayersOff(other.GetComponent<MovementController>(), GetPortalCenterWorld(other));
 
+        // The endless mode goes on at once: no jingle, no voice, and its song never stops.
+        if (EndlessRun.Active)
+        {
+            EndlessRun.Enter(gameManager);
+            return;
+        }
+
         EndStageVoiceSfx.TryPlayVictoryVoice(
             audio,
             hasNightmareBomber,
@@ -121,13 +128,6 @@ public abstract class EndStage : MonoBehaviour
             playSkullForNightmareBomber,
             skullVolume,
             "StageEnd");
-
-        // The endless mode does the same without the jingle, which is the sound of the portal, and its song goes on.
-        if (EndlessRun.Active)
-        {
-            EndlessRun.Enter(gameManager);
-            return;
-        }
 
         if (audio != null && enterSfx != null)
             GameAudioSettings.PlaySfx(audio, enterSfx);

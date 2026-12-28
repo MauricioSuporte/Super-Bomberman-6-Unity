@@ -8,6 +8,11 @@ public static class EndlessText
         ["Title"] = ("ENDLESS", "INFINITO", "INFINITO", "エンドレス"),
         ["About"] = ("Rounds that never end. How far can you get?", "Rodadas sem fim. Até onde você chega?", "Rondas sin fin. ¿Hasta dónde llegas?", "おわりの ない ラウンド。どこまで いける?"),
         ["Play"] = ("PLAY", "JOGAR", "JUGAR", "スタート"),
+        ["Continue"] = ("CONTINUE", "CONTINUAR", "CONTINUAR", "つづきから"),
+        ["NewGame"] = ("NEW GAME", "NOVA PARTIDA", "NUEVA PARTIDA", "あたらしく はじめる"),
+        ["KeptRun"] = ("SAVED GAME", "PARTIDA SALVA", "PARTIDA GUARDADA", "セーブした ゲーム"),
+        ["LoseKept"] = ("The saved game will be lost. Its result stays in your record.", "A partida salva será perdida. O resultado dela fica no seu recorde.", "La partida guardada se perderá. Su resultado queda en tu récord.", "セーブした ゲームは なくなります。けっかは きろくに のこります。"),
+        ["Back"] = ("BACK", "VOLTAR", "VOLVER", "もどる"),
         ["Players"] = ("PLAYERS: {0}", "JOGADORES: {0}", "JUGADORES: {0}", "プレイヤー: {0}"),
         ["Solo"] = ("SOLO RECORD", "RECORDE SOLO", "RÉCORD SOLO", "ソロ きろく"),
         ["Team"] = ("TEAM RECORD", "RECORDE EM GRUPO", "RÉCORD EN GRUPO", "チーム きろく"),
@@ -31,8 +36,8 @@ public static class EndlessText
         ["Song3"] = ("DUST CARAVAN", "CARAVANA DE PÓ", "CARAVANA DE POLVO", "すなの キャラバン"),
         ["Song4"] = ("CLOCKWORK", "ENGRENAGENS", "ENGRANAJES", "はぐるま"),
         ["Song5"] = ("RIVAL", "RIVAL", "RIVAL", "ライバル"),
-        ["LeaveRun"] = ("END THE GAME", "ENCERRAR PARTIDA", "TERMINAR PARTIDA", "ゲームを おわる"),
-        ["LeaveRunAsk"] = ("End this game?", "Encerrar esta partida?", "¿Terminar esta partida?", "この ゲームを おわりますか?"),
+        ["LeaveRun"] = ("SAVE AND LEAVE", "SALVAR E SAIR", "GUARDAR Y SALIR", "セーブして やめる"),
+        ["LeaveRunAsk"] = ("SAVE AND LEAVE?", "SALVAR E SAIR?", "¿GUARDAR Y SALIR?", "セーブして やめますか？"),
     };
 
     public static IEnumerable<string> Keys => all.Keys;

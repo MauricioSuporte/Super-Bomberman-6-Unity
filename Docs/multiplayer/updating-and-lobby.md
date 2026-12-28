@@ -111,7 +111,17 @@ continue to use Unity's debug key. Android version codes increase with UTC minut
 
 Windows starts the temporary updater helper, waits for the old game to exit,
 checks the package checksum, installs with the existing rollback, and starts the
-updated executable automatically.
+updated executable automatically. When an antivirus blocks a file, the updater restores
+the old version and names the file. Neither the game nor the updater has a code signing
+certificate, so a false alarm is possible: ask for the threat name in the protection
+history and report the file at https://www.microsoft.com/wdsi/filesubmission. Never ask
+players to turn the antivirus off.
+
+Android, PortMaster and Linux download inside the game, with a progress bar for the
+download and another one for the checksum (`GameUpdateController.Download`). Linux then
+hands the file to the helper with `--archive`; the helper checks it again and downloads
+by itself when it is not the published version. Windows shows its bars in the updater window,
+and its errors use the language of the save.
 
 Linux ships `GameUpdater.py` alongside `SB6.x86_64`. It requires Python 3.9+,
 copies itself out of the installation, waits for the game to exit, verifies SHA256

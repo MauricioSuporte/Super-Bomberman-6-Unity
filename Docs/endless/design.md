@@ -6,7 +6,7 @@ Rodadas sem fim: o objetivo é chegar o mais longe possível. É um modo separad
 
 - Valem as regras do Normal Game: uma explosão tira uma vida, os blocos escondem itens e o que foi coletado fica para a rodada seguinte.
 - O jogo começa com o básico e uma vida. Quem cai volta na rodada seguinte com o que tinha ao entrar. A partida acaba quando todos caem.
-- O último inimigo cai sem aviso e sem som: o som do portal basta. O portal abre no centro da arena (ou na casa livre mais perto, longe de quem está em pé). O jogador recolhe os itens com calma e entra quando quiser. Entrar no portal faz o mesmo que no fim de uma fase do Normal Game: todos dançam, ninguém controla mais nada e a tela apaga em 3 s. Só a música de fim de fase não toca. A próxima rodada já começa jogando. Em grupo, o primeiro a entrar leva todos. Quem entra fica preso no centro do portal, como no jogo normal.
+- O último inimigo cai sem aviso e sem som: o som do portal basta. O portal abre no centro da arena (ou na casa livre mais perto, longe de quem está em pé). O jogador recolhe os itens com calma e entra quando quiser. Entrar no portal faz o mesmo que no fim de uma fase do Normal Game: todos dançam, ninguém controla mais nada e a tela apaga em 0,6 s (`EndlessRun.LeaveSeconds`). Só a música de fim de fase não toca. A próxima rodada já começa jogando. Em grupo, o primeiro a entrar leva todos. Quem entra fica preso no centro do portal, como no jogo normal.
 - Depois de sofrer dano o jogador fica 140 quadros (2,33 s) sem poder ser atingido (`CharacterHealth.PlayerHitSeconds`, igual em todos os modos).
 - Cada rodada começa com 3 s de proteção: um inimigo rápido na mesma linha derrubava o jogador antes de ele olhar a sala.
 - O tempo corre até alguém entrar no portal, porque coletar itens também fortalece.
@@ -15,6 +15,14 @@ Rodadas sem fim: o objetivo é chegar o mais longe possível. É um modo separad
 
 - Um coração a cada 10 rodadas, numa delas ao acaso (`HasHeart`).
 - No escuro, todo inimigo mostra os olhos (`EnemyEyes`, `StageEditor/Eyes.json`).
+
+## Salvar e continuar
+
+"Salvar e sair" na pausa, ou fechar o jogo, guarda o momento exato, com o mesmo sistema do Roguelike (`QuickDirector`, `RogueSave`): vida, itens, montaria, inimigos, blocos e o que eles ainda escondem, itens no chão, bombas, tempo e o portal, quando já abriu. O salão mostra Continuar e Nova partida. Ao voltar, o jogo espera na pausa.
+
+- Há uma partida guardada só, em `endless-run.dat`. Uma vida perdida é gravada na hora, e a partida some quando todos caem.
+- Continuar é a mesma partida: o recorde conta uma partida e só os inimigos novos (`EndlessRecord.counted`).
+- Online quem guarda é a máquina do dono da sala (`endless-run-online.dat`). Todos veem a pergunta e o dono responde (`RogueRunAsked`, `RogueRunAnswer`). O grupo precisa ter o mesmo tamanho. O servidor confere tudo o que recebe.
 
 ## Música
 

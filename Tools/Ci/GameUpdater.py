@@ -32,20 +32,22 @@ def safe_entry(name):
         raise ValueError('Unsafe archive path')
     return path
 
-def apply(install, manifest, work, channel=PREFIX):
+def file_digest(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''): digest.update(chunk)
+    return digest.hexdigest()
+
+def apply(install, manifest, work, channel=PREFIX, ready=None):
     archive = work / 'update.zip'
-    if channel == PREFIX:
+    # The game may have downloaded this version already, with its progress bar.
+    if ready is not None and ready.is_file() and file_digest(ready) == manifest['linuxSha256']:
+        shutil.move(str(ready), str(archive))
+    elif channel == PREFIX:
         download(manifest['linuxUrl'], archive)
     else:
         download(manifest['linuxUrl'], archive, channel)
-    with archive.open('rb') as stream:
-        digest = hashlib.file_digest(stream, 'sha256').hexdigest() if hasattr(hashlib, 'file_digest') else None
-    if digest is None:
-        digest_hash = hashlib.sha256()
-        with archive.open('rb') as stream:
-            for chunk in iter(lambda: stream.read(65536), b''): digest_hash.update(chunk)
-        digest = digest_hash.hexdigest()
-    if digest != manifest['linuxSha256']:
+    if file_digest(archive) != manifest['linuxSha256']:
         raise ValueError('Update checksum mismatch')
     stage = work / 'stage'
     stage.mkdir()
@@ -100,6 +102,7 @@ def clean_work(work):
     shutil.rmtree(work, ignore_errors=True)
 
 RECOVERY = 'recovery-needed.txt'
+READY_NAME = re.compile(r'SB6Download-[0-9a-f]{32}[.]zip')
 WORK_NAME = re.compile(r'SB6Updater-[a-z0-9_]{8}')
 
 def main():
@@ -107,6 +110,7 @@ def main():
     parser.add_argument('--language', type=int, default=0)
     parser.add_argument('--wait-for-game', type=int, default=0)
     parser.add_argument('--apply', type=Path)
+    parser.add_argument('--archive', type=Path)
     args = parser.parse_args()
     if args.apply is None:
         install = Path(__file__).resolve().parent
@@ -114,7 +118,8 @@ def main():
         work = Path(tempfile.mkdtemp(prefix='SB6Updater-'))
         helper = work / 'GameUpdater.py'
         shutil.copy2(__file__, helper)
-        subprocess.Popen([sys.executable, str(helper), '--apply', str(install), '--wait-for-game', str(args.wait_for_game), '--language', str(args.language)],
+        ready = ['--archive', str(args.archive.resolve())] if args.archive else []
+        subprocess.Popen([sys.executable, str(helper), '--apply', str(install), '--wait-for-game', str(args.wait_for_game), '--language', str(args.language), *ready],
                          cwd=work, start_new_session=True, stdin=subprocess.DEVNULL,
                          stdout=(work / 'update.log').open('w', encoding='utf-8'), stderr=subprocess.STDOUT)
         return
@@ -137,11 +142,12 @@ def main():
         manifest = json.loads(body.split('<!-- sb6-update:', 1)[1].split(' -->', 1)[0])
         build_info = install / 'build-info.json'
         if not build_info.is_file() or json.loads(build_info.read_text(encoding='utf-8')).get('sourceCommit') != manifest['sourceCommit']:
-            apply(install, manifest, work, channel or PREFIX)
+            apply(install, manifest, work, channel or PREFIX, args.archive)
     except Exception as error:
         print('Update failed:', error, flush=True)
         # Reopen the intact or rolled-back game even after a download failure.
     clean_work(work)
+    if args.archive and READY_NAME.fullmatch(args.archive.name): args.archive.unlink(missing_ok=True)
     subprocess.Popen([str(install / GAME)], cwd=install, start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

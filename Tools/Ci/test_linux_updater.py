@@ -34,6 +34,24 @@ class LinuxUpdaterTests(unittest.TestCase):
             self.assertEqual(b'player save', (install / 'save.dat').read_bytes())
             self.assertFalse((install / 'obsolete.dat').exists())
 
+    def test_a_package_downloaded_by_the_game_is_used_only_when_it_is_the_right_one(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); package = root / 'package.zip'
+            files = [updater.GAME, 'GameUpdater.py', 'SB6_Data/content', 'client-files.json']
+            with zipfile.ZipFile(package, 'w') as archive:
+                for name in files: archive.writestr(name, json.dumps(files) if name == 'client-files.json' else 'new')
+            manifest = {'linuxUrl': 'unused', 'linuxSha256': hashlib.sha256(package.read_bytes()).hexdigest()}
+            for content, downloads in ((package.read_bytes(), 0), (b'older version', 1)):
+                with self.subTest(downloads=downloads):
+                    install, work = root / f'game{downloads}', root / f'work{downloads}'
+                    install.mkdir(); work.mkdir()
+                    (install / updater.GAME).write_bytes(b'old')
+                    ready = root / 'ready.zip'; ready.write_bytes(content)
+                    with patch.object(updater, 'download', side_effect=lambda url, destination: shutil.copy2(package, destination)) as download:
+                        updater.apply(install, manifest, work, ready=ready)
+                    self.assertEqual(downloads, download.call_count)
+                    self.assertEqual(b'new', (install / updater.GAME).read_bytes())
+
     def test_corrupted_download_does_not_touch_install(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

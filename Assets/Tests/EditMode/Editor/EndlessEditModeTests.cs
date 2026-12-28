@@ -115,6 +115,41 @@ public sealed class EndlessEditModeTests
         Assert.That(EndlessRun.Write(book, new EndlessState { round = 2, players = new List<int> { 1, 2 } }), Is.True);
         Assert.That((book.solo, book.team, book.runs), Is.EqualTo((5, 2, 4)));
         Assert.That(EndlessRun.Write(new EndlessRecord(), new EndlessState { players = alone }), Is.False, "no round cleared");
+        // A game that was left and goes on is the same game.
+        var again = new EndlessRecord();
+        EndlessRun.Write(again, new EndlessState { seed = 5, round = 3, kills = 20, players = alone });
+        EndlessRun.Write(again, new EndlessState { seed = 5, round = 6, kills = 33, players = alone });
+        Assert.That((again.runs, again.kills, again.solo), Is.EqualTo((1, 33, 6)));
+        EndlessRun.Write(again, new EndlessState { seed = 6, round = 1, kills = 4, players = alone });
+        Assert.That((again.runs, again.kills), Is.EqualTo((2, 37)));
+    }
+
+    [Test]
+    public void AKeptGameIsReadBackAndNothingWrongIs()
+    {
+        var stage = EndlessRooms.Build(77, 4, 2, new List<string>(), out _);
+        RogueSnapshot Moment()
+        {
+            var moment = new RogueSnapshot { version = 1, state = new RogueState(), stage = stage.ToJson(), endless = new EndlessState { seed = 77, round = 4, players = new List<int> { 1, 2 } } };
+            foreach (int id in new[] { 1, 2 }) moment.people.Add(new RogueSnapshot.Person { id = id, life = 1 });
+            moment.hidden.Add(new RogueSnapshot.Thing { type = (int)ItemType.Heart, value = 40 });
+            return moment;
+        }
+        RogueSnapshot Again(RogueSnapshot moment, bool endless = true) => RogueSave.Read(RogueSave.Pack(JsonUtility.ToJson(moment)), endless);
+        var back = Again(Moment());
+        Assert.That(back, Is.Not.Null);
+        Assert.That((back.endless.round, back.hidden.Count), Is.EqualTo((4, 1)));
+        Assert.That(Again(Moment(), false), Is.Null, "a game of the other mode");
+        var lost = Moment();
+        lost.endless.phase = (int)EndlessPhase.Lost;
+        Assert.That(Again(lost), Is.Null, "a lost game");
+        var far = Moment();
+        far.endless.round = -1;
+        Assert.That(Again(far), Is.Null);
+        Assert.That(RogueSave.Seat(back, new[] { 3 }), Is.False);
+        Assert.That(RogueSave.Seat(back, new[] { 4, 2 }), Is.True);
+        Assert.That(back.endless.players, Is.EquivalentTo(new[] { 2, 4 }));
+        Assert.That(back.people.ConvertAll(person => person.id), Is.EquivalentTo(new[] { 2, 4 }));
     }
 
     [Test]

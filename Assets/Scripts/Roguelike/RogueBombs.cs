@@ -116,6 +116,10 @@ public static class RogueBombs
         return true;
     }
 
+    // The special bomb of a door has nothing left to teach somebody whose two bombs are finished: it joins them at once.
+    public static bool Complete(RoguePlayer build, RogueTally tally) =>
+        build.bombs.Count == MaxKinds && Weakest(build) == null && Evolve(build, tally);
+
     // ----- Art -----
 
     static readonly Dictionary<int, Sprite[]> looks = new();

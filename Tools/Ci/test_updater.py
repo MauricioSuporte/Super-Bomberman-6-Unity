@@ -56,6 +56,18 @@ if (args[1] == "progress") {
 } else if (args[1] == "clean") {
  type.GetMethod("CleanWork", flags).Invoke(null, new object[] { args[3] });
  type.GetMethod("RemoveOldWork", flags).Invoke(null, new object[] { args[2], args[3] });
+} else if (args[1] == "blocked") {
+ type.GetField("language", flags).SetValue(null, int.Parse(args[2]));
+ var error = System.Runtime.InteropServices.Marshal.GetExceptionForHR(unchecked((int)Convert.ToUInt32(args[3], 16)));
+ Console.OutputEncoding = System.Text.Encoding.UTF8;
+ Console.WriteLine(type.GetMethod("BlockedText", flags).Invoke(null, new object[] { error, "UnityPlayer.dll" }) ?? "none");
+} else if (args[1] == "explain") {
+ type.GetField("language", flags).SetValue(null, int.Parse(args[2]));
+ Exception error = args[3] == "web" ? new System.Net.WebException("Windows text") : args[3] == "own" ? new System.IO.IOException("Own text")
+  : System.Runtime.InteropServices.Marshal.GetExceptionForHR(unchecked((int)Convert.ToUInt32(args[3], 16)));
+ Console.OutputEncoding = System.Text.Encoding.UTF8;
+ Console.WriteLine(type.GetMethod("Explain", flags).Invoke(null, new object[] { error }));
+ Console.WriteLine(error.Message);
 } else if (args[1] == "language") {
  Console.WriteLine(type.GetMethod("ReadLanguage", flags).Invoke(null, new object[] { args[2] }));
 } else {
@@ -96,6 +108,28 @@ if (args[1] == "progress") {
                 result = self.run_native([self.probe, self.executable, "language", path])
                 self.assertEqual(0, result.returncode)
                 self.assertEqual(str(expected), result.stdout.decode("utf-8-sig").strip())
+
+    def test_a_file_blocked_by_the_antivirus_is_named(self):
+        for language in range(4):
+            for code in ("800700E1", "800700E2"):
+                result = self.run_native([self.probe, self.executable, "blocked", language, code])
+                self.assertEqual(0, result.returncode)
+                self.assertIn('"UnityPlayer.dll"', result.stdout.decode("utf-8-sig"))
+        result = self.run_native([self.probe, self.executable, "blocked", 0, "80070020"])
+        self.assertEqual("none", result.stdout.decode("utf-8-sig").strip())
+
+    def test_errors_of_windows_use_the_language_of_the_save(self):
+        for code in ("800700E1", "web", "80070005", "80070020", "80070070", "8007001F"):
+            seen = set()
+            for language in range(4):
+                result = self.run_native([self.probe, self.executable, "explain", language, code])
+                self.assertEqual(0, result.returncode)
+                shown, original = result.stdout.decode("utf-8-sig").strip().splitlines()[:2]
+                self.assertNotIn(original, shown)
+                seen.add(shown)
+            self.assertEqual(4, len(seen), code)
+        result = self.run_native([self.probe, self.executable, "explain", 3, "own"])
+        self.assertEqual("Own text", result.stdout.decode("utf-8-sig").splitlines()[0])
 
     def test_each_stage_starts_at_zero_and_completes_independently(self):
         result = self.run_native([self.probe, self.executable, "sequence"])

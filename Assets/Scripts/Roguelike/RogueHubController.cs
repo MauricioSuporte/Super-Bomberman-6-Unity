@@ -104,7 +104,7 @@ public sealed class RogueHubController : RoguePages
         {
             if (sent) return;
             sent = true;
-            if (!goOn && RogueSave.Read(RogueSave.Load(true)) is { } old) RogueRun.CountLate(old.state);
+            if (!goOn) RogueSave.CountLate(RogueSave.Read(RogueSave.Load(true)));
             Mirror.NetworkClient.Send(new Assets.Scripts.Netcode.RogueRunAnswer { goOn = goOn });
         }
         var yes = question.Add(new Rect(20f, 128f, 104f, 26f), RogueText.Get("Continue"), RogueArt.Get(RogueArt.Mark.Portal), () => Answer(true), StageUi.Good, size: 8f);

@@ -17,10 +17,12 @@ namespace Assets.Scripts.Netcode
         static string UpdateChannel => Resources.Load<TextAsset>("OnlineUpdateChannel")?.text.Trim() ?? "";
         static string UpdateApi => UpdateChannel.Length == 0 ? ReleaseApi : UpdateChannel + "release.json";
         [Serializable] sealed class Release { public string body = ""; }
-        [Serializable] sealed class Manifest { public string androidUrl = "", androidSha256 = "", portMasterUrl = "", portMasterSha256 = "", sourceCommit = ""; }
+        [Serializable] sealed class Manifest { public string androidUrl = "", androidSha256 = "", linuxUrl = "", linuxSha256 = "", portMasterUrl = "", portMasterSha256 = "", sourceCommit = ""; }
         static GameUpdateController active;
         public static bool IsOpen => active != null;
-        TextMeshProUGUI status;
+        TextMeshProUGUI status, amount;
+        GameObject bar;
+        RectTransform fill;
         bool finished;
 
         public static bool ValidPortPackage(string channel, string url, string hash, string commit) =>
@@ -147,18 +149,54 @@ namespace Assets.Scripts.Netcode
             rect.anchorMin = new Vector2(.08f, .25f); rect.anchorMax = new Vector2(.92f, .75f);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             panel.GetComponent<Image>().color = new Color32(19, 15, 43, 255);
-            var label = new GameObject("Status", typeof(RectTransform), typeof(TextMeshProUGUI));
-            label.transform.SetParent(panel.transform, false);
-            var textRect = label.GetComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero; textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(12, 12); textRect.offsetMax = new Vector2(-12, -12);
-            status = label.GetComponent<TextMeshProUGUI>();
-            status.font = Resources.Load<TMP_FontAsset>("Fonts/PressStart2P-Regular SDF");
-            status.fontSize = Mathf.Max(12, Screen.height / 45f);
-            status.color = new Color32(255, 216, 106, 255);
-            status.alignment = TextAlignmentOptions.Center;
-            status.richText = false;
-            LocalizedTmpFontFallback.Apply(status);
+            status = Label(panel.transform, "Status");
+            // The bar takes the middle of the panel, and how much came is below it.
+            float unit = Mathf.Max(2f, Mathf.Round(Screen.height / 224f));
+            bar = new GameObject("Progress", typeof(RectTransform), typeof(Image));
+            bar.transform.SetParent(panel.transform, false);
+            var place = bar.GetComponent<RectTransform>();
+            place.anchorMin = new Vector2(.08f, .5f); place.anchorMax = new Vector2(.92f, .5f);
+            place.pivot = new Vector2(.5f, 1f);
+            place.sizeDelta = new Vector2(0f, unit * 10f);
+            bar.GetComponent<Image>().color = new Color32(255, 216, 106, 255);
+            RectTransform Inside(Transform parent, string name, float margin, Color32 color)
+            {
+                var part = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                part.transform.SetParent(parent, false);
+                part.color = color;
+                part.raycastTarget = false;
+                part.rectTransform.anchorMin = Vector2.zero; part.rectTransform.anchorMax = Vector2.one;
+                part.rectTransform.offsetMin = Vector2.one * margin; part.rectTransform.offsetMax = Vector2.one * -margin;
+                return part.rectTransform;
+            }
+            var back = Inside(bar.transform, "Back", unit, new Color32(38, 30, 84, 255));
+            fill = Inside(back, "Fill", 0f, new Color32(96, 208, 88, 255));
+            amount = Label(bar.transform, "Amount");
+            amount.color = Color.white;
+            amount.rectTransform.anchorMax = new Vector2(1f, 0f);
+            amount.rectTransform.pivot = new Vector2(.5f, 1f);
+            amount.rectTransform.sizeDelta = new Vector2(0f, amount.fontSize * 4f);
+            amount.rectTransform.anchoredPosition = Vector2.zero;
+            bar.SetActive(false);
+
+            TextMeshProUGUI Label(Transform parent, string name)
+            {
+                var text = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+                text.transform.SetParent(parent, false);
+                text.rectTransform.anchorMin = Vector2.zero; text.rectTransform.anchorMax = Vector2.one;
+                text.rectTransform.offsetMin = new Vector2(12, 12); text.rectTransform.offsetMax = new Vector2(-12, -12);
+                text.font = Resources.Load<TMP_FontAsset>("Fonts/PressStart2P-Regular SDF");
+                text.fontSize = Mathf.Max(12, Screen.height / 45f);
+                text.color = new Color32(255, 216, 106, 255);
+                text.alignment = TextAlignmentOptions.Center;
+                text.richText = false;
+                text.raycastTarget = false;
+                text.lineSpacing = 50f;
+                LocalizedTmpFontFallback.Apply(text);
+                // The Japanese letters come from a thin font of the system.
+                if (global::SaveSystem.GetLanguage() == GameLanguage.Japanese) { text.fontStyle = FontStyles.Bold; text.fontSize *= 1.35f; }
+                return text;
+            }
             var close = panel.AddComponent<Button>();
             close.onClick.AddListener(() => { if (finished) Destroy(gameObject); });
         }
@@ -179,7 +217,7 @@ namespace Assets.Scripts.Netcode
 
         IEnumerator UpdateGame()
         {
-            status.text = GameTextDatabase.Online.UpdateChecking;
+            Show(GameTextDatabase.Online.UpdateChecking);
 #if UNITY_EDITOR
             Fail(GameTextDatabase.Online.UpdateBuiltPlayer);
             yield break;
@@ -188,10 +226,30 @@ namespace Assets.Scripts.Netcode
             bool windows = Application.platform == RuntimePlatform.WindowsPlayer;
             string helper = Path.Combine(directory, windows ? "GameUpdater.exe" : "GameUpdater.py");
             if (!File.Exists(helper)) { Fail(GameTextDatabase.Online.UpdateMissing); yield break; }
+            string archive = "";
+            // The Windows updater shows its progress in its own window. The one of Linux has none, so the game downloads first.
+            if (!windows)
+            {
+                Manifest manifest = null;
+                yield return FetchManifest(value => manifest = value);
+                if (manifest == null) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
+                if (manifest.sourceCommit != OnlineVersionAuthenticator.BuildIdentity)
+                {
+                    if (!TrustedDownload(manifest.linuxUrl) || !ValidHash(manifest.linuxSha256))
+                    { Fail(GameTextDatabase.Online.UpdateMissing); yield break; }
+                    archive = Path.Combine(Path.GetTempPath(), "SB6Download-" + Guid.NewGuid().ToString("N") + ".zip");
+                    bool ready = false;
+                    yield return Download(manifest.linuxUrl, archive, manifest.linuxSha256, 1800, true, value => ready = value);
+                    if (!ready) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
+                }
+                Show(GameTextDatabase.Online.LinuxUpdateInstall);
+                yield return new WaitForSecondsRealtime(2);
+            }
             try
             {
                 using var process = System.Diagnostics.Process.GetCurrentProcess();
                 string args = "--language " + (int)global::SaveSystem.GetLanguage() + " --wait-for-game " + process.Id;
+                if (archive.Length > 0) args += " --archive \"" + archive + "\"";
                 var start = new System.Diagnostics.ProcessStartInfo(windows ? helper : "python3",
                     windows ? args : "\"" + helper + "\" " + args)
                 { UseShellExecute = windows, WorkingDirectory = directory };
@@ -199,24 +257,17 @@ namespace Assets.Scripts.Netcode
                 Application.Quit();
             }
             catch (Exception error) when (error is System.ComponentModel.Win32Exception || error is IOException)
-            { Debug.LogError("[Updater] " + error.Message); Fail(GameTextDatabase.Online.UpdateFailed); }
+            {
+                Debug.LogError("[Updater] " + error.Message);
+                Discard(archive);
+                Fail(GameTextDatabase.Online.UpdateFailed);
+            }
             yield break;
 #elif UNITY_ANDROID
-            using var release = UnityWebRequest.Get(UpdateApi);
-            release.SetRequestHeader("User-Agent", "SB6-Android-Updater");
-            release.timeout = 30;
-            yield return release.SendWebRequest();
-            if (release.result != UnityWebRequest.Result.Success) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
             Manifest manifest = null;
-            try
-            {
-                string body = JsonUtility.FromJson<Release>(release.downloadHandler.text).body;
-                const string marker = "<!-- sb6-update:";
-                int begin = body.IndexOf(marker, StringComparison.Ordinal);
-                int end = begin < 0 ? -1 : body.IndexOf(" -->", begin, StringComparison.Ordinal);
-                if (end > begin) manifest = JsonUtility.FromJson<Manifest>(body.Substring(begin + marker.Length, end - begin - marker.Length));
-            }
-            catch (ArgumentException) { }
+            bool answered = false;
+            yield return FetchManifest(value => { manifest = value; answered = true; });
+            if (!answered) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
             if (MobileControlsAutoBootstrap.IsPortMaster)
             {
                 if (manifest == null || !ValidPortPackage(UpdateChannel, manifest.portMasterUrl, manifest.portMasterSha256, manifest.sourceCommit) ||
@@ -234,22 +285,10 @@ namespace Assets.Scripts.Netcode
             try { apk = installer.CallStatic<string>("downloadPath", activity); }
             catch (AndroidJavaException error) { Debug.LogError("[Updater] " + error.Message); }
             if (string.IsNullOrEmpty(apk)) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
-            using var download = UnityWebRequest.Get(manifest.androidUrl);
-            download.downloadHandler = new DownloadHandlerFile(apk) { removeFileOnAbort = true };
-            download.timeout = 600;
-            var operation = download.SendWebRequest();
-            while (!operation.isDone)
-            {
-                status.text = GameTextDatabase.Online.UpdateDownloading + " " + Mathf.FloorToInt(download.downloadProgress * 100) + "%";
-                yield return null;
-            }
-            if (download.result != UnityWebRequest.Result.Success) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
-            bool verified;
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(apk))
-                verified = string.Equals(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", ""), manifest.androidSha256, StringComparison.OrdinalIgnoreCase);
-            if (!verified) { File.Delete(apk); Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
-            status.text = GameTextDatabase.Online.UpdateInstall;
+            bool verified = false;
+            yield return Download(manifest.androidUrl, apk, manifest.androidSha256, 600, true, value => verified = value);
+            if (!verified) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
+            Show(GameTextDatabase.Online.UpdateInstall);
             try
             {
                 if (installer.CallStatic<bool>("install", activity))
@@ -274,34 +313,18 @@ namespace Assets.Scripts.Netcode
             string marker = Path.Combine(folder, "sb6-update.ready");
             if (!File.Exists(Path.Combine(folder, "sb6-updater-v1")) || File.Exists(marker))
             { Fail(GameTextDatabase.Online.UpdateMissing); yield break; }
-            using (var download = UnityWebRequest.Get(manifest.portMasterUrl))
-            {
-                download.downloadHandler = new DownloadHandlerFile(archive) { removeFileOnAbort = true };
-                download.redirectLimit = 0;
-                download.timeout = 1800;
-                var operation = download.SendWebRequest();
-                while (!operation.isDone)
-                {
-                    status.text = GameTextDatabase.Online.UpdateDownloading + " " + Mathf.FloorToInt(download.downloadProgress * 100) + "%";
-                    yield return null;
-                }
-                if (download.result != UnityWebRequest.Result.Success)
-                { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
-            }
+            bool verified = false;
+            yield return Download(manifest.portMasterUrl, archive, manifest.portMasterSha256, 1800, false, value => verified = value);
+            if (!verified) { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
             // The launcher rechecks this digest after Unity closes, before extracting anything.
             try
             {
-                using var sha = SHA256.Create();
-                using var stream = File.OpenRead(archive);
-                string actual = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
-                if (!string.Equals(actual, manifest.portMasterSha256, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("PortMaster checksum mismatch");
-                File.WriteAllText(marker + ".tmp", manifest.sourceCommit + " " + actual.ToLowerInvariant());
+                File.WriteAllText(marker + ".tmp", manifest.sourceCommit + " " + manifest.portMasterSha256.ToLowerInvariant());
                 File.Move(marker + ".tmp", marker);
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             { Fail(GameTextDatabase.Online.UpdateFailed); yield break; }
-            status.text = GameTextDatabase.Online.PortUpdateInstall;
+            Show(GameTextDatabase.Online.PortUpdateInstall);
             yield return new WaitForSecondsRealtime(2);
             Application.Quit();
         }
@@ -317,7 +340,115 @@ namespace Assets.Scripts.Netcode
             foreach (char c in value) if (!Uri.IsHexDigit(c)) return false;
             return true;
         }
-        void Fail(string message) { status.text = message + "\n\n" + GameTextDatabase.Online.UpdateDismiss; finished = true; }
+        void Fail(string message) { Show(message + "\n\n" + GameTextDatabase.Online.UpdateDismiss); finished = true; }
+
+        // A message alone, without the bar.
+        void Show(string message)
+        {
+            status.text = message;
+            status.rectTransform.anchorMin = Vector2.zero;
+            bar.SetActive(false);
+        }
+
+        void Progress(string stage, float fraction, long done, long total)
+        {
+            status.text = stage;
+            status.rectTransform.anchorMin = new Vector2(0f, .5f);
+            bar.SetActive(true);
+            fill.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
+            amount.text = ProgressText(fraction, done, total);
+        }
+
+        public static string ProgressText(float fraction, long done, long total)
+        {
+            static string Size(long bytes) => (bytes / 1048576d).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            string text = Mathf.FloorToInt(Mathf.Clamp01(fraction) * 100f) + "%";
+            return total > 0 ? $"{text}\n{Size(Math.Min(done, total))} / {Size(total)} MB" : done > 0 ? $"{text}\n{Size(done)} MB" : text;
+        }
+
+        // Null when the release has no package. It does not answer when there is no connection.
+        IEnumerator FetchManifest(Action<Manifest> answer)
+        {
+            using var release = UnityWebRequest.Get(UpdateApi);
+            release.SetRequestHeader("User-Agent", "SB6-Game-Updater");
+            release.timeout = 30;
+            yield return release.SendWebRequest();
+            if (release.result != UnityWebRequest.Result.Success) yield break;
+            Manifest manifest = null;
+            try
+            {
+                string body = JsonUtility.FromJson<Release>(release.downloadHandler.text).body;
+                const string marker = "<!-- sb6-update:";
+                int begin = body.IndexOf(marker, StringComparison.Ordinal);
+                int end = begin < 0 ? -1 : body.IndexOf(" -->", begin, StringComparison.Ordinal);
+                if (end > begin) manifest = JsonUtility.FromJson<Manifest>(body.Substring(begin + marker.Length, end - begin - marker.Length));
+            }
+            catch (ArgumentException) { }
+            answer(manifest);
+        }
+
+        // Downloads a file and checks it. Both steps fill the bar. A file that is not the expected one does not stay.
+        IEnumerator Download(string url, string path, string hash, int timeout, bool redirects, Action<bool> answer)
+        {
+            using (var download = UnityWebRequest.Get(url))
+            {
+                download.downloadHandler = new DownloadHandlerFile(path) { removeFileOnAbort = true };
+                if (!redirects) download.redirectLimit = 0;
+                download.timeout = timeout;
+                var operation = download.SendWebRequest();
+                while (!operation.isDone)
+                {
+                    long.TryParse(download.GetResponseHeader("Content-Length"), out long total);
+                    Progress(GameTextDatabase.Online.UpdateDownloading, download.downloadProgress, (long)download.downloadedBytes, total);
+                    yield return null;
+                }
+                if (download.result != UnityWebRequest.Result.Success)
+                {
+                    Debug.LogWarning("[Updater] " + download.error);
+                    Discard(path);
+                    answer(false);
+                    yield break;
+                }
+            }
+            // Large files take seconds to read, so the game keeps drawing while another thread does it.
+            long read = 0, size = new FileInfo(path).Length;
+            var check = System.Threading.Tasks.Task.Run(() => FileHash(path, count => System.Threading.Interlocked.Add(ref read, count)));
+            while (!check.IsCompleted)
+            {
+                long now = System.Threading.Interlocked.Read(ref read);
+                Progress(GameTextDatabase.Online.UpdateVerifying, size > 0 ? (float)((double)now / size) : 0f, now, size);
+                yield return null;
+            }
+            bool right = check.Status == System.Threading.Tasks.TaskStatus.RanToCompletion && string.Equals(check.Result, hash, StringComparison.OrdinalIgnoreCase);
+            if (!right)
+            {
+                Debug.LogWarning("[Updater] The download is damaged. " + check.Exception?.GetBaseException().Message);
+                Discard(path);
+            }
+            answer(right);
+        }
+
+        public static string FileHash(string path, Action<int> advanced)
+        {
+            using var sha = SHA256.Create();
+            using var stream = File.OpenRead(path);
+            var buffer = new byte[1 << 18];
+            int count;
+            while ((count = stream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                sha.TransformBlock(buffer, 0, count, buffer, 0);
+                advanced(count);
+            }
+            sha.TransformFinalBlock(buffer, 0, 0);
+            return BitConverter.ToString(sha.Hash).Replace("-", "").ToLowerInvariant();
+        }
+
+        static void Discard(string path)
+        {
+            try { if (!string.IsNullOrEmpty(path)) File.Delete(path); }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
+        }
+
         void OnDestroy() { if (active == this) active = null; }
     }
 }
