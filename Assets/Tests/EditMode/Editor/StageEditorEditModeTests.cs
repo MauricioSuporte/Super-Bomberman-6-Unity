@@ -237,8 +237,39 @@ public sealed class StageEditorEditModeTests
         foreach (var cell in new[] { new Vector3Int(0, 0), new Vector3Int(1, 0), new Vector3Int(0, 1), new Vector3Int(11, 0), new Vector3Int(12, 1) })
             Assert.That(blocks, Has.No.Member(cell));
 
-        var trapped = Layout("..bbb.bbbbb..", ".#####.#####b").Issues;
+        var closed = Layout("..bbb.bbbbb..", ".#####.#####b");
+        Assert.That(closed.IsSafe(12, 1), Is.False, "the block of the author stays");
+        var trapped = closed.Issues;
         Assert.That(trapped.Select(issue => issue.key + issue.detail), Is.EqualTo(new[] { "SpawnTrapped2" }));
+    }
+
+    // The only blocks that keep away from a start are the random ones.
+    [Test]
+    public void BlocksOfTheAuthorStayBesideEveryStart()
+    {
+        var stage = CustomStage.Blank("");
+        stage.wallCells = stage.gimmicks = new string(CustomStage.Empty, CustomStage.Cells);
+        stage.blockCells = new string(CustomStage.Empty, CustomStage.Cells);
+        stage.density = 100;
+        stage.Normalize();
+        var drawn = new List<Vector2Int>();
+        foreach (int start in stage.spawns)
+        {
+            int x = start % CustomStage.Width, y = start / CustomStage.Width;
+            var cell = new Vector2Int(x, y > 0 ? y - 1 : 1);
+            drawn.Add(cell);
+            stage.blockCells = CustomStage.Set(stage.blockCells, CustomStage.Index(cell.x, cell.y), CustomStage.Always);
+        }
+        var layout = new CustomLayout(stage.Normalize());
+        Assert.That(layout.Issues.Select(issue => issue.key), Is.Empty);
+        var random = layout.PlacementCells(1);
+        for (int slot = 0; slot < drawn.Count; slot++)
+        {
+            Assert.That(layout.IsSafe(drawn[slot].x, drawn[slot].y), Is.False, "player " + (slot + 1));
+            int x = stage.spawns[slot] % CustomStage.Width, y = stage.spawns[slot] / CustomStage.Width;
+            foreach (var step in new[] { Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down })
+                Assert.That(random, Has.No.Member(new Vector3Int(x, y) + step), "player " + (slot + 1));
+        }
     }
 
     [Test]

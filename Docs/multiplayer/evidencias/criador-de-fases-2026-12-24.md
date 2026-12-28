@@ -103,3 +103,5 @@ Limites: loopback no mesmo PC. A mordida online foi aplicada pelo comando de tes
 O verificador só pensava na bomba deixada na casa inicial. Um canto com uma casa livre para cada lado era recusado, embora baste pôr a bomba em uma delas e se esconder na outra. Agora, quando a casa inicial não serve, ele testa as casas até onde o jogador consegue andar e mantém livre o caminho encontrado. Um corredor reto sem saída continua recusado.
 
 Servidor, clientes e editor usam o mesmo `CustomLayout`. Teste: `AnElbowBesideTheStartIsEnoughToHideFromABomb`, que repete a fase enviada por um jogador. Sem partida online nova para esta mudança; o comportamento dos COMs nesses cantos não foi medido.
+
+Blocos ao lado do jogador, mesma data: as quatro casas em volta de cada início perdiam também os blocos desenhados pelo autor. Agora só os blocos aleatórios ficam longe; o desenhado permanece. Teste: `BlocksOfTheAuthorStayBesideEveryStart`, com os seis inícios.

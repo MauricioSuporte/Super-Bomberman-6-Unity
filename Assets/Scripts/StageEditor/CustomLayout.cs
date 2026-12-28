@@ -620,8 +620,9 @@ public sealed class CustomLayout
             int sx = start % W, sy = start / W;
             if (solid[start]) { issues.Add(new StageIssue("SpawnInWall", start, (slot + 1).ToString())); continue; }
             Reserve(start);
+            // Random blocks keep away from the player. A block the author put there stays.
             foreach (var step in Around)
-                if (In(sx + step.x, sy + step.y) && !solid[At(sx + step.x, sy + step.y)]) Reserve(At(sx + step.x, sy + step.y));
+                if (In(sx + step.x, sy + step.y) && At(sx + step.x, sy + step.y) is var beside && !solid[beside] && !IsFixedBlock(beside)) Reserve(beside);
 
             int bomb = start, goal = Escape(start);
             if (goal < 0)

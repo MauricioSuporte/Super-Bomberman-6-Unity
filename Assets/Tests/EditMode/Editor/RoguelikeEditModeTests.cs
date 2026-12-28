@@ -554,7 +554,7 @@ public sealed class RoguelikeEditModeTests
             Assert.That(corners.RemoveAll(cell => cell == corner && Steps(cell, start) <= 3), Is.EqualTo(1), $"{room}: start {slot + 1} at {start} has a corner of its own");
             for (int cell = 0; cell < CustomStage.Cells; cell++)
             {
-                if (layout.IsSafe(cell % CustomStage.Width, cell / CustomStage.Width)) Assert.That(stage.blockCells[cell], Is.Not.EqualTo(CustomStage.Always), $"{room}: block on the way out at {cell}");
+                if (layout.IsSafe(cell % CustomStage.Width, cell / CustomStage.Width) || Steps(cell, start) <= 1) Assert.That(stage.blockCells[cell], Is.Not.EqualTo(CustomStage.Always), $"{room}: block on the way out at {cell}");
                 if (stage.enemies[cell] != CustomStage.Empty) Assert.That(Steps(cell, start), Is.GreaterThanOrEqualTo(slot < players ? RogueRooms.FoeGap : RogueRooms.EmptyGap), $"{room}: enemy at {cell}, start {slot + 1}");
             }
             if (stage.boss != 0) Assert.That(Steps(stage.spawns[CustomStage.BossStart], start), Is.GreaterThanOrEqualTo(RogueRooms.FoeGap), room);
