@@ -322,6 +322,12 @@ public partial class StageIntroTransition
         return text;
     }
 
+    const float CursorTravelSeconds = 0.37f;
+
+    // Over the player the cursor goes up and down by two pixels until the round starts. It never comes down on the head.
+    internal static float EntranceCursorSway(float elapsed) =>
+        elapsed <= CursorTravelSeconds ? 0f : Mathf.Round(1f - Mathf.Cos((elapsed - CursorTravelSeconds) * 6f));
+
     static void MoveEntranceCursor(Image cursor, RectTransform safe, Transform player, Vector2 origin, float elapsed)
     {
         var camera = Camera.main;
@@ -330,8 +336,8 @@ public partial class StageIntroTransition
         var point = camera.WorldToViewportPoint(player.position + Vector3.up * 1.25f);
         var screen = new Vector2(viewport.x + point.x * viewport.width, viewport.y + point.y * viewport.height);
         RectTransformUtility.ScreenPointToLocalPointInRectangle(safe, screen, null, out var destination);
-        var position = Vector2.Lerp(origin, destination, Mathf.Clamp01(elapsed / 0.37f));
-        cursor.rectTransform.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+        var position = Vector2.Lerp(origin, destination, Mathf.Clamp01(elapsed / CursorTravelSeconds));
+        cursor.rectTransform.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y) + EntranceCursorSway(elapsed));
     }
 
     static void PlaceCursorAtPortrait(Image cursor, RectTransform safe, RectTransform portrait)

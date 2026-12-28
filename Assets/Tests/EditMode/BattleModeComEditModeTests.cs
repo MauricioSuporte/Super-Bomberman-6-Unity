@@ -1757,6 +1757,24 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
+    public void ThePlayerCursorSwaysOnlyAfterItArrives()
+    {
+        for (float time = 0f; time <= 0.37f; time += 0.01f) Assert.AreEqual(0f, StageIntroTransition.EntranceCursorSway(time));
+        var seen = new HashSet<float>();
+        int turns = 0;
+        float last = 0f, direction = 1f;
+        for (float time = 0.38f; time < StageIntroTransition.BattleCountdownSeconds; time += 1f / 60f)
+        {
+            float sway = StageIntroTransition.EntranceCursorSway(time);
+            seen.Add(sway);
+            if (sway != last && Mathf.Sign(sway - last) != direction) { direction = -direction; turns++; }
+            last = sway;
+        }
+        CollectionAssert.AreEquivalent(new[] { 0f, 1f, 2f }, seen);
+        Assert.GreaterOrEqual(turns, 5, "it goes up and down the whole countdown");
+    }
+
+    [Test]
     public void MazeRevengeBombsHaveAnOpenLandingInEveryLane([Values(0, 1, 2, 3, 4)] int variant)
     {
         for (int lane = 0; lane < 24; lane++)
