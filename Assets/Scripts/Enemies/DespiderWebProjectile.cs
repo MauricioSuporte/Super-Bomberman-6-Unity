@@ -24,8 +24,12 @@ public sealed class DespiderWebProjectile : MonoBehaviour
         effect.expansion = Instantiate(expandTemplate, effect.transform);
         effect.expansion.transform.localPosition = Vector3.zero;
         effect.expansion.enabled = false;
-        effect.expansion.GetComponent<SpriteRenderer>().enabled = false;
-        Assets.Scripts.Netcode.BombermanNetworkManager.CoopTrackProjectile(effect.expansion.GetComponent<SpriteRenderer>(), nameof(DespiderWebProjectile));
+        var expansionRenderer = effect.expansion.GetComponent<SpriteRenderer>();
+        expansionRenderer.enabled = false;
+        // The web stays white. The color of an elite or of a hit belongs to its owner.
+        expansionRenderer.color = Color.white;
+        expansionRenderer.SetPropertyBlock(null);
+        Assets.Scripts.Netcode.BombermanNetworkManager.CoopTrackProjectile(expansionRenderer, nameof(DespiderWebProjectile));
         effect.origin = origin;
         effect.direction = direction;
         // Keep an invisible coordinator/template alive independently of each Web.

@@ -17,6 +17,19 @@ def check_rogue(args, logs, problems, seen):
                 if (room, phase) not in seen[name]: problems.append(f"{name} never saw room {room} {phase}")
         if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
         if "client characters" not in logs[name]: problems.append(f"{name} never came back to the characters")
+    # The shop and the free item before a rival: both peers stand in the same room, with the same stock and the same purses.
+    server = re.findall(r"server stop=(\w+) world=(\d+) stock=(\d+) left=(\d+) doors=(\d+) coins=(\S+)", logs["server"])
+    if len(server) < args.rooms // 6: problems.append("the server never opened a quiet room")
+    for kind, world, stock, left, doors, coins in server:
+        if kind == "Shop" and int(left) >= int(stock): problems.append(f"world {world}: nobody could buy")
+        stages = set()
+        for name in ("client-1", "client-2"):
+            views = re.findall(rf"client stop={kind} world={world} prizes=(\d+) stage=(\w+) rogueSprites=(\d+) coins=(\S+)", logs[name])
+            if not views: problems.append(f"{name} never saw the {kind} of world {world}"); continue
+            stages |= {view[1] for view in views}
+            if int(views[0][2]) == 0: problems.append(f"{name} world {world}: nothing of the {kind} is drawn")
+            if (views[-1][0], views[-1][3]) != (left, coins): problems.append(f"{name} world {world}: {views[-1][0]} left and {views[-1][3]} coins, server {left} and {coins}")
+        if len(stages) > 1: problems.append(f"world {world}: the peers stand in different quiet rooms")
     for key in set(seen["client-1"]) & set(seen["client-2"]):
         if set(seen["client-1"][key]) != set(seen["client-2"][key]): problems.append(f"room {key}: the peers have different drawings")
 

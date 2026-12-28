@@ -238,7 +238,7 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
             Details = "Playing Super Bomberman 6",
             State = "Getting ready to play",
             StartTimestamp = startedAtUnixSeconds,
-            LargeImageKey = LargeImageKey,
+            LargeImageKey = PictureOf(sceneName),
             LargeImageText = LargeImageText,
             SmallImageKey = SmallImageKey,
             SmallImageText = SmallImageText,
@@ -277,7 +277,6 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
                 ? "Boss Rush - " + FormatBossRushDifficulty(BossRushSession.CurrentDifficulty)
                 : "Normal Game - " + FormatNormalGameDifficulty(SaveSystem.GetActiveNormalGameDifficulty());
             activity.State = (AdventureSession.Active ? $"Stage {AdventureSession.Index + 1}/{AdventureSession.Count}" : FormatStageName(sceneName)) + " - " + playerText;
-            activity.LargeImageKey = PictureOf(sceneName);
             activity.LargeImageText = AdventureSession.Active ? "Custom Adventure" : FormatStageName(sceneName);
             return WithRoom(activity);
         }
@@ -286,7 +285,6 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
         {
             activity.Details = FormatBattleModeDetails();
             activity.State = FormatBattleModeName(sceneName) + " - " + playerText;
-            activity.LargeImageKey = PictureOf(sceneName);
             activity.LargeImageText = FormatBattleModeName(sceneName);
             return WithRoom(activity);
         }
@@ -316,7 +314,6 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
             case "BossRush":
                 activity.Details = "Boss Rush";
                 activity.State = "Preparing a run";
-                activity.LargeImageKey = "boss_rush";
                 break;
 
             case "BattleModeMenu":
@@ -327,7 +324,6 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
             case StageTestPlay.EditorScene:
                 activity.Details = "Stage Creator";
                 activity.State = "Building and sharing stages";
-                activity.LargeImageKey = "stage_creator";
                 break;
 
             case "ControlsMenu":
@@ -338,14 +334,12 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
             case RogueRun.HubScene:
                 activity.Details = "Roguelike";
                 activity.State = "Preparing a run - " + playerText;
-                activity.LargeImageKey = PictureOf(sceneName);
                 activity.LargeImageText = "Roguelike";
                 break;
 
             case EndlessRun.HubScene:
                 activity.Details = "Endless";
                 activity.State = "Getting ready - " + playerText;
-                activity.LargeImageKey = PictureOf(sceneName);
                 activity.LargeImageText = "Endless";
                 break;
 
@@ -390,8 +384,21 @@ public sealed class DiscordRichPresenceController : MonoBehaviour
 
     internal static string PictureOf(string sceneName)
     {
-        if (sceneName == RogueRun.HubScene) return "rogue_hub";
-        if (sceneName == EndlessRun.HubScene) return "endless_hub";
+        switch (sceneName)
+        {
+            case null: return LargeImageKey;
+            case RogueRun.HubScene: return "rogue_hub";
+            case EndlessRun.HubScene: return "endless_hub";
+            case StageTestPlay.EditorScene: return "stage_creator";
+            case NetworkLobby.SceneName: return "online_lobby";
+            case "SaveFileMenu": return "save_file";
+            case "WorldMap": return "world_map";
+            case "SkinSelect": return "skin_select";
+            case "BattleModeMenu": return "battle_menu";
+            case "BossRush": return "boss_rush";
+            case "Achievements": return "achievements";
+            case "ControlsMenu": return "controls";
+        }
         if (sceneName == "BattleMode_" + BattleArenaLayout.CustomStage || sceneName == "Stage_Custom") return "stage_creator";
         if (sceneName == StageAssets.World3HallPortalSelectionController.SceneName) return "world3_hall";
         if (sceneName.StartsWith("BattleMode_", StringComparison.Ordinal)) return "arena_" + sceneName.Substring("BattleMode_".Length);

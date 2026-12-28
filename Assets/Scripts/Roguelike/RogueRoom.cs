@@ -203,9 +203,23 @@ public static class RogueRooms
         return plan;
     }
 
+    // The quiet room before a rival: no enemies, no blocks, no surprises, and always bright.
+    public static Plan BuildStop(int seed, int index, RogueStop stop, int players)
+    {
+        var dice = Dice(seed, index, 900);
+        string kind = stop == RogueStop.Shop ? "shop" : "gift";
+        var choices = RogueContent.Rooms.FindAll(room => room.kind == kind);
+        if (choices.Count == 0) { Debug.LogError("No room for the " + kind); return null; }
+        var drawing = Any(dice, choices).Mirrored(false, false);
+        var stage = Raise(drawing, dice, Look(seed, index / RogueRun.RoomsPerWorld + 1), players, true);
+        stage.id = stage.adventure = "rogue";
+        stage.Normalize();
+        return new Plan { stage = stage, room = drawing.id, reward = drawing.Cell('R'), doors = drawing.Cells('D').ToArray() };
+    }
+
     // A drawing with the walls, blocks, pieces and air of a world. Nobody is inside yet.
     // Everybody starts in a corner of their own, so the marks of the drawing move.
-    internal static CustomStage Raise(RogueRoom drawing, System.Random dice, Biome look, int players)
+    internal static CustomStage Raise(RogueRoom drawing, System.Random dice, Biome look, int players, bool calm = false)
     {
         var stage = CustomStage.Blank(drawing.id);
         stage.adventure = drawing.id; // Four starts, not the six of a battle.
@@ -231,6 +245,7 @@ public static class RogueRooms
         stage.blockCells = new string(blocks);
         stage.gimmicks = new string(drawing.pieces);
         TakeCorners(stage, drawing, dice, players);
+        if (calm) return stage;
         Hidden(stage, drawing, dice, look.air == CustomStage.Effect.Snow);
         if (look.air == CustomStage.Effect.Snow) SnowBalls(stage, drawing, dice);
         // The layout keeps the closest shelter of every start free, as in the stage creator.

@@ -408,6 +408,7 @@ public static partial class StageEditorAssetBuilder
         pieces.penguinStand = Frames("RocketPenguin");
         pieces.penguinLaunch = Frames("RocketPenguinLaunching");
         pieces.penguinReload = Frames("RocketPenguinReload");
+        pieces.dartSmoke = Frames("RockedAscendShadow");
         pieces.dartUp = Frames("RocketAscend");
         pieces.dartDown = Frames("RocketDescend");
         pieces.dartTarget = Frames("RocketTarget");
@@ -426,6 +427,7 @@ public static partial class StageEditorAssetBuilder
         pieces.roof = AssetDatabase.LoadAllAssetsAtPath(art + "World 3/3-5/IgluRoof.png").OfType<Sprite>().First();
 
         pieces.snow = AssetDatabase.LoadAllAssetsAtPath(art + "World 3/3-5/SnowBall.png").OfType<Sprite>().OrderBy(sprite => sprite.name).ToArray();
+        pieces.springboard = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/StageAssets/Sprint.prefab").GetComponent<SpringLauncher>();
         pieces.snowSfx = Sound("Assets/Sounds/SnowBall.mp3");
         pieces.crackSfx = Sound("Assets/Resources/Sounds/Fragile.mp3");
         pieces.shockSfx = Sound(sounds + "Stage_3-6/Shock.mp3");
@@ -972,6 +974,7 @@ public static partial class StageEditorAssetBuilder
         art.torch = pieces.torch[0];
         art.penguin = pieces.penguinStand[0];
         art.snowball = pieces.snow[0];
+        art.springboard = pieces.springboard.GetComponent<SpriteRenderer>().sprite;
         art.eyes = AssetDatabase.LoadAssetAtPath<Material>("Assets/BlackoutVisibleParts.mat");
         art.drawings = new[] { StagePainter.Picture(art.rocketBlock), art.torch, art.penguin, art.roof };
         art.miniatures = extras["miniature"];

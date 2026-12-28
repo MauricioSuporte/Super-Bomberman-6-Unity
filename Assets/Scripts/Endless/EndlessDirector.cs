@@ -32,6 +32,7 @@ public sealed class EndlessDirector : MonoBehaviour
 
     void Update()
     {
+        if (EndlessRun.State.Phase == EndlessPhase.Lost) QuickRooms.Rest();
         most = Mathf.Max(most, game.EnemiesAlive);
         if (!greeted && Fighting) Greet();
         // Looking for more items after the fight takes time as well.

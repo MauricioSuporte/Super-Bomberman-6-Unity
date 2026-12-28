@@ -186,6 +186,7 @@ MonoBehaviour:
   penguin: {fileID: -8939770133266584478, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   roof: {fileID: 21300000, guid: 91f918d6771aa554697affcee37837a6, type: 3}
   snowball: {fileID: -270039738421603607, guid: 0c85f19ef31e23e43baaee1f2999f188, type: 3}
+  springboard: {fileID: -696930400, guid: 6941c19c1cba83a4cbc94f1207289cd9, type: 3}
   eyes: {fileID: 2100000, guid: d2aa593467d646c799107c41bca617fb, type: 2}
   currents:
   - {fileID: 1570660428, guid: 8356f8653ce73d84a9ff6d5445d0c2e2, type: 3}

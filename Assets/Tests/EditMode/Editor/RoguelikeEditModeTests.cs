@@ -30,6 +30,33 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void TheRoomBeforeARivalIsCalmAndHasPlaceForEverybody()
+    {
+        foreach (var stop in new[] { RogueStop.Shop, RogueStop.Gift })
+        for (int seed = 1; seed <= 12; seed++)
+        for (int world = 0; world < RogueRun.Worlds; world++)
+        for (int players = 1; players <= 4; players++)
+        {
+            var plan = RogueRooms.BuildStop(seed, world * RogueRun.RoomsPerWorld + RogueRun.RoomsPerWorld - 2, stop, players);
+            Assert.That(plan, Is.Not.Null);
+            var layout = new CustomLayout(plan.stage);
+            Assert.That(layout.Foes(), Is.Empty, plan.room);
+            Assert.That(plan.stage.blockCells, Does.Not.Contain(CustomStage.Always.ToString()), plan.room);
+            Assert.That(plan.doors, Has.Length.EqualTo(3));
+            Assert.That(plan.doors, Has.No.Member(plan.stage.spawns[0]), plan.room);
+            // The row of the stock, and a second one for a group.
+            for (int i = 0; i < RogueRun.StockSize; i++)
+            for (int row = 0; stop == RogueStop.Shop && row < 2; row++)
+            {
+                int cell = plan.reward + row * 2 * CustomStage.Width + i * 2 - (RogueRun.StockSize - 1);
+                Assert.That(layout.IsWall(cell % CustomStage.Width, cell / CustomStage.Width), Is.False, $"{plan.room} {cell}");
+            }
+            if (stop == RogueStop.Gift)
+                foreach (int cell in new[] { plan.reward - 2, plan.reward, plan.reward + 2 }) Assert.That(layout.IsWall(cell % CustomStage.Width, cell / CustomStage.Width), Is.False, plan.room);
+        }
+    }
+
+    [Test]
     public void EveryRunHasThreeDifferentRivalsAndTheyChange()
     {
         var all = new HashSet<int>();
@@ -80,7 +107,15 @@ public sealed class RoguelikeEditModeTests
             Assert.That(RogueText.Get(key, language), Is.Not.Empty, key);
         foreach (var foe in RogueContent.Enemies) Assert.That(StageFoe.Load(foe.id), Is.Not.Null, foe.id);
         foreach (var foe in RogueContent.Elites) Assert.That(StageFoe.Load(foe.id), Is.Not.Null, foe.id);
-        foreach (var relic in RogueContent.Relics) Assert.That(RogueArt.Icon(relic.icon), Is.Not.Null, relic.id);
+        // Every relic and every curse has a picture of its own.
+        var icons = new HashSet<string>();
+        foreach (var list in new[] { RogueContent.Relics, RogueContent.Curses })
+        foreach (var item in list)
+        {
+            Assert.That(RogueArt.Icon(item.icon), Is.Not.Null, item.id);
+            Assert.That(icons.Add(item.icon), Is.True, item.id);
+        }
+        Assert.That(RogueArt.Shop(0) && RogueArt.Shop(1), Is.True);
     }
 
     [Test]
@@ -130,8 +165,29 @@ public sealed class RoguelikeEditModeTests
         Assert.That(new[] { RogueBombs.PierceBlocks(1), RogueBombs.PierceBlocks(2), RogueBombs.PierceBlocks(3) }, Is.EqualTo(new[] { 1, 2, 3 }));
         Assert.That(new[] { RogueBombs.ControlDelay(1), RogueBombs.ControlDelay(2), RogueBombs.ControlDelay(3) }, Is.EqualTo(new[] { 1f, 0.75f, 0.5f }));
         Assert.That(new[] { RogueBombs.SearchReach(1), RogueBombs.SearchReach(2), RogueBombs.SearchReach(3) }, Is.EqualTo(new[] { 2, 3, 4 }));
-        Assert.That(new[] { RogueBombs.SearchSpeed(1), RogueBombs.SearchSpeed(2), RogueBombs.SearchSpeed(3) }, Is.EqualTo(new[] { 1f / 3f, 0.5f, 1f }).Within(0.001f));
+        Assert.That(new[] { RogueBombs.SearchSpeed(1, false), RogueBombs.SearchSpeed(2, false), RogueBombs.SearchSpeed(3, false), RogueBombs.SearchSpeed(3, true) }, Is.EqualTo(new[] { 0.25f, 0.5f, 0.75f, 1f }).Within(0.001f));
         Assert.That(new[] { RogueBombs.RubberBounces(1), RogueBombs.RubberBounces(2), RogueBombs.RubberBounces(3) }, Is.EqualTo(new[] { 1, 2, 3 }));
+    }
+
+    [Test]
+    public void TheCardOfTheSearchBombTellsItsRealSpeed()
+    {
+        var prefab = Resources.Load<GameObject>("Bombs/SearchBomb");
+        float full = prefab.GetComponent<Bomb>().SearchMovementSpeed * new UnityEditor.SerializedObject(prefab.GetComponent<SearchBomb>()).FindProperty("movementSpeedMultiplier").floatValue;
+        Assert.That(RogueBombs.SearchFullSpeed, Is.EqualTo(full).Within(0.001f));
+        Assert.That(RogueText.BombDetail(RogueBombs.Kind.Search, 3), Does.Contain(2.25f.ToString("0.##")));
+    }
+
+    [Test]
+    public void TheCollectionShowsCommonRelicsFirstAndTheEasyOnesBeforeTheOthers()
+    {
+        var sorted = RogueProfile.ByRarity(RogueContent.Relics);
+        Assert.That(sorted, Is.EquivalentTo(RogueContent.Relics));
+        for (int i = 1; i < sorted.Length; i++)
+        {
+            Assert.That(sorted[i].rarity, Is.GreaterThanOrEqualTo(sorted[i - 1].rarity));
+            if (sorted[i].rarity == sorted[i - 1].rarity) Assert.That(RogueProfile.Effort(sorted[i].unlock), Is.GreaterThanOrEqualTo(RogueProfile.Effort(sorted[i - 1].unlock)));
+        }
     }
 
     static RoguePlayer Carrying(bool fused, params (RogueBombs.Kind kind, int level)[] bombs)
@@ -142,7 +198,7 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
-    public void EachBombHasOnePowerInTheOrderTheyWereFound()
+    public void EachBombHasOnePowerAndTheOneForASingleBombGoesFirst()
     {
         const RogueBombs.Kind Search = RogueBombs.Kind.Search, Power = RogueBombs.Kind.Power, Control = RogueBombs.Kind.Control, None = RogueBombs.Kind.None;
         void Next(RoguePlayer build, RogueBombs.Kind[] placed, RogueBombs.Kind first, RogueBombs.Kind second = None)
@@ -162,6 +218,11 @@ public sealed class RoguelikeEditModeTests
         Next(timed, new RogueBombs.Kind[0], Search);
         Next(timed, new[] { Search }, Control);
         Next(timed, new[] { Search, Control }, Control);
+        // Whatever was found first, the bomb that only works once is laid first and all the others are of the other kind.
+        var late = Carrying(false, (Control, 2), (Power, 1));
+        Next(late, new RogueBombs.Kind[0], Power);
+        Next(late, new[] { Power }, Control);
+        Next(late, new[] { Power, Control }, Control);
         Next(Carrying(true, (Search, 3), (Control, 3)), new RogueBombs.Kind[0], Search, Control);
     }
 
@@ -301,12 +362,15 @@ public sealed class RoguelikeEditModeTests
     public void TheRunTravelsWholeToOtherPeers()
     {
         var state = new RogueState { seed = 5, room = 7, phase = (int)RoguePhase.Prize, doorTimer = 2f, boss = "X" };
-        state.players.Add(new RoguePlayer { id = 3, damage = 4, relics = { "a" }, bombs = { new RogueOwnedBomb { kind = 2, level = 3 } } });
+        state.stop = (int)RogueStop.Shop;
+        state.prizes.Add(new RogueOffer { prize = (int)RoguePrize.Heart, price = 18 });
+        state.players.Add(new RoguePlayer { id = 3, damage = 4, gold = 12.5f, relics = { "a" }, bombs = { new RogueOwnedBomb { kind = 2, level = 3 } } });
         state.doors.Add(new RogueOffer { prize = (int)RoguePrize.Relic, cell = 9, danger = true });
         var copy = JsonUtility.FromJson<RogueState>(JsonUtility.ToJson(state));
         Assert.That(JsonUtility.ToJson(copy), Is.EqualTo(JsonUtility.ToJson(state)));
         Assert.That(copy.players[0].bombs[0].level, Is.EqualTo(3));
         Assert.That(copy.doors[0].danger, Is.True);
+        Assert.That((copy.Stop, copy.prizes[0].price, copy.players[0].Coins), Is.EqualTo((RogueStop.Shop, 18, 12)));
     }
 
     [Test]
@@ -424,9 +488,9 @@ public sealed class RoguelikeEditModeTests
             Assert.That(loops.Add(song.loop), name);
         }
         var sounds = Resources.Load<RogueSounds>("Roguelike/Sounds");
-        Assert.That(sounds.clear, Has.Length.EqualTo(RogueRun.Worlds * (RogueRun.RoomsPerWorld - 1)).And.All.Not.Null);
         Assert.That(sounds.doors, Has.Length.EqualTo(RogueRun.Worlds + 1).And.All.Not.Null);
+        Assert.That(sounds.relic, Has.Length.EqualTo(RogueRun.Worlds + 1).And.All.Not.Null);
         Assert.That(sounds.enter, Has.Length.EqualTo(RogueRun.Worlds + 1).And.All.Not.Null);
-        foreach (var clip in new[] { sounds.bossClear, sounds.armor, sounds.danger, sounds.fusion, sounds.lost, sounds.won }) Assert.That(clip, Is.Not.Null);
+        foreach (var clip in new[] { sounds.armor, sounds.danger, sounds.fusion, sounds.lost, sounds.won, sounds.coin, sounds.levelUp, sounds.special, sounds.skull, sounds.skullVoice }) Assert.That(clip, Is.Not.Null);
     }
 }

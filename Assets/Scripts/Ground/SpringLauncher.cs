@@ -31,6 +31,17 @@ public sealed class SpringLauncher : MonoBehaviour
 
     private Collider2D arenaBounds;
 
+    // Peers that do not move the players only see the spring work.
+    internal event System.Action Launching;
+    internal void ShowLaunch() => StartCoroutine(PresentLaunch());
+
+    private IEnumerator PresentLaunch()
+    {
+        SetSpringIdle(false);
+        yield return new WaitForSeconds(channelSeconds + jumpSeconds);
+        SetSpringIdle(true);
+    }
+
     // Battle arenas have no campaign rooms, but their jumps wrap in the same way.
     internal void ConfigureArena(Collider2D bounds) => arenaBounds = bounds;
     internal bool InArena => arenaBounds;
@@ -123,6 +134,7 @@ public sealed class SpringLauncher : MonoBehaviour
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) yield break;
         using var authorityMotion = Assets.Scripts.Netcode.NetworkPlayerInput.PresentAuthorityMotion(mover);
         SetSpringIdle(false);
+        Launching?.Invoke();
         if (mover.TryGetComponent<GreenLouieDashAbility>(out var green) && green.DashActive) green.CancelDashForExternalInterruption();
         if (mover.TryGetComponent<BlackLouieDashPushAbility>(out var black) && black.DashActive) black.CancelDashForExternalInterruption();
         IEnumerator activeFlight = null;

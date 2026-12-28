@@ -12,7 +12,7 @@ using Random = UnityEngine.Random;
 public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHandler, IDestructibleTileHandler
 {
     internal const byte Feedback = 17;
-    internal enum Act : byte { Crack, Sink, Mend, Slide, Shock, Rocket, Post, Barrel, Roof, Bolt, Gust, Quake, Fire, Farewell, Snow, Restore }
+    internal enum Act : byte { Crack, Sink, Mend, Slide, Shock, Rocket, Post, Barrel, Roof, Bolt, Gust, Quake, Fire, Farewell, Snow, Restore, Spring }
 
     internal const int ExplosiveRadius = 5;
     // Penguins and igloo roofs stand half a cell higher, as in stage 3-5.
@@ -20,14 +20,17 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     const float ExplosiveDelay = 0.1f, SlideSeconds = 0.5f, HoleSeconds = 15f, FillFrame = 0.07f;
     const float ShockWarning = 1f, ShockSeconds = 2f;
     const float RocketRise = 1f, RocketImpact = 6f, PenguinPreparation = 1f, RocketNotice = 3f, MarkFlash = 1.25f;
+    // The arms go up, the penguin ducks until the rocket is gone and opens the arms, then it stands.
+    static readonly float[] penguinSeconds = { 0.5f, 0.07f, 1f, 0.1f };
     const float BarrelBounce = 0.7f, BarrelDrop = 3f, BarrelHeight = 0.75f, BarrelStun = 2f;
 
     public TileBase[] ice; // The fragile floor of an ice stage: whole, cracked and broken.
     public TileBase fragile, cracked, hole, push, pole, poleLit, explosive, rocketBlock, blocker;
     public TileBase[] barrelWhole, barrelBare, igloo;
     public Sprite[] lightning, rocketUp, rocketDown, rocketBoom, rocketTarget, penguinStand, penguinLaunch, penguinReload,
-        dartUp, dartDown, dartBoom, dartTarget, barrelRoll, torch, snow;
+        dartSmoke, dartUp, dartDown, dartBoom, dartTarget, barrelRoll, torch, snow;
     public Sprite roof, windArrow;
+    public SpringLauncher springboard; // The one of stage 2-3.
     public AudioClip crackSfx, shockSfx, launchSfx, descendSfx, boomSfx, barrelSfx, roofSfx, thunderSfx, quakeSfx, snowSfx;
 
     sealed class Floor { public bool hidden, cracked, sinking; public float mendAt; } // A hidden one looks like common floor and never mends.
@@ -36,7 +39,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     sealed class Barrel { public Vector3Int cell; public bool left, right, falling; public float start; public SpriteRenderer body; public readonly HashSet<MovementController> crushed = new(); }
     sealed class Igloo { public Vector3Int cell; public SpriteRenderer roof; public float start = -10f; }
     sealed class Ball { public Vector3Int cell; public bool held, rolling; public float start; public SpriteRenderer body; }
-    sealed class Shot { public Vector3 from, to; public bool dart, noticed; public float start; public int phase; public SpriteRenderer body, mark; }
+    sealed class Shot { public Vector3 from, to; public bool dart, noticed; public float start; public int phase; public SpriteRenderer body, mark; public Puff[] puffs; public float nextPuffAt; public int nextPuff; }
+    sealed class Puff { public SpriteRenderer body; public Vector3 from; public float start; }
     sealed class Slider { public Vector3Int from, to; public float start; public SpriteRenderer body; }
 
     readonly Dictionary<Vector3Int, Floor> floors = new();
@@ -45,6 +49,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     readonly List<Barrel> barrels = new();
     readonly List<Igloo> igloos = new();
     readonly List<Ball> balls = new();
+    readonly Dictionary<Vector3Int, SpringLauncher> springs = new();
     readonly List<Shot> shots = new();
     readonly List<Slider> sliders = new();
     readonly HashSet<Vector3Int> explosives = new();
@@ -115,6 +120,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                     walls.SetTile(cell, blocker);
                     balls.Add(new Ball { cell = cell, body = Draw("Snowball", Center(cell), snow[0], 5) });
                     break;
+                case StageGimmick.Springboard: AddSpring(cell); break;
                 case StageGimmick.Barrel:
                     for (int i = 0; i < 9; i++) walls.SetTile(cell + Around(i), barrelWhole[i]);
                     barrels.Add(new Barrel { cell = cell });
@@ -130,6 +136,26 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     }
 
     static Vector3Int Around(int index) => new(index % 3 - 1, 1 - index / 3, 0);
+
+    BoxCollider2D springBounds;
+
+    // Its jumps cross the borders of the arena like the ones of the geysers.
+    void AddSpring(Vector3Int cell)
+    {
+        if (!springBounds)
+        {
+            springBounds = new GameObject("Spring Bounds") { layer = LayerMask.NameToLayer("Ignore Raycast") }.AddComponent<BoxCollider2D>();
+            springBounds.transform.SetParent(transform, false);
+            springBounds.transform.position = (Center(Cell(0, 0)) + Center(Cell(CustomStage.Width - 1, CustomStage.Height - 1))) * 0.5f;
+            springBounds.isTrigger = true;
+            springBounds.size = new Vector2(CustomStage.Width, CustomStage.Height + 1.2f);
+        }
+        var spring = Instantiate(springboard, Center(cell), Quaternion.identity, transform);
+        spring.name = "Springboard";
+        spring.ConfigureArena(springBounds);
+        spring.Launching += () => Raise(Act.Spring, cell);
+        springs.Add(cell, spring);
+    }
 
     void AddShocker(Vector3Int cell, bool upright)
     {
@@ -216,6 +242,9 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                 foreach (var ball in balls) if (ball.cell == cell && !ball.rolling) Release(ball);
                 break;
             case Act.Restore: Restore(path); break;
+            case Act.Spring:
+                if (!Server && springs.TryGetValue(cell, out var spring)) spring.ShowLaunch();
+                break;
             default: PresentRule(act, cell, direction, value, path); break;
         }
     }
@@ -576,9 +605,33 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (walls.GetTile(penguin.cell) != blocker) { if (penguin.body) Destroy(penguin.body.gameObject); penguin.body = null; return; }
         if (!penguin.body) return;
         float age = now - penguin.start;
-        // Each movement ends in its last pose and stays there.
-        var frames = age < 5f ? penguinLaunch : age < 9f ? penguinReload : penguinStand;
-        penguin.body.sprite = frames[Mathf.Min((int)((age < 5f ? age : age - 5f) / 0.3f), frames.Length - 1)];
+        if (age >= 5f) { penguin.body.sprite = (age < 9f ? penguinReload : penguinStand)[0]; return; }
+        int pose = 0;
+        while (pose < penguinSeconds.Length && age >= penguinSeconds[pose]) age -= penguinSeconds[pose++];
+        penguin.body.sprite = penguinLaunch[pose];
+    }
+
+    // The same trail as in stage 3-5: each puff stays where the rocket left it and only sinks a little.
+    void Smoke(Shot shot, float now, bool rising)
+    {
+        foreach (var puff in shot.puffs)
+        {
+            if (!puff.body.enabled) continue;
+            float part = (now - puff.start) / RocketPenguinController.SmokeSeconds;
+            puff.body.enabled = part < 1f;
+            if (part >= 1f) continue;
+            puff.body.sprite = dartSmoke[(int)(part * dartSmoke.Length)];
+            puff.body.transform.position = puff.from + Vector3.down * (RocketPenguinController.SmokeSinkTiles * part);
+        }
+        float rise = shot.body.transform.position.y - shot.from.y;
+        if (!rising || rise < shot.nextPuffAt) return;
+        shot.nextPuffAt = rise + RocketPenguinController.SmokeGapTiles(rise);
+        var next = shot.puffs[shot.nextPuff++ % shot.puffs.Length];
+        next.start = now;
+        next.body.enabled = true;
+        next.body.sprite = dartSmoke[0];
+        next.body.sortingOrder = rise < 3f ? 3 : shot.body.sortingOrder - 1; // The first one still touches the penguin, and stays behind it.
+        next.body.transform.position = next.from = shot.body.transform.position + Vector3.down;
     }
 
     void Launch(Vector3Int from, Vector3Int to, bool dart)
@@ -590,6 +643,14 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
             body = Draw("Rocket", Center(from) + Vector3.up * (dart ? TallLift : 0.25f), (dart ? dartUp : rocketUp)[0], dart ? 4 : 12), mark = Draw("Target", Center(to), (dart ? dartTarget : rocketTarget)[0], MarkOrder(to))
         });
         shots[^1].mark.enabled = false;
+        if (!dart) return;
+        shots[^1].nextPuffAt = RocketPenguinController.FirstSmokeTiles;
+        shots[^1].puffs = new Puff[RocketPenguinController.SmokePuffs];
+        for (int i = 0; i < shots[^1].puffs.Length; i++)
+        {
+            shots[^1].puffs[i] = new Puff { body = Draw("Smoke", shots[^1].from, dartSmoke[0], 3) };
+            shots[^1].puffs[i].body.enabled = false;
+        }
     }
 
     static Sprite Frame(Sprite[] frames, float age, float speed = 10f) => frames[(int)(Mathf.Max(0f, age) * speed) % frames.Length];
@@ -597,8 +658,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     void Fly(int index, float now)
     {
         var shot = shots[index];
-        float age = now - shot.start, boom = shot.dart ? 0.5f : 0.25f;
-        int phase = age < 0f ? -1 : age < RocketRise ? 0 : age < RocketImpact - 1f ? 1 : age < RocketImpact ? 2 : age < RocketImpact + boom ? 3 : 4;
+        float age = now - shot.start, boom = shot.dart ? 0.5f : 0.25f, show = shot.dart ? RocketPenguinController.ImpactSeconds : boom;
+        int phase = age < 0f ? -1 : age < RocketRise ? 0 : age < RocketImpact - 1f ? 1 : age < RocketImpact ? 2 : age < RocketImpact + show ? 3 : 4;
         if (Server && !shot.noticed && age >= RocketImpact - RocketNotice)
         {
             // COMs only need the spot when it starts to matter.
@@ -621,6 +682,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
             {
                 Destroy(shot.body.gameObject);
                 Destroy(shot.mark.gameObject);
+                if (shot.puffs != null) foreach (var puff in shot.puffs) Destroy(puff.body.gameObject);
                 shots.RemoveAt(index);
                 return;
             }
@@ -644,9 +706,10 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         else if (phase == 3)
         {
             var frames = shot.dart ? dartBoom : rocketBoom;
-            shot.body.sprite = frames[Mathf.Min(frames.Length - 1, (int)((age - RocketImpact) / boom * frames.Length))];
+            shot.body.sprite = frames[Mathf.Min(frames.Length - 1, (int)((age - RocketImpact) / show * frames.Length))];
             shot.body.transform.position = shot.to + Vector3.up * 0.25f;
         }
+        if (shot.puffs != null) Smoke(shot, now, phase == 0);
     }
 
     // ----- Barrel -----

@@ -7,7 +7,7 @@ using UnityEngine;
 public enum RogueStat
 {
     damage, fire, bombs, speed, hearts, fuse, armorBreak, eliteDamage, bossDamage, chain, crit, opener, lastStand,
-    close, far, burn, chill, moved, solo, mounted, shield, revive, healRooms, luck, rerolls, choices, sparks, thorns,
+    close, far, burn, chill, moved, solo, mounted, shield, revive, healRooms, luck, rerolls, choices, sparks, thorns, gold, startGold, interest, discount,
     startBomb, startRelic, startEgg, kick, punch, glove, line, blockPass, bombPass, fullFire,
     enemyHp, enemySpeed, enemyCount, enemyArmor, hiddenDoors, noHearts, dark,
     hp, armor, regen, split, bombTrail, summon, shieldPhase, rage, blink, meteor, frost
@@ -55,7 +55,12 @@ public sealed class RogueItem
     public bool boss;
     public int[] costs = Array.Empty<int>();
 
-    public string Name => Pick(name, id);
+    // An artefact always shows its name in the colour of its rarity, the same as the ground of its icon.
+    public string Name => InColour(Pick(name, id));
+    // With the word for its rarity, where there is a choice to make.
+    public string Title => IsRelic ? Name + "  " + InColour("- " + RogueText.Get("Rarity" + Mathf.Clamp(rarity, 1, 3))) : Name;
+    public bool IsRelic => Array.IndexOf(RogueContent.Relics, this) >= 0;
+    string InColour(string text) => !IsRelic ? text : $"<color={(rarity <= 1 ? "#A8EC40" : rarity == 2 ? "#78B8FF" : "#FFA838")}>{text}</color>";
     public string Description => Pick(desc, "");
 
     // The files keep en, pt, es, ja.
@@ -85,6 +90,10 @@ public sealed class RogueBalance
     public float[] hpScale = { 1f, 1.1f, 1.2f, 1.4f, 1.6f, 1.8f, 2f, 2.3f, 2.6f, 3f, 3.4f, 3.8f, 4.3f, 4.8f, 5.4f, 6f, 6.7f, 7.5f };
     public int[] eliteHp = { 90, 280, 700 }, bossHp = { 160, 480, 1200 }, bossLevel = { 0, 1, 2 };
     public int damageStep = 20, sparkRoom = 3, sparkElite = 10, sparkBoss = 25, coopHp = 45, coopBudget = 30;
+    // Coins: for every point of cost of an enemy, for the strong ones, for a purse, for a tile, and how many tiles in a hundred hide some.
+    public int[] goldEnemy = { 1, 1, 1 }, goldElite = { 8, 12, 16 }, goldBoss = { 12, 18, 0 }, goldPurse = { 16, 24, 32 }, goldTile = { 1, 2, 2 };
+    public int goldChance = 8, priceBomb = 22, priceDamage = 14, priceHeart = 18, priceSkill = 16, priceEgg = 12, priceBasic = 12;
+    public int[] priceRelic = { 16, 24, 34 }, priceWorld = { 100, 150, 200 }; // The second one in percent.
 
     public static T At<T>(T[] list, int index) => list[Mathf.Clamp(index, 0, list.Length - 1)];
 }

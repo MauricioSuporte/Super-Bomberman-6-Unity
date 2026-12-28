@@ -268,6 +268,20 @@ public static class CustomArena
         }
     }
 
+    // Stops every machine of the arena where it is. What is only seen, like the darkness, stays.
+    public static void Rest()
+    {
+        foreach (var item in mechanics.Values)
+        {
+            if (!item) continue;
+            foreach (var part in item.GetComponentsInChildren<MonoBehaviour>(true))
+                if (part && part is not (AnimatedSpriteRenderer or StageBlackout or WorldBlackoutRenderer or StageMechanic or Mirror.NetworkBehaviour or Mirror.NetworkIdentity)) part.enabled = false;
+        }
+        if (!GameManager.Instance) return;
+        if (GameManager.Instance.TryGetComponent<BattleMode17TractorController>(out var tractor)) tractor.enabled = false;
+        if (GameManager.Instance.TryGetComponent<BattleMode16MushroomRespawn>(out var mushrooms)) mushrooms.enabled = false;
+    }
+
     static void Roof(Tilemap floor)
     {
         var item = new GameObject("Roof", typeof(Tilemap), typeof(TilemapRenderer));

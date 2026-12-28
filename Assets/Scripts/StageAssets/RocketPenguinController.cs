@@ -15,9 +15,19 @@ namespace StageAssets
         private const float MaximumReloadSeconds = 10f;
         private const float MinimumRoomLaunchGapSeconds = 3f;
         private const float MaximumRoomLaunchGapSeconds = 5f;
-        private const float ExplosionSeconds = 0.5f;
+        private const float ExplosionSeconds = 0.5f; // How long the hit harms.
+        internal const float ImpactSeconds = 8 * 0.07f; // The smoke on the ground: eight drawings of 70 ms.
         // The cross flashes when the rocket is about to hit the ground.
         private const float FlashSeconds = 1.25f;
+        // Three pictures of 70 ms. A puff stays where the rocket left it and only sinks a little.
+        internal const float SmokeSeconds = 0.21f;
+        internal const float SmokeSinkTiles = 0.25f;
+        // The first one is born above the penguin, where it is not hidden by it.
+        internal const float FirstSmokeTiles = 2f;
+        internal const int SmokePuffs = 8;
+
+        // The higher the rocket, the closer together the puffs.
+        internal static float SmokeGapTiles(float rise) => Mathf.Max(0.6f, 2.4f - 0.18f * rise);
 
         [Header("Penguin")]
         [SerializeField] private AnimatedSpriteRenderer penguin;
@@ -57,8 +67,11 @@ namespace StageAssets
         private Vector3 launchLocalPosition;
         private Vector3 origin;
         private Vector3 impactPosition;
-        private float shadowFrameRemaining;
-        private Vector3 shadowJitter;
+        private readonly List<AnimatedSpriteRenderer> puffs = new();
+        private readonly float[] puffAges = new float[SmokePuffs];
+        private readonly Vector3[] puffPositions = new Vector3[SmokePuffs];
+        private float nextSmokeTiles;
+        private int nextPuff;
 
         private void Awake()
         {
@@ -79,7 +92,7 @@ namespace StageAssets
             explosion.idle = false;
             explosion.loop = false;
             explosion.useSequenceDuration = true;
-            explosion.sequenceDuration = ExplosionSeconds;
+            explosion.sequenceDuration = ImpactSeconds;
         }
 
         private void OnEnable()
@@ -232,9 +245,12 @@ namespace StageAssets
             Show(launching, true);
             Show(ascend, true);
             Show(ascendShadow, false);
-            shadowFrameRemaining = 0f;
+            if (puffs.Count == 0)
+                puffs.Add(ascendShadow);
+            while (puffs.Count < SmokePuffs)
+                puffs.Add(Instantiate(ascendShadow, ascendShadow.transform.parent));
+            nextSmokeTiles = FirstSmokeTiles;
             Move(ascend, origin);
-            Move(ascendShadow, origin + Vector3.down * (2f * tileHeight));
             return true;
         }
 
@@ -251,7 +267,6 @@ namespace StageAssets
             if (flightAge >= AscentSeconds && flightPhase == 1)
             {
                 flightPhase = 2;
-                Show(ascendShadow, false);
                 Show(target, true);
                 Move(target, impactPosition);
             }
@@ -289,7 +304,7 @@ namespace StageAssets
             }
             if (flightPhase == 4)
             {
-                if (flightAge >= flightDuration + ExplosionSeconds)
+                if (flightAge >= flightDuration + ImpactSeconds)
                 {
                     Show(explosion, false);
                     flightPhase = 5;
@@ -311,26 +326,32 @@ namespace StageAssets
             if (flightPhase == 3)
                 position += Vector3.up * (0.5f * tileHeight);
             Move(flightPhase <= 2 ? ascend : descend, position);
-            if (flightPhase == 1)
-                UpdateAscentShadow(position);
+            UpdateSmoke(position);
         }
 
-        private void UpdateAscentShadow(Vector3 position)
+        // Like the ice of Todora: every puff plays where it began, while the rocket goes on without it.
+        private void UpdateSmoke(Vector3 rocket)
         {
-            if (position.y - origin.y < 2f * tileHeight)
+            for (int i = 0; i < puffs.Count; i++)
+            {
+                if (!puffs[i].gameObject.activeSelf)
+                    continue;
+                puffAges[i] += Time.deltaTime;
+                if (puffAges[i] < SmokeSeconds)
+                    Move(puffs[i], puffPositions[i] + Vector3.down * (SmokeSinkTiles * tileHeight * puffAges[i] / SmokeSeconds));
+                else
+                    Show(puffs[i], false);
+            }
+            float rise = (rocket.y - origin.y) / tileHeight;
+            if (flightPhase != 1 || rise < nextSmokeTiles)
                 return;
-            if (!ascendShadow.gameObject.activeSelf)
-            {
-                Show(ascendShadow, true);
-            }
-            shadowFrameRemaining -= Time.deltaTime;
-            if (shadowFrameRemaining <= 0f)
-            {
-                shadowFrameRemaining = Mathf.Max(0.01f, ascendShadow.animationTime);
-                Vector2 offset = Random.insideUnitCircle * (0.35f * tileHeight);
-                shadowJitter = new Vector3(offset.x, offset.y, 0f);
-            }
-            Move(ascendShadow, position + Vector3.down * (2f * tileHeight) + shadowJitter);
+            nextSmokeTiles = rise + SmokeGapTiles(rise);
+            Show(puffs[nextPuff], false);
+            puffAges[nextPuff] = 0f;
+            puffPositions[nextPuff] = rocket + Vector3.down * tileHeight;
+            Move(puffs[nextPuff], puffPositions[nextPuff]);
+            Show(puffs[nextPuff], true);
+            nextPuff = (nextPuff + 1) % SmokePuffs;
         }
 
         private void TriggerZubattoRocketEvasion()
@@ -387,6 +408,9 @@ namespace StageAssets
             Show(reload, false);
             Show(ascend, false);
             Show(ascendShadow, false);
+            foreach (AnimatedSpriteRenderer puff in puffs)
+                if (puff != null)
+                    Show(puff, false);
             Show(descend, false);
             Show(target, false);
             target.idle = true;

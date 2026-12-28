@@ -51,7 +51,7 @@ public sealed class EndlessHud : RoguePages
         string time = AdventureSession.FormatTime(state.seconds);
         if (clock.text != time) clock.text = time;
         if (banner.gameObject.activeSelf && Time.unscaledTime >= bannerUntil) banner.gameObject.SetActive(false);
-        if (state.Phase == EndlessPhase.Lost) End(state);
+        if (state.Phase == EndlessPhase.Lost) { QuickRooms.Rest(); End(state); }
         Run();
     }
 

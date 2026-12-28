@@ -106,6 +106,15 @@ public class EnemyMovementController : MonoBehaviour, IKillable
             StartCoroutine(CheckFirstStep());
     }
 
+    // The game is over. One that is falling still finishes its fall.
+    public void Rest()
+    {
+        if (isDead) return;
+        StopAllCoroutines();
+        if (rb) rb.linearVelocity = Vector2.zero;
+        enabled = false;
+    }
+
     protected void ApplyCampaignDifficultyModifiers(CharacterHealth targetHealth)
     {
         RogueFoeBody.Adopt(this);
@@ -114,7 +123,7 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         if (!campaignDifficultyModifiersApplied && EnemyTemper.Hurries(this))
         {
             campaignDifficultyModifiersApplied = true;
-            campaignDifficultySpeedMultiplier = EnemyTemper.Pace;
+            campaignDifficultySpeedMultiplier = EnemyTemper.PaceOf(this);
             speed *= campaignDifficultySpeedMultiplier;
         }
 
@@ -420,6 +429,11 @@ public class EnemyMovementController : MonoBehaviour, IKillable
 
         Invoke(nameof(OnDeathAnimationEnded), smoke ? RogueFoeBody.SmokeSeconds : GetDeathAnimationDuration());
     }
+
+    // The ones that leave small ones behind: only the core explodes, then the small ones come out, safe for a moment.
+    protected const float SplitDeathSeconds = 0.5f;
+    protected const float SplitSafeSeconds = 0.5f;
+    public virtual bool SplitsOnDeath => false;
 
     protected virtual float GetDeathAnimationDuration()
     {

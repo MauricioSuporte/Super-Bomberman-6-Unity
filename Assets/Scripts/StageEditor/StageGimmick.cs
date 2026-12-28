@@ -35,7 +35,7 @@ public sealed class StageGimmick
         PortalGreen = 'N', BushClosed = 'T', BushOpen = 'O', Rail = 't', Station = 'S', RailButton = 'U', Switch = '!',
         Dynamite = 'D', PowerGround = 'f', Grate = '=', Boiler = 'H', Fuse = '~', Volcano = 'V', Geyser = 'G', Coral = 'C',
         Pyramid = 'W', Tunnel = 'u', Fragile = 'c', Push = 'M', Hole = 'h', Explosive = 'X', Rocket = 'K', ShockAcross = 'e',
-        ShockUpright = 'y', Torch = 'L', Penguin = 'q', Barrel = 'Q', Igloo = 'I', HiddenFragile = 'z', SnowBall = 'o';
+        ShockUpright = 'y', Torch = 'L', Penguin = 'q', Barrel = 'Q', Igloo = 'I', HiddenFragile = 'z', SnowBall = 'o', Springboard = 'J';
 
     // Mechanics that no battle arena owns. See StageHazards and the darkness of stage 3-4.
     public const int Hazards = 23, Night = 24;
@@ -61,6 +61,7 @@ public sealed class StageGimmick
         list.Add(new StageGimmick(BeltSpeed, "BeltSpeed", 5, Group.Movement));
         Turning(Sands, "Quicksand", 21, Group.Movement, path: true);
         list.Add(new StageGimmick(Spring, "Spring", 4, Group.Movement));
+        list.Add(new StageGimmick(Springboard, "Springboard", Hazards, Group.Movement));
         list.Add(new StageGimmick(PortalBlue, "PortalBlue", 7, Group.Movement, limit: 8));
         list.Add(new StageGimmick(PortalRed, "PortalRed", 7, Group.Movement, limit: 8));
         list.Add(new StageGimmick(PortalGreen, "PortalGreen", 7, Group.Movement, limit: 8));

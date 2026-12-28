@@ -52,7 +52,7 @@ namespace Assets.Scripts.Netcode
             }
         }
 
-        static bool Ready(int room) => RogueRun.Active && RogueRun.State.room == room && SceneManager.GetActiveScene().name == AdventureSession.SceneName &&
+        static bool Ready(int room) => RogueRun.Active && RogueRun.State.room == room && RogueRun.State.Stop == RogueStop.None && SceneManager.GetActiveScene().name == AdventureSession.SceneName &&
             RogueDirector.Instance && RogueDirector.Instance.Fighting && RogueRun.State.players.TrueForAll(build => RogueDirector.Body(build.id));
 
         IEnumerator Decide()
@@ -73,27 +73,45 @@ namespace Assets.Scripts.Netcode
                 }
                 yield return Until(() => RogueRun.State.Phase == RoguePhase.Prize && RogueRun.State.prizes.Count > 0, 10f, "prize " + room);
                 yield return new WaitForSecondsRealtime(1f);
-                foreach (var build in new List<RoguePlayer>(RogueRun.State.players))
+                // After a rival the deals follow its prize.
+                for (int round = 0; round < 2 && RogueRun.State.doors.Count == 0 || round == 0; round++)
                 {
-                    var prizes = RogueRun.State.prizes;
-                    if (prizes.Count > 0) RogueRun.Pick(build.id, prizes[build.id % prizes.Count], RogueDirector.Body(build.id));
+                    if (round > 0) yield return new WaitForSecondsRealtime(1f);
+                    foreach (var build in new List<RoguePlayer>(RogueRun.State.players))
+                    {
+                        var prizes = RogueRun.State.prizes;
+                        if (prizes.Count > 0) RogueRun.Pick(build.id, prizes[build.id % prizes.Count], RogueDirector.Body(build.id));
+                    }
                 }
                 yield return Until(() => RogueRun.State.doors.Count > 0, 5f, "doors " + room);
                 yield return new WaitForSecondsRealtime(1.5f);
                 if (room == rooms - 1) break;
                 // One of them goes first, so the countdown for the other shows up.
-                var door = RogueRun.State.doors[0];
+                // Before the first rival to the shop, before the second one to the free item.
+                var way = RogueRun.State.doors[0].stop == 0 ? RogueRun.State.doors[0] : RogueRun.State.doors.Find(offer => (offer.Stop == RogueStop.Shop) == (RogueRun.World != 2));
+                bool stops = way.stop != 0;
                 foreach (var build in RogueRun.State.players)
                 {
-                    if (RogueDirector.Body(build.id) is { } body && body)
-                    {
-                        var place = BattleArenaLayout.CellCenter(door.cell % CustomStage.Width, door.cell / CustomStage.Width);
-                        if (body.TryGetComponent<NetworkTransformReliable>(out var sync)) sync.ServerTeleport(place, Quaternion.identity);
-                        else body.transform.position = place;
-                    }
+                    Stand(build.id, way.cell);
                     if (room == 1) yield return new WaitForSecondsRealtime(0.8f);
                 }
-                RogueRun.State.players.ForEach(build => build.door = 0);
+                RogueRun.State.players.ForEach(build => build.door = RogueRun.State.doors.IndexOf(way));
+                if (!stops) continue;
+                yield return Until(() => RogueRun.State.Stop != RogueStop.None && SceneManager.GetActiveScene().name == AdventureSession.SceneName && RogueDirector.Instance && RogueRun.State.players.TrueForAll(build => RogueDirector.Body(build.id)), 40f, "stop " + room);
+                yield return new WaitForSecondsRealtime(3f);
+                if (RogueRun.State.Stop == RogueStop.Shop) foreach (var build in RogueRun.State.players) build.gold = 200f;
+                RogueRun.Changed();
+                BombermanNetworkManager.ServerSendCoopSession();
+                int stock = RogueRun.State.prizes.Count;
+                foreach (var build in RogueRun.State.players)
+                {
+                    if (RogueRun.State.prizes.Find(offer => offer.price > 0 ? RogueRun.CanBuy(build.id, offer, RogueDirector.Body(build.id)) : !build.picked) is not { } wish) continue;
+                    Stand(build.id, wish.cell);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                }
+                Say($"server stop={RogueRun.State.Stop} world={RogueRun.World} stock={stock} left={RogueRun.State.prizes.Count} doors={RogueRun.State.doors.Count} coins={string.Join("/", RogueRun.State.players.ConvertAll(build => build.Coins))}");
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var build in RogueRun.State.players) Stand(build.id, RogueRun.State.doors[0].cell);
             }
             Say("server party falls");
             // Nobody dies choosing a prize, so the end is asked for directly.
@@ -110,6 +128,14 @@ namespace Assets.Scripts.Netcode
             Say("server done");
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit(0);
+        }
+
+        static void Stand(int id, int cell)
+        {
+            if (RogueDirector.Body(id) is not { } body || !body) return;
+            var place = BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width);
+            if (body.TryGetComponent<NetworkTransformReliable>(out var sync)) sync.ServerTeleport(place, Quaternion.identity);
+            else body.transform.position = place;
         }
 
         // What stands beside the ice, by its pictures. A client that built it twice would show more than the server.
@@ -248,7 +274,7 @@ namespace Assets.Scripts.Netcode
                     continue;
                 }
                 var state = RogueRun.State;
-                string key = $"{state.seed}/{state.room}/{state.phase}/{state.prizes.Count}/{state.doors.Count}";
+                string key = $"{state.seed}/{state.room}/{state.stop}/{state.phase}/{state.prizes.Count}/{state.doors.Count}";
                 if (key == last || scene != AdventureSession.SceneName) continue;
                 last = key;
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -258,6 +284,12 @@ namespace Assets.Scripts.Netcode
                     if (!sprite.enabled || !sprite.sprite) continue;
                     if (sprite.sprite.name == "RogueSheet_80") bars++;
                     if (sprite.sprite.name.StartsWith("RogueSheet_", StringComparison.Ordinal)) foes++;
+                }
+                if (state.stop != 0)
+                {
+                    Say($"client stop={state.Stop} world={RogueRun.World} prizes={state.prizes.Count} stage={Hash(AdventureSession.Stage.ToJson())} rogueSprites={foes} coins={string.Join("/", state.players.ConvertAll(build => build.Coins))}");
+                    Shoot($"stop{RogueRun.World}-{state.Stop}-{state.prizes.Count}");
+                    continue;
                 }
                 Say($"client room={state.room} phase={state.Phase} hash={Hash(RogueRun.Capture())} stage={Hash(AdventureSession.Stage.ToJson())} hud={FindAnyObjectByType<RogueHud>() != null} rogueSprites={foes} barPieces={bars} build={JsonUtility.ToJson(state.players)}");
                 Shoot($"room{state.room + 1:00}-{state.Phase}-{state.doors.Count}");

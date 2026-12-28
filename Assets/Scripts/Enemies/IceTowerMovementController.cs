@@ -35,7 +35,6 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
     [Header("Mini IceTower Spawn")]
     [SerializeField] private GameObject miniIceTowerPrefab;
     [SerializeField, Min(1)] private int miniIceTowerCount = 4;
-    [SerializeField, Min(0f)] private float miniIceTowerSpawnInvulnerabilitySeconds = 2f;
 
     private AnimatedSpriteRenderer movementVisual;
     private AnimatedSpriteRenderer attackVisual;
@@ -76,11 +75,7 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
         spriteDown = movementVisual;
         spriteLeft = movementVisual;
         spriteRight = movementVisual;
-        // IceTower has no authored death animation. Keep the child excluded
-        // from regular visuals, but do not let the base controller display it
-        // or delay the split.
-        spriteDeath = null;
-        waitForFullDeathAnimation = false;
+        spriteDeath = deathVisual;
         iceTowerHealth = GetComponent<CharacterHealth>();
         contactCollider = GetComponent<Collider2D>();
         base.Awake();
@@ -185,11 +180,27 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
         deathTile.y = Mathf.Round(deathTile.y / tileSize) * tileSize;
         hasDeathTile = true;
         iceTowerHealth?.SetExternalInvulnerability(false);
-        SpawnMiniIceTowers();
+        StopAllCoroutines();
+        ShowOnly(null);
+
+        // Counted before this one is gone, so the stage does not end between the two.
+        GameManager gameManager = FrameObjectCache<GameManager>.Any();
+        if (SplitsOnDeath && gameManager != null)
+            gameManager.NotifyEnemySpawned(miniIceTowerCount);
+
         base.Die();
     }
 
-    protected override float GetDeathAnimationDuration() => 0f;
+    public override bool SplitsOnDeath => miniIceTowerPrefab != null;
+
+    protected override float GetDeathAnimationDuration() => SplitDeathSeconds;
+
+    protected override void OnDeathAnimationEnded()
+    {
+        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
+        SpawnMiniIceTowers();
+        base.OnDeathAnimationEnded();
+    }
 
     private IEnumerator EnterSubmergeRoutine()
     {
@@ -352,7 +363,7 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
         {
             GameObject miniIceTower = Instantiate(miniIceTowerPrefab, spawnPosition, Quaternion.identity);
             if (miniIceTower.TryGetComponent(out CharacterHealth miniHealth))
-                miniHealth.StartTemporaryInvulnerability(miniIceTowerSpawnInvulnerabilitySeconds);
+                miniHealth.StartTemporaryInvulnerability(SplitSafeSeconds);
 
             if (miniIceTower.TryGetComponent(out JunctionTurningEnemyMovementController movement))
             {
@@ -360,10 +371,5 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
                 movement.preferTurnAtJunction = true;
             }
         }
-
-        GameManager gameManager = FrameObjectCache<GameManager>.Any();
-        if (gameManager != null)
-            gameManager.NotifyEnemySpawned(miniIceTowerCount);
-
     }
 }

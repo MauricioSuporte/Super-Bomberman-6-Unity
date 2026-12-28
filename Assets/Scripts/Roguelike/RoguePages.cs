@@ -19,21 +19,20 @@ public abstract class RoguePages : MonoBehaviour
     float nextStep;
     bool swallow = true, wasTouching;
 
-    protected enum Sound { Move, Select, Back, Denied, Prize, Relic, Curse, Clear, Doors, Enter, Armor, Danger, Fusion, Lost, Won }
+    protected enum Sound { Move, Select, Back, Denied, Prize, Doors, Enter, Armor, Danger, Fusion, LevelUp, Lost, Won }
 
     protected static void Play(Sound sound)
     {
         var sounds = RogueSounds.All;
         if (!sounds) return;
         var clip = sound switch { Sound.Move => sounds.move, Sound.Select => sounds.select, Sound.Back => sounds.back, Sound.Denied => sounds.denied,
-            Sound.Clear => RogueRun.IsBoss || sounds.clear.Length == 0 ? sounds.bossClear : sounds.clear[Mathf.Min(RogueRun.State.room - RogueRun.World + 1, sounds.clear.Length - 1)],
-            Sound.Doors => InTune(sounds.doors), Sound.Enter => InTune(sounds.enter), Sound.Armor => sounds.armor, Sound.Danger => sounds.danger, Sound.Fusion => sounds.fusion,
-            Sound.Lost => sounds.lost, Sound.Won => sounds.won, Sound.Relic => sounds.relic, Sound.Curse => sounds.curse, _ => sounds.prize };
+            Sound.Doors => InTune(sounds.doors), Sound.Enter => InTune(sounds.enter), Sound.Armor => sounds.armor, Sound.Danger => sounds.danger, Sound.Fusion => sounds.fusion, Sound.LevelUp => sounds.levelUp,
+            Sound.Lost => sounds.lost, Sound.Won => sounds.won, _ => sounds.prize };
         if (clip && GameMusicController.Instance) GameMusicController.Instance.PlayLocalSfxIgnoringListenerPause(clip, sound == Sound.Move ? 0.6f : 0.9f);
     }
 
     // The same sound in the key of the song that plays: one for each world, the last one for the rivals.
-    static AudioClip InTune(AudioClip[] clips) => clips.Length == 0 ? null : clips[Mathf.Min(RogueRun.IsBoss ? clips.Length - 1 : RogueRun.World - 1, clips.Length - 1)];
+    public static AudioClip InTune(AudioClip[] clips) => clips.Length == 0 ? null : clips[Mathf.Min(RogueRun.IsBoss ? clips.Length - 1 : RogueRun.World - 1, clips.Length - 1)];
 
     protected StagePage Open(string name, bool dim = false)
     {

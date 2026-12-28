@@ -115,6 +115,7 @@ public static class StagePainter
             case StageGimmick.BeltReverse: Floor(art.beltReverse); break;
             case StageGimmick.BeltSpeed: Floor(art.beltSpeed); break;
             case StageGimmick.Spring: Floor(art.spring); break;
+            case StageGimmick.Springboard: Floor(Wrap(art.springboard)); break;
             case StageGimmick.PortalBlue: Floor(art.portals[0]); break;
             case StageGimmick.PortalRed: Floor(art.portals[1]); break;
             case StageGimmick.PortalGreen: Floor(art.portals[2]); break;

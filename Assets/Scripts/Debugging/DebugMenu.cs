@@ -135,12 +135,12 @@ public sealed class DebugMenu : RoguePages
 // What the menu changes. It runs where the game is decided.
 public static class DebugItems
 {
-    const int Bombs = 0, Fire = 1, Speed = 2, Life = 3, Skills = 4, Special = 11, Mount = 12, Damage = 13, FirstBomb = 14, FirstLevel = 15, SecondBomb = 16, SecondLevel = 17, Fusion = 18, Relics = 19;
+    const int Bombs = 0, Fire = 1, Speed = 2, Life = 3, Skills = 4, Special = 11, Mount = 12, Damage = 13, FirstBomb = 14, FirstLevel = 15, SecondBomb = 16, SecondLevel = 17, Fusion = 18, Coins = 19, Relics = 20;
 
     static readonly ItemType[] skills = { ItemType.FullFire, ItemType.BombKick, ItemType.BombPunch, ItemType.PowerGlove, ItemType.LineBomb, ItemType.BombPass, ItemType.DestructiblePass };
     static readonly ItemType[] specials = { ItemType.PierceBomb, ItemType.ControlBomb, ItemType.PowerBomb, ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb };
     static readonly string[] names = { "BOMBS", "FIRE", "SPEED", "LIFE", "FULL FIRE", "KICK", "PUNCH", "GLOVE", "LINE BOMB", "BOMB PASS", "BLOCK PASS", "SPECIAL BOMB", "MOUNT",
-        "ROGUE DAMAGE", "ROGUE BOMB 1", "  LEVEL", "ROGUE BOMB 2", "  LEVEL", "FUSION" };
+        "ROGUE DAMAGE", "ROGUE BOMB 1", "  LEVEL", "ROGUE BOMB 2", "  LEVEL", "FUSION", "COINS" };
 
     public static int Count => Relics + RogueContent.Relics.Length + RogueContent.Curses.Length;
     public static bool OnlyRogue(int item) => item >= Damage;
@@ -154,7 +154,7 @@ public static class DebugItems
         Special => value == 0 ? "-" : specials[value - 1].ToString(),
         Mount => ((MountedType)value).ToString(),
         FirstBomb or SecondBomb => value < 0 ? "-" : RogueText.Bomb((RogueBombs.Kind)value),
-        Bombs or Fire or Speed or Life or Damage or FirstLevel or SecondLevel => value.ToString(),
+        Bombs or Fire or Speed or Life or Damage or FirstLevel or SecondLevel or Coins => value.ToString(),
         _ => value > 0 ? "ON" : "-"
     };
 
@@ -205,6 +205,7 @@ public static class DebugItems
         values[Damage] = build.damage;
         for (int i = 0; i < Mathf.Min(2, build.bombs.Count); i++) (values[FirstBomb + i * 2], values[FirstLevel + i * 2]) = (build.bombs[i].kind, build.bombs[i].level);
         values[Fusion] = build.fused ? 1 : 0;
+        values[Coins] = build.Coins;
         for (int i = Relics; i < Count; i++) values[i] = Carried(build, Thing(i)).Contains(Thing(i).id) ? 1 : 0;
         return values;
     }
@@ -266,6 +267,7 @@ public static class DebugItems
         switch (item)
         {
             case Damage: build.damage = Mathf.Max(0, build.damage + step); return;
+            case Coins: build.gold = Mathf.Max(0f, build.gold + step * 10f); return;
             case Fusion:
                 build.fused = !build.fused && build.bombs.Count > 1;
                 if (build.fused) foreach (var bomb in build.bombs) bomb.level = RogueBombs.MaxLevel;

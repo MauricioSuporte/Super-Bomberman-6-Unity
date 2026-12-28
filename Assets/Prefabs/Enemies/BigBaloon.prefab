@@ -82,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 646592399321555813, guid: 8eff76d86d3c73b4c9ce2c9b8b65adde, type: 3}
+  m_Sprite: {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -105,13 +105,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
-  idleSprite: {fileID: 646592399321555813, guid: 8eff76d86d3c73b4c9ce2c9b8b65adde, type: 3}
+  idleSprite: {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   animationSprite:
-  - {fileID: 646592399321555813, guid: 8eff76d86d3c73b4c9ce2c9b8b65adde, type: 3}
-  - {fileID: 646592399321555813, guid: 8eff76d86d3c73b4c9ce2c9b8b65adde, type: 3}
-  - {fileID: 646592399321555813, guid: 8eff76d86d3c73b4c9ce2c9b8b65adde, type: 3}
-  - {fileID: 646592399321555813, guid: 8eff76d86d3c73b4c9ce2c9b8b65adde, type: 3}
-  - {fileID: 646592399321555813, guid: 8eff76d86d3c73b4c9ce2c9b8b65adde, type: 3}
   - {fileID: 835706428027011685, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   - {fileID: -490596993370003520, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
@@ -121,13 +116,13 @@ MonoBehaviour:
   - {fileID: 3032406776422192054, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   allowFlipX: 0
-  animationTime: 0.1
-  useSequenceDuration: 0
+  animationTime: 0.0625
+  useSequenceDuration: 1
   sequenceDuration: 0.5
   frameDurations: []
   useUnscaledTime: 1
   respectGamePause: 1
-  loop: 1
+  loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 0

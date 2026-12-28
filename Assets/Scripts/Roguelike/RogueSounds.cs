@@ -4,10 +4,12 @@ using UnityEngine;
 public sealed class RogueSounds : ScriptableObject
 {
     public AudioClip move, select, back, denied, prize;
-    // Five for each world, in the key of its song. Every clear sounds one step higher than the one before.
-    public AudioClip[] clear;
     public AudioClip[] doors, enter; // World 1, 2, 3 and the rivals.
-    public AudioClip bossClear, armor, danger, fusion, lost, won, relic, curse;
+    // A fanfare for every artefact.
+    public AudioClip[] relic;
+    public AudioClip armor, danger, fusion, lost, won, coin, levelUp;
+    // The ones of the items of the game: the voice of a special item, and the two of the Skull.
+    public AudioClip special, skull, skullVoice;
     // What the elites and the rivals throw. Everybody hears them from the arena.
     public AudioClip bombSet, iceWarning, ice;
 

@@ -12,17 +12,16 @@ public sealed class RogueHud : RoguePages
     const float ResultDelay = 1.6f, NoticeSeconds = 2.2f;
 
     RectTransform strip;
-    TextMeshProUGUI place, sparks, hint;
+    TextMeshProUGUI place, coins, hint;
     string news = "", guide = "";
-    Image sparkIcon;
+    Image coinIcon;
     readonly Image[] bombs = new Image[2];
     readonly TextMeshProUGUI[] levels = new TextMeshProUGUI[2];
     Card card;
     readonly Queue<string> notices = new();
     float noticeUntil, endedAt = -1f;
-    int shownRevision = -1, shownRoom = -1;
+    int shownRevision = -1, shownPlace = -1;
     readonly Dictionary<int, string> builds = new();
-    readonly Dictionary<int, (int relics, int curses)> carried = new();
     bool resultShown;
 
     public static void Create()
@@ -44,8 +43,8 @@ public sealed class RogueHud : RoguePages
             bombs[i] = ui.Picture(strip, new Rect(104f + i * 34f, -1f, 16f, 16f), null);
             levels[i] = ui.Label(strip, new Rect(120f + i * 34f, 1f, 52f, 12f), "", 6.5f);
         }
-        sparkIcon = ui.Picture(strip, new Rect(204f, -1f, 16f, 16f), RogueArt.Get(RogueArt.Mark.Spark));
-        sparks = ui.Label(strip, new Rect(220f, 1f, 32f, 12f), "", 7f);
+        coinIcon = ui.Picture(strip, new Rect(204f, -1f, 16f, 16f), RogueArt.Get(RogueArt.Mark.Coin));
+        coins = ui.Label(strip, new Rect(221f, 1f, 31f, 12f), "", 7f);
         card = new Card(ui, ui.root, new Rect(16f, 176f, 224f, 34f));
         card.root.gameObject.SetActive(false);
         hint = ui.Label(strip, new Rect(5f, 1f, 246f, 12f), "", 6.5f, TextAlignmentOptions.Center, StageUi.Text);
@@ -67,11 +66,12 @@ public sealed class RogueHud : RoguePages
     {
         if (!RogueRun.Active) { Destroy(gameObject); return; }
         var state = RogueRun.State;
-        if (shownRevision != state.revision || shownRoom != state.room) Refresh(state);
-        if (state.Phase is RoguePhase.Lost or RoguePhase.Won) End();
+        if (shownRevision != state.revision || shownPlace != state.room * 10 + state.stop) Refresh(state);
+        if (state.Phase is RoguePhase.Lost or RoguePhase.Won) { QuickRooms.Rest(); End(); }
         else ShowCard(state);
         if (doorsAt >= 0f && Time.unscaledTime >= doorsAt) { doorsAt = -1f; Play(Sound.Doors); }
         ShowNotice();
+        Float();
         ShowBuilds(state);
         Run();
     }
@@ -87,22 +87,20 @@ public sealed class RogueHud : RoguePages
         if (entered && state.Phase == RoguePhase.Fight && (RogueRun.IsElite || RogueRun.IsBoss)) Play(Sound.Danger);
         if (state.tally.armorBreaks > armorBroken) Play(Sound.Armor);
         armorBroken = state.tally.armorBreaks;
-        if (wasFight && state.Phase is RoguePhase.Prize or RoguePhase.Won && !entered) Play(Sound.Clear);
         if (doorsShown == 0 && state.doors.Count > 0) doorsAt = Time.unscaledTime + RogueDirector.DoorsAfter;
         doorsShown = state.doors.Count;
         if (state.leaving && !wasLeaving) Play(Sound.Enter);
         wasLeaving = state.leaving;
     }
 
-
     void Refresh(RogueState state)
     {
-        bool entered = shownRoom != state.room;
+        bool entered = shownPlace != state.room * 10 + state.stop;
         shownRevision = state.revision;
-        shownRoom = state.room;
+        shownPlace = state.room * 10 + state.stop;
         place.text = $"{RogueText.World(RogueRun.World)} {RogueRun.World}-{RogueRun.Place}";
-        sparks.text = state.sparks.ToString();
         var build = RogueRun.Player(Me());
+        coins.text = Sofa || build == null ? "" : build.Coins.ToString();
         if (Sofa) Share(state);
         else for (int i = 0; i < bombs.Length; i++)
         {
@@ -117,54 +115,94 @@ public sealed class RogueHud : RoguePages
         bool won = wasFight && state.Phase != RoguePhase.Fight;
         if (won) { notices.Clear(); noticeUntil = 0f; }
         wasFight = state.Phase == RoguePhase.Fight;
-        // A fight that is special says who waits there and what it does.
+        // A fight that is special says who waits there. What each trick does stands in the pause.
         if (entered && state.Phase == RoguePhase.Fight && (RogueRun.IsElite || RogueRun.IsBoss))
         {
             notices.Enqueue(RogueRun.IsBoss ? RogueText.Get("Boss", state.boss) : RogueText.Get("Elite"));
             foreach (string id in state.modifiers)
-                if (RogueContent.Find(RogueContent.Modifiers, id) is { } trick) notices.Enqueue(trick.Name + ": " + trick.Description);
+                if (RogueContent.Find(RogueContent.Modifiers, id) is { } trick) notices.Enqueue(trick.Name);
         }
-        foreach (var player in state.players) Compare(player, entered, won);
+        if (entered && state.Stop == RogueStop.Shop) notices.Enqueue(RogueText.Get("Shop"));
+        foreach (var player in state.players) Compare(player, entered);
     }
 
-    // An artefact and a curse are taken by touching them, so the ear confirms what the hand did.
-    void Carry(RoguePlayer player, bool entered)
-    {
-        var now = (relics: player.relics.Count, curses: player.boons.Count);
-        bool known = carried.TryGetValue(player.id, out var before);
-        carried[player.id] = now;
-        if (!known || entered || player.id != Me() && !Sofa) return;
-        if (now.curses > before.curses) Play(Sound.Curse);
-        else if (now.relics > before.relics) Play(Sound.Relic);
-    }
-
-    // An elite or a boss that falls makes the weakest bomb grow. It says so, or nobody knows where the level came from.
-    const float GrownSeconds = 4.5f;
-    float grownUntil;
-    string grownTitle = "", grownText = "";
-
-    void Compare(RoguePlayer player, bool entered, bool won)
+    // What happened to the bombs of somebody rises from them and is gone, like the "1UP" of other games.
+    void Compare(RoguePlayer player, bool entered)
     {
         var parts = new List<string>();
         foreach (var owned in player.bombs) parts.Add(owned.kind + ":" + owned.level);
         string now = string.Join(",", parts) + (player.fused ? "!" : "");
-        Carry(player, entered);
         bool known = builds.TryGetValue(player.id, out string before);
         builds[player.id] = now;
-        if (!known || entered || before == now || player.id != Me() && !Sofa) return;
-        string who = Sofa ? $"P{player.id}: " : "";
-        Play(player.fused && !before.EndsWith("!") ? Sound.Fusion : Sound.Prize);
-        if (player.fused && !before.EndsWith("!")) notices.Enqueue(who + RogueText.Get("Fusion", RogueText.Fused((RogueBombs.Kind)player.bombs[0].kind, (RogueBombs.Kind)player.bombs[1].kind)));
-        else
-            foreach (var owned in player.bombs)
-                if (owned.level == 1 && !before.Contains(owned.kind + ":")) notices.Enqueue(who + RogueText.Bomb((RogueBombs.Kind)owned.kind) + ": " + RogueText.BombDetail((RogueBombs.Kind)owned.kind, 1));
-                else if (won && !before.Contains(owned.kind + ":" + owned.level))
-                {
-                    grownUntil = Time.unscaledTime + GrownSeconds;
-                    grownTitle = RogueText.Get(RogueRun.IsBoss ? "BossBonus" : "EliteBonus");
-                    grownText = who + RogueText.Get("Evolved", RogueText.Bomb((RogueBombs.Kind)owned.kind), owned.level) + "\n" + RogueText.BombDetail((RogueBombs.Kind)owned.kind, owned.level);
-                }
-                else if (!before.Contains(owned.kind + ":" + owned.level)) notices.Enqueue(who + RogueText.Get("Evolved", RogueText.Bomb((RogueBombs.Kind)owned.kind), owned.level));
+        if (!known || entered || before == now) return;
+        bool fused = player.fused && !before.EndsWith("!"), mine = player.id == Me() || Sofa;
+        if (fused)
+        {
+            if (mine) Play(Sound.Fusion);
+            Rise(player.id, Picture(player, 0), RogueText.Get("BombsFused"));
+            return;
+        }
+        bool grown = false;
+        foreach (var owned in player.bombs)
+        {
+            if (before.Contains(owned.kind + ":" + owned.level)) continue;
+            // A new kind needs no words: the prize already showed it.
+            if (!before.Contains(owned.kind + ":")) continue;
+            grown = true;
+            Rise(player.id, RogueArt.Bomb((RogueBombs.Kind)owned.kind), RogueText.Get("LevelUp"));
+        }
+        // A new kind already came with the voice of a special item.
+        if (grown && mine) Play(Sound.LevelUp);
+    }
+
+    // ----- Words that rise -----
+
+    sealed class Riser { public RectTransform root; public CanvasGroup look; public Vector3 from; public float width, age; public int owner; }
+    readonly List<Riser> risers = new();
+    const float RiseSeconds = 1.1f, RiseTiles = 1.8f;
+
+    void Rise(int playerId, Sprite picture, string words)
+    {
+        if (!HeadOf(playerId, out var from)) return;
+        var riser = new Riser { from = from, owner = playerId };
+        // A second one waits for the first to make room.
+        foreach (var other in risers) if (other.owner == playerId) riser.age = Mathf.Min(riser.age, other.age - RiseSeconds * 0.4f);
+        riser.root = ui.Group("Rise", ui.root, new Rect(0f, 0f, 120f, 16f));
+        riser.look = riser.root.gameObject.AddComponent<CanvasGroup>();
+        riser.look.alpha = 0f;
+        ui.Picture(riser.root, new Rect(0f, 0f, 16f, 16f), picture);
+        // A dark line around the letters, or a busy floor would swallow them.
+        for (int x = -1; x <= 1; x++)
+        for (int y = -1; y <= 1; y++)
+            if (x != 0 || y != 0) ui.Label(riser.root, new Rect(18f + x, 2f + y, 150f, 12f), words, 8f, color: Color.black);
+        riser.width = 19f + ui.Label(riser.root, new Rect(18f, 2f, 150f, 12f), words, 8f, color: Color.white).GetPreferredValues(words).x;
+        risers.Add(riser);
+    }
+
+    static bool HeadOf(int playerId, out Vector3 place)
+    {
+        foreach (var player in FrameObjectCache<MovementController>.Active())
+            if (player && player.CompareTag("Player") && player.PlayerId == playerId) { place = player.transform.position + Vector3.up * 0.9f; return true; }
+        place = default;
+        return false;
+    }
+
+    void Float()
+    {
+        var camera = Camera.main;
+        for (int i = risers.Count - 1; i >= 0; i--)
+        {
+            var riser = risers[i];
+            if (!GamePauseController.IsPaused) riser.age += Time.unscaledDeltaTime;
+            if (riser.age >= RiseSeconds || !camera) { Destroy(riser.root.gameObject); risers.RemoveAt(i); continue; }
+            float part = Mathf.Clamp01(riser.age / RiseSeconds);
+            riser.look.alpha = riser.age < 0f || GamePauseController.IsPaused || DebugMenu.IsOpen ? 0f : 1f - part * part; // Fading all the way.
+            Vector2 at = camera.WorldToViewportPoint(riser.from + Vector3.up * (part * RiseTiles));
+            var area = new Rect(at.x * StageUi.Width - riser.width * 0.5f, (1f - at.y) * StageUi.Height - 8f, riser.width, 16f);
+            area.x = Mathf.Round(Mathf.Clamp(area.x, 2f, Mathf.Max(2f, StageUi.Width - 2f - riser.width)));
+            area.y = Mathf.Round(Mathf.Max(18f, area.y));
+            StageUi.Place(riser.root, area);
+        }
     }
 
     // One line at the bottom, so it never covers an enemy or a door. News go before the usual hint.
@@ -179,10 +217,12 @@ public sealed class RogueHud : RoguePages
         if (hint.text == line) return;
         hint.text = line;
         hint.color = news.Length > 0 ? StageUi.Focus : StageUi.Text;
-        place.enabled = sparks.enabled = sparkIcon.enabled = line.Length == 0;
+        place.enabled = coins.enabled = line.Length == 0;
+        coinIcon.enabled = line.Length == 0 && !Sofa;
         foreach (var bomb in bombs) bomb.gameObject.SetActive(line.Length == 0);
         foreach (var level in levels) level.gameObject.SetActive(line.Length == 0);
         foreach (var piece in shared) piece.gameObject.SetActive(line.Length == 0);
+        foreach (var purse in purses) purse.gameObject.SetActive(line.Length == 0);
     }
 
     // ----- What everybody carries -----
@@ -190,6 +230,7 @@ public sealed class RogueHud : RoguePages
     // Around one screen each player gets a small place in the strip.
     static bool Sofa => !NetSync.IsOnline && RogueRun.State.players.Count > 1;
     readonly List<Image> shared = new();
+    readonly List<TextMeshProUGUI> purses = new();
     RectTransform backpack;
 
     static Sprite Picture(RoguePlayer build, int slot)
@@ -198,14 +239,23 @@ public sealed class RogueHud : RoguePages
         return build.fused ? RogueBombs.Frames(RogueBombs.Encode((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind) + RogueBombs.FusedLook)?[1] : RogueArt.Bomb((RogueBombs.Kind)build.bombs[slot].kind);
     }
 
+    // Two bombs and the coins of each one.
     void Share(RogueState state)
     {
-        for (int i = 0; i < state.players.Count * RogueBombs.MaxKinds; i++)
+        const float Left = 84f, Step = 42f, Size = 12f;
+        coinIcon.enabled = false;
+        for (int p = 0; p < state.players.Count; p++)
         {
-            if (shared.Count <= i) shared.Add(ui.Picture(strip, new Rect(82f + i * 14f + i / 2 * 2f, 0f, 14f, 14f), null));
-            var picture = Picture(state.players[i / 2], i % 2);
-            shared[i].enabled = picture;
-            shared[i].sprite = picture;
+            if (purses.Count <= p) purses.Add(ui.Label(strip, new Rect(Left + p * Step + Size * 2f, 1f, Step - Size * 2f, 12f), "", 6f, color: StageUi.Focus));
+            purses[p].text = state.players[p].Coins.ToString();
+            for (int slot = 0; slot < RogueBombs.MaxKinds; slot++)
+            {
+                int i = p * RogueBombs.MaxKinds + slot;
+                if (shared.Count <= i) shared.Add(ui.Picture(strip, new Rect(Left + p * Step + slot * Size, 1f, Size, Size), null));
+                var picture = Picture(state.players[p], slot);
+                shared[i].enabled = picture;
+                shared[i].sprite = picture;
+            }
         }
     }
 
@@ -232,7 +282,7 @@ public sealed class RogueHud : RoguePages
         {
             var (one, two) = ((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind);
             list.Add(new Carried(Picture(build, 0), RogueText.Fused(one, two) + "  " + RogueText.Get("Fused"),
-                RogueText.Get("FusedText") + "\n" + RogueText.BombDetail(one, RogueBombs.MaxLevel) + "\n" + RogueText.BombDetail(two, RogueBombs.MaxLevel)));
+                RogueText.Get("FusedText") + "\n" + RogueText.BombDetail(one, RogueBombs.MaxLevel, true) + "\n" + RogueText.BombDetail(two, RogueBombs.MaxLevel, true)));
         }
         else
             foreach (var owned in build.bombs)
@@ -247,7 +297,7 @@ public sealed class RogueHud : RoguePages
             if (RogueRun.HasSkill(build.id, i)) list.Add(new Carried(RogueArt.Skill(i), RogueText.Get("Skill" + i), RogueText.Get("SkillText" + i)));
         void Add(RogueItem[] from, string id, bool bad)
         {
-            if (RogueContent.Find(from, id) is { } item) list.Add(new Carried(RogueArt.Icon(item.icon), item.Name, item.Description, bad));
+            if (RogueContent.Find(from, id) is { } item) list.Add(new Carried(RogueArt.Icon(item.icon), item.Title, item.Description, bad));
         }
         foreach (string id in build.relics) Add(RogueContent.Relics, id, false);
         foreach (string id in build.boons) Add(RogueContent.Curses, id, false);
@@ -297,6 +347,10 @@ public sealed class RogueHud : RoguePages
         }
         float height = y + 2f + tricks.Count * 9f;
         backpack = ui.Group("Builds", ui.root, new Rect(0f, 0f, StageUi.Width, StageUi.Height));
+        // Over the panel of the players, which stands in a canvas with the same order as this one.
+        var above = backpack.gameObject.AddComponent<Canvas>();
+        above.overrideSorting = true;
+        above.sortingOrder = 11;
         var window = ui.Group("Bag", backpack, new Rect(8f, 207f - height, 240f, height));
         ui.Window(window, new Rect(0f, 0f, 240f, height), StageUi.Glass);
         picked = ui.Group("Picked", window, new Rect(0f, 0f, Size + 2f, Size + 2f));
@@ -306,16 +360,24 @@ public sealed class RogueHud : RoguePages
                 ui.Label(window, new Rect(5f, y + 1f + i * 9f, 230f, 8f), trick.Name + ": " + trick.Description, 5.5f, TextAlignmentOptions.Left, StageUi.Focus);
         foreach (var (area, thing) in bag)
         {
-            if (thing.label.Length > 0) { ui.Label(window, area, thing.label, 6.5f, TextAlignmentOptions.Center, StageUi.Text); continue; }
+            if (thing.label.Length > 0)
+            {
+                // The number of an explosion, on the picture of the item that makes it bigger.
+                ui.Picture(window, new Rect(area.center.x - 8f, area.center.y - 8f, 16f, 16f), RogueArt.Bare(RoguePrize.Damage));
+                foreach (var shift in new[] { Vector2.left, Vector2.right, Vector2.up, Vector2.down }) ui.Label(window, new Rect(area.position + shift * 0.8f, area.size), thing.label, 7f, TextAlignmentOptions.Center, Color.black);
+                ui.Label(window, area, thing.label, 7f, TextAlignmentOptions.Center, Color.white);
+                continue;
+            }
             if (thing.bad) ui.Box(window, area, StageUi.Bad, true);
             ui.Picture(window, thing.bad ? new Rect(area.x + 1.5f, area.y + 1.5f, 9f, 9f) : area, thing.sprite);
         }
-        about = new Card(ui, backpack, new Rect(4f, 2f, 248f, 52f), true);
-        ui.Label(backpack, new Rect(212f, 5f, 36f, 11f), "<  >", 8f, TextAlignmentOptions.Right, StageUi.Focus);
+        about = new Card(ui, backpack, new Rect(4f, AboutTop, 248f, 52f), true);
+        ui.Label(backpack, new Rect(212f, AboutTop + 3f, 36f, 11f), "<  >", 8f, TextAlignmentOptions.Right, StageUi.Focus);
         chosen = Mathf.Clamp(chosen, 0, Mathf.Max(0, bag.Count - 1));
         Point();
     }
 
+    const float AboutTop = 27f; // Between the panel of the players and the window of the pause.
     int backpackRevision;
 
     void Point()
@@ -352,39 +414,26 @@ public sealed class RogueHud : RoguePages
             }
             if (!choosing) break;
             foreach (var offer in state.prizes) Measure(offer, offer.cell);
-            foreach (var offer in state.doors) Measure(offer, offer.cell);
             if (RogueDirector.RerollCell >= 0) Measure(null, RogueDirector.RerollCell);
         }
-        // The strip says what to do. The card only opens next to something, on the other side of the arena.
-        bool grown = near == null && !star && Time.unscaledTime < grownUntil && !GamePauseController.IsPaused;
-        bool open = near != null || star || grown;
+        // What a picture already says needs no words: doors, basic items and coins have no card.
+        bool open = star || near != null && near.Prize is RoguePrize.Relic or RoguePrize.Curse or RoguePrize.Special or RoguePrize.Skill;
         if (card.root.gameObject.activeSelf != open) card.root.gameObject.SetActive(open);
         guide = !choosing ? "" : state.doorTimer > 0f ? RogueText.Get("Leaving", state.doorTimer.ToString("0"))
-            : RogueText.Get(state.prizes.Count == 0 ? "ChooseDoor" : state.prizes[0].Prize == RoguePrize.Curse ? "ChooseCurse" : "Choose");
+            : state.prizes.Count > 0 && state.prizes[0].Prize == RoguePrize.Curse ? RogueText.Get("ChooseCurse") : "";
         if (!open) return;
         StageUi.Place(card.root, new Rect(16f, low ? 28f : 175f, 224f, 34f));
-        if (grown) card.Say(grownTitle, grownText);
-        else if (star) card.Say(RogueText.Get("Reroll"), RogueText.Get("RerollText"));
-        else Describe(near, state.doors.Contains(near), RogueRun.Player(who.PlayerId));
+        if (star) card.Say(RogueText.Get("Reroll"), "");
+        else Describe(near, RogueRun.Player(who.PlayerId));
     }
 
-    void Describe(RogueOffer offer, bool door, RoguePlayer build)
+    void Describe(RogueOffer offer, RoguePlayer build)
     {
-        if (door)
-        {
-            string title = offer.rare ? "?" : RogueText.Get("Prize" + offer.Prize);
-            string text = offer.rare ? RogueText.Get("Hidden") : About(offer.Prize);
-            int ahead = RogueRun.State.room % RogueRun.RoomsPerWorld + 2;
-            string warning = offer.danger ? "Danger" : ahead == RogueRun.EliteRoom ? "AheadElite" : ahead == RogueRun.RoomsPerWorld ? "AheadBoss" : "";
-            card.Say(RogueText.Get("NextPrize", title), warning.Length > 0 ? RogueText.Get(warning) + " " + text : text);
-            return;
-        }
-        string twice = offer.rare && offer.Prize != RoguePrize.Relic ? " " + RogueText.Get("Double") : "";
         switch (offer.Prize)
         {
             case RoguePrize.Relic:
                 var relic = RogueContent.Find(RogueContent.Relics, offer.item);
-                card.Say(relic?.Name ?? "", relic?.Description ?? "");
+                card.Say(relic?.Title ?? "", relic?.Description ?? "");
                 break;
             case RoguePrize.Curse:
                 var good = RogueContent.Find(RogueContent.Curses, offer.item);
@@ -392,20 +441,21 @@ public sealed class RogueHud : RoguePages
                 card.Say($"{good?.Name} / {bad?.Name}", $"<color=#8CF080>+ {good?.Description}</color>\n<color=#FF8C7C>- {bad?.Description}</color>");
                 break;
             case RoguePrize.Special:
+                // Somebody with two kinds already makes the weakest of them grow.
                 var kind = (RogueBombs.Kind)offer.bomb;
-                var owned = build?.Bomb(kind);
-                bool full = build != null && !RogueBombs.Wants(build, kind);
-                int level = Mathf.Min((owned?.level ?? 0) + (offer.rare ? 2 : 1), RogueBombs.MaxLevel);
-                card.Say($"{RogueText.Bomb(kind)}  {RogueText.Get("Level", level)}", !full ? RogueText.BombDetail(kind, level)
-                    : RogueText.Get(RogueBombs.Weakest(build) == null ? "Full" : "Weakest"));
+                var grows = build == null ? null : build.Bomb(kind) ?? (build.bombs.Count < RogueBombs.MaxKinds ? null : RogueBombs.Weakest(build));
+                if (build != null && !RogueBombs.Wants(build, kind))
+                {
+                    grows = RogueBombs.Weakest(build);
+                    if (grows == null) { card.Say(RogueText.Bomb(kind), RogueText.Get("Full")); break; }
+                }
+                if (grows == null) { card.Say(RogueText.Bomb(kind), RogueText.BombDetail(kind, offer.rare ? 2 : 1)); break; }
+                // What the bomb will do with its next level.
+                card.Say(RogueText.Bomb((RogueBombs.Kind)grows.kind), RogueText.BombDetail((RogueBombs.Kind)grows.kind, Mathf.Min(grows.level + (offer.rare ? 2 : 1), RogueBombs.MaxLevel)));
                 break;
             case RoguePrize.Skill: card.Say(RogueText.Get("Skill" + offer.bomb), RogueText.Get("SkillText" + offer.bomb)); break;
-            default: card.Say(RogueText.Get("Prize" + offer.Prize), About(offer.Prize) + twice); break;
         }
     }
-
-    static string About(RoguePrize prize) => prize == RoguePrize.Damage ? RogueText.Get("AboutDamage", RogueContent.Balance.damageStep)
-        : prize == RoguePrize.Curse ? "" : RogueText.Get("About" + prize);
 
     // ----- The end of a run -----
 
@@ -455,7 +505,7 @@ public sealed class RogueHud : RoguePages
         {
             var (kind, item) = opened[i];
             var widget = page.Add(new Rect(24f + i * 35f, 88f, 33f, 30f), null, PictureOf(kind, item), () => { }, StageUi.Panel);
-            widget.focused = () => hint.Say(item.Name, item.Description);
+            widget.focused = () => hint.Say(item.Title, item.Description);
         }
         if (next != null)
         {

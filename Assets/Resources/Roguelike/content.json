@@ -26,12 +26,12 @@
     "レディボンバー"
    ],
    "desc": [
-    "Starts with an egg. +30% damage while riding.",
-    "Começa com um ovo. +30% de dano montada.",
-    "Empieza con un huevo. +30% de daño montada.",
-    "タマゴを持って開始。乗っている間ダメージ+30%。"
+    "Starts with a Louie egg.",
+    "Começa com um ovo de Louie.",
+    "Empieza con un huevo de Louie.",
+    "ルーイのたまごを持つ。"
    ],
-   "effects": "startEgg:1;mounted:30",
+   "effects": "startEgg:1",
    "unlock": "deaths:1"
   },
   {
@@ -43,12 +43,12 @@
     "タイニーボンバー"
    ],
    "desc": [
-    "+1 speed. +40% damage within 1 tile of the bomb.",
-    "+1 velocidade. +40% de dano a até 1 casa da bomba.",
-    "+1 velocidad. +40% de daño a 1 casilla de la bomba.",
-    "スピード+1。爆心から1マス以内はダメージ+40%。"
+    "+1 speed. +50% damage within 1 tile of the bomb.",
+    "+1 velocidade. +50% de dano a até 1 casa da bomba.",
+    "+1 velocidad. +50% de daño a 1 casilla de la bomba.",
+    "スピード+1。爆心から1マス以内はダメージ+50%。"
    ],
-   "effects": "speed:1;close:40",
+   "effects": "speed:1;close:50",
    "unlock": "best:5"
   },
   {
@@ -60,12 +60,12 @@
     "コサックボンバー"
    ],
    "desc": [
-    "Can kick bombs. +35% damage with moved bombs.",
-    "Chuta bombas. +35% de dano com bombas movidas.",
-    "Patea bombas. +35% de daño con bombas movidas.",
-    "ボムキック可能。動かしたボムのダメージ+35%。"
+    "Starts with Bomb Kick. +50% damage with moved bombs.",
+    "Começa com Chute. +50% de dano com bombas movidas.",
+    "Empieza con Patada. +50% de daño con bombas movidas.",
+    "キックを持つ。動かしたボムの威力+50%。"
    ],
-   "effects": "kick:1;moved:35",
+   "effects": "kick:1;moved:50",
    "unlock": "movedKills:6"
   },
   {
@@ -94,12 +94,12 @@
     "マイナーボンバー"
    ],
    "desc": [
-    "Lays bombs in a line. +50% damage to armor.",
-    "Põe bombas em linha. +50% de dano em armadura.",
-    "Pone bombas en línea. +50% de daño a la armadura.",
-    "ボムを一列に置ける。アーマーへのダメージ+50%。"
+    "Starts with Line Bomb. +40% coins.",
+    "Começa com Bombas em Linha. +40% de moedas.",
+    "Empieza con Bombas en Línea. +40% de monedas.",
+    "ラインボムを持つ。コイン+40%。"
    ],
-   "effects": "line:1;armorBreak:50",
+   "effects": "line:1;gold:40",
    "unlock": "armorBreaks:12"
   },
   {
@@ -111,12 +111,12 @@
     "ビッグボンバー"
    ],
    "desc": [
-    "+1 heart, -1 speed. Touching him deals 15 damage.",
-    "+1 coração, -1 velocidade. Encostar nele causa 15.",
-    "+1 corazón, -1 velocidad. Tocarlo causa 15 de daño.",
-    "ハート+1、スピード-1。触れた敵に15ダメージ。"
+    "+1 heart, -1 speed. The shop is 25% more expensive.",
+    "+1 coração, -1 velocidade. Loja 25% mais cara.",
+    "+1 corazón, -1 velocidad. Tienda un 25% más cara.",
+    "ハート+1、スピード-1。ショップが25%高い。"
    ],
-   "effects": "hearts:1;speed:-1;thorns:15",
+   "effects": "hearts:1;speed:-1;discount:-25",
    "unlock": "hearts:5"
   },
   {
@@ -128,12 +128,12 @@
     "カミカゼボンバー"
    ],
    "desc": [
-    "+30% damage with 1 heart or less.",
-    "+30% de dano com 1 coração ou menos.",
-    "+30% de daño con 1 corazón o menos.",
-    "ハート1個以下でダメージ+30%。"
+    "+45% damage without extra hearts.",
+    "+45% de dano sem corações extras.",
+    "+45% de daño sin corazones extra.",
+    "予備ハートなしで威力+45%。"
    ],
-   "effects": "lastStand:30",
+   "effects": "lastStand:45",
    "unlock": "deaths:5"
   },
   {
@@ -145,12 +145,12 @@
     "ブックワーム"
    ],
    "desc": [
-    "1 extra relic option. 2 rerolls per run.",
-    "1 opção extra de artefato. 2 trocas por partida.",
-    "1 opción extra de reliquia. 2 cambios por partida.",
-    "レリックの選択肢+1。1ランに2回引き直し可能。"
+    "+1 relic to choose, 2 new sets of doors, shop 20% cheaper.",
+    "+1 artefato para escolher, 2 trocas de portas, loja 20% mais barata.",
+    "+1 reliquia a elegir, 2 cambios de puertas, tienda 20% más barata.",
+    "レリックの候補+1、ドア変更2回、店20%引き。"
    ],
-   "effects": "choices:1;rerolls:2",
+   "effects": "choices:1;rerolls:2;discount:20",
    "unlock": "relics:30"
   },
   {
@@ -179,12 +179,12 @@
     "ボンセイバー"
    ],
    "desc": [
-    "20% chance to deal double damage.",
-    "20% de chance de causar dano dobrado.",
-    "20% de probabilidad de causar el doble de daño.",
-    "20%の確率でダメージ2倍。"
+    "25% chance to deal double damage.",
+    "25% de chance de causar dano dobrado.",
+    "25% de probabilidad de causar el doble de daño.",
+    "25%の確率でダメージ2倍。"
    ],
-   "effects": "crit:20",
+   "effects": "crit:25",
    "unlock": "bosses:10"
   }
  ],
@@ -206,7 +206,7 @@
    "effects": "opener:40",
    "unlock": "rooms:1",
    "rarity": 1,
-   "icon": "0,10",
+   "icon": "0,14",
    "art": "red welcome mat with a scorch mark"
   },
   {
@@ -226,7 +226,7 @@
    "effects": "close:45",
    "unlock": "kills:8",
    "rarity": 1,
-   "icon": "1,10",
+   "icon": "1,14",
    "art": "brown bear paw holding a bomb"
   },
   {
@@ -246,7 +246,7 @@
    "effects": "kick:1;moved:20",
    "unlock": "deaths:1",
    "rarity": 1,
-   "icon": "2,10",
+   "icon": "2,14",
    "art": "leather boot with shiny steel toe"
   },
   {
@@ -266,7 +266,7 @@
    "effects": "solo:50",
    "unlock": "refused:1",
    "rarity": 1,
-   "icon": "3,10",
+   "icon": "3,14",
    "art": "single black bomb wrapped in prayer beads"
   },
   {
@@ -286,7 +286,7 @@
    "effects": "chain:20",
    "unlock": "chain:2",
    "rarity": 1,
-   "icon": "4,10",
+   "icon": "4,14",
    "art": "white domino tile with lit fuse"
   },
   {
@@ -306,7 +306,7 @@
    "effects": "fuse:-25;damage:-10",
    "unlock": "deaths:2",
    "rarity": 1,
-   "icon": "5,10",
+   "icon": "5,14",
    "art": "angry bomb face with tiny fuse"
   },
   {
@@ -326,7 +326,7 @@
    "effects": "armorBreak:75",
    "unlock": "armorBreaks:3",
    "rarity": 1,
-   "icon": "6,10",
+   "icon": "6,14",
    "art": "can opener biting a steel helmet"
   },
   {
@@ -346,7 +346,7 @@
    "effects": "punch:1;moved:25",
    "unlock": "kills:45",
    "rarity": 1,
-   "icon": "7,10",
+   "icon": "7,14",
    "art": "red boxing glove on coiled spring"
   },
   {
@@ -366,7 +366,7 @@
    "effects": "mounted:35;thorns:10",
    "unlock": "rooms:7",
    "rarity": 1,
-   "icon": "8,10",
+   "icon": "8,14",
    "art": "small saddle with two golden bells"
   },
   {
@@ -378,15 +378,15 @@
     "黄金ナメクジ"
    ],
    "desc": [
-    "+50% sparks, but -1 speed.",
-    "+50% de faíscas, mas -1 velocidade.",
-    "+50% de chispas, pero -1 velocidad.",
-    "スパーク+50%、ただしスピード-1。"
+    "+50% coins, but -1 speed.",
+    "+50% de moedas, mas -1 velocidade.",
+    "+50% de monedas, pero -1 velocidad.",
+    "コイン+50%、ただしスピード-1。"
    ],
-   "effects": "sparks:50;speed:-1",
+   "effects": "gold:50;speed:-1",
    "unlock": "sparks:60",
    "rarity": 1,
-   "icon": "9,10",
+   "icon": "9,14",
    "art": "smiling golden slug with coin shell"
   },
   {
@@ -406,7 +406,7 @@
    "effects": "luck:25;rerolls:1",
    "unlock": "relics:6",
    "rarity": 1,
-   "icon": "0,11",
+   "icon": "0,15",
    "art": "four-leaf clover with burning stem"
   },
   {
@@ -426,7 +426,7 @@
    "effects": "lastStand:30",
    "unlock": "deaths:3",
    "rarity": 2,
-   "icon": "1,11",
+   "icon": "1,15",
    "art": "nearly melted candle with fierce flame"
   },
   {
@@ -446,7 +446,7 @@
    "effects": "shield:1",
    "unlock": "flawless:10",
    "rarity": 2,
-   "icon": "2,11",
+   "icon": "2,15",
    "art": "rainbow soap bubble around tiny heart"
   },
   {
@@ -466,7 +466,7 @@
    "effects": "hearts:1;thorns:20",
    "unlock": "hearts:3",
    "rarity": 2,
-   "icon": "3,11",
+   "icon": "3,15",
    "art": "green cape covered with cactus spines"
   },
   {
@@ -486,7 +486,7 @@
    "effects": "far:6",
    "unlock": "rooms:24",
    "rarity": 2,
-   "icon": "4,11",
+   "icon": "4,15",
    "art": "waving white handkerchief on brass telescope"
   },
   {
@@ -506,7 +506,7 @@
    "effects": "eliteDamage:40;luck:10",
    "unlock": "elites:1",
    "rarity": 2,
-   "icon": "5,11",
+   "icon": "5,15",
    "art": "golden crown with bite marks"
   },
   {
@@ -526,7 +526,7 @@
    "effects": "bossDamage:30;armorBreak:30",
    "unlock": "bosses:1",
    "rarity": 2,
-   "icon": "6,11",
+   "icon": "6,15",
    "art": "termite chewing a royal red throne"
   },
   {
@@ -546,7 +546,7 @@
    "effects": "burn:2",
    "unlock": "best:8",
    "rarity": 2,
-   "icon": "7,11",
+   "icon": "7,15",
    "art": "glass jar full of glowing embers"
   },
   {
@@ -566,7 +566,7 @@
    "effects": "chill:20",
    "unlock": "best:13",
    "rarity": 2,
-   "icon": "8,11",
+   "icon": "8,15",
    "art": "snow globe with tiny frozen bomb"
   },
   {
@@ -586,7 +586,7 @@
    "effects": "glove:1;moved:30",
    "unlock": "movedKills:20",
    "rarity": 2,
-   "icon": "9,11",
+   "icon": "9,15",
    "art": "blue gloves shaped like butterfly wings"
   },
   {
@@ -606,7 +606,7 @@
    "effects": "line:1;chain:15",
    "unlock": "chain:4",
    "rarity": 2,
-   "icon": "0,12",
+   "icon": "0,16",
    "art": "three small bombs joined by gunpowder"
   },
   {
@@ -626,7 +626,7 @@
    "effects": "bombPass:1;speed:1",
    "unlock": "flawless:26",
    "rarity": 2,
-   "icon": "1,12",
+   "icon": "1,16",
    "art": "pale floating slippers with ghost faces"
   },
   {
@@ -646,7 +646,7 @@
    "effects": "crit:15;luck:10",
    "unlock": "elites:5",
    "rarity": 2,
-   "icon": "2,12",
+   "icon": "2,16",
    "art": "tilted red die with bomb pips"
   },
   {
@@ -666,7 +666,7 @@
    "effects": "bombs:2;damage:-15",
    "unlock": "kills:220",
    "rarity": 2,
-   "icon": "3,12",
+   "icon": "3,16",
    "art": "two bombs hatching from one egg"
   },
   {
@@ -686,7 +686,7 @@
    "effects": "fire:3;damage:25;bombs:-1",
    "unlock": "refused:6",
    "rarity": 2,
-   "icon": "4,12",
+   "icon": "4,16",
    "art": "huge candle strapped to wooden cart"
   },
   {
@@ -706,7 +706,7 @@
    "effects": "healRooms:4",
    "unlock": "rooms:60",
    "rarity": 2,
-   "icon": "5,12",
+   "icon": "5,16",
    "art": "wicker basket with heart-shaped sandwich"
   },
   {
@@ -726,7 +726,7 @@
    "effects": "crit:10;lastStand:15",
    "unlock": "curses:2",
    "rarity": 2,
-   "icon": "6,12",
+   "icon": "6,16",
    "art": "cracked hand mirror with purple glow"
   },
   {
@@ -746,7 +746,7 @@
    "effects": "choices:1",
    "unlock": "relics:20",
    "rarity": 3,
-   "icon": "7,12",
+   "icon": "7,16",
    "art": "patched bag with starry void inside"
   },
   {
@@ -766,7 +766,7 @@
    "effects": "revive:1",
    "unlock": "deaths:6",
    "rarity": 3,
-   "icon": "8,12",
+   "icon": "8,16",
    "art": "golden halo with a price tag"
   },
   {
@@ -786,7 +786,7 @@
    "effects": "blockPass:1;close:30",
    "unlock": "armorBreaks:45",
    "rarity": 3,
-   "icon": "9,12",
+   "icon": "9,16",
    "art": "dirt-stained map with mole pawprint"
   },
   {
@@ -806,7 +806,7 @@
    "effects": "fullFire:1;fuse:20",
    "unlock": "kills:300",
    "rarity": 3,
-   "icon": "0,13",
+   "icon": "0,17",
    "art": "red fuel can with dragon mouth"
   },
   {
@@ -826,7 +826,7 @@
    "effects": "crit:20;solo:25",
    "unlock": "critKills:25",
    "rarity": 3,
-   "icon": "1,13",
+   "icon": "1,17",
    "art": "long silver needle piercing a bullseye"
   },
   {
@@ -846,8 +846,48 @@
    "effects": "burn:3;chill:15",
    "unlock": "fusions:1",
    "rarity": 3,
-   "icon": "2,13",
+   "icon": "2,17",
    "art": "half red half blue steaming orb"
+  },
+  {
+   "id": "loyalty_card",
+   "name": [
+    "Loyalty Card",
+    "Cartão Fidelidade",
+    "Tarjeta de Cliente",
+    "お得意様カード"
+   ],
+   "desc": [
+    "The shop is 25% cheaper.",
+    "A loja fica 25% mais barata.",
+    "La tienda cuesta un 25% menos.",
+    "ショップが25%安い。"
+   ],
+   "effects": "discount:25",
+   "unlock": "rooms:12",
+   "rarity": 2,
+   "icon": "3,17",
+   "art": "blue punch card with a heart"
+  },
+  {
+   "id": "piggy_bank",
+   "name": [
+    "Piggy Bank",
+    "Cofrinho",
+    "Hucha",
+    "貯金箱"
+   ],
+   "desc": [
+    "+4 coins for every room cleared.",
+    "+4 moedas por sala vencida.",
+    "+4 monedas por sala superada.",
+    "部屋をクリアするたびコイン+4。"
+   ],
+   "effects": "interest:4",
+   "unlock": "kills:25",
+   "rarity": 1,
+   "icon": "4,17",
+   "art": "pink piggy bank with a coin"
   }
  ],
  "curses": [
@@ -868,7 +908,7 @@
    "effects": "damage:35",
    "unlock": "",
    "kind": "boon",
-   "icon": "7,7"
+   "icon": "0,18"
   },
   {
    "id": "second_heart",
@@ -887,7 +927,7 @@
    "effects": "hearts:2",
    "unlock": "",
    "kind": "boon",
-   "icon": "1,1"
+   "icon": "1,18"
   },
   {
    "id": "overstuffed",
@@ -906,7 +946,7 @@
    "effects": "bombs:2",
    "unlock": "",
    "kind": "boon",
-   "icon": "0,0"
+   "icon": "2,18"
   },
   {
    "id": "dragon_breath",
@@ -925,7 +965,7 @@
    "effects": "fire:4;burn:1",
    "unlock": "",
    "kind": "boon",
-   "icon": "1,0"
+   "icon": "3,18"
   },
   {
    "id": "devils_coin",
@@ -944,7 +984,7 @@
    "effects": "crit:20",
    "unlock": "",
    "kind": "boon",
-   "icon": "2,12"
+   "icon": "4,18"
   },
   {
    "id": "borrowed_life",
@@ -963,7 +1003,7 @@
    "effects": "revive:1",
    "unlock": "curses:3",
    "kind": "boon",
-   "icon": "8,12"
+   "icon": "5,18"
   },
   {
    "id": "greedy_eye",
@@ -982,7 +1022,7 @@
    "effects": "choices:1;luck:30",
    "unlock": "",
    "kind": "boon",
-   "icon": "7,12"
+   "icon": "6,18"
   },
   {
    "id": "glass_shell",
@@ -1001,7 +1041,7 @@
    "effects": "shield:1",
    "unlock": "curses:2",
    "kind": "boon",
-   "icon": "2,11"
+   "icon": "7,18"
   },
   {
    "id": "mad_choir",
@@ -1020,7 +1060,7 @@
    "effects": "chain:30",
    "unlock": "",
    "kind": "boon",
-   "icon": "4,10"
+   "icon": "8,18"
   },
   {
    "id": "death_waltz",
@@ -1039,7 +1079,7 @@
    "effects": "lastStand:45",
    "unlock": "",
    "kind": "boon",
-   "icon": "1,11"
+   "icon": "9,18"
   },
   {
    "id": "poltergeist",
@@ -1058,7 +1098,7 @@
    "effects": "kick:1;punch:1;moved:40",
    "unlock": "movedKills:25",
    "kind": "boon",
-   "icon": "4,0"
+   "icon": "0,19"
   },
   {
    "id": "thick_skin",
@@ -1077,7 +1117,7 @@
    "effects": "enemyHp:25",
    "unlock": "",
    "kind": "bane",
-   "icon": "3,1"
+   "icon": "1,19"
   },
   {
    "id": "restless_dead",
@@ -1096,7 +1136,7 @@
    "effects": "enemySpeed:15",
    "unlock": "",
    "kind": "bane",
-   "icon": "6,5"
+   "icon": "2,19"
   },
   {
    "id": "uninvited",
@@ -1115,7 +1155,7 @@
    "effects": "enemyCount:2",
    "unlock": "",
    "kind": "bane",
-   "icon": "1,12"
+   "icon": "3,19"
   },
   {
    "id": "rust_parade",
@@ -1134,7 +1174,7 @@
    "effects": "enemyArmor:10",
    "unlock": "",
    "kind": "bane",
-   "icon": "6,4"
+   "icon": "4,19"
   },
   {
    "id": "blind_doors",
@@ -1153,7 +1193,7 @@
    "effects": "hiddenDoors:1",
    "unlock": "",
    "kind": "bane",
-   "icon": "6,6"
+   "icon": "5,19"
   },
   {
    "id": "empty_chest",
@@ -1172,7 +1212,7 @@
    "effects": "noHearts:1",
    "unlock": "",
    "kind": "bane",
-   "icon": "1,1"
+   "icon": "6,19"
   },
   {
    "id": "snuffed_sun",
@@ -1191,7 +1231,7 @@
    "effects": "dark:1",
    "unlock": "",
    "kind": "bane",
-   "icon": "7,8"
+   "icon": "7,19"
   },
   {
    "id": "wet_fuse",
@@ -1210,7 +1250,7 @@
    "effects": "fuse:30",
    "unlock": "",
    "kind": "bane",
-   "icon": "8,6"
+   "icon": "8,19"
   },
   {
    "id": "lead_shoes",
@@ -1229,26 +1269,26 @@
    "effects": "speed:-2",
    "unlock": "",
    "kind": "bane",
-   "icon": "2,0"
+   "icon": "9,19"
   },
   {
    "id": "spark_tax",
    "name": [
-    "Spark Tax",
-    "Imposto de Faísca",
-    "Impuesto Chispa",
-    "スパーク税"
+    "Coin Tax",
+    "Imposto",
+    "Impuesto",
+    "コイン税"
    ],
    "desc": [
-    "50% fewer sparks.",
-    "50% menos faíscas.",
-    "50% menos chispas.",
-    "スパーク-50%。"
+    "50% fewer coins.",
+    "50% menos moedas.",
+    "50% menos monedas.",
+    "コイン-50%。"
    ],
-   "effects": "sparks:-50",
+   "effects": "gold:-50",
    "unlock": "curses:2",
    "kind": "bane",
-   "icon": "6,7"
+   "icon": "0,20"
   },
   {
    "id": "wild_hunt",
@@ -1267,7 +1307,45 @@
    "effects": "enemyCount:1;enemySpeed:10",
    "unlock": "curses:4",
    "kind": "bane",
-   "icon": "1,10"
+   "icon": "1,20"
+  },
+  {
+   "id": "midas_hand",
+   "name": [
+    "Midas Hand",
+    "Mão de Midas",
+    "Mano de Midas",
+    "ミダスの手"
+   ],
+   "desc": [
+    "+8 coins for every room cleared.",
+    "+8 moedas por sala vencida.",
+    "+8 monedas por sala superada.",
+    "部屋をクリアするたびコイン+8。"
+   ],
+   "effects": "interest:8",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "2,20"
+  },
+  {
+   "id": "inflation",
+   "name": [
+    "Inflation",
+    "Inflação",
+    "Inflación",
+    "インフレ"
+   ],
+   "desc": [
+    "The shop is 50% more expensive.",
+    "A loja fica 50% mais cara.",
+    "La tienda cuesta un 50% más.",
+    "ショップが50%高い。"
+   ],
+   "effects": "discount:-50",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "3,20"
   }
  ],
  "upgrades": [
@@ -1480,6 +1558,49 @@
     25,
     60
    ]
+  },
+  {
+   "id": "coin_purse",
+   "name": [
+    "Coin Purse",
+    "Porta-Moedas",
+    "Monedero",
+    "小銭入れ"
+   ],
+   "desc": [
+    "Start with +8 coins per level.",
+    "Começa com +8 moedas por nível.",
+    "Empieza con +8 monedas por nivel.",
+    "レベルごとに最初のコイン+8。"
+   ],
+   "effects": "startGold:8",
+   "unlock": "",
+   "costs": [
+    20,
+    50,
+    90
+   ]
+  },
+  {
+   "id": "haggler",
+   "name": [
+    "Haggler",
+    "Pechincha",
+    "Regateo",
+    "値切り上手"
+   ],
+   "desc": [
+    "The shop is 10% cheaper per level.",
+    "Loja 10% mais barata por nível.",
+    "Tienda 10% más barata por nivel.",
+    "レベルごとにショップが10%安い。"
+   ],
+   "effects": "discount:10",
+   "unlock": "rooms:12",
+   "costs": [
+    45,
+    100
+   ]
   }
  ],
  "modifiers": [
@@ -1492,12 +1613,12 @@
     "俊足"
    ],
    "desc": [
-    "Moves 30% faster.",
-    "Anda 30% mais rápido.",
-    "Se mueve 30% más rápido.",
-    "移動が30%速い。"
+    "Moves 20% faster.",
+    "Anda 20% mais rápido.",
+    "Se mueve 20% más rápido.",
+    "移動が20%速い。"
    ],
-   "effects": "speed:30",
+   "effects": "speed:20",
    "unlock": "",
    "tier": 1,
    "boss": true
@@ -1587,12 +1708,12 @@
     "かんしゃく持ち"
    ],
    "desc": [
-    "Below half health, moves 50% faster.",
-    "Abaixo de meia vida, anda 50% mais rápido.",
-    "Con menos de media vida, va 50% más rápido.",
-    "体力が半分を切ると50%速くなる。"
+    "Below half health, moves 30% faster.",
+    "Abaixo de meia vida, anda 30% mais rápido.",
+    "Con menos de media vida, va 30% más rápido.",
+    "体力が半分を切ると30%速くなる。"
    ],
-   "effects": "rage:50",
+   "effects": "rage:30",
    "unlock": "",
    "tier": 1,
    "boss": true

@@ -29,7 +29,8 @@ public sealed class RogueFoeBody : MonoBehaviour
     int fullArmor;
     RogueStats tricks;
     float barHeight, baseSpeed, burnLeft, burnPerSecond, burnTick;
-    bool small, raging, shielded;
+    bool small, raging, shielded, called, paid;
+    int cost;
     Transform bar;
     SpriteRenderer back, under, fill, plate, bubble;
     int shownLife = -1, shownArmor = -1;
@@ -54,12 +55,12 @@ public sealed class RogueFoeBody : MonoBehaviour
     public static bool Hunts(EnemyMovementController enemy) =>
         RogueRun.Active && enemy.TryGetComponent<RogueFoeBody>(out var body) && body.Elite && RogueDirector.Instance && RogueDirector.Instance.Fighting;
 
-    // In a run everybody but the rivals dies like the enemies of the first two worlds of the Normal Game: the same smoke, the same sound.
+    // In a run everybody but the rivals and the ones that split dies like the enemies of the first two worlds of the Normal Game: the same smoke, the same sound.
     public const float SmokeSeconds = 0.7f;
     static EnemyMovementController smokeModel;
 
     public static bool DiesInSmoke(EnemyMovementController enemy) =>
-        RogueRun.Active && enemy.TryGetComponent<RogueFoeBody>(out var body) && !body.Boss;
+        RogueRun.Active && !enemy.SplitsOnDeath && enemy.TryGetComponent<RogueFoeBody>(out var body) && !body.Boss;
 
     public static bool GoUpInSmoke(EnemyMovementController enemy, AudioSource speaker)
     {
@@ -89,12 +90,14 @@ public sealed class RogueFoeBody : MonoBehaviour
         if (Boss || Health) return;
         var kind = RogueDirector.KindOf(gameObject.name);
         // The one that waits on the place of the elite is the elite.
+        cost = kind?.cost ?? 0;
         Elite = RogueRun.IsElite && RogueDirector.Instance && RogueDirector.Instance.ClaimElite(transform.position, out var elite) && (kind = elite) != null;
         if (Elite) Prepare(RogueBalance.At(RogueContent.Balance.eliteHp, RogueRun.World - 1) / RogueBalance.At(RogueContent.Balance.hpScale, RogueRun.State.room) * kind.hp / 100f, kind.armor);
         else Prepare(kind?.hp ?? 10, (kind?.armor ?? 0) + (RogueRun.Plan?.extraArmor ?? 0));
     }
 
     public void BeSmall() => small = true;
+    public void ComeForFree() => called = true; // A helper that somebody called has nothing to leave.
 
     // A bomber counts its speed in steps.
     void Hurry(float percent)
@@ -165,6 +168,21 @@ public sealed class RogueFoeBody : MonoBehaviour
         if (TryGetComponent<StunReceiver>(out var stun)) stun.Stun(seconds);
     }
 
+    // A rubber bomb that comes down on it. The next bounce counts only a moment later.
+    const float BounceGap = 0.4f;
+    float bouncedAt = -1f;
+
+    public void Bounced(RoguePlayer build, RogueStats stats, RogueBlast blast)
+    {
+        if (!Health || Health.IsDead || shielded || Health.IsInvulnerable || Time.time < bouncedAt + BounceGap) return;
+        bouncedAt = Time.time;
+        int points = Absorb(RogueCombat.Points(build, stats, blast, this) * RogueCombat.BounceShare, stats[RogueStat.armorBreak]);
+        if (points >= Health.life && points > 0) { RogueRun.State.tally.movedKills++; RogueCombat.Kill(Health); return; }
+        Health.life -= points;
+        // Only a blink. A longer one would swallow the explosion that follows.
+        Health.StartTemporaryInvulnerability(0.2f);
+    }
+
     // Harm that does not come from an explosion: fire that keeps burning, thorns.
     public void Hurt(int points)
     {
@@ -204,7 +222,7 @@ public sealed class RogueFoeBody : MonoBehaviour
     IEnumerator Tricks()
     {
         float summon = tricks[RogueStat.summon], shield = tricks[RogueStat.shieldPhase], blink = tricks[RogueStat.blink], meteor = tricks[RogueStat.meteor];
-        float trail = tricks.Has(RogueStat.bombTrail) ? 3.2f : 0f, frost = tricks.Has(RogueStat.frost) ? 6f : 0f, regen = 0f, hurtAt = -9f;
+        float trail = tricks.Has(RogueStat.bombTrail) ? 3.6f : 0f, frost = tricks.Has(RogueStat.frost) ? 6f : 0f, regen = 0f, hurtAt = -9f;
         int healed = 0;
         // Each one begins a little later than the other, so they can be read one at a time.
         float nextSummon = summon * 0.6f, nextShield = shield, nextBlink = blink + 1f, nextMeteor = meteor + 0.5f, nextTrail = trail + 1.5f, nextFrost = frost + 2f;
@@ -226,7 +244,7 @@ public sealed class RogueFoeBody : MonoBehaviour
             if (summon > 0f && (nextSummon -= step) <= 0f) { nextSummon = summon; director.Summon(transform.position, 1, false); }
             if (blink > 0f && (nextBlink -= step) <= 0f) { nextBlink = blink; director.Blink(this); }
             if (meteor > 0f && (nextMeteor -= step) <= 0f) { nextMeteor = meteor; director.Meteor(); }
-            if (trail > 0f && (nextTrail -= step) <= 0f) { nextTrail = trail; director.Cross(transform.position, Boss ? 2 : 1, 1.1f); }
+            if (trail > 0f && (nextTrail -= step) <= 0f) { nextTrail = trail; director.LayBomb(transform.position, Boss ? 3 : 2); }
             if (frost > 0f && (nextFrost -= step) <= 0f) { nextFrost = frost; director.Frost(transform.position); }
             if (shield > 0f && (nextShield -= step) <= 0f)
             {
@@ -305,7 +323,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         if (!bar) return;
         if (!Health || Health.IsDead) { Destroy(bar.gameObject); return; }
         // It moves exactly like its owner. Rounding it to whole pixels on its own made it tremble.
-        bar.position = new Vector3(transform.position.x, Mathf.Min(transform.position.y + barHeight, RogueDirector.TopEdge), 0f);
+        bar.position = new Vector3(transform.position.x, Mathf.Min(transform.position.y + barHeight, RogueDirector.TopEdge - (Armor > 0 ? 2f * Pixel : 0f)), 0f);
         if (bubble.enabled) bubble.transform.position = transform.position;
         if (shownLife == Health.life && shownArmor == Armor) return;
         shownLife = Health.life;
@@ -336,6 +354,12 @@ public sealed class RogueFoeBody : MonoBehaviour
     // The elite leaves small ones behind at the moment it falls.
     public void Fell()
     {
+        if (!paid && !called && !small && RogueDirector.Instance)
+        {
+            paid = true;
+            var balance = RogueContent.Balance;
+            RogueDirector.Instance.DropCoin(transform.position, RogueRun.GoldOf(Boss ? balance.goldBoss : Elite ? balance.goldElite : balance.goldEnemy) * (Boss || Elite ? 1 : cost));
+        }
         int pieces = tricks != null && Elite ? tricks.Whole(RogueStat.split) : 0;
         if (pieces > 0 && RogueDirector.Instance) RogueDirector.Instance.Summon(transform.position, pieces, true);
     }

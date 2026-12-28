@@ -21,9 +21,9 @@ from pathlib import Path
 BALANCE = {
     # Points buy the enemies of enemies.json. Elite rooms: helpers. Boss rooms: 0 = no helpers.
     "roomBudget": [3, 4, 3, 5, 6, 0, 7, 8, 4, 9, 10, 0, 11, 12, 6, 13, 14, 0],
-    "hpScale": [1.0, 1.0, 1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.9, 2.0, 2.1, 2.4, 2.6, 2.8, 3.0, 3.2, 3.4],
-    "eliteHp": [60, 130, 220],
-    "bossHp": [100, 190, 280],
+    "hpScale": [1.0, 1.0, 1.05, 1.2, 1.35, 1.5, 1.9, 2.2, 2.4, 2.8, 3.1, 3.4, 4.2, 4.7, 5.2, 5.8, 6.4, 7.0],
+    "eliteHp": [65, 175, 340],
+    "bossHp": [120, 270, 460],
     "bossLevel": [0, 1, 2],
     "damageStep": 15,
     "sparkRoom": 5,
@@ -31,6 +31,21 @@ BALANCE = {
     "sparkBoss": 25,
     "coopHp": 45,
     "coopBudget": 35,
+    # Coins: per point of cost, for the strong ones, in a purse, in a tile; and what the shop asks (priceWorld in percent).
+    "goldEnemy": [1, 1, 1],
+    "goldElite": [8, 12, 16],
+    "goldBoss": [12, 18, 0],
+    "goldPurse": [16, 24, 32],
+    "goldTile": [1, 2, 2],
+    "goldChance": 8,
+    "priceBomb": 22,
+    "priceDamage": 14,
+    "priceHeart": 18,
+    "priceSkill": 16,
+    "priceEgg": 12,
+    "priceBasic": 12,
+    "priceRelic": [16, 24, 34],
+    "priceWorld": [100, 150, 200],
 }
 
 # ---------------------------------------------------------------- player side (assumptions)
@@ -40,6 +55,8 @@ DODGE = {"elite": [0.8, 0.75, 0.7], "boss": [0.6, 0.5, 0.42]}   # share of good 
 NOVELTY = 0.30                       # extra danger of a room never seen, halved at each visit
 BASE_CYCLE = 3.4                     # seconds between bombs of a one-bomb player
 WALK = 5.0                           # seconds per room without fighting
+BLOCKS = 32                          # soft blocks of a room, and the share a player breaks and picks up
+BROKEN = 0.45
 REFUSE = 0.10                        # chance to refuse a prize (goals on screen ask for it)
 # (start skill, ceiling, rooms of practice to close 63% of the gap)
 PROFILES = {"weak": (0.60, 1.9, 75), "average": (1.00, 3.2, 60), "expert": (1.80, 5.0, 45)}
@@ -47,12 +64,12 @@ PROFILES = {"weak": (0.60, 1.9, 75), "average": (1.00, 3.2, 60), "expert": (1.80
 SPECIALS = ["power", "pierce", "control", "rubber", "magnet", "search"]
 PLAYER_KEYS = set("""damage fire bombs speed hearts fuse armorBreak eliteDamage bossDamage chain crit opener lastStand
 close far burn chill moved solo mounted shield revive healRooms luck rerolls choices sparks thorns startBomb startRelic
-startEgg kick punch glove line blockPass bombPass fullFire""".split())
+startEgg gold startGold interest discount kick punch glove line blockPass bombPass fullFire""".split())
 WORLD_KEYS = set("enemyHp enemySpeed enemyCount enemyArmor hiddenDoors noHearts dark".split())
 FOE_KEYS = set("hp armor speed regen split bombTrail summon shieldPhase rage blink meteor frost".split())
 COUNTERS = set("""runs deaths wins rooms best kills elites bosses armorBreaks fusions maxLevel chain flawless curses
 relics hearts refused sparks movedKills critKills coopRooms""".split())
-PLAIN = set("damage fire bombs speed hearts armorBreak eliteDamage bossDamage crit luck sparks choices revive".split())
+PLAIN = set("damage fire bombs speed hearts armorBreak eliteDamage bossDamage crit luck sparks choices revive gold interest discount".split())
 ROOT = Path(__file__).resolve().parents[2] / "Assets/Resources/Roguelike"
 
 
@@ -116,6 +133,7 @@ def check(content):
 class Player:
     def __init__(self, rng, content, profile, meta=True):
         self.rng, self.content, self.meta = rng, content, meta
+        self.hero = None    # Always this character, for --characters
         self.low, self.high, self.tau = PROFILES[profile]
         self.count = dict.fromkeys(COUNTERS, 0)
         self.visits = [0] * 19
@@ -156,11 +174,13 @@ class Player:
         self.special, self.fused, self.egg, self.revived = {}, False, False, 0
         c["runs"] += 1
         if self.meta:
-            self.add(rng.choice([i for i in self.content["characters"] if ("characters", i["id"]) in self.open])["fx"])
+            chosen = rng.choice([i for i in self.content["characters"] if ("characters", i["id"]) in self.open])
+            self.add((self.hero or chosen)["fx"])
             for u in self.content["upgrades"]:
                 for _ in range(self.levels.get(u["id"], 0)):
                     self.add(u["fx"])
         self.egg = self.get("startEgg") > 0
+        self.coins, self.spent = self.get("startGold"), 0.0
         self.hearts = int(self.get("hearts"))
         if self.get("startBomb"):
             self.special[rng.choice(SPECIALS)] = 1
@@ -186,14 +206,22 @@ class Player:
             if room % 3 == 0 and not self.fused and sum(v == 3 for v in self.special.values()) == 2:
                 self.fused = True
                 c["fusions"] += 1
+            self.coins += self.get("interest")
             if self.get("healRooms") and room % int(self.get("healRooms")) == 0:
                 self.hearts += 1
             if self.meta:
                 self.unlock()       # content opened now already enters this run's pool
             if room < 18:
-                self.prize(room)
-                if room in (6, 12):
+                if room % 6 == 0:
+                    self.gift(room)     # what the door of the rival promised, and then the deals
                     self.curse()
+                else:
+                    self.prize(room)
+                if room % 6 == 5:       # the quiet room: the shop, or one free item
+                    if self.coins >= self.price("relic", 2) and rng.random() < 0.85:
+                        self.buy(room)
+                    else:
+                        self.gift(room)
             room += 1
         won = room > 18
         c["wins"] += won
@@ -202,6 +230,7 @@ class Player:
         if self.meta:
             self.unlock()
         self.shop()
+        self.wallet = self.coins + self.spent
         return min(room, 18), won, self.fresh, earned
 
     def get(self, key):
@@ -245,6 +274,7 @@ class Player:
             foes.append(rng.choice([e for e in pool if e["cost"] <= max(budget, 1)]))
             budget -= foes[-1]["cost"]
         foes += [rng.choice(pool) for _ in range(int(self.get("enemyCount")))]
+        paying = foes
         foes = [(e["hp"] * scale, e["armor"]) for e in foes]
         breaker = 1 + self.get("armorBreak") / 100
         armored = 0
@@ -293,6 +323,9 @@ class Player:
                 self.revived += 1
             else:
                 return False
+        found = sum(e["cost"] for e in paying) * BALANCE["goldEnemy"][world] + BLOCKS * BROKEN * BALANCE["goldChance"] / 100 * BALANCE["goldTile"][world]
+        found += BALANCE["goldElite" if kind == "elite" else "goldBoss"][world] if kind else 0
+        self.earn(found)
         kills = len(foes) + (kind != "")
         c["kills"] += kills
         c["armorBreaks"] += armored
@@ -317,36 +350,69 @@ class Player:
         self.count["relics"] += 1
         return True
 
-    def prize(self, room):
+    def earn(self, coins):
+        self.coins += coins * max(0.0, 1 + self.get("gold") / 100)
+
+    def price(self, what, rarity=1, world=0):
+        base = BALANCE["priceRelic"][rarity - 1] if what == "relic" else BALANCE["price" + {"special": "Bomb", "damage": "Damage", "hearts": "Heart", "egg": "Egg"}.get(what, "Basic")]
+        return max(1, round(base * BALANCE["priceWorld"][world] / 100 * (1 - self.get("discount") / 100)))
+
+    def buy(self, room):
+        """The stock of the shop: two relics, a bomb, gunpowder, a heart and something small. Need first, then value."""
+        world, rng = (room - 1) // 6, self.rng
+        stock = [("relic", rng.choices([1, 2, 3], (6, 3, 1))[0]), ("relic", rng.choices([1, 2, 3], (6, 3, 1))[0]), ("special", 1), ("damage", 1),
+                 (rng.choice(["bombs", "fire", "speed", "egg"]), 1)]
+        if not self.get("noHearts"):
+            stock.append(("hearts", 1))
+        taste = {"hearts": 9 if self.hearts < 1 else 5, "relic": 6, "special": 5.5, "damage": 5, "bombs": 4, "egg": 0 if self.egg else 4, "fire": 3, "speed": 2}
+        for what, rarity in sorted(stock, key=lambda s: -taste[s[0]] - rng.uniform(0, 2)):
+            cost = self.price(what, rarity, world)
+            if cost <= self.coins and self.receive(what):
+                self.coins -= cost
+                self.spent += cost
+
+    def gift(self, room):
+        self.prize(room, free=True)
+
+    def prize(self, room, free=False):
         rng = self.rng
-        if rng.random() < REFUSE:
+        if not free and rng.random() < REFUSE:
             self.count["refused"] += 1
             return
         if room == 1:
             self.add({rng.choice(["bombs", "bombs", "fire", "speed"]): 1})
             return
         weights = {"bombs": 3, "fire": 3, "speed": 2, "damage": 3, "relic": 4, "special": 3, "hearts": 1.6, "egg": 1.2}
+        if not free and room % 6 not in (0, 2, 5):    # no purse on the doors to the elite and the rival, nor in the free room
+            weights["purse"] = 1.5
         if self.get("noHearts"):
             weights["hearts"] = 0
         doors = rng.choices(list(weights), list(weights.values()), k=3)
         taste = {"hearts": 7 if self.hearts < 1 else 4, "relic": 6, "special": 5, "damage": 5, "bombs": 4,
-                 "egg": 5 if not self.egg else 0, "fire": 3, "speed": 2}
+                 "egg": 5 if not self.egg else 0, "fire": 3, "speed": 2, "purse": 4}
         pick = doors[0] if self.get("hiddenDoors") else max(doors, key=lambda d: taste[d] + rng.uniform(0, 4))
-        if room % 3 == 0 or pick == "relic":            # elite and boss always pay a relic when one is unlocked
-            if self.relic():
-                return
-            pick = "damage"
+        if room % 6 == 3 and not free:                  # an elite always pays a relic when one is unlocked
+            pick = "relic"
+        if not self.receive(pick, room):
+            self.receive("damage")
+
+    def receive(self, pick, room=1):
+        rng = self.rng
+        if pick == "relic":
+            return self.relic()
+        if pick == "purse":
+            self.earn(BALANCE["goldPurse"][(room - 1) // 6])
+            return True
         if pick == "special":
             options = [s for s in self.special if self.special[s] < 3]
             if len(self.special) < 2:
                 options = options + [rng.choice([s for s in SPECIALS if s not in self.special])]
             if not options:
-                pick = "damage"
-            else:
-                chosen = rng.choice(options)
-                self.special[chosen] = self.special.get(chosen, 0) + 1
-                self.count["maxLevel"] += self.special[chosen] == 3
-                return
+                return False
+            chosen = rng.choice(options)
+            self.special[chosen] = self.special.get(chosen, 0) + 1
+            self.count["maxLevel"] += self.special[chosen] == 3
+            return True
         if pick == "hearts":
             self.hearts += 1
             self.count["hearts"] += 1
@@ -354,6 +420,7 @@ class Player:
             self.egg = True
         else:
             self.add({pick: BALANCE["damageStep"] if pick == "damage" else 1})
+        return True
 
     def curse(self):
         for kind in ("boon", "bane"):
@@ -394,6 +461,27 @@ def report(content, profile, players, runs, seed, meta=True):
     return ok
 
 
+def characters(content, players, seed, runs=8):
+    """The same average player with every character, everything open: nobody should be far from the middle."""
+    rows = []
+    for hero in content["characters"]:
+        far, wins, coins = [], 0, []
+        for p in range(players):
+            player = Player(random.Random(f"{seed}/hero/{p}"), content, "average")
+            player.open = {(g, i["id"]) for g in content for i in content[g]}
+            player.hero, player.count["rooms"] = hero, 40
+            for _ in range(runs):
+                room, won, _, _ = player.run()
+                far.append(room)
+                wins += won
+                coins.append(player.coins + player.spent)
+        rows.append((st.mean(far), 100 * wins / len(far), hero["id"], hero["effects"], st.mean(coins)))
+    middle = st.mean(r[0] for r in rows)
+    print(f"\n== characters: mean room {middle:.1f}")
+    for far, wins, name, effects, coins in sorted(rows, reverse=True):
+        print(f"{name:20}{far:>5.1f} {far - middle:>+5.1f} {wins:>4.0f}% {coins:>5.0f} coins  {effects}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--players", type=int, default=2000)
@@ -402,6 +490,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write-balance", action="store_true")
     parser.add_argument("--ablate", action="store_true")
+    parser.add_argument("--characters", action="store_true", help="compare the characters")
     args = parser.parse_args()
     if args.runs < 10:
         parser.error("--runs must be 10 or more")
@@ -409,7 +498,9 @@ def main():
         (ROOT / "balance.json").write_text(json.dumps(BALANCE, indent=1) + "\n", encoding="utf-8", newline="\n")
     content = load()
     ok = check(content)
-    if not args.check:
+    if args.characters:
+        characters(content, args.players, args.seed)
+    elif not args.check:
         for profile in PROFILES:
             passed = report(content, profile, args.players, args.runs, args.seed)
             ok &= passed or profile != "average"

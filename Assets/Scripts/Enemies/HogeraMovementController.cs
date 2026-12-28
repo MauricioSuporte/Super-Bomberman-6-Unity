@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// A junction-turning Hogera that releases four Mini Hogerás after its death
-/// animation has completed.
+/// A junction-turning Hogera that releases four Mini Hogerás after the core
+/// destruction has played.
 /// </summary>
 public class HogeraMovementController : JunctionTurningEnemyMovementController
 {
@@ -28,11 +28,11 @@ public class HogeraMovementController : JunctionTurningEnemyMovementController
     /// </summary>
     protected virtual int MiniHogeraCount => miniHogeraCount;
 
-    /// <summary>
-    /// Most Hogerás release their children after the death visual. Enemies
-    /// that need an immediate split can opt in while retaining that visual.
-    /// </summary>
-    protected virtual bool SpawnMiniHogerasImmediatelyOnDeath => false;
+    private int SpawnCount => Mathf.Max(1, MiniHogeraCount);
+
+    public override bool SplitsOnDeath => miniHogeraPrefab != null;
+
+    protected override float GetDeathAnimationDuration() => SplitsOnDeath ? SplitDeathSeconds : base.GetDeathAnimationDuration();
 
     protected override void Die()
     {
@@ -45,8 +45,10 @@ public class HogeraMovementController : JunctionTurningEnemyMovementController
         deathTile.y = Mathf.Round(deathTile.y / tileSize) * tileSize;
         hasDeathTile = true;
 
-        if (SpawnMiniHogerasImmediatelyOnDeath)
-            SpawnMiniHogeras();
+        // Counted before this one is gone, so the stage does not end between the two.
+        GameManager gameManager = FrameObjectCache<GameManager>.Any();
+        if (SplitsOnDeath && gameManager != null)
+            gameManager.NotifyEnemySpawned(SpawnCount);
 
         base.Die();
     }
@@ -58,7 +60,7 @@ public class HogeraMovementController : JunctionTurningEnemyMovementController
         base.OnDeathAnimationEnded();
     }
 
-    protected void SpawnMiniHogeras()
+    private void SpawnMiniHogeras()
     {
         if (spawnedMiniHogeras || miniHogeraPrefab == null)
             return;
@@ -68,16 +70,14 @@ public class HogeraMovementController : JunctionTurningEnemyMovementController
             ? new Vector3(deathTile.x, deathTile.y, transform.position.z)
             : transform.position;
 
-        int spawnCount = Mathf.Max(1, MiniHogeraCount);
-        for (int i = 0; i < spawnCount; i++)
+        for (int i = 0; i < SpawnCount; i++)
         {
             GameObject miniHogera = Instantiate(miniHogeraPrefab, spawnPosition, Quaternion.identity);
+            if (miniHogera.TryGetComponent(out CharacterHealth miniHealth))
+                miniHealth.StartTemporaryInvulnerability(SplitSafeSeconds);
+
             if (miniHogera.TryGetComponent(out MiniHogeraMovementController movement))
                 movement.SetSpawnDirection(MiniHogeraSpawnDirections[i % MiniHogeraSpawnDirections.Length]);
         }
-
-        GameManager gameManager = FrameObjectCache<GameManager>.Any();
-        if (gameManager != null)
-            gameManager.NotifyEnemySpawned(spawnCount);
     }
 }

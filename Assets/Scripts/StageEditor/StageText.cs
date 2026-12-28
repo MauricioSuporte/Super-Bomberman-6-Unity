@@ -410,6 +410,8 @@ public static class StageText
         ["QuicksandInfo"] = ("Slowly drags whoever stands on it. Drag to draw the flow.", "Arrasta devagar quem está em cima. Arraste para desenhar o fluxo.", "Arrastra despacio a quien esté encima. Arrastra para dibujar el flujo.", "上にいる人をゆっくり流します。ドラッグで流れを描けます。"),
         ["Spring"] = ("SPRING", "MOLA", "MUELLE", "ばね"),
         ["SpringInfo"] = ("Throws players to a free spot nearby, over blocks and walls.", "Joga os jogadores para uma casa livre por perto, por cima de tudo.", "Lanza a los jugadores a una casilla libre cercana, por encima de todo.", "近くの空いたマスへ、ブロックや壁を越えて跳ばします。"),
+        ["Springboard"] = ("SPRINGBOARD", "TRAMPOLIM", "TRAMPOLÍN", "ジャンプ台"),
+        ["SpringboardInfo"] = ("Hold a direction to jump: 4 tiles sideways, 5 up or down.", "Segure uma direção para pular: 4 casas para os lados, 5 para cima ou para baixo.", "Mantén una dirección para saltar: 4 casillas a los lados, 5 arriba o abajo.", "押している方向へジャンプ。横に4マス、縦に5マス。"),
         ["PortalBlue"] = ("BLUE PORTAL", "PORTAL AZUL", "PORTAL AZUL", "青ワープ"),
         ["PortalBlueInfo"] = ("Leads to the next portal of the same color. Place two or more.", "Leva ao próximo portal da mesma cor. Coloque dois ou mais.", "Lleva al siguiente portal del mismo color. Pon dos o más.", "同じ色の次のワープへ。2つ以上置いてください。"),
         ["PortalRed"] = ("RED PORTAL", "PORTAL VERMELHO", "PORTAL ROJO", "赤ワープ"),

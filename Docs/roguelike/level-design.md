@@ -49,7 +49,7 @@ e é isso que deixa plantar e fugir em qualquer lugar. As arenas do modo batalha
 
 | Mundo | Pergunta que ele faz | Mecanismos | Como a sala mata |
 |---|---|---|---|
-| 1 Floresta | "Quem vê quem?" | copas, molas, pedras que o fogo empurra, chão de fogo máximo, chuva e vento | falta de atenção: inimigo leve sob a copa, bomba levada pelo vento |
+| 1 Floresta | "Quem vê quem?" | copas, trampolins, pedras que o fogo empurra, chão de fogo máximo, chuva e vento | falta de atenção: inimigo leve sob a copa, bomba levada pelo vento |
 | 2 Fogo | "O que mais vai explodir junto?" | pólvora, dinamite, bloco explosivo, esteira, vulcão, caldeira, grade | ganância: a reação em cadeia volta para quem acendeu |
 | 3 Gelo | "Esse caminho ainda existe na volta?" | gelo fino, iglu, pinguim, choque, ímã, fenda e pedra | plano curto: o atalho gasto, a porta elétrica fechada |
 

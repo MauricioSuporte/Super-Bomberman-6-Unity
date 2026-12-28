@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// A Hogera-derived Baloon that turns toward the closest nearby player and
-/// releases two Mini Baloons after its complete death animation.
+/// releases two Mini Baloons after its core is destroyed.
 /// </summary>
 public sealed class BigBaloonMovementController : HogeraMovementController
 {
@@ -15,7 +15,6 @@ public sealed class BigBaloonMovementController : HogeraMovementController
     protected override void Awake()
     {
         base.Awake();
-        waitForFullDeathAnimation = true;
 
         if (playerLayerMask.value == 0)
             playerLayerMask = LayerMask.GetMask("Player");

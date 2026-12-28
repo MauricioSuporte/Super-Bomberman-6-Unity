@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// A Hogera-derived Telpio that pursues nearby players, crosses destructible
-/// blocks, and releases two Mini Telpios after its complete death animation.
+/// blocks, and releases two Mini Telpios after its core is destroyed.
 /// </summary>
 public sealed class BigTelpioMovementController : HogeraMovementController
 {
@@ -20,7 +20,6 @@ public sealed class BigTelpioMovementController : HogeraMovementController
     protected override void Awake()
     {
         base.Awake();
-        waitForFullDeathAnimation = true;
 
         if (playerLayerMask.value == 0)
             playerLayerMask = LayerMask.GetMask("Player");

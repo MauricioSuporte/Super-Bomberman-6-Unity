@@ -39,6 +39,9 @@ public static class RoguePlayCheck
         string Value(string name, string other) => Array.IndexOf(args, name) is var i && i >= 0 && i + 1 < args.Length ? args[i + 1] : other;
         SessionState.SetString(Folder, Value("-rogueFolder", ""));
         SessionState.SetString("RoguePlayCheck.rooms", Value("-rogueRooms", ""));
+        // Only a part of the way, for a tour: the first and the last room, from 0.
+        SessionState.SetInt("RoguePlayCheck.from", int.Parse(Value("-rogueFrom", "0")));
+        SessionState.SetInt("RoguePlayCheck.to", int.Parse(Value("-rogueTo", "17")));
         SessionState.SetInt("RoguePlayCheck.hearts", int.Parse(Value("-rogueHearts", "0")));
         SessionState.SetInt("RoguePlayCheck.seed", int.Parse(Value("-rogueSeed", "20261227")));
         Open(Value("-rogueMode", "tour"), int.Parse(Value("-roguePlayers", "1")), int.Parse(Value("-rogueRuns", "1")), true);
@@ -74,7 +77,7 @@ public static class RoguePlayCheck
         Application.runInBackground = true;
         Application.logMessageReceived += Listen;
         steps.Clear();
-        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "tiles" ? TilesRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "polish" ? PolishRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
         EditorApplication.update += Step;
     }
 
@@ -241,8 +244,8 @@ public static class RoguePlayCheck
         Prepare(1, (RogueBombs.Kind.Pierce, 3), (RogueBombs.Kind.Power, 3));
         var first = Drop(0);
         var second = Drop(12);
-        Check("one power each, in the order they came", first.Rogue.Has(RogueBombs.Kind.Pierce) && !first.Rogue.Has(RogueBombs.Kind.Power)
-            && second.Rogue.Has(RogueBombs.Kind.Power) && !second.Rogue.Has(RogueBombs.Kind.Pierce) ? 1 : 0, 1, 1);
+        Check("the kind of one bomb goes first", first.Rogue.Has(RogueBombs.Kind.Power) && !first.Rogue.Has(RogueBombs.Kind.Pierce)
+            && second.Rogue.Has(RogueBombs.Kind.Pierce) && !second.Rogue.Has(RogueBombs.Kind.Power) ? 1 : 0, 1, 1);
         yield return Burn();
 
         // A bomb that hunts goes off by itself, also when the control bomb is carried as well.
@@ -272,6 +275,257 @@ public static class RoguePlayCheck
         Check("never two on one tile", places.Count, count, count);
         yield return Burn();
         Check("fused reach", reached, 12, 12);
+    }
+
+    // Turning beside a pillar has to work as well for somebody who sold their speed as for anybody else.
+    static IEnumerator CornersRoutine()
+    {
+        yield return 1.5f;
+        RogueRun.Begin(Team(1), 20261227);
+        RogueRun.Load();
+        yield return Until(Ready, 25f, "room");
+        yield return 1f;
+        foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) foe.gameObject.SetActive(false);
+        var body = RogueDirector.Body(1);
+        var walker = body.GetComponent<MovementController>();
+        var game = Game;
+        Vector3Int Tile(int x, int y) => game.destructibleTilemap.WorldToCell(BattleArenaLayout.CellCenter(x, y));
+        UnityEngine.Tilemaps.TileBase wall = null;
+        for (int x = 1; x < CustomStage.Width; x += 2) wall = wall ? wall : game.indestructibleTilemap.GetTile(Tile(x, 5));
+        for (int y = 0; y < CustomStage.Height; y++)
+        for (int x = 0; x < CustomStage.Width; x++)
+        {
+            game.destructibleTilemap.SetTile(Tile(x, y), null);
+            game.indestructibleTilemap.SetTile(Tile(x, y), x % 2 == 1 && y % 2 == 1 ? wall : null);
+        }
+        yield return 0.3f;
+        foreach (int level in new[] { 3, 1, 0, -1 })
+        {
+            walker.TryAddSpeedUp(PlayerPersistentStats.BaseSpeedNormal + (level - 1) * PlayerPersistentStats.SpeedStep - walker.SpeedInternal);
+            var line = new List<string>();
+            int turned = 0, tries = 0;
+            foreach (var from in new[] { PlayerAction.MoveRight, PlayerAction.MoveLeft })
+            for (int step = -7; step <= 7; step++)
+            {
+                if (step == 0) continue;
+                // It walks along the lane first, so the turn begins as in a game.
+                float offset = step * 0.125f;
+                Vector2 place = (Vector2)BattleArenaLayout.CellCenter(5, 2) + Vector2.right * offset;
+                body.transform.position = place;
+                body.GetComponent<Rigidbody2D>().position = place;
+                walker.ApplyDirectionFromVector(from == PlayerAction.MoveRight ? Vector2.right : Vector2.left);
+                PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.MoveDown, true);
+                float began = Time.time;
+                while (Time.time < began + 1.2f && body.transform.position.y > place.y - 0.6f) yield return null;
+                bool good = body.transform.position.y <= place.y - 0.6f;
+                PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.MoveDown, false);
+                tries++;
+                if (good) turned++;
+                line.Add(good ? $"{offset:0.##}:{Time.time - began:0.00}s" : $"{offset:0.##}:NO");
+                yield return 0.05f;
+            }
+            Judge($"speed {level} turns at every place", turned == tries, $"{turned}/{tries} {string.Join(" ", line)}");
+        }
+    }
+
+    // ----- Small promises: the hub, safe starts, springs, bounces, doors, the gift of a duel and the end -----
+
+    static object Secret(object owner, string name) => owner.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).GetValue(owner);
+    static object Ask(object owner, string method, params object[] values) => owner.GetType().GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(owner, values);
+
+    static IEnumerator PolishRoutine()
+    {
+        yield return 2f;
+        var hub = UnityEngine.Object.FindAnyObjectByType<RogueHubController>();
+        Vector2 At(int cell) => BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width);
+        bool Reads(string words)
+        {
+            foreach (var label in UnityEngine.Object.FindObjectsByType<TMPro.TextMeshProUGUI>()) if (label.text == words && label.gameObject.activeInHierarchy) return true;
+            return false;
+        }
+        RogueRun.Own.wallet = 987;
+        yield return 0.2f;
+        Judge("the lobby follows the sparks", Reads("987"));
+        Ask(hub, "OpenWorkshop");
+        yield return 0.3f;
+        RogueRun.Own.wallet = 654;
+        yield return Press(PlayerAction.ActionB);
+        yield return 0.4f;
+        Judge("what was spent shows in the lobby", Reads("654") && !Reads("987"));
+        Ask(hub, "OpenCharacters", 1);
+        yield return 0.4f;
+        Shot("characters");
+        yield return 0.3f;
+        yield return Press(PlayerAction.ActionB);
+        yield return 0.2f;
+        Ask(hub, "OpenCollection", 0);
+        yield return 0.4f;
+        Shot("relics");
+        yield return 0.3f;
+        yield return Press(PlayerAction.ActionL);
+        yield return 0.3f;
+        Judge("L goes to the page before", Reads(RogueText.Get("FastestWin")));
+        yield return Press(PlayerAction.ActionR);
+        yield return Press(PlayerAction.ActionR);
+        yield return 0.3f;
+        Shot("curses");
+        yield return 0.3f;
+
+        // A room with springs.
+        RogueRun.Begin(Team(1), seed);
+        Prefer();
+        RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Special });
+        yield return Until(() => Ready() && RogueDirector.Instance.Fighting, 25f, "room");
+        yield return 0.1f;
+        var body = RogueDirector.Body(1);
+        var health = body.GetComponent<CharacterHealth>();
+        Judge("nobody gets hurt in the first moment", health.IsInvulnerable);
+        yield return 2.7f;
+        Judge("and only then", !health.IsInvulnerable, RogueRun.Plan.room);
+        health.StartTemporaryInvulnerability(300f);
+        var target = RogueFoeBody.All[0];
+        foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) if (foe != target) foe.gameObject.SetActive(false);
+        var springs = UnityEngine.Object.FindObjectsByType<SpringLauncher>();
+        Judge("springs of stage 2-3", springs.Length > 0 && !UnityEngine.Object.FindAnyObjectByType<BattleMode4SpringTileController>(), springs.Length.ToString());
+        foreach (var (key, way) in new[] { (PlayerAction.MoveRight, Vector2.right * 4f), (PlayerAction.MoveUp, Vector2.up * 5f) })
+        {
+            if (springs.Length == 0) break;
+            var spring = Array.Find(springs, one => RogueDirector.Inside((Vector2)one.transform.position + way) && !SolidAt((Vector2)one.transform.position + way)) ?? springs[0];
+            Vector2 from = spring.transform.position;
+            var last = Vector2.zero;
+            PlayerInputManager.Instance.SetSyntheticHeld(1, key, true);
+            body.transform.position = from; body.GetComponent<Rigidbody2D>().position = from;
+            yield return 0.35f;
+            Shot("spring" + key);
+            yield return 0.35f;
+            PlayerInputManager.Instance.SetSyntheticHeld(1, key, false);
+            yield return 1.6f;
+            last = body.transform.position;
+            Judge("the spring goes where it is told", Vector2.Distance(last, from + way) < 0.6f, $"{from} to {last}, wanted {from + way}");
+        }
+
+        // A rubber bomb hurts with every bounce.
+        target.Movement.enabled = false;
+        target.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
+        target.Health.life = 500;
+        int plate = target.Armor;
+        RogueCombat.Bounce(RogueCombat.NewBlast(1, true), target.transform.position);
+        Judge("a bounce takes half of an explosion", target.Health.life < 500 || target.Armor < plate, $"{500 - target.Health.life} of {RogueRun.BasePoints}");
+        int left = target.Health.life;
+        yield return 0.6f;
+        var build = RogueRun.Player(1);
+        build.bombs.Clear();
+        build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Rubber, level = 1 });
+        RogueRun.Changed();
+        int lane = -1; // Somewhere with room to throw.
+        for (int cell = 0; cell < CustomStage.Cells && lane < 0; cell++)
+        {
+            bool open = cell % CustomStage.Width <= CustomStage.Width - 5;
+            for (int x = 0; open && x < 5; x++) open &= !SolidAt(At(cell + x)) && !Game.destructibleTilemap.HasTile(Game.destructibleTilemap.WorldToCell(At(cell + x)));
+            if (open) lane = cell;
+        }
+        target.transform.position = At(lane + 3); target.GetComponent<Rigidbody2D>().position = At(lane + 3);
+        Move(1, lane == 0 ? CustomStage.Cells - 1 : 0);
+        body.GetComponent<BombController>().TryPlaceBombAtIgnoringInputLock(At(lane));
+        yield return 0.2f;
+        yield return Punch(new List<Bomb>(Bomb.ActiveBombs)[0]);
+        Judge("a thrown rubber bomb hurts who is below", target.Health.life < left, $"{left} to {target.Health.life}");
+
+        // The web of an elite.
+        var elder = AdventureStage.Spawn(StageFoe.Load("Despider").prefab, At(CustomStage.Cells / 2), target.transform.parent);
+        yield return 0.3f;
+        elder.GetComponent<CharacterHealth>().SetPersistentTint(new Color(1f, 0.25f, 0.2f), 0.45f);
+        yield return 0.1f;
+        DespiderWebProjectile.Launch(((AnimatedSpriteRenderer[])Secret(elder.GetComponent<DespiderMovementController>(), "webs"))[0], (AnimatedSpriteRenderer)Secret(elder.GetComponent<DespiderMovementController>(), "expand"), At(CustomStage.Width * 8 + 6), Vector2.up, 1f);
+        yield return 2.9f;
+        Shot("web");
+        bool white = true;
+        int webs = 0;
+        foreach (var part in UnityEngine.Object.FindObjectsByType<DespiderWebProjectile>())
+            foreach (var picture in part.GetComponentsInChildren<SpriteRenderer>()) { webs++; white &= picture.color == Color.white; }
+        Judge("the web stays white", white && webs > 0, webs.ToString());
+
+        // The pause and a bomb that would grow.
+        yield return Press(PlayerAction.Start);
+        yield return 0.6f;
+        Shot("pause");
+        yield return 0.3f;
+        yield return Press(PlayerAction.Start);
+        yield return Until(() => !GamePauseController.IsPaused, 3f, "pause");
+        build.rerolls = 60;
+        while (RogueRun.State.Phase == RoguePhase.Fight)
+        {
+            foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) if (foe && foe.Health && !foe.Health.IsDead) { foe.Health.StopInvulnerability(); RogueCombat.Kill(foe.Health); }
+            yield return 0.1f;
+        }
+        yield return 1.2f;
+        RogueRun.State.prizes.Clear();
+        build.bombs[0].kind = (int)RogueBombs.Kind.Search;
+        build.picked = true;
+        RogueRun.State.prizes.Add(new RogueOffer { prize = (int)RoguePrize.Special, bomb = (int)RogueBombs.Kind.Search, cell = RogueRun.Plan.reward });
+        Move(1, RogueRun.Plan.reward);
+        RogueRun.Changed();
+        yield return 0.5f;
+        Judge("the card tells what gets better", Reads(RogueText.BombDetail(RogueBombs.Kind.Search, 2)), RogueText.BombDetail(RogueBombs.Kind.Search, 2));
+        Shot("card");
+        yield return 0.3f;
+        int tries = 0;
+        var wrong = new List<string>();
+        for (int cell = 1; cell < CustomStage.Cells && tries < 40; cell += 3)
+        {
+            if (SolidAt(At(cell)) || Game.destructibleTilemap.HasTile(Game.destructibleTilemap.WorldToCell(At(cell)))) continue;
+            tries++;
+            // Something from a block lies on a place of the drawing.
+            int lie = RogueRun.Plan.doors[tries % RogueRun.Plan.doors.Length];
+            var item = UnityEngine.Object.Instantiate(AutoItemDatabase.Get(ItemType.InvincibleSuit), At(lie), Quaternion.identity);
+            Move(1, cell);
+            RogueRun.Reroll(1);
+            foreach (var door in RogueRun.State.doors)
+            {
+                float gap = Vector2.Distance(At(door.cell), At(cell));
+                bool leaves = (bool)Ask(RogueDirector.Instance, "Covered", door.cell), twice = RogueRun.State.doors.FindAll(other => other.cell == door.cell).Count > 1;
+                if (gap < 3f || leaves || twice || door.cell == lie || RogueRun.State.prizes.Exists(prize => prize.cell == door.cell)) wrong.Add($"{cell}>{door.cell}:{gap:0.0}{(leaves ? "L" : "")}{(twice ? "T" : "")}{(door.cell == lie ? "I" : "")}");
+            }
+            UnityEngine.Object.DestroyImmediate(item.gameObject);
+        }
+        Judge("the doors open away from everybody and from every item", wrong.Count == 0, $"{tries} tries {string.Join(" ", wrong)}");
+
+        // The duel.
+        RogueRun.State.room = RogueRun.RoomsPerWorld - 2;
+        RogueRun.State.stop = (int)RogueStop.Shop;
+        RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Special });
+        yield return Until(() => Ready() && RogueRun.IsBoss && RogueRun.State.Stop == RogueStop.None && RogueDirector.Body(StageBoss.PlayerId) && RogueDirector.Instance.Fighting, 25f, "rival");
+        yield return 0.3f;
+        RogueDirector.Body(1).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(300f);
+        yield return 13f;
+        Judge("nothing appears by itself in a duel", UnityEngine.Object.FindObjectsByType<ItemPickup>().Length == 0 || Secret(RogueDirector.Instance, "giftCell") == null);
+        int broken = 0;
+        for (int cell = 0; cell < CustomStage.Cells; cell++)
+        {
+            var tile = Game.destructibleTilemap.WorldToCell(At(cell));
+            if (!Game.destructibleTilemap.HasTile(tile)) continue;
+            Game.destructibleTilemap.SetTile(tile, null);
+            Game.OnDestructibleDestroyed(tile);
+            broken++;
+        }
+        yield return 0.7f;
+        int gifts = UnityEngine.Object.FindObjectsByType<ItemPickup>().Length;
+        Judge("the blocks hide one item", broken > 0 && gifts <= 1, $"{gifts} item in {broken} blocks");
+        RogueDirector.Instance.Summon(Vector3.zero, 2, false);
+        yield return 0.5f;
+        Shot("duel");
+        yield return 0.3f;
+        RogueRun.Fail();
+        yield return 0.3f;
+        var places = new Dictionary<Transform, Vector3>();
+        foreach (var enemy in UnityEngine.Object.FindObjectsByType<EnemyMovementController>()) if (enemy.gameObject.layer == LayerMask.NameToLayer("Enemy")) places.Add(enemy.transform, enemy.transform.position);
+        yield return 1f;
+        bool still = places.Count > 0;
+        foreach (var pair in places) still &= !pair.Key || Vector2.Distance(pair.Key.position, pair.Value) < 0.05f;
+        Judge("the enemies stand still in the end", still, places.Count.ToString());
+        yield return 1f;
+        Shot("end");
+        yield return 0.5f;
     }
 
     static IEnumerator Punch(Bomb bomb)
@@ -422,7 +676,7 @@ public static class RoguePlayCheck
             if (Time.time > began + shot) { Shot($"rival{shot:00}"); shot += 10f; }
         }
         Judge("the first rival attacks", planted.Count >= 8, $"{planted.Count} bombs in 45 s, {harmful} close to the player");
-        Judge("two items came", items.Count >= 2, items.Count.ToString());
+        Judge("one item came", items.Count == 1, items.Count.ToString());
         Judge("the search bomb goes after the rival", chased);
         RogueRun.Leave();
         yield return 2f;
@@ -583,6 +837,98 @@ public static class RoguePlayCheck
         Shot("endless-hub-records");
         yield return 0.5f;
         Judge("nothing stays behind", !EndlessRun.Active && !AdventureSession.Active);
+    }
+
+    // ----- Every menu, for the pictures of Discord -----
+
+    static IEnumerator MenusRoutine()
+    {
+        SaveSystem.SetLanguage(GameLanguage.English);
+        yield return 1f;
+        foreach (string menu in new[] { "SaveFileMenu", "WorldMap", "SkinSelect", "BattleModeMenu", "OnlineLobby", "Achievements", "ControlsMenu" })
+        {
+            SceneManager.LoadScene(menu);
+            yield return Until(() => SceneManager.GetActiveScene().name == menu, 15f, menu);
+            for (int i = 0; i < 3; i++) { yield return 1.5f; Shot($"{menu}{i}"); }
+            yield return 0.3f;
+        }
+    }
+
+    // ----- The rocket penguin of stage 3-5 and the one of the stage creator -----
+
+    static IEnumerator PenguinRoutine()
+    {
+        yield return 1f;
+        EndlessRun.Begin(Team(1), 20261227);
+        var stage = AdventureSession.Stage;
+        stage.ground = stage.wall = stage.block = stage.frame = "22";
+        var pieces = new string(CustomStage.Empty, CustomStage.Cells).ToCharArray();
+        pieces[7 * CustomStage.Width + 6] = StageGimmick.Penguin;
+        stage.gimmicks = new string(pieces);
+        stage.blockCells = stage.wallCells = new string(CustomStage.Empty, CustomStage.Cells);
+        stage.effects = stage.boss = 0;
+        AdventureSession.OpenQuickRoom(stage, 0, 1, "Endless");
+        EndlessRun.Load();
+        yield return Until(() => EndlessDirector.Instance && EndlessDirector.Instance.Fighting && DebugItems.Body(1), 25f, "penguin");
+        foreach (var foe in UnityEngine.Object.FindObjectsByType<EnemyMovementController>()) foe.speed = 0f;
+        DebugItems.Body(1).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(120f);
+        var seen = Watch("creator", one => one.name == "Penguin", one => one.name == "Smoke");
+        while (seen.MoveNext()) yield return seen.Current;
+        EndlessRun.Leave();
+        yield return Until(() => SceneManager.GetActiveScene().name == EndlessRun.HubScene, 15f, "hub");
+        yield return 0.5f;
+
+        SceneManager.LoadScene("Stage_3-5");
+        yield return Until(() => SceneManager.GetActiveScene().name == "Stage_3-5" && UnityEngine.Object.FindAnyObjectByType<PlayerIdentity>(), 25f, "3-5");
+        yield return 1f;
+        var launcher = UnityEngine.Object.FindAnyObjectByType<StageAssets.RocketPenguinController>();
+        var hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        yield return Until(() => typeof(StageAssets.RocketPenguinController).GetField("roomBounds", hidden).GetValue(launcher) is Collider2D room && room, 5f, "room");
+        var bounds = ((Collider2D)typeof(StageAssets.RocketPenguinController).GetField("roomBounds", hidden).GetValue(launcher)).bounds;
+        foreach (var other in UnityEngine.Object.FindObjectsByType<StageAssets.RocketPenguinController>()) if (other != launcher) other.enabled = false;
+        var player = UnityEngine.Object.FindAnyObjectByType<PlayerIdentity>();
+        player.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(120f);
+        player.transform.position = new Vector3(Mathf.Round(bounds.center.x), Mathf.Round(bounds.center.y), 0f);
+        yield return 1.5f;
+        typeof(StageAssets.RocketPenguinController).GetField("waitRemaining", hidden).SetValue(launcher, 0f);
+        foreach (var part in Camera.main.GetComponents<MonoBehaviour>()) if (part.GetType().Name.Contains("Camera") && part is not UnityEngine.Rendering.Universal.UniversalAdditionalCameraData) part.enabled = false;
+        Camera.main.transform.position = launcher.transform.position + new Vector3(0f, 2f, -10f);
+        seen = Watch("stage", one => one.name.StartsWith("RocketPenguin") && one.transform.IsChildOf(launcher.transform), one => one.name.StartsWith("RockedAscendShadow") && one.transform.IsChildOf(launcher.transform));
+        while (seen.MoveNext()) yield return seen.Current;
+    }
+
+    // Writes how long each pose lasts and how far each puff moves, until the penguin stands again.
+    static IEnumerator Watch(string name, Predicate<SpriteRenderer> penguin, Predicate<SpriteRenderer> smoke)
+    {
+        SpriteRenderer Find(Predicate<SpriteRenderer> which) => Array.Find(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(), one => one.enabled && which(one));
+        yield return Until(() => Find(penguin), 15f, name);
+        var first = Find(penguin).sprite;
+        yield return Until(() => Find(penguin) && Find(penguin).sprite != first, 20f, name + " shot");
+        var poses = new List<(string pose, float at)>();
+        var puffs = new List<(SpriteRenderer body, float from, float to, float top, float bottom)>();
+        float start = Time.time;
+        int shots = 0;
+        while (Time.time < start + 3f)
+        {
+            var body = Find(penguin);
+            if (body && (poses.Count == 0 || poses[^1].pose != body.sprite.name)) { poses.Add((body.sprite.name, Time.time - start)); Shot($"{name}-pose{poses.Count}"); }
+            bool any = false;
+            foreach (var one in UnityEngine.Object.FindObjectsByType<SpriteRenderer>())
+            {
+                if (!one.enabled || !smoke(one)) continue;
+                any = true;
+                var at = one.transform.position;
+                int known = puffs.FindLastIndex(puff => puff.body == one);
+                if (known < 0 || at.y > puffs[known].bottom + 0.01f) puffs.Add((one, Time.time - start, Time.time - start, at.y, at.y));
+                else puffs[known] = (one, puffs[known].from, Time.time - start, puffs[known].top, at.y);
+            }
+            if (any && shots < 40) Shot($"{name}-smoke{shots++:00}");
+            yield return 0f;
+        }
+        for (int i = 0; i < poses.Count; i++) Say($"{name} {poses[i].pose} at {poses[i].at:0.00} for {(i + 1 < poses.Count ? poses[i + 1].at - poses[i].at : 0f):0.00}");
+        foreach (var puff in puffs) Say($"{name} puff {puff.from:0.00}-{puff.to:0.00} y {puff.top:0.00} sinks {puff.top - puff.bottom:0.00}");
+        Judge(name + ": five poses", poses.Count == 5, poses.Count.ToString());
+        Judge(name + ": puffs stay and sink a little", puffs.Count > 2 && puffs.TrueForAll(puff => puff.top - puff.bottom < 0.3f), puffs.Count.ToString());
     }
 
     // ----- The tiles of the castle, with one block that breaks -----
@@ -829,7 +1175,8 @@ public static class RoguePlayCheck
         Shot("hub");
         yield return 0.3f;
         // A tour of chosen rooms is about the rooms.
-        if (SessionState.GetString("RoguePlayCheck.rooms", "").Length == 0)
+        int from = SessionState.GetInt("RoguePlayCheck.from", 0), to = SessionState.GetInt("RoguePlayCheck.to", 17);
+        if (from == 0 && SessionState.GetString("RoguePlayCheck.rooms", "").Length == 0)
         foreach (var (method, argument) in new (string, object)[] { ("OpenCharacters", 1), ("OpenWorkshop", null), ("OpenCollection", 0), ("OpenCollection", 1), ("OpenCollection", 2), ("OpenCollection", 3) })
         {
             foreach (var language in new[] { GameLanguage.English, GameLanguage.Japanese, GameLanguage.Spanish, GameLanguage.PortugueseBr })
@@ -843,11 +1190,18 @@ public static class RoguePlayCheck
         }
         Prefer();
         RogueRun.Begin(Team(players), seed);
-        RogueRun.Load();
-        for (int room = 0; room < RogueRun.Rooms; room++)
+        if (from == 0) RogueRun.Load();
+        else
+        {
+            RogueRun.State.room = from - 1;
+            RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Special });
+        }
+        for (int room = from; room <= to; room++)
         {
             int now = room;
-            yield return Until(() => Ready() && RogueRun.State.room == now, 25f, "room " + room);
+            yield return Until(() => Ready() && (RogueRun.State.Stop != RogueStop.None || RogueRun.State.room == now), 25f, "room " + room);
+            if (RogueRun.State.Stop != RogueStop.None) yield return StopRoutine(players);
+            yield return Until(() => Ready() && RogueRun.State.room == now && RogueRun.State.Stop == RogueStop.None, 25f, "room after the stop " + room);
             yield return RogueRun.IsBoss ? 1.6f : 0.7f;
             Say($"room {room + 1} {RogueRun.Plan.room} foes {RogueFoeBody.All.Count} mods {string.Join(",", RogueRun.State.modifiers)}");
             foreach (int id in Team(players)) if (RogueDirector.Body(id) is { } safe && safe) safe.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
@@ -931,16 +1285,20 @@ public static class RoguePlayCheck
             yield return 0.7f;
             Shot($"room{room + 1:00}prize");
             yield return 0.3f;
+            // After a rival: the prize of its door, then the deals.
+            for (int round = 0; round < 2 && RogueRun.State.doors.Count == 0 || round == 0; round++)
             foreach (int id in Team(players))
             {
+                if (round > 0) yield return 0.8f;
                 var prizes = RogueRun.State.prizes;
                 if (prizes.Count == 0) break;
+                if (round > 0 && id == 1) { Judge("the deals follow the prize of the rival", prizes[0].Prize == RoguePrize.Curse); Shot($"room{room + 1:00}deals"); yield return 0.3f; }
                 var offer = prizes[(room + id) % prizes.Count];
                 // Nobody takes a relic twice.
                 if (RogueRun.Player(id).relics.Contains(offer.item)) offer = prizes.Find(other => !RogueRun.Player(id).relics.Contains(other.item)) ?? offer;
                 Move(id, offer.cell);
                 if (id == 1) { yield return 0.25f; }
-                yield return Until(() => RogueRun.Player(id).picked, 5f, "prize");
+                yield return Until(() => RogueRun.Player(id).picked || !RogueRun.State.prizes.Contains(offer), 5f, "prize");
             }
             Say("  build " + JsonUtility.ToJson(RogueRun.Player(1)));
             yield return Until(() => RogueRun.State.doors.Count > 0, 5f, "doors");
@@ -950,6 +1308,12 @@ public static class RoguePlayCheck
             int door = RogueRun.State.doors.FindIndex(offer => offer.Prize is RoguePrize.Egg);
             if (door < 0) door = RogueRun.State.doors.FindIndex(offer => offer.Prize is RoguePrize.Special);
             if (door < 0) door = room % RogueRun.State.doors.Count;
+            // The shop first and last, a free item in between.
+            if (RogueRun.Place == RogueRun.RoomsPerWorld - 1)
+            {
+                Judge("one door leads to the shop, the others to an item", RogueRun.State.doors.FindAll(offer => offer.Stop == RogueStop.Shop).Count == 1 && RogueRun.State.doors.TrueForAll(offer => offer.stop != 0));
+                door = RogueRun.State.doors.FindIndex(offer => (offer.Stop == RogueStop.Shop) == (RogueRun.World != 2));
+            }
             int cell = RogueRun.State.doors[door].cell;
             Prefer();
             foreach (int id in Team(players)) Move(id, cell);
@@ -963,6 +1327,58 @@ public static class RoguePlayCheck
         yield return 1.5f;
         Shot("hub2");
         yield return 0.5f;
+    }
+
+    // The quiet room before a rival: what is sold is paid, what is too dear stays, and the doors lead on.
+    static IEnumerator StopRoutine(int players)
+    {
+        var state = RogueRun.State;
+        bool shop = state.Stop == RogueStop.Shop;
+        yield return 1f;
+        Say($"stop {state.Stop} {RogueRun.Plan.room} prizes {string.Join(", ", state.prizes.ConvertAll(offer => $"{offer.Prize} {offer.item} {offer.price}"))} coins {RogueRun.Player(1).gold:0.0}");
+        Judge("nobody fights here and the doors are open", state.Phase == RoguePhase.Prize && RogueFoeBody.All.Count == 0 && state.doors.Count > 0 && state.doors.TrueForAll(door => door.stop == 0));
+        Judge("there is something to take", state.prizes.Count >= (shop ? RogueRun.StockSize : 1) && state.prizes.TrueForAll(offer => offer.price > 0 == shop));
+        Shot($"stop{RogueRun.World}");
+        yield return 0.3f;
+        if (shop)
+        {
+            var me = RogueRun.Player(1);
+            float kept = me.gold;
+            var offer = state.prizes.Find(one => one.Prize == RoguePrize.Damage);
+            int before = me.damage, many = state.prizes.Count;
+            me.gold = offer.price - 1;
+            Move(1, offer.cell);
+            yield return 0.6f;
+            Judge("too few coins buy nothing", state.prizes.Contains(offer) && me.damage == before && me.Coins == offer.price - 1);
+            RogueDirector.Body(1).GetComponent<BombController>().SpawnExplosionCrossForEffect(BattleArenaLayout.CellCenter(offer.cell % CustomStage.Width, offer.cell / CustomStage.Width), 2, false);
+            yield return 0.7f;
+            Judge("fire does not touch the stock", state.prizes.Count == many);
+            me.gold = offer.price + 1;
+            yield return 0.4f;
+            Judge("enough coins buy it at once", !state.prizes.Contains(offer) && me.damage == before + 1 && me.Coins == 1, $"damage {before} -> {me.damage}, coins {me.Coins}");
+            me.gold = kept;
+            foreach (var other in state.prizes.ToArray())
+                if (other.Prize != RoguePrize.Egg && RogueRun.CanBuy(1, other, RogueDirector.Body(1)))
+                {
+                    Move(1, other.cell);
+                    yield return 0.4f;
+                    Say($"  bought {other.Prize} {other.item} for {other.price}, left {me.Coins}");
+                }
+            Shot($"stop{RogueRun.World}after");
+            yield return 0.3f;
+        }
+        else
+        {
+            foreach (int id in Team(players))
+            {
+                if (state.prizes.Count == 0) break;
+                var offer = state.prizes[id % state.prizes.Count];
+                Move(id, offer.cell);
+                yield return Until(() => RogueRun.Player(id).picked, 5f, "free item");
+            }
+        }
+        int cell = state.doors[0].cell;
+        foreach (int id in Team(players)) Move(id, cell);
     }
 
     // -rogueRooms a,b,c: these come first wherever they fit, because all the others count as already seen.
@@ -1033,9 +1449,9 @@ public static class RoguePlayCheck
                 if (RogueRun.State.Phase is RoguePhase.Lost or RoguePhase.Won) break;
                 if (!Ready()) continue;
                 Time.timeScale = GamePauseController.IsPaused ? 0f : Speed;
-                if (room != RogueRun.State.room)
+                if (room != RogueRun.State.room + RogueRun.State.stop * 100)
                 {
-                    room = RogueRun.State.room;
+                    room = RogueRun.State.room + RogueRun.State.stop * 100;
                     yield return 0.5f; // The curtain is still opening.
                     began = Time.time;
                     life = 0f;
@@ -1143,7 +1559,8 @@ public static class RoguePlayCheck
         {
             var state = RogueRun.State;
             var build = RogueRun.Player(id);
-            int goal = state.prizes.Count > 0 && !build.picked ? state.prizes[id % state.prizes.Count].cell : state.doors.Count > 0 ? Best(state.doors).cell : here;
+            var wanted = state.Stop == RogueStop.Shop ? state.prizes.Find(offer => RogueRun.CanBuy(id, offer, body)) : state.prizes.Count > 0 && !build.picked ? state.prizes[id % state.prizes.Count] : null;
+            int goal = wanted != null ? wanted.cell : state.doors.Count > 0 ? Best(state.doors).cell : here;
             target = FirstStep(cell => cell == goal, cell => !fire[cell] && (cell == goal || !state.doors.Exists(door => door.cell == cell)), out _);
         }
         else if (fire[here] || near[here])

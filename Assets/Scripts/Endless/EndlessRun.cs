@@ -290,6 +290,23 @@ public static class QuickRooms
     // Where the water reaches, from the middle of the tile. Louies are taller.
     public const float Knees = -0.08f, MountKnees = 0.05f;
 
+    // The game is over: the enemies and the machines of the arena stand still behind the result.
+    // Every peer has its own machines. The enemies move only where the game is decided.
+    static GameManager rested;
+
+    public static void Rest()
+    {
+        if (NetSync.ShouldSimulateLocally)
+            foreach (var enemy in FrameObjectCache<EnemyMovementController>.Active())
+                if (enemy && enemy.enabled && enemy.gameObject.layer == LayerMask.NameToLayer("Enemy")) enemy.Rest();
+        if (rested && rested == GameManager.Instance) return;
+        rested = GameManager.Instance;
+        CustomArena.Rest();
+        if (!NetSync.ShouldSimulateLocally) return;
+        foreach (var bomber in FrameObjectCache<MovementController>.Active())
+            if (bomber && AdventureSession.IsBoss(bomber.PlayerId) && !bomber.isDead) bomber.SetInputLocked(true, true);
+    }
+
     public static void Wade(EnemyMovementController enemy)
     {
         if (!Swamp || enemy.TryGetComponent<PlayerWaterSubmersionEffect>(out _)) return;

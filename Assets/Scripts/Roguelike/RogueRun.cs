@@ -4,8 +4,9 @@ using Assets.Scripts.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public enum RoguePrize { None, Basics, Bomb, Fire, Speed, Damage, Heart, Egg, Relic, Special, Skill, Sparks, Curse }
+public enum RoguePrize { None, Basics, Bomb, Fire, Speed, Damage, Heart, Egg, Relic, Special, Skill, Sparks, Curse, Coins }
 public enum RoguePhase { Fight, Prize, Lost, Won }
+public enum RogueStop { None, Shop, Gift } // The quiet room between room 5 and the rival.
 
 [Serializable] public sealed class RogueOwnedBomb { public int kind, level; }
 
@@ -14,12 +15,14 @@ public enum RoguePhase { Fight, Prize, Lost, Won }
 public sealed class RoguePlayer
 {
     public int id, damage, shield, revives, rerolls, healSteps;
+    public float gold; // A coin counts for everybody, but each one pays from their own purse.
     public string character = "Bomberman";
     public bool passive, fused, picked, ready;
     public List<RogueOwnedBomb> bombs = new();
     public List<string> relics = new(), boons = new(), banes = new();
     public int door = -1;
     [NonSerialized] public RogueStats stats;
+    public int Coins => Mathf.FloorToInt(gold + 0.001f);
 
     public RogueOwnedBomb Bomb(RogueBombs.Kind kind) => bombs.Find(owned => owned.kind == (int)kind);
 }
@@ -28,16 +31,19 @@ public sealed class RoguePlayer
 public sealed class RogueOffer
 {
     public int prize, cell, bomb;
+    public int price; // Only in the shop.
+    public int stop;  // A door to the shop or to the free item.
     public string item = "", second = ""; // A relic, or the good and the bad side of a curse.
     public bool danger, rare;
     public RoguePrize Prize => (RoguePrize)prize;
+    public RogueStop Stop => (RogueStop)stop;
 }
 
 // The state that every peer reads. The one who decides the game writes it and sends it whole.
 [Serializable]
 public sealed class RogueState
 {
-    public int seed, room, phase, prize, sparks, revision, more;
+    public int seed, room, phase, prize, sparks, revision, more, stop;
     public bool danger, extraPick, leaving; // Leaving: somebody already went through a door.
     public float seconds, doorTimer;
     public string plan = "", boss = "", owner = "";
@@ -47,6 +53,7 @@ public sealed class RogueState
     public RogueTally tally = new();
     public RoguePhase Phase => (RoguePhase)phase;
     public RoguePrize Prize => (RoguePrize)prize;
+    public RogueStop Stop => (RogueStop)stop;
 }
 
 // A run of the roguelike mode: three worlds of six rooms, one life, and what the players became on the way.
@@ -116,6 +123,7 @@ public static class RogueRun
             var stats = Stats(id);
             build.revives = stats.Whole(RogueStat.revive);
             build.rerolls = stats.Whole(RogueStat.rerolls);
+            build.gold = stats[RogueStat.startGold];
             Equip(build, saved);
             for (int i = 0; i < stats.Whole(RogueStat.startRelic); i++) if (DrawRelics(dice, 1, 0) is { Count: > 0 } found) Take(build, found[0], null); // The bodies of the last run are still around.
             if (stats.Has(RogueStat.startBomb)) RogueBombs.Give(build, RogueBombs.All[dice.Next(RogueBombs.All.Length)]);
@@ -165,12 +173,14 @@ public static class RogueRun
     static void Open()
     {
         var sum = WorldStats;
-        Plan = RogueRooms.Build(State.seed, State.room, State.danger, State.players.Count, sum.Whole(RogueStat.enemyCount), sum.Has(RogueStat.dark), State.recent);
+        bool calm = State.Stop != RogueStop.None;
+        Plan = calm ? RogueRooms.BuildStop(State.seed, State.room, State.Stop, State.players.Count)
+            : RogueRooms.Build(State.seed, State.room, State.danger, State.players.Count, sum.Whole(RogueStat.enemyCount), sum.Has(RogueStat.dark), State.recent);
         if (Plan == null) { Leave(); return; }
         State.plan = Plan.room;
-        State.recent.Add(Plan.room);
+        if (!calm) State.recent.Add(Plan.room);
         if (State.recent.Count > 12) State.recent.RemoveAt(0);
-        State.phase = (int)RoguePhase.Fight;
+        State.phase = (int)(calm ? RoguePhase.Prize : RoguePhase.Fight);
         State.prizes.Clear();
         State.doors.Clear();
         State.doorTimer = 0f;
@@ -183,6 +193,9 @@ public static class RogueRun
             build.picked = build.ready = false;
             build.door = -1;
         }
+        // Nobody waits here: what there is to take and the doors are in place from the first moment.
+        if (State.Stop == RogueStop.Shop) Stock();
+        else if (calm) OfferPrize(State.Prize);
         AdventureSession.OpenRogueRoom(Plan.stage, State.room);
     }
 
@@ -206,8 +219,8 @@ public static class RogueRun
     internal static StageSong SongNamed(string name) => Find(name);
     static StageSong Find(string name) => songs.TryGetValue(name, out var found) && found ? found : songs[name] = Resources.Load<StageSong>("Roguelike/" + name);
     public static StageSong HubSong => Find("Song");
-    // One song for each world and one for the rivals at the end.
-    public static StageSong Song => Find(IsBoss ? "SongBoss" : "SongWorld" + World);
+    // One song for each world and one for the rivals at the end. The shop and the free item have the quiet one of the hub.
+    public static StageSong Song => State.Stop != RogueStop.None ? HubSong : Find(IsBoss ? "SongBoss" : "SongWorld" + World);
 
     // Leaving through a door. The players were already saved by the stage.
     public static void NextRoom(RogueOffer door)
@@ -217,7 +230,9 @@ public static class RogueRun
             var saved = PlayerPersistentStats.Get(build.id);
             saved.Life = Mathf.Max(1, saved.Life); // Who fell gets up in the next room.
         }
-        State.room++;
+        // The quiet room belongs to the place before it. Only a fight counts as one more.
+        State.stop = door.stop;
+        if (door.stop == 0) State.room++;
         State.prize = door.prize;
         State.danger = door.danger;
         State.extraPick = State.leaving = false;
@@ -270,7 +285,7 @@ public static class RogueRun
         {
             if (world != null) return world;
             world = new RogueStats();
-            foreach (RogueStat stat in new[] { RogueStat.enemyHp, RogueStat.enemySpeed, RogueStat.enemyCount, RogueStat.enemyArmor, RogueStat.hiddenDoors, RogueStat.noHearts, RogueStat.dark })
+            foreach (RogueStat stat in new[] { RogueStat.enemyHp, RogueStat.enemySpeed, RogueStat.enemyCount, RogueStat.enemyArmor, RogueStat.hiddenDoors, RogueStat.noHearts, RogueStat.dark, RogueStat.discount })
             {
                 float most = 0f, least = 0f;
                 foreach (var build in State.players)
@@ -342,6 +357,7 @@ public static class RogueRun
             tax = Mathf.Min(tax, Stats(build.id)[RogueStat.sparks]);
         }
         Earn((Balance.sparkRoom + State.room / 3 + (IsBoss ? Balance.sparkBoss : IsElite ? Balance.sparkElite : 0)) * (State.danger ? 1.5f : 1f) * Mathf.Max(0.25f, 1f + (bonus + tax) / 100f));
+        foreach (var build in State.players) build.gold += Stats(build.id)[RogueStat.interest];
         if (IsElite) State.tally.elites++;
         if (IsBoss) State.tally.bosses++;
         State.more = 0;
@@ -350,14 +366,90 @@ public static class RogueRun
                 if (RogueBombs.Evolve(build, State.tally)) State.more = 1;
         if (State.room == Rooms - 1)
         {
+            // The last rival has nothing to give but what stays after the run.
+            if (State.Prize == RoguePrize.Sparks) Earn(Balance.sparkRoom * 4f);
             State.phase = (int)RoguePhase.Won;
             State.tally.wins = 1;
             Changed();
             return;
         }
-        if (IsBoss) OfferCurses();
-        else OfferPrize(State.Prize);
+        // A rival leaves what its door promised. The deals come after it, and the doors after them.
+        OfferPrize(State.Prize, !IsBoss);
         Changed();
+    }
+
+    // ----- Coins and the shop -----
+
+    public static void AddGold(float value)
+    {
+        foreach (var build in State.players) build.gold += value * Mathf.Max(0f, 1f + Stats(build.id)[RogueStat.gold] / 100f);
+        Changed();
+    }
+
+    public static int GoldOf(int[] list) => RogueBalance.At(list, World - 1);
+
+    public static int Price(RoguePrize prize, int rarity = 1)
+    {
+        int price = prize switch
+        {
+            RoguePrize.Relic => RogueBalance.At(Balance.priceRelic, rarity - 1), RoguePrize.Special => Balance.priceBomb, RoguePrize.Damage => Balance.priceDamage,
+            RoguePrize.Heart => Balance.priceHeart, RoguePrize.Skill => Balance.priceSkill, RoguePrize.Egg => Balance.priceEgg, _ => Balance.priceBasic
+        };
+        return Mathf.Clamp(Mathf.RoundToInt(price * RogueBalance.At(Balance.priceWorld, World - 1) / 100f * (1f - WorldStats[RogueStat.discount] / 100f)), 1, 999);
+    }
+
+    public const int StockSize = 6;
+
+    // Something for every purse. A bigger group finds more on the floor, because what is sold is gone.
+    static void Stock()
+    {
+        State.prizes.Clear();
+        var dice = RogueRooms.Dice(State.seed, State.room, 2061);
+        void Sell(RoguePrize prize, string item = "", int bomb = 0)
+        {
+            Offer(prize, item, bomb);
+            State.prizes[^1].price = Price(prize, RogueContent.Find(RogueContent.Relics, item)?.rarity ?? 1);
+        }
+        int extra = State.players.Count - 1;
+        foreach (string relic in DrawRelics(dice, 2 + (extra + 1) / 2, Luck())) Sell(RoguePrize.Relic, relic);
+        var kinds = Array.FindAll(RogueBombs.All, kind => State.players.Exists(build => !build.fused && RogueBombs.Wants(build, kind)));
+        if (kinds.Length > 0) Sell(RoguePrize.Special, "", (int)kinds[dice.Next(kinds.Length)]);
+        Sell(RoguePrize.Damage);
+        bool hearts = !WorldStats.Has(RogueStat.noHearts);
+        if (hearts) Sell(RoguePrize.Heart);
+        if (extra > 0) Sell(hearts ? RoguePrize.Heart : RoguePrize.Damage);
+        var small = new List<(RoguePrize prize, int bomb)> { (RoguePrize.Bomb, 0), (RoguePrize.Fire, 0), (RoguePrize.Speed, 0), (RoguePrize.Egg, 0) };
+        small.RemoveAll(entry => State.players.TrueForAll(build => Full(build.id, entry.prize)));
+        int skill = dice.Next(skillItems.Length);
+        if (!State.players.TrueForAll(build => HasSkill(build.id, skill))) small.Add((RoguePrize.Skill, skill));
+        while (small.Count > 0 && State.prizes.Count < StockSize + extra)
+        {
+            int pick = dice.Next(small.Count);
+            Sell(small[pick].prize, "", small[pick].bomb);
+            small.RemoveAt(pick);
+        }
+        // One long row in front of the counter, and the rest of a big stock in a second one.
+        for (int i = 0; i < State.prizes.Count; i++)
+        {
+            int row = i / StockSize, many = Mathf.Min(StockSize, State.prizes.Count - row * StockSize);
+            State.prizes[i].cell = Plan.reward + row * 2 * CustomStage.Width + (i % StockSize) * 2 - (many - 1);
+        }
+        OpenDoors(dice);
+    }
+
+    // Nobody pays for something they can not use.
+    public static bool CanBuy(int playerId, RogueOffer offer, GameObject body)
+    {
+        var build = Player(playerId);
+        if (build == null || build.Coins < offer.price) return false;
+        return offer.Prize switch
+        {
+            RoguePrize.Relic => !build.relics.Contains(offer.item),
+            RoguePrize.Special => !build.fused && RogueBombs.Wants(build, (RogueBombs.Kind)offer.bomb),
+            RoguePrize.Skill => !HasSkill(playerId, offer.bomb),
+            RoguePrize.Egg => !(body && RogueDirector.Mounted(playerId) && body.TryGetComponent<MountEggQueue>(out var eggs) && eggs.IsFull),
+            _ => !Full(playerId, offer.Prize)
+        };
     }
 
     static void Earn(float sparks)
@@ -373,10 +465,10 @@ public static class RogueRun
     static void Offer(RoguePrize prize, string item = "", int bomb = 0, bool rare = false, string second = "") =>
         State.prizes.Add(new RogueOffer { prize = (int)prize, item = item, bomb = bomb, rare = rare, second = second });
 
-    static void OfferPrize(RoguePrize prize)
+    static void OfferPrize(RoguePrize prize, bool doors = true)
     {
         State.prizes.Clear();
-        var dice = RogueRooms.Dice(State.seed, State.room, 21 + State.revision % 7);
+        var dice = RogueRooms.Dice(State.seed, State.room, 21 + State.revision % 7 + State.stop * 1000);
         bool rare = State.danger;
         switch (prize)
         {
@@ -410,7 +502,7 @@ public static class RogueRun
                 break;
         }
         Spread(State.prizes);
-        OpenDoors(dice);
+        if (doors) OpenDoors(dice);
     }
 
     public static int Skills => skillItems.Length;
@@ -459,6 +551,12 @@ public static class RogueRun
         int middle = Plan?.reward ?? -1;
         if (middle < 0) middle = CustomStage.Cells / 2;
         int[] shifts = list.Count switch { 1 => new[] { 0 }, 2 => new[] { -1, 1 }, 3 => new[] { -2, 0, 2 }, 4 => new[] { -3, -1, 1, 3 }, _ => new[] { -4, -2, 0, 2, 4 } };
+        // The quiet room keeps a whole row free, and nobody is inside while it is made.
+        if (State.Stop != RogueStop.None)
+        {
+            for (int i = 0; i < list.Count; i++) list[i].cell = middle + shifts[Mathf.Min(i, shifts.Length - 1)];
+            return;
+        }
         // A touch takes a prize, so none may stand in the way of another one.
         var used = new HashSet<int>();
         for (int i = 0; i < list.Count; i++) list[i].cell = RogueDirector.OpenCell(middle, shifts[Mathf.Min(i, shifts.Length - 1)], used, apart: true);
@@ -468,10 +566,12 @@ public static class RogueRun
     {
         State.doors.Clear();
         var sum = WorldStats;
-        int next = State.room + 1, nextPlace = next % RoomsPerWorld + 1;
+        // Before the rival there is a quiet room: the shop, or one free item. Its doors lead to the rival.
+        bool toStop = State.Stop == RogueStop.None && Place == RoomsPerWorld - 1;
+        int next = State.room + 1, nextPlace = toStop ? 0 : next % RoomsPerWorld + 1;
         var pool = new List<(RoguePrize prize, int weight)>
         {
-            (RoguePrize.Damage, 18), (RoguePrize.Bomb, 13), (RoguePrize.Fire, 13), (RoguePrize.Speed, 9), (RoguePrize.Egg, 7), (RoguePrize.Skill, 8), (RoguePrize.Sparks, 6)
+            (RoguePrize.Damage, 18), (RoguePrize.Bomb, 13), (RoguePrize.Fire, 13), (RoguePrize.Speed, 9), (RoguePrize.Egg, 7), (RoguePrize.Skill, 8), (RoguePrize.Coins, 7)
         };
         if (!sum.Has(RogueStat.noHearts)) pool.Add((RoguePrize.Heart, 7 + State.room / 6 * 2));
         if (DrawRelics(new System.Random(1), 1, 0f).Count > 0) pool.Add((RoguePrize.Relic, 17));
@@ -480,8 +580,11 @@ public static class RogueRun
         // Whoever finished every number has no use for more of it.
         pool.RemoveAll(entry => State.players.TrueForAll(build => Full(build.id, entry.prize)));
         // The hard rooms promise something better.
-        if (nextPlace is EliteRoom or RoomsPerWorld) pool.RemoveAll(entry => entry.prize is RoguePrize.Speed or RoguePrize.Sparks);
-        int count = Mathf.Min(Plan != null && Plan.doors.Length > 0 ? Plan.doors.Length : 3, pool.Count, dice.Next(3) == 0 ? 2 : 3);
+        if (nextPlace is EliteRoom or RoomsPerWorld) pool.RemoveAll(entry => entry.prize is RoguePrize.Speed or RoguePrize.Coins);
+        // Who does not go shopping gets something to use, not something to spend.
+        if (toStop) pool.RemoveAll(entry => entry.prize == RoguePrize.Coins);
+        if (next == Rooms - 1 && !toStop) pool = new List<(RoguePrize prize, int weight)> { (RoguePrize.Sparks, 1) };
+        int count = Mathf.Min(Plan != null && Plan.doors.Length > 0 ? Plan.doors.Length : 3, pool.Count, toStop || dice.Next(3) == 0 ? 2 : 3);
         for (int i = 0; i < count; i++)
         {
             int total = 0;
@@ -490,21 +593,20 @@ public static class RogueRun
             while (pick < pool.Count - 1 && (roll -= pool[pick].weight) >= 0) pick++;
             // The first doors of a run always show a special bomb. It is what makes this mode different.
             if (i == 0 && State.room == 0 && wantsBomb) pick = pool.FindIndex(entry => entry.prize == RoguePrize.Special);
-            State.doors.Add(new RogueOffer { prize = (int)pool[pick].prize });
+            State.doors.Add(new RogueOffer { prize = (int)pool[pick].prize, stop = (int)(toStop ? RogueStop.Gift : RogueStop.None) });
             pool.RemoveAt(pick);
         }
+        if (toStop) State.doors.Insert(dice.Next(State.doors.Count + 1), new RogueOffer { stop = (int)RogueStop.Shop });
         // A skull on the door: a harder room with a better prize. Never two, so there is always a safe way.
-        if (State.room > 2 && State.doors.Count > 1 && nextPlace is not (EliteRoom or RoomsPerWorld) && dice.Next(100) < 45)
+        if (!toStop && State.room > 2 && State.doors.Count > 1 && nextPlace is not (EliteRoom or RoomsPerWorld) && dice.Next(100) < 45)
         {
             // An egg or a skill cannot be worth double, so a skull there would lie.
-            var better = State.doors.FindAll(door => door.Prize is not (RoguePrize.Egg or RoguePrize.Skill));
+            var better = State.doors.FindAll(door => door.Prize is not (RoguePrize.Egg or RoguePrize.Skill or RoguePrize.Sparks));
             if (better.Count > 0) better[dice.Next(better.Count)].danger = true;
         }
-        var cells = new List<int>(Plan?.doors ?? Array.Empty<int>());
         var used = new HashSet<int>();
         foreach (var offer in State.prizes) used.Add(offer.cell);
-        for (int i = 0; i < State.doors.Count; i++)
-            State.doors[i].cell = i < cells.Count ? cells[i] : RogueDirector.OpenCell(CustomStage.Width / 2, i * 3 - 3, used);
+        RogueDirector.PlaceDoors(State.doors, Plan?.doors ?? Array.Empty<int>(), used);
         // Curtains for who bargained their sight away.
         if (sum.Has(RogueStat.hiddenDoors)) foreach (var door in State.doors) door.rare = true;
         foreach (var build in State.players) build.door = -1;
@@ -526,7 +628,9 @@ public static class RogueRun
     public static bool Pick(int playerId, RogueOffer offer, GameObject body)
     {
         var build = Player(playerId);
-        if (build == null || build.picked || State.Phase != RoguePhase.Prize || !State.prizes.Contains(offer)) return false;
+        if (build == null || build.picked && offer.price == 0 || State.Phase != RoguePhase.Prize || !State.prizes.Contains(offer)) return false;
+        if (offer.price > 0 && !CanBuy(playerId, offer, body)) return false;
+        bool grew = offer.Prize == RoguePrize.Special && (build.Bomb((RogueBombs.Kind)offer.bomb) != null || build.bombs.Count >= RogueBombs.MaxKinds);
         int times = offer.rare ? 2 : 1;
         switch (offer.Prize)
         {
@@ -544,11 +648,13 @@ public static class RogueRun
                 Own.Discover("curse", offer.item);
                 State.tally.curses++;
                 build.stats = null;
-                ApplyFlat(build, body, Side(offer.item)?.effects);
-                ApplyFlat(build, body, Side(offer.second)?.effects);
+                // Only the voice of the curse, whatever it brings.
+                ApplyFlat(build, body, Side(offer.item)?.effects, true);
+                ApplyFlat(build, body, Side(offer.second)?.effects, true);
                 break;
             case RoguePrize.Damage: build.damage += times; break;
             case RoguePrize.Sparks: Earn(Balance.sparkRoom * 4f * times); break;
+            case RoguePrize.Coins: build.gold += GoldOf(Balance.goldPurse) * times * Mathf.Max(0f, 1f + Stats(playerId)[RogueStat.gold] / 100f); break;
             case RoguePrize.Skill: RogueDirector.Give(body, SkillItem(offer.bomb)); break;
             case RoguePrize.Egg: RogueDirector.Give(body, ItemType.RandomLouieEgg); break;
             default:
@@ -556,23 +662,36 @@ public static class RogueRun
                 if (offer.Prize == RoguePrize.Heart) State.tally.hearts += times;
                 break;
         }
+        RogueDirector.Sound(body, offer, grew);
+        if (offer.price > 0)
+        {
+            build.gold -= offer.price;
+            State.prizes.Remove(offer);
+            Changed();
+            return true;
+        }
         build.picked = true;
         Changed();
-        if (State.players.TrueForAll(other => other.picked || !RogueDirector.Alive(other.id)))
-        {
-            bool curse = offer.Prize == RoguePrize.Curse;
-            State.prizes.Clear();
-            if (curse) OpenDoors(RogueRooms.Dice(State.seed, State.room, 41));
-        }
+        if (State.players.TrueForAll(other => other.picked || !RogueDirector.Alive(other.id))) Settle();
         return true;
+    }
+
+    // Everybody has what they wanted. After a rival the deals follow, and then the doors.
+    static void Settle()
+    {
+        bool deals = State.prizes.Exists(offer => offer.Prize == RoguePrize.Curse);
+        State.prizes.Clear();
+        if (State.doors.Count > 0) return;
+        if (!IsBoss || deals) { OpenDoors(RogueRooms.Dice(State.seed, State.room, 41)); return; }
+        foreach (var build in State.players) build.picked = false;
+        OfferCurses();
     }
 
     // Friends who can not decide do not hold the others for ever.
     public static void CloseDeals()
     {
         if (State.Phase != RoguePhase.Prize || State.doors.Count > 0) return;
-        State.prizes.Clear();
-        OpenDoors(RogueRooms.Dice(State.seed, State.room, 41));
+        Settle();
         Changed();
     }
 
@@ -587,7 +706,7 @@ public static class RogueRun
         build.stats = null;
         State.tally.relics++;
         Own.Discover("relic", relic);
-        ApplyFlat(build, body, RogueContent.Find(RogueContent.Relics, relic)?.effects);
+        ApplyFlat(build, body, RogueContent.Find(RogueContent.Relics, relic)?.effects, true); // Its fanfare says it all.
     }
 
     // The debug menu hands out relics and curses one side at a time.
@@ -599,7 +718,7 @@ public static class RogueRun
     }
 
     // Things that change the player at once instead of being read when they matter.
-    static void ApplyFlat(RoguePlayer build, GameObject body, string effects)
+    static void ApplyFlat(RoguePlayer build, GameObject body, string effects, bool quiet = false)
     {
         foreach (var (stat, value) in RogueStats.Read(effects))
         {
@@ -613,7 +732,7 @@ public static class RogueRun
             foreach (var (given, value) in RogueStats.Read(effects))
                 if (given == stat && value > 0f)
                 {
-                    if (body) RogueDirector.Give(body, item);
+                    if (body) RogueDirector.Give(body, item, quiet);
                     else PlayerPersistentStats.Take(PlayerPersistentStats.Get(build.id), item);
                 }
     }
@@ -631,6 +750,7 @@ public static class RogueRun
 
     public static void Refused()
     {
+        if (State.Stop == RogueStop.Shop) return;
         foreach (var build in State.players) if (!build.picked && State.prizes.Count > 0) { State.tally.refused++; break; }
     }
 

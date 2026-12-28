@@ -59,23 +59,6 @@ def spark(k):
 
 
 def main():
-    # The room is won: four quick steps up and one that stays. Each room of the world starts one step higher.
-    for world in range(3):
-        for place in range(5):
-            s = Sound(1.5)
-            for i, up in enumerate((0, 1, 2, 4)):
-                s.add(i * .075, spark(note(world, place + up) + 12), .75, (-.3, .3, -.2, .2)[i]); s.add(i * .075, pluck(note(world, place + up)), .5)
-            top = [note(world, place + 5), note(world, place + 7)]
-            for k in top: s.add(.32, bell(k + 12), .7, .2 if k == top[0] else -.2)
-            s.add(.32, brass([note(world, place), *top], .55), .8).add(.32, kick(), .4).add(.38, crash() * .5, .25)
-            s.save(f"Clear {world + 1}-{place + 1}")
-    # A rival is down: the same steps, wider, and home in a major chord.
-    s = Sound(3.4)
-    for i, k in enumerate((60, 63, 67, 72, 75, 79)): s.add(i * .085, spark(k + 12), .7, .4 * (-1) ** i)
-    s.add(.52, brass([56, 63, 68, 72], .42), 1).add(.52, kick(), .7).add(.94, brass([58, 65, 70, 74], .42), 1).add(.94, kick(), .7)
-    s.add(1.36, brass([60, 64, 67, 72, 76, 79], 1.3, 3400), 1.1).add(1.36, kick(), .9).add(1.36, crash(), .7)
-    for i, k in enumerate((84, 88, 91, 96, 91, 96)): s.add(1.42 + i * .11, bell(k), .4, .5 * (-1) ** i)
-    s.save("Clear Boss")
     for key in range(4):
         # Doors: three knocks of light, one for each door as it pops up.
         s = Sound(1.15)
@@ -86,6 +69,14 @@ def main():
         s = Sound(.95)
         s.add(0, sweep(350, 6500, .42, 2), .5).add(.02, spark(note(key, 3) + 12), .5, -.2).add(.11, spark(note(key, 5) + 12), .6, .2).add(.2, spark(note(key, 8) + 12), .7).add(.3, kick(), .55)
         s.save(f"Enter {key + 1}")
+        # An artefact, the best thing of a room: a treasure opens, a harp runs up and the band stands on a bright major chord.
+        root = KEYS[key][0]
+        s = Sound(2.7); s.add(0, sweep(300, 9000, .5, 2.2), .42).add(0, kick(), .5).add(0, bell(root + 12), .35)
+        for i, up in enumerate((0, 4, 7, 12, 16, 19, 24)): s.add(.03 + i * .055, spark(root + up + 12), .5, .5 * (-1) ** i)
+        s.add(.46, brass([root - 5, root, root + 5, root + 9], .2, 3000), .9).add(.46, kick(), .7)
+        s.add(.68, brass([root - 12, root, root + 4, root + 7, root + 12, root + 16], 1.35, 3800), 1.15).add(.68, kick(), 1).add(.68, crash(), .65)
+        for i, up in enumerate((24, 28, 31, 36, 31, 36, 40, 43)): s.add(.74 + i * .095, bell(root + up), .42, .6 * (-1) ** i)
+        s.save(f"Relic {key + 1}")
     t = np.arange(int(.5 * RATE)) / RATE
     # Armor: glass and metal, with a bright end.
     s = Sound(.7); metal = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((1870, 16), (2710, 19), (3490, 24), (4630, 30)))
@@ -101,14 +92,12 @@ def main():
     s.add(.55, kick(), 1).add(.55, crash(), .7).add(.55, brass([60, 67, 72, 76], 1.0, 3400), 1)
     for i, k in enumerate((84, 88, 91, 96)): s.add(.6 + i * .08, bell(k), .5, .4 * (-1) ** i)
     s.save("Fusion")
-    # An artefact: a soft knock, then a small bright figure that opens.
-    s = Sound(1.3); s.add(0, kick(), .35).add(0, sweep(900, 7000, .3), .22)
-    for i, k in enumerate((76, 83, 88, 95)): s.add(.06 + i * .075, spark(k), .6, .35 * (-1) ** i)
-    s.add(.42, bell(100), .3).add(.42, brass([64, 71, 76], .55, 2600), .5); s.save("Relic")
-    # A curse: something good on top and something wrong under it.
-    s = Sound(1.7); s.add(0, sweep(5000, 260, .6, .8), .5).add(.05, brass([40, 46, 52], .5, 1300), 1).add(.05, kick(), .9)
-    for i, k in enumerate((87, 81, 84, 78)): s.add(.12 + i * .1, spark(k), .42, .5 * (-1) ** i)
-    s.add(.62, brass([39, 45, 51, 54], .75, 1100), 1.1).add(.62, kick(), 1).add(.66, bell(69), .3); s.save("Curse")
+    # A bomb grows: a fuse that hisses, five quick steps up, a pop, and the last note rings on.
+    s = Sound(1.25); s.add(0, sweep(1500, 9000, .34, 2.4), .3)
+    for i, k in enumerate((67, 71, 74, 79, 83)): s.add(i * .06, spark(k + 12), .6, .3 * (-1) ** i).add(i * .06, pluck(k), .5)
+    s.add(.32, kick(), .9).add(.32, brass([67, 74, 79, 83, 86], .42, 3600), .85).add(.32, bell(98), .5).add(.42, bell(103), .3); s.save("LevelUp")
+    # A coin: two bright steps, the second one rings.
+    s = Sound(.5); s.add(0, bell(83), .7).add(0, pluck(83), .4).add(.06, bell(88), 1).add(.06, pluck(88), .5); s.save("Coin", wet=.05, peak=.6)
     # The end of a run, twice. The bad one still looks up at the end: there is always another run.
     s = Sound(2.6)
     for i, k in enumerate((67, 63, 60, 55)): s.add(i * .2, spark(k + 12), .7, .2 * (-1) ** i)

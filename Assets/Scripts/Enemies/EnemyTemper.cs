@@ -6,6 +6,8 @@ public static class EnemyTemper
     // As fast as on the hard level of the Normal Game.
     public const float Speed = 1.5f;
     public static float Pace => EndlessRun.Active ? EndlessRun.Pace : Speed;
+    // The flies of the first world come over the walls, so in a run they keep the pace they were drawn with.
+    public static float PaceOf(EnemyMovementController enemy) => RogueRun.Active && RogueRun.World == 1 && enemy is FlyMovimentController ? 1f : Pace;
     // From how many tiles away they notice somebody in the last world.
     public const int Sight = 4;
 
@@ -14,7 +16,9 @@ public static class EnemyTemper
 
     static bool Counts(EnemyMovementController enemy) => enemy.gameObject.layer == LayerMask.NameToLayer("Enemy");
 
-    public static bool Hurries(EnemyMovementController enemy) => QuickRooms.Active && Counts(enemy);
+    // An elite never stops hunting, so it keeps its own pace: with the hurry of the others it was faster than a new player.
+    public static bool Hurries(EnemyMovementController enemy) => QuickRooms.Active && Counts(enemy) &&
+        !(RogueRun.IsElite && RogueDirector.Instance && RogueDirector.Instance.WaitsForElite(enemy.transform.position));
     public static bool Turns(EnemyMovementController enemy) => Level > 0 && Counts(enemy);
 
     // How far an enemy looks for a way to somebody. Zero when it wanders.

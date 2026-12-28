@@ -160,7 +160,7 @@ public sealed class CustomLayout
                     : item.large ? cell.y != y + 2 : item.solid;
             }
             // Keep the way in and out of the pieces people step on.
-            if (item.key is "Spring" or "PortalBlue" or "PortalRed" or "PortalGreen" or "Geyser" or "Station" or "RailButton" or "Current" or "Shock" or "Igloo")
+            if (item.key is "Spring" or "Springboard" or "PortalBlue" or "PortalRed" or "PortalGreen" or "Geyser" or "Station" or "RailButton" or "Current" or "Shock" or "Igloo")
                 foreach (var step in Around)
                     if (In(x + step.x, y + step.y)) reserved[At(x + step.x, y + step.y)] = true;
             // The worm bites two cells away from the center of its pyramid.

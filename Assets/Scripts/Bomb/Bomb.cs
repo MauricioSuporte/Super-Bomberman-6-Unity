@@ -1044,6 +1044,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             int bouncesDone = 0;
             int sequenceIndex = 0;
             Vector2 heading = kickDirection;
+            RogueCombat.Bounce(Rogue?.blast, cur); // The first touch counts as well.
 
             for (int b = 0; b < extraLimit; b++)
             {
@@ -1079,6 +1080,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 TryPlayKickSfx_StopOthers(GetKickBounceClip(), bounceSfxVolume);
 
                 yield return PunchArcSegmentFixed(cur, next, landingBounceDuration, bounceArcHeight);
+                RogueCombat.Bounce(Rogue?.blast, next);
                 // Where a fused rubber bomb touched the floor, a twin stays behind.
                 if (safeNow && Rogue != null && owner) owner.LeaveRogueTwin(this, cur);
                 cur = next;
@@ -1713,6 +1715,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             {
                 if (IsRubberBomb)
                 {
+                    RogueCombat.Bounce(Rogue?.blast, next);
                     kickDirection = -kickDirection;
 
                     Vector2 back = currentTileCenter + kickDirection * kickTileSize;

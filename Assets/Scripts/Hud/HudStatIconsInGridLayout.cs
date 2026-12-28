@@ -168,7 +168,11 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
 
             SetNumberSprite(refs.bombAmountNumber, state.BombAmount);
             SetNumberSprite(refs.firePowerNumber, state.ExplosionRadius);
-            SetNumberSprite(refs.speedNumber, GetSpeedStepCount(state.SpeedInternal));
+            // A deal of the roguelike can push the speed under the base: 0, and then one below zero in red.
+            int speedLevel = GetSpeedStepCount(state.SpeedInternal);
+            SetNumberSprite(refs.speedNumber, Mathf.Abs(speedLevel));
+            if (refs.speedNumber != null)
+                refs.speedNumber.color = speedLevel < 0 ? new Color(1f, 0.35f, 0.3f) : Color.white;
 
             SetOptionalPowerupSprite(
                 refs.kickOrBombPassPowerup,
@@ -376,7 +380,7 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
         int diff = clampedSpeed - PlayerPersistentStats.MinSpeedInternal;
         int steps = diff / PlayerPersistentStats.SpeedStep;
 
-        return Mathf.Clamp(steps + 1, 1, 9);
+        return Mathf.Min(steps + 1, 9);
     }
 
     PlayerStatIconRefs GetPlayerRefs(int index)

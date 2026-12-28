@@ -63,6 +63,8 @@ public class PlayerBomberSkinController : MonoBehaviour
     static readonly int[] TinyBomberTimeOverFrames = { 98, 97, 96, 95, 94 };
     // Frame 98 is empty in this sheet. The tears fly outwards, so the loop runs forwards.
     static readonly int[] GrampaBomberTimeOverFrames = { 94, 95, 96, 97 };
+    // In the order of the sheet: the tears run down, so the loop does not turn back.
+    static readonly int[] BonsaberBomberTimeOverFrames = { 94, 95, 96, 97, 98 };
     static readonly int[] LadyBomberTimeOverFrames = { 94, 95 };
     static readonly int[] BombermanCorneredFrames = { 103, 104, 105, 105, 106, 105, 107 };
     static readonly int[] LadyBomberCorneredFrames = { 100, 101, 102, 102, 103, 102, 104 };
@@ -719,8 +721,12 @@ public class PlayerBomberSkinController : MonoBehaviour
 
     static int[] GetTimeOverFrames(BomberCharacter character)
     {
-        if (BomberSkinResourceCatalog.GetCharacterFolderName(character) == "GrampaBomber")
+        string folderName = BomberSkinResourceCatalog.GetCharacterFolderName(character);
+        if (folderName == "GrampaBomber")
             return GrampaBomberTimeOverFrames;
+
+        if (folderName == "BonsaberBomber")
+            return BonsaberBomberTimeOverFrames;
 
         return character switch
         {
@@ -733,7 +739,7 @@ public class PlayerBomberSkinController : MonoBehaviour
     static bool ShouldPingPongTimeOver(BomberCharacter character)
     {
         return character != BomberCharacter.TinyBomber &&
-            BomberSkinResourceCatalog.GetCharacterFolderName(character) != "GrampaBomber";
+            BomberSkinResourceCatalog.GetCharacterFolderName(character) is not ("GrampaBomber" or "BonsaberBomber");
     }
 
     static int[] GetDeathFrames(BomberCharacter character)

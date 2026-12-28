@@ -2,7 +2,7 @@
 
 Run: python Tools/Roguelike/make_art.py [preview.png]
 The artists may paint over the results. The sizes and the order of the cells are what the game reads
-(RogueArt.cs and RogueBombs.cs), and `icon` of every relic in content.json is written from RELICS."""
+(RogueArt.cs and RogueBombs.cs), and `icon` of every relic and curse in content.json is written from RELICS and CURSES."""
 import json, sys
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -60,53 +60,225 @@ def heart(i, x, y, c='r'):
     return i.el(x, y, x + 4, y + 4, c).el(x + 4, y, x + 8, y + 4, c).poly((x, y + 3), (x + 8, y + 3), (x + 4, y + 8), c=c).dot('w', (x + 2, y + 1))
 
 
-RELICS = {
-    'rude_welcome': lambda i: i.box(1, 5, 14, 12, 'r').box(2, 6, 13, 11, 'm').el(5, 6, 10, 11, 'k').line(1, 13, 1, 13, c='y').dot('y', (3, 13), (5, 13), (7, 13), (9, 13), (11, 13), (13, 13)),
-    'bear_hug': lambda i: i.el(3, 6, 12, 14, 'n').el(5, 8, 10, 13, 't').el(1, 3, 4, 7, 'n').el(5, 1, 7, 5, 'n').el(9, 1, 11, 5, 'n').el(12, 3, 14, 7, 'n'),
-    'steel_toe': lambda i: i.box(4, 2, 8, 10, 'n').box(4, 8, 13, 12, 'n').el(9, 7, 14, 12, 'g').dot('w', (11, 8), (12, 8)).box(3, 13, 14, 13, 'k').dot('y', (7, 4), (7, 6), (7, 8)),
-    'one_bomb_vow': lambda i: bomb(i.ring(1, 4, 14, 14, 'n', 2), 4, 3, 11, 10).dot('y', (12, 2)).line(10, 4, 12, 3, c='o').dot('y', (8, 14), (4, 13), (12, 13)),
-    'domino_fuse': lambda i: flame(i.box(3, 5, 11, 14, 'w').line(3, 9, 11, 9, c='g').dot('k', (5, 7), (9, 7), (5, 12), (7, 11), (9, 12)), 12, 4),
-    'short_temper': lambda i: flame(bomb(i, 2, 4, 13, 14, 'r'), 9, 4).line(4, 7, 6, 8).line(11, 7, 9, 8).line(5, 12, 10, 12, c='k').dot('k', (6, 9), (9, 9)),
-    'can_opener': lambda i: i.el(2, 7, 11, 14, 'g').box(2, 11, 11, 13, 'd').line(6, 3, 13, 9, c='r', w=2).el(9, 6, 13, 10, 'w').dot('k', (11, 8)),
-    'spring_fist': lambda i: i.el(6, 1, 14, 9, 'r').box(6, 6, 9, 10, 'm').dot('w', (9, 3), (10, 3)).line(6, 10, 2, 11, 6, 12, 2, 13, 6, 14, c='g'),
-    'saddle_bells': lambda i: i.el(1, 2, 14, 10, 'n').el(4, 0, 11, 5, 't').el(2, 9, 6, 13, 'y').el(9, 9, 13, 13, 'y').dot('k', (4, 13), (11, 13)),
-    'golden_slug': lambda i: i.el(1, 9, 14, 13, 'y').el(3, 3, 10, 11, 'o').ring(5, 5, 8, 9, 'y').line(12, 10, 12, 5, c='y').line(14, 10, 14, 6, c='y').dot('k', (12, 5), (14, 6)),
-    'four_leaf_fuse': lambda i: flame(i.el(2, 2, 7, 7, 'l').el(7, 2, 12, 7, 'l').el(2, 6, 7, 11, 'l').el(7, 6, 12, 11, 'l').line(7, 7, 9, 14, c='e'), 12, 12).dot('e', (7, 6), (6, 7), (8, 7), (7, 8)),
-    'last_candle': lambda i: flame(i.box(4, 9, 11, 14, 'w').box(4, 9, 5, 11, 'g').dot('w', (3, 13), (12, 12), (12, 13)), 8, 6, 'w', 'r'),
-    'soap_bubble': lambda i: heart(i.el(1, 1, 14, 14, 'a').ring(1, 1, 14, 14, 'p').ring(2, 2, 13, 13, 'w'), 4, 5),
-    'cactus_cape': lambda i: i.poly((5, 2), (10, 2), (14, 14), (1, 14), c='e').line(8, 3, 8, 13, c='l').dot('w', (4, 7), (11, 7), (3, 11), (12, 11), (6, 5), (9, 9), (6, 12)).box(6, 1, 9, 2, 'y'),
-    'long_goodbye': lambda i: i.line(2, 13, 9, 6, c='y', w=3).el(8, 3, 11, 6, 'o').poly((10, 1), (15, 2), (13, 5), (15, 8), (11, 6), c='w'),
-    'crown_biter': lambda i: i.poly((2, 4), (5, 8), (8, 2), (11, 8), (14, 4), (13, 13), (3, 13), c='y').box(3, 11, 13, 13, 'o').dot('r', (5, 12), (8, 12), (11, 12)).el(11, 5, 15, 9, 'y').im and _bite(i),
-    'throne_termite': lambda i: i.box(3, 1, 12, 10, 'r').box(5, 3, 10, 8, 'm').box(2, 10, 13, 12, 'y').box(3, 13, 4, 14, 'y').box(11, 13, 12, 14, 'y').el(8, 8, 14, 12, 't').dot('k', (13, 9)),
-    'ember_jar': lambda i: i.box(4, 2, 11, 3, 'n').el(2, 4, 13, 14, 'a').el(4, 8, 11, 13, 'r').el(5, 9, 10, 12, 'o').dot('y', (7, 10), (8, 11), (6, 7), (10, 6)),
-    'snow_globe': lambda i: i.el(2, 1, 13, 11, 'a').box(3, 11, 12, 14, 'n').el(6, 5, 10, 9, 'u').dot('w', (4, 5), (8, 3), (11, 5), (5, 8), (11, 8), (7, 6)),
-    'butterfly_mitts': lambda i: i.el(1, 2, 7, 8, 'b').el(8, 2, 14, 8, 'b').el(2, 7, 7, 13, 'a').el(8, 7, 13, 13, 'a').box(7, 4, 8, 12, 'u').dot('w', (3, 4), (12, 4)),
-    'powder_line': lambda i: bomb(bomb(bomb(i.line(1, 13, 14, 2, c='y'), 0, 9, 5, 14), 5, 5, 10, 10), 10, 1, 15, 6),
-    'ghost_slippers': lambda i: i.el(1, 5, 7, 13, 'w').el(8, 3, 14, 11, 'w').dot('p', (3, 8), (5, 8), (10, 6), (12, 6), (4, 10), (11, 8)).dot('a', (1, 14), (3, 14), (9, 12), (11, 12), (13, 12)),
-    'loaded_die': lambda i: i.poly((7, 1), (14, 6), (9, 14), (2, 9), c='r').dot('k', (7, 4), (11, 7), (8, 11), (5, 8), (8, 7)).dot('i', (6, 3), (5, 4)),
-    'twin_clutch': lambda i: bomb(bomb(i.el(2, 5, 13, 14, 'w'), 1, 2, 7, 8), 8, 2, 14, 8).line(2, 9, 4, 10, 6, 9, 8, 10, 10, 9, 13, 10, c='g'),
-    'siege_candle': lambda i: flame(i.box(6, 5, 9, 11, 'w').box(1, 10, 14, 11, 'n').el(1, 10, 5, 14, 't').el(10, 10, 14, 14, 't').dot('k', (3, 12), (12, 12)), 8, 4),
-    'picnic_basket': lambda i: heart(i.ring(3, 2, 12, 12, 'n').box(1, 8, 14, 14, 't').line(1, 10, 14, 10, c='n').line(1, 12, 14, 12, c='n'), 4, 3),
-    'cracked_mirror': lambda i: i.box(7, 10, 8, 14, 'n').el(2, 0, 13, 11, 'y').el(4, 2, 11, 9, 'p').line(6, 2, 8, 5, 6, 7, 9, 9, c='w'),
-    'bottomless_bag': lambda i: i.el(1, 5, 14, 14, 'n').box(5, 2, 10, 6, 't').el(4, 6, 11, 12, 'k').dot('y', (6, 8), (9, 10)).dot('w', (8, 7), (6, 11), (10, 8)).line(4, 5, 11, 5, c='y'),
-    'spare_halo': lambda i: i.ring(1, 2, 13, 8, 'y', 2).line(11, 7, 11, 9, c='g').box(9, 10, 14, 14, 'w').dot('r', (11, 11), (11, 13), (12, 12)),
-    'mole_map': lambda i: i.poly((1, 3), (6, 1), (10, 3), (14, 1), (14, 12), (10, 14), (6, 12), (1, 14), c='t').line(3, 11, 6, 8, 8, 9, 10, 5, c='r').line(10, 3, 12, 5, c='m').line(12, 3, 10, 5, c='m'),
-    'dragon_canister': lambda i: i.box(2, 4, 11, 14, 'r').box(4, 2, 8, 3, 'm').line(3, 6, 9, 12, c='m').el(9, 4, 14, 9, 'e').dot('w', (11, 8), (13, 8)).dot('y', (12, 5), (15, 7)).dot('o', (15, 8)),
-    'needle_pin': lambda i: i.el(1, 4, 11, 14, 'w').el(2, 5, 10, 13, 'r').el(4, 7, 8, 11, 'w').dot('r', (6, 9)).line(6, 9, 13, 2, c='g').el(12, 1, 14, 3, 'y'),
-    'steam_core': lambda i: i.el(2, 3, 13, 14, 'r').im and _half(i),
+# ----- Items of this mode, painted like the ones of the game: dark outline, three tones with light from the top left, flat ground.
+
+INK = (32, 32, 36, 255)
+RAMPS = {  # Light, middle, dark.
+    'r': ((248, 136, 112), (224, 48, 48), (144, 20, 44)), 'o': ((255, 204, 96), (248, 136, 32), (192, 72, 16)), 'y': ((255, 250, 176), (252, 208, 48), (208, 136, 16)),
+    'n': ((200, 144, 88), (144, 88, 44), (88, 48, 28)), 't': ((255, 232, 184), (228, 180, 120), (172, 116, 72)), 'l': ((208, 255, 128), (120, 212, 56), (56, 144, 48)),
+    'e': ((104, 208, 120), (40, 144, 72), (16, 88, 56)), 'b': ((144, 208, 255), (64, 128, 232), (32, 64, 160)), 'a': ((232, 255, 255), (136, 224, 248), (72, 152, 216)),
+    'u': ((112, 152, 232), (56, 72, 152), (24, 32, 88)), 'p': ((232, 168, 255), (168, 80, 224), (96, 36, 152)), 'g': ((240, 244, 252), (168, 176, 196), (104, 108, 136)),
+    'd': ((136, 144, 168), (76, 80, 100), (44, 44, 60)), 'w': ((255, 255, 255), (232, 236, 248), (176, 184, 212)), 'i': ((255, 224, 232), (255, 152, 184), (208, 80, 128)),
+    'k': ((60, 60, 72), (32, 32, 36), (32, 32, 36)),
 }
 
 
-def _bite(i):
-    for x, y in ((14, 5), (15, 6), (14, 7), (13, 6), (15, 5), (15, 7), (14, 6), (13, 7), (15, 8), (14, 8)): i.im.putpixel((x, y), (0, 0, 0, 0))
-    return i
+class Item:
+    """14x14 pixels of ground with a thing on it. Every piece gets its own dark line where it covers another one."""
+
+    def __init__(self):
+        self.px = {}
+
+    def _lay(self, cells, ramp, flat=False):
+        light, middle, dark = RAMPS[ramp]
+        if not flat:
+            for x, y in cells:
+                for at in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if at not in cells and self.px.get(at) not in (None, INK[:3]): self.px[at] = INK[:3]
+        for x, y in cells:
+            up, down = (x - 1, y) not in cells or (x, y - 1) not in cells, (x + 1, y) not in cells or (x, y + 1) not in cells
+            self.px[x, y] = middle if flat else dark if down and not (up and (x + 1, y) in cells) else light if up else middle
+        return self
+
+    @staticmethod
+    def _mask(kind, points, width=1):
+        im = Image.new('1', (16, 16)); d = ImageDraw.Draw(im)
+        if kind == 'line': d.line(points, fill=1, width=width)
+        elif kind == 'ring': d.ellipse(points, outline=1, width=width)
+        else: getattr(d, kind)(points, fill=1)
+        return {(x, y) for x in range(16) for y in range(16) if im.getpixel((x, y))}
+
+    def el(self, x0, y0, x1, y1, c): return self._lay(self._mask('ellipse', (x0, y0, x1, y1)), c)
+    def bx(self, x0, y0, x1, y1, c): return self._lay(self._mask('rectangle', (x0, y0, x1, y1)), c)
+    def po(self, c, *p): return self._lay(self._mask('polygon', p), c)
+    def ring(self, x0, y0, x1, y1, c, w=2): return self._lay(self._mask('ring', (x0, y0, x1, y1), w), c)
+    def bar(self, c, *p, w=2): return self._lay(self._mask('line', p, w), c)
+    def ln(self, c, *p): return self._lay(self._mask('line', p), c, True)     # A drawn line, without a shade of its own.
+    def flat(self, x0, y0, x1, y1, c): return self._lay(self._mask('rectangle', (x0, y0, x1, y1)), c, True)
+    def hi(self, *p): return self._dots((255, 255, 255), p)
+    def ink(self, *p): return self._dots(INK[:3], p)
+    def dot(self, c, *p): return self._dots(RAMPS[c][1], p)
+    def lit(self, c, *p): return self._dots(RAMPS[c][0], p)
+
+    def _dots(self, colour, places):
+        for place in places: self.px[place] = colour
+        return self
+
+    def cut(self, *places):
+        for place in places: self.px.pop(place, None)
+        return self
+
+    def bomb(self, x0, y0, x1, y1, c='u', fuse=True):
+        self.el(x0, y0, x1, y1, c); r = (x1 - x0) // 2
+        self.hi((x0 + max(1, r - 2), y0 + max(1, r - 2)))
+        if r > 2: self.lit('a', (x0 + r - 1, y0 + r - 2), (x0 + r - 2, y0 + r - 1))
+        if fuse: self.ink((x1 - 1, y0)).dot('y', (x1, y0 - 1)).hi((x1 + 1, y0 - 2))
+        return self
+
+    def heart(self, x, y, c='r', s=3):
+        """Two humps and a point, 2*s+1 wide."""
+        cells = {(x + a, y + b) for a in range(2 * s + 1) for b in range(2 * s + 1)
+                 if (b >= 1 or a not in (0, s, 2 * s)) and (b < s or abs(a - s) <= 2 * s - b)}
+        self._lay(cells, c); return self.hi((x + 1, y + 1))
+
+    def flame(self, x, y, s=1, c='o'):
+        self.po(c, (x, y - 2 * s - 1), (x + s + 1, y), (x + s, y + s), (x - s, y + s), (x - s - 1, y))
+        return self.lit('y', (x, y), (x, y + s - 1 if s > 1 else y))
+
+    def done(self, ground=None):
+        """The outline, and the ground under it. Without a ground it is only the thing itself."""
+        im = Image.new('RGBA', (16, 16))
+        if ground: ImageDraw.Draw(im).rectangle((1, 1, 14, 14), fill=ground)
+        edge = 1 if ground else 0
+        for x, y in self.px:
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                at = (x + a, y + b)
+                if at not in self.px and edge <= at[0] <= 15 - edge and edge <= at[1] <= 15 - edge: im.putpixel(at, INK)
+        for (x, y), colour in self.px.items():
+            if edge <= x <= 15 - edge and edge <= y <= 15 - edge: im.putpixel((x, y), colour + (255,))
+        return im
+
+
+# The ground says how rare a relic is, and which side of a deal a curse stands on.
+GROUNDS = {1: (168, 236, 64, 255), 2: (96, 168, 240, 255), 3: (255, 168, 56, 255), 'boon': (120, 80, 184, 255), 'bane': (240, 96, 40, 255)}
+
+RELICS = {
+    'rude_welcome': lambda i: i.po('r', (4, 5), (13, 5), (11, 11), (2, 11)).po('o', (6, 7), (10, 7), (9, 9), (5, 9)).dot('y', (2, 12), (4, 12), (6, 12), (8, 12), (10, 12)).ink((3, 12), (5, 12), (7, 12), (9, 12)).bar('g', 9, 2, 12, 4, w=2),
+    'bear_hug': lambda i: i.el(2, 2, 5, 5, 'n').el(10, 2, 13, 5, 'n').el(2, 3, 13, 13, 'n').el(5, 8, 10, 12, 't').ink((5, 6), (10, 6), (7, 8), (8, 8), (6, 11), (7, 11), (8, 11), (9, 11)).hi((5, 5), (10, 5)),
+    'steel_toe': lambda i: i.po('n', (3, 2), (8, 2), (8, 7), (11, 9), (11, 12), (3, 12)).el(8, 7, 13, 12, 'g').bx(2, 12, 13, 13, 'd').dot('y', (7, 4), (7, 6)).lit('t', (6, 4), (6, 6)).hi((10, 8)),
+    'one_bomb_vow': lambda i: i.ring(2, 5, 13, 13, 'y').bomb(4, 4, 11, 11).dot('r', (7, 13), (8, 13)),
+    'domino_fuse': lambda i: i.po('w', (3, 4), (9, 3), (11, 12), (5, 13)).ln('g', 4, 8, 9, 7).ink((5, 5), (7, 6), (6, 10), (8, 9), (8, 11)).flame(12, 5),
+    'short_temper': lambda i: i.el(2, 4, 13, 13, 'r').ink((4, 6), (5, 7), (11, 6), (10, 7), (6, 11), (7, 10), (8, 10), (9, 11), (5, 8), (10, 8)).hi((4, 8), (9, 8)).flame(8, 4),
+    'can_opener': lambda i: i.el(2, 7, 10, 13, 'g').flat(4, 9, 8, 10, 'o').bar('r', 7, 5, 12, 11, w=3).el(4, 2, 9, 7, 'd').ink((6, 4), (7, 5)).hi((5, 3)),
+    'spring_fist': lambda i: i.bar('g', 2, 12, 5, 10, w=2).ln('d', 3, 9, 5, 12).el(6, 2, 13, 9, 'r').bx(5, 8, 8, 10, 'w').hi((8, 4), (9, 3)).ink((10, 6), (11, 6)),
+    'saddle_bells': lambda i: i.po('n', (2, 4), (4, 2), (6, 5), (10, 5), (12, 2), (13, 4), (12, 8), (3, 8)).el(2, 8, 6, 12, 'y').el(9, 8, 13, 12, 'y').ink((4, 12), (11, 12), (4, 11), (11, 11)),
+    'golden_slug': lambda i: i.po('y', (2, 13), (3, 10), (10, 10), (11, 6), (13, 6), (13, 11), (11, 13)).el(3, 4, 10, 11, 'o').ring(5, 6, 8, 9, 'y', 1).ink((12, 8)).dot('y', (11, 4), (13, 4)).ink((11, 5), (13, 5)),
+    'four_leaf_fuse': lambda i: i.bar('e', 8, 8, 10, 13, w=2).el(2, 2, 7, 7, 'l').el(8, 2, 13, 7, 'l').el(2, 7, 7, 12, 'l').el(8, 7, 12, 11, 'l').dot('e', (7, 7), (8, 7), (7, 6), (8, 8)).flame(12, 12),
+    'last_candle': lambda i: i.bx(5, 8, 10, 13, 'w').dot('w', (4, 12), (11, 11)).flat(3, 13, 12, 13, 'd').lit('w', (7, 9)).flame(7, 6, 2, 'r'),
+    'soap_bubble': lambda i: i.el(2, 2, 13, 13, 'a').heart(5, 5, 'i').hi((4, 5), (5, 4), (4, 4), (11, 10)),
+    'cactus_cape': lambda i: i.po('e', (6, 3), (9, 3), (13, 12), (11, 13), (8, 12), (4, 13), (2, 12)).bx(5, 2, 10, 3, 'y').ln('l', 7, 5, 7, 11).hi((5, 7), (10, 6), (4, 10), (10, 10), (8, 8), (12, 11)),
+    'long_goodbye': lambda i: i.bar('y', 3, 12, 6, 9, w=3).bar('o', 6, 9, 9, 6, w=4).el(9, 2, 13, 6, 'a').hi((10, 3)).ink((5, 11)),
+    'crown_biter': lambda i: i.po('y', (2, 4), (5, 7), (7, 2), (10, 7), (13, 4), (12, 12), (3, 12)).flat(4, 10, 11, 11, 'o').dot('r', (5, 10), (8, 10)).dot('b', (10, 10)).cut((12, 5), (13, 4), (12, 6), (13, 5), (13, 6), (12, 4), (11, 6), (11, 5), (12, 7), (13, 7)),
+    'throne_termite': lambda i: i.bx(4, 2, 11, 9, 'r').bx(3, 9, 12, 11, 'y').bx(3, 12, 4, 13, 'y').bx(11, 12, 12, 13, 'y').flat(6, 4, 9, 7, 'o').el(6, 5, 11, 9, 't').el(10, 7, 13, 10, 't').ink((12, 8), (13, 11), (7, 10), (9, 10)),
+    'ember_jar': lambda i: i.el(2, 4, 13, 13, 'a').bx(4, 2, 11, 3, 'n').el(4, 8, 11, 12, 'r').dot('o', (6, 9), (8, 10), (9, 9), (7, 11)).lit('y', (7, 9), (6, 10), (9, 10)).hi((4, 6), (5, 5)).lit('o', (8, 6), (10, 7)),
+    'snow_globe': lambda i: i.el(2, 2, 13, 12, 'a').bx(3, 11, 12, 13, 'n').po('e', (7, 4), (10, 9), (4, 9)).flat(3, 9, 12, 10, 'w').hi((4, 5), (10, 4), (11, 7), (5, 3), (7, 5)),
+    'butterfly_mitts': lambda i: i.el(2, 2, 7, 8, 'b').el(8, 2, 13, 8, 'b').el(3, 7, 7, 12, 'p').el(8, 7, 12, 12, 'p').bx(7, 4, 8, 12, 'd').hi((4, 4), (10, 4)).lit('i', (5, 9), (10, 9)),
+    'powder_line': lambda i: i.bomb(2, 8, 6, 12, fuse=False).bomb(6, 5, 10, 9, fuse=False).bomb(10, 2, 13, 5, fuse=False).dot('o', (3, 6), (4, 5), (5, 4), (10, 11), (11, 10), (12, 9), (8, 12)).lit('y', (3, 5), (12, 10)),
+    'ghost_slippers': lambda i: i.po('w', (2, 7), (4, 4), (7, 6), (7, 12), (5, 11), (3, 12)).po('w', (8, 5), (10, 2), (13, 4), (13, 10), (11, 9), (9, 10)).ink((4, 7), (6, 7), (10, 5), (12, 5), (5, 9), (11, 7)).lit('a', (3, 13), (6, 13), (10, 11), (12, 12)),
+    'loaded_die': lambda i: i.po('r', (7, 2), (13, 5), (13, 10), (8, 13), (2, 10), (2, 5)).po('r', (7, 2), (13, 5), (8, 8), (2, 5)).hi((7, 5), (4, 8), (5, 10), (10, 10), (11, 8), (12, 7)),
+    'twin_clutch': lambda i: i.bomb(2, 3, 7, 8).bomb(8, 3, 12, 8, 'r').po('w', (2, 8), (4, 10), (6, 8), (8, 10), (10, 8), (13, 10), (11, 13), (4, 13)).dot('l', (5, 12), (9, 11)),
+    'siege_candle': lambda i: i.bx(6, 5, 9, 10, 'w').bar('n', 2, 10, 13, 10, w=2).el(2, 9, 6, 13, 't').el(9, 9, 13, 13, 't').ink((4, 11), (11, 11)).flame(8, 4),
+    'picnic_basket': lambda i: i.ring(3, 2, 12, 12, 'n').heart(5, 4, 'r', 3).bx(2, 8, 13, 13, 't').ln('n', 2, 10, 13, 10).ln('n', 5, 8, 5, 13).ln('n', 9, 8, 9, 13),
+    'cracked_mirror': lambda i: i.bar('n', 7, 10, 7, 13, w=3).el(2, 2, 12, 11, 'y').el(4, 4, 10, 9, 'a').ink((6, 4), (7, 5), (6, 6), (7, 7), (8, 6), (9, 6), (6, 8), (6, 9)).hi((5, 5)),
+    'bottomless_bag': lambda i: i.el(2, 5, 13, 13, 'n').po('n', (4, 2), (11, 2), (9, 5), (6, 5)).ln('y', 5, 5, 10, 5).el(5, 7, 10, 12, 'k').hi((6, 9), (9, 8)).dot('y', (8, 10)).lit('p', (7, 11)),
+    'spare_halo': lambda i: i.ring(2, 2, 13, 7, 'y').po('w', (4, 8), (8, 10), (12, 8), (11, 12), (8, 13), (5, 12)).dot('y', (8, 11)).hi((5, 3)).lit('a', (6, 11), (10, 11)),
+    'mole_map': lambda i: i.po('t', (2, 3), (6, 2), (9, 3), (13, 2), (13, 11), (9, 12), (6, 11), (2, 12)).ln('n', 6, 3, 6, 10).ln('n', 9, 4, 9, 11).ln('r', 3, 10, 5, 8, 7, 9, 10, 6).dot('r', (11, 4), (12, 5), (12, 3), (10, 3), (10, 5)).dot('e', (4, 5), (3, 5)),
+    'dragon_canister': lambda i: i.bx(3, 5, 10, 13, 'r').bar('d', 4, 3, 8, 3, w=2).ln('y', 5, 7, 8, 11).ln('y', 8, 7, 5, 11).po('e', (9, 3), (13, 5), (12, 8), (9, 8)).hi((11, 5)).flame(13, 11),
+    'needle_pin': lambda i: i.el(2, 4, 11, 13, 'w').el(4, 6, 9, 11, 'r').dot('w', (6, 8), (7, 8), (6, 9), (7, 9)).ln('g', 7, 8, 11, 4).el(10, 2, 13, 5, 'b').hi((11, 3)),
+    'steam_core': lambda i: _half(i.el(2, 3, 13, 13, 'r')),
+    'loyalty_card': lambda i: i.po('b', (2, 5), (12, 3), (13, 10), (3, 12)).ln('w', 3, 7, 12, 5).ln('y', 5, 10, 8, 9).heart(9, 7, 'r', 1).hi((4, 9)),
+    'piggy_bank': lambda i: i.el(2, 4, 12, 12, 'i').bx(4, 11, 5, 13, 'i').bx(9, 11, 10, 13, 'i').el(10, 6, 13, 9, 'i').po('i', (8, 3), (10, 2), (10, 5)).ink((9, 6), (12, 8), (5, 5), (6, 5), (7, 5)).el(4, 2, 7, 4, 'y'),
+}
+
+CURSES = {
+    'blood_ink': lambda i: i.bx(3, 7, 10, 13, 'r').bx(5, 5, 8, 6, 'g').po('w', (13, 2), (12, 7), (8, 11), (9, 6)).ink((8, 12), (10, 8), (11, 6)).lit('r', (4, 9)),
+    'second_heart': lambda i: i.heart(2, 2, 'p', 3).heart(6, 6, 'r', 3),
+    'overstuffed': lambda i: i.bomb(3, 2, 7, 6, fuse=False).bomb(8, 2, 12, 6).po('n', (2, 6), (13, 6), (12, 13), (3, 13)).ln('t', 4, 8, 11, 8).ln('t', 5, 10, 5, 12),
+    'dragon_breath': lambda i: i.po('e', (2, 4), (6, 2), (9, 5), (8, 8), (4, 9), (2, 8)).hi((5, 4)).ink((6, 5), (5, 7), (6, 7)).po('o', (8, 8), (13, 7), (12, 10), (13, 12), (9, 12), (6, 10)).lit('y', (9, 9), (10, 10), (11, 9), (9, 10)),
+    'devils_coin': lambda i: i.po('r', (3, 2), (6, 5), (3, 6)).po('r', (12, 2), (9, 5), (12, 6)).el(3, 4, 12, 13, 'y').ink((5, 7), (6, 8), (10, 7), (9, 8), (6, 11), (7, 10), (8, 10), (9, 11)).hi((5, 6)),
+    'borrowed_life': lambda i: i.bx(3, 2, 12, 3, 'n').bx(3, 12, 12, 13, 'n').po('a', (4, 4), (11, 4), (8, 8), (11, 11), (4, 11), (7, 8)).dot('r', (6, 5), (7, 5), (8, 5), (9, 5), (7, 6), (8, 6), (7, 10), (8, 10), (6, 11), (9, 11)),
+    'greedy_eye': lambda i: i.po('w', (2, 7), (6, 4), (9, 4), (13, 7), (9, 11), (6, 11)).el(5, 4, 10, 11, 'y').ln('k', 7, 6, 7, 9).ln('k', 8, 6, 8, 9).hi((6, 6)).dot('o', (7, 2), (4, 3), (11, 3)),
+    'glass_shell': lambda i: i.el(2, 3, 13, 13, 'a').ln('b', 7, 4, 3, 12).ln('b', 8, 4, 12, 12).ln('b', 7, 4, 7, 13).bx(6, 11, 9, 13, 'i').hi((5, 5), (4, 7), (10, 5)),
+    'mad_choir': lambda i: i.el(2, 4, 7, 9, 'p').el(8, 2, 13, 7, 'r').el(6, 8, 11, 13, 'b').ink((3, 6), (5, 6), (4, 8), (10, 4), (12, 4), (11, 6), (8, 10), (10, 10), (9, 12), (5, 8), (10, 6), (8, 12)),
+    'death_waltz': lambda i: i.el(4, 2, 11, 8, 'w').bx(6, 8, 9, 9, 'w').ink((5, 5), (6, 5), (9, 5), (10, 5), (7, 7), (8, 7), (7, 9)).bar('g', 2, 13, 13, 11, w=2).bar('n', 2, 11, 5, 13, w=1).dot('r', (3, 3), (12, 10)),
+    'poltergeist': lambda i: i.po('w', (3, 13), (3, 5), (6, 2), (9, 2), (12, 5), (12, 13), (10, 11), (8, 13), (6, 11)).ink((5, 6), (6, 6), (9, 6), (10, 6), (5, 7), (10, 7), (7, 9), (8, 9)).lit('p', (4, 11), (11, 11)),
+    'midas_hand': lambda i: i.po('y', (3, 7), (4, 3), (5, 7), (6, 2), (7, 6), (8, 2), (9, 6), (10, 3), (11, 7), (13, 6), (12, 10), (10, 13), (5, 13)).hi((6, 4), (8, 4)).lit('w', (3, 3), (12, 3)),
+    'thick_skin': lambda i: i.po('d', (2, 4), (5, 2), (10, 2), (13, 4), (12, 10), (8, 13), (7, 13), (3, 10)).po('g', (5, 4), (10, 4), (9, 9), (6, 9)).ink((6, 6), (9, 6)).hi((4, 4)),
+    'restless_dead': lambda i: i.po('l', (5, 13), (5, 7), (3, 4), (5, 5), (6, 2), (7, 5), (8, 2), (9, 5), (11, 3), (11, 8), (9, 13)).flat(2, 13, 13, 13, 'n').ink((6, 9), (8, 10)),
+    'uninvited': lambda i: i.bx(4, 2, 11, 13, 'n').po('k', (6, 4), (10, 4), (10, 13), (6, 13)).dot('r', (7, 6), (9, 6)).dot('y', (7, 10), (9, 10)).dot('y', (5, 8)),
+    'rust_parade': lambda i: i.el(3, 2, 12, 10, 'o').bx(3, 7, 12, 9, 'g').flat(5, 5, 10, 5, 'k').ink((7, 6), (8, 6)).bx(5, 10, 10, 13, 'n').hi((5, 3)).dot('n', (9, 3), (4, 5)),
+    'blind_doors': lambda i: i.bx(4, 2, 11, 13, 'v2').flat(2, 6, 13, 8, 'w').ln('g', 2, 8, 13, 8).po('w', (12, 7), (13, 11), (11, 10)).dot('y', (10, 11)),
+    'empty_chest': lambda i: i.heart(3, 3, 'd', 4).ink((7, 4), (8, 5), (7, 6), (8, 7), (7, 8), (6, 9)).hi((4, 5)),
+    'snuffed_sun': lambda i: i.po('o', (8, 1), (10, 4), (13, 3), (12, 6), (14, 8), (12, 10), (13, 13), (10, 12), (8, 14), (5, 12), (2, 13), (3, 10), (1, 8), (3, 6), (2, 3), (5, 4)).el(4, 4, 11, 11, 'k').lit('d', (6, 5), (5, 6)),
+    'wet_fuse': lambda i: i.el(2, 6, 9, 13, 'd').bar('t', 8, 6, 11, 4, w=2).po('a', (12, 5), (13, 9), (12, 10), (11, 9)).hi((4, 8)).lit('a', (5, 3), (7, 2), (3, 4), (10, 12)).dot('g', (12, 2), (13, 3)),
+    'lead_shoes': lambda i: i.po('d', (3, 2), (7, 2), (7, 7), (11, 8), (13, 12), (3, 12)).flat(2, 12, 13, 13, 'g').hi((4, 3)).ink((5, 5), (6, 5), (5, 7), (6, 7)).lit('g', (9, 10), (10, 10)),
+    'spark_tax': lambda i: i.el(2, 5, 8, 11, 'y').el(7, 7, 13, 13, 'y').bar('g', 4, 2, 11, 9, w=2).bar('g', 11, 2, 5, 9, w=2).el(8, 2, 9, 3, 'r').hi((3, 7)),
+    'wild_hunt': lambda i: i.po('p', (2, 2), (5, 5), (10, 5), (13, 2), (13, 9), (8, 13), (7, 13), (2, 9)).dot('y', (4, 7), (5, 8), (11, 7), (10, 8)).hi((5, 11), (7, 11), (8, 11), (10, 11)).ink((6, 10), (9, 10), (7, 10), (8, 10)),
+    'inflation': lambda i: i.bx(2, 9, 6, 13, 'y').bx(6, 6, 9, 13, 'y').bx(10, 9, 13, 13, 'y').po('r', (8, 1), (12, 5), (9, 5), (9, 8), (7, 8), (7, 5), (4, 5)).ink((4, 11), (8, 11), (12, 11)),
+}
+RAMPS['v2'] = ((200, 112, 88), (152, 56, 56), (96, 28, 44))
 
 
 def _half(i):
-    for y in range(16):
-        for x in range(8, 16):
-            if i.im.getpixel((x, y))[3]: i.im.putpixel((x, y), C['b'] + (255,))
-    return i.dot('y', (5, 7), (4, 9), (6, 11)).dot('w', (10, 6), (11, 9), (9, 11), (5, 1), (10, 0), (7, 1))
+    for (x, y), colour in list(i.px.items()):
+        if x >= 8 and colour != INK[:3]: i.px[x, y] = RAMPS['b'][[c == colour for c in RAMPS['r']].index(True)]
+    return i.lit('y', (5, 7), (6, 10), (4, 9)).hi((10, 6), (11, 9), (9, 11)).ink((7, 4), (8, 6), (7, 8), (8, 10), (7, 12))
+
+
+def coin(frame):
+    """A coin that turns: wide, narrow, edge, narrow."""
+    half = (5, 3, 1, 3)[frame]
+    i = Item().el(8 - half, 3, 7 + half, 12, 'y')
+    if half > 2: i.ln('o', 7, 5, 7, 10).ln('o', 8, 5, 8, 10)
+    return i.hi((8 - half + (half > 1), 6)).done()
+
+
+DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001011001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111']
+
+
+def digit(n):
+    """Three by five, with a dark line so it reads on any floor."""
+    im = Image.new('RGBA', (16, 16)); cells = {(7 + k % 3, 6 + k // 3) for k, on in enumerate(DIGITS[n]) if on == '1'}
+    for x, y in cells:
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                if (x + a, y + b) not in cells: im.putpixel((x + a, y + b), INK)
+    for place in cells: im.putpixel(place, (255, 248, 208, 255))
+    return im
+
+
+def stars(rarity):
+    """One to three small stars in the colour of the rarity, to compare artefacts from afar."""
+    im = Image.new('RGBA', (16, 16)); star = [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)]
+    left = 8 - (rarity * 4 + 1) // 2 + 1
+    cells = {(left + n * 4 + x, 7 + y) for n in range(rarity) for x, y in star}
+    for x, y in cells:
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                if (x + a, y + b) not in cells: im.putpixel((x + a, y + b), INK)
+    for place in cells: im.putpixel(place, GROUNDS[rarity])
+    for n in range(rarity): im.putpixel((left + n * 4 + 1, 8), (255, 255, 255, 255))
+    return im
+
+
+def signs():
+    """Coins, prices and what stands over the doors."""
+    result = {100 + f: coin(f) for f in range(4)}
+    result[104] = Item().el(2, 9, 9, 13, 'y').el(6, 7, 13, 11, 'y').el(3, 5, 10, 9, 'y').el(4, 2, 11, 6, 'y').hi((6, 3)).done()
+    result[105] = Item().el(2, 5, 13, 14, 'n').po('n', (5, 1), (10, 1), (9, 5), (6, 5)).ln('y', 5, 5, 10, 5).el(5, 7, 10, 12, 'y').ln('o', 7, 8, 7, 11).hi((4, 7)).done()
+    result[106] = Item().po('y', (2, 6), (8, 6), (8, 3), (13, 8), (8, 13), (8, 10), (2, 10)).done()
+    result[107] = result[106].transpose(Image.FLIP_LEFT_RIGHT)
+    shop = Item().bx(3, 7, 12, 13, 'n').flat(5, 8, 10, 10, 'k').el(6, 7, 10, 11, 'y').ln('o', 8, 8, 8, 10)
+    for k in range(5): shop.bx(2 + k * 2 + (k > 2), 2, 4 + k * 2, 6, 'rw'[k % 2])
+    result[108] = shop.done()
+    tiny = Image.new('RGBA', (16, 16)); d = ImageDraw.Draw(tiny); d.ellipse((5, 5, 11, 11), fill=INK); d.ellipse((6, 6, 10, 10), fill=RAMPS['y'][1]); d.line((8, 7, 8, 9), fill=RAMPS['o'][2]); tiny.putpixel((7, 7), (255, 255, 255, 255))
+    result[109] = tiny
+    for n in range(10): result[110 + n] = digit(n)
+    for n in range(3): result[130 + n] = stars(n + 1)
+    # The skills and the prizes without their square: kick, line, punch, glove, blocks, bombs, special, egg, full fire.
+    for n, (column, row) in enumerate(((38, 3), (39, 3), (40, 3), (41, 3), (32, 1), (41, 0), (33, 2), (36, 3), (36, 0))): result[120 + n] = cell(column, row) if row == 1 else bare(column, row)
+    result[126], result[127] = special_bomb(), egg()
+    return result
 
 
 def portal(frame):
@@ -233,6 +405,32 @@ def bare(column, row, through_all=False):
     return im
 
 
+def special_bomb():
+    """Any special bomb: the big bomb of the game in the colours of its item, with a star on it."""
+    im = ITEMS.crop((19 * 16, 0, 20 * 16, 16)); px = im.load()
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = px[x, y]
+            if a and b > r + 24: # The blue body, from dark to light.
+                k = (r + g + b) / 3
+                px[x, y] = (136, 24, 24, 255) if k < 48 else (184, 40, 24, 255) if k < 84 else (232, 72, 32, 255) if k < 130 else (255, 136, 48, 255) if k < 180 else (255, 216, 144, 255)
+    star = [(7, 6), (7, 7), (5, 8), (6, 8), (7, 8), (8, 8), (9, 8), (6, 9), (7, 9), (8, 9), (6, 10), (8, 10), (5, 11), (9, 11)]
+    for x, y in star:
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in star: px[x + a, y + b] = (96, 16, 24, 255)
+    for x, y in star: px[x, y] = (255, 248, 200, 255)
+    return im
+
+
+def egg():
+    """The egg of the arena. It is two columns wider than an icon, so two plain ones go."""
+    sheet = Image.open(ROOT / 'Assets/Sprites/Eggs/EggClassic.png').convert('RGBA')
+    source = sheet.crop((1, sheet.height - 90 - 24, 19, sheet.height - 90)).crop((0, 10, 18, 24))
+    im = Image.new('RGBA', (16, 16))
+    for n, x in enumerate(x for x in range(18) if x not in (6, 11)): im.paste(source.crop((x, 0, x + 1, 14)), (n, 1))
+    return im
+
+
 def skull():
     """The Skull of the Battle Mode without its square, for the doors that lead to danger."""
     im = Image.open(ROOT / 'Assets/Sprites/Itens/SkullItem.png').convert('RGBA').crop((0, 0, 16, 16)); px = im.load()
@@ -243,24 +441,56 @@ def skull():
     return im
 
 
+def stall():
+    """The shop, three tiles wide and three high, with its keeper. Two frames: he looks up now and then."""
+    bomber = Image.open(ROOT / 'Assets/Resources/Sprites/Bombers/GrampaBomber/Generated/GrampaBomber/GrampaBomber1.png').convert('RGBA')  # White and pink. The sheet beside it only holds the colours that get replaced.
+    result = Image.new('RGBA', (96, 48))
+    for frame in range(2):
+        im = Image.new('RGBA', (48, 48)); d = ImageDraw.Draw(im)
+        d.rectangle((1, 6, 46, 47), fill=INK); d.rectangle((2, 7, 45, 46), fill=(72, 40, 44))
+        for x in range(2, 46, 6): d.line((x, 14, x, 33), fill=(56, 30, 36))
+        # Two shelves with things to sell.
+        for y in (21, 31): d.rectangle((2, y, 45, y + 1), fill=(152, 92, 48)); d.line((2, y + 2, 45, y + 2), fill=(40, 22, 28))
+        def ware(x, y, shape):
+            im.alpha_composite(shape.done().crop((0, 0, 16, 16)), (x, y))
+        ware(1, 7, Item().bomb(5, 8, 10, 13)); ware(31, 7, Item().el(4, 9, 10, 13, 'l').bx(6, 6, 8, 8, 'n'))
+        ware(1, 17, Item().el(4, 9, 10, 13, 'p').bx(6, 6, 8, 8, 't')); ware(31, 17, Item().heart(4, 7, 'r', 3))
+        keeper = bomber.crop((80, 20, 112, 45))
+        im.alpha_composite(keeper, (8, 15 + frame))
+        # The counter in front of him, with a plate and a coin on it.
+        d.rectangle((1, 34, 46, 47), fill=INK); d.rectangle((2, 35, 45, 37), fill=(232, 176, 104)); d.rectangle((2, 38, 45, 46), fill=(160, 96, 48))
+        for x in range(2, 46, 11): d.line((x, 38, x, 46), fill=(112, 60, 36)); d.line((x + 1, 38, x + 1, 46), fill=(200, 132, 72))
+        im.alpha_composite(coin(0), (16, 34))
+        # The awning over everything.
+        for k in range(6):
+            tone = RAMPS['rw'[k % 2]]; x = k * 8
+            d.rectangle((x, 0, x + 7, 8), fill=tone[1]); d.rectangle((x, 0, x + 7, 1), fill=tone[0]); d.rectangle((x + 1, 9, x + 6, 10), fill=tone[2]); d.line((x + 2, 11, x + 5, 11), fill=INK)
+            d.point([(x, 9), (x + 7, 9), (x, 10), (x + 7, 10), (x + 1, 11), (x + 6, 11)], fill=INK)
+        d.line((0, 0, 47, 0), fill=INK); d.line((0, 0, 0, 10), fill=INK); d.line((47, 0, 47, 10), fill=INK)
+        result.alpha_composite(im, (frame * 48, 0))
+    result.save(OUT / 'RogueShop.png')
+    return result
+
+
 def main():
-    sheet = Image.new('RGBA', (160, 224))
+    sheet = Image.new('RGBA', (160, 336))
     def put(index, picture): sheet.alpha_composite(picture, (index % 10 * 16, index // 10 * 16))
     for row in range(7):
         for column in range(10): put(row * 10 + column, cell(32 + column, row))
     for index, picture in marks().items(): put(index, picture)
+    for index, picture in signs().items(): put(index, picture)
     content = json.loads((OUT / 'content.json').read_text(encoding='utf8'))
-    names = [item['id'] for item in content['relics']]
-    missing = [name for name in names if name not in RELICS]
-    if missing: print('No drawing for', missing)
-    for n, item in enumerate(content['relics']):
-        if n >= 33: raise SystemExit('The sheet has room for 33 relics, the last seven cells are the signs of the doors')
-        draw = RELICS.get(item['id'])
-        if draw: put(100 + n, draw(Icon()).done())
-        item['icon'] = f'{(100 + n) % 10},{(100 + n) // 10}' if draw else ''
+    # Every relic and every curse has a drawing of its own. A new one has to be drawn before it can be used.
+    for group, first, room, drawings, ground in (('relics', 140, 40, RELICS, lambda item: item['rarity']), ('curses', 180, 30, CURSES, lambda item: item['kind'])):
+        missing = [item['id'] for item in content[group] if item['id'] not in drawings]
+        if missing or len(content[group]) > room: raise SystemExit(f'{group}: no drawing for {missing}, {len(content[group])} of {room} places')
+        for n, item in enumerate(content[group]):
+            put(first + n, drawings[item['id']](Item()).done(GROUNDS[ground(item)]))
+            item['icon'] = f'{(first + n) % 10},{(first + n) // 10}'
     (OUT / 'content.json').write_text(json.dumps(content, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
     for n, (column, row) in enumerate(((32, 0), (33, 0), (34, 0), (33, 1))): put(133 + n, bare(column, row, row == 1))
     put(137, marks()[77]); put(138, bare(38, 6, True)); put(139, skull())
+    shop = stall()
     sheet.save(OUT / 'RogueSheet.png')
     bombs = Image.new('RGBA', (48, 240)); row = 0
     for a in range(6):
@@ -269,8 +499,8 @@ def main():
             row += 1
     bombs.save(OUT / 'FusedBombs.png')
     if len(sys.argv) > 1:
-        view = Image.new('RGBA', (160 + 8 + 48, 240), (72, 128, 80, 255))
-        view.alpha_composite(sheet, (0, 0)); view.alpha_composite(bombs, (168, 0))
+        view = Image.new('RGBA', (160 + 8 + 96, 336), (72, 128, 80, 255))
+        view.alpha_composite(sheet, (0, 0)); view.alpha_composite(bombs, (168, 0)); view.alpha_composite(shop, (168, 250))
         view.resize((view.width * 4, view.height * 4), 0).save(sys.argv[1])
 
 

@@ -884,6 +884,10 @@ Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-20
 | Run com elite, chefe, maldições, derrota e nova run | Servidor e dois clientes, mesmas salas | Atendido em loopback |
 | Travessia das 18 salas com 1 e 4 jogadores | Offline, Play Mode | Atendido |
 | Protocolo 96: um poder por bomba, desbloqueios próprios, debug com controle | Offline, Play Mode; servidor e dois clientes | Atendido em loopback |
+| Protocolo 97: moedas, loja e sala do item grátis, 13 salas | Servidor e dois clientes | Atendido em loopback |
+| Ajustes de 28/12: portas longe dos jogadores, item do duelo, imunidade inicial | Offline, Play Mode; 13 salas com servidor e dois clientes | Atendido em loopback |
+| Trampolim, dano por quicada e parada no fim, vistos por um cliente | Só offline | Pendente |
+| Curvas com a velocidade abaixo da base | Offline, Play Mode, 28 posições por velocidade; online sem medição | Pendente online |
 | Cartão do Discord dos dois modos no cliente real | Textos e chaves cobertos por teste | Pendente |
 | Protocolo 95: cantos, água, chefe agressivo e duas bombas juntas, 12 salas | Servidor e dois clientes | Atendido em loopback |
 | Botões da tela nos menus dos dois modos | Toque sintético no Editor; aparelho Android sem execução | Pendente em aparelho |
@@ -902,3 +906,19 @@ Detalhes: [evidencias/modo-infinito-2026-12-27.md](evidencias/modo-infinito-2026
 | Rodadas iniciais, com rival e tardias com 1 e 4 jogadores | Offline, Play Mode | Atendido |
 | Protocolo 96: música trocada na pausa, decorações do gelo e relógio | Servidor e dois clientes | Atendido em loopback |
 | Três ou quatro clientes, R36H, Android em aparelho e WAN | Sem execução | Pendente |
+
+## Pinguim de foguete: tempos novos e fumaça parada (27/12/2026)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Tempos do pinguim e fumaça na 3-5 e em uma fase criada | Offline, Play Mode, tempos medidos quadro a quadro | Atendido |
+| Rastro com várias nuvens, mais próximas conforme a altura | Offline, Play Mode: 8 nuvens na fase criada e 3 na 3-5, onde o foguete sobe menos | Atendido |
+| Impacto no chão com 8 desenhos de 70 ms | Prévia dos desenhos e compilação | Pendente em Play Mode |
+| 3-5 online (cópia dos sprites do servidor) e fase criada online (desenho em cada peer) | Sem execução, testes dispensados pelo usuário | Pendente |
+
+## Inimigos que se dividem: Hogera, BigBaloon, BigTelpio e IceTower (27/12/2026)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Só a destruição do núcleo por 0,5 s, depois os minis com 0,5 s de proteção | Compilação e conferência dos prefabs | Pendente em Play Mode |
+| O mesmo online (servidor decide, clientes veem as cópias) | Sem execução, testes dispensados pelo usuário | Pendente |

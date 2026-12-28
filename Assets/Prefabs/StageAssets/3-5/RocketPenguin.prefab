@@ -364,11 +364,18 @@ MonoBehaviour:
   - {fileID: -265495528336573097, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 3987205039861546155, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 8419454644016416467, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: -7109794702354663582, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
+  - {fileID: 5410718216202749086, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
   animationTime: 0.3
   useSequenceDuration: 0
   sequenceDuration: 0.5
-  frameDurations: []
+  frameDurations:
+  - 0.5
+  - 0.07
+  - 1
+  - 0.1
+  - 1
   useUnscaledTime: 0
   respectGamePause: 1
   loop: 0
@@ -613,13 +620,13 @@ MonoBehaviour:
   - {fileID: 17155493508917511, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 42825132261723664, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
-  animationTime: 0.05
+  animationTime: 0.07
   useSequenceDuration: 0
   sequenceDuration: 0.5
   frameDurations: []
   useUnscaledTime: 0
   respectGamePause: 1
-  loop: 1
+  loop: 0
   loopStartFrame: 0
   loopRestartDelay: 0
   idle: 0
@@ -925,7 +932,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimatedSpriteRenderer
   idleSprite: {fileID: 5410718216202749086, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   animationSprite:
-  - {fileID: -7109794702354663582, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   - {fileID: 5410718216202749086, guid: 1d89f074059aca94e930c7586f2ea0bb, type: 3}
   allowFlipX: 0
   animationTime: 0.25

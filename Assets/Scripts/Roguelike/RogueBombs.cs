@@ -16,8 +16,11 @@ public static class RogueBombs
     public static int RubberBounces(int level) => Step(level, 1, 2, 3);
     public static int MagnetReach(int level) => Step(level, 3, 5, 8);
     public static int SearchReach(int level) => Step(level, 2, 3, 4);
-    // The part of its usual speed at which a search bomb hunts.
-    public static float SearchSpeed(int level) => Step(level, 1f / 3f, 0.5f, 1f);
+    // The part of its usual speed at which a search bomb hunts. Only a fused one is as fast as in the other modes.
+    // In tiles per second. The prefab moves at ten and the bomb takes 0.3 of it.
+    public const float SearchFullSpeed = 3f;
+    public static float SearchTiles(int level, bool fused) => SearchFullSpeed * SearchSpeed(level, fused);
+    public static float SearchSpeed(int level, bool fused) => fused ? 1f : Step(level, 0.25f, 0.5f, 0.75f);
     // These work for every bomb of the player, as in the other modes. The others are one bomb at a time.
     public static bool FillsAll(Kind kind) => kind is Kind.Pierce or Kind.Control or Kind.Rubber;
 
@@ -41,6 +44,7 @@ public static class RogueBombs
 
     // Which bomb comes next. Until a fusion each bomb has one power only: the kinds take their places in the order
     // in which they were found, and what is left is common, or of the kind that works for every bomb.
+    // A kind for one bomb alone always goes before a kind that works for all of them, so both are used.
     public static Charge Next(RoguePlayer build, Func<Kind, bool> isOut)
     {
         var charge = new Charge { player = build.id };
@@ -52,9 +56,11 @@ public static class RogueBombs
             charge.second = (Kind)build.bombs[1].kind;
             return charge;
         }
+        foreach (bool fills in new[] { false, true })
         foreach (var owned in build.bombs)
         {
             var kind = (Kind)owned.kind;
+            if (FillsAll(kind) != fills || charge.first != Kind.None && !FillsAll(charge.first)) continue;
             bool free = !isOut(kind);
             if (free || FillsAll(kind)) charge.first = kind;
             if (free) break;

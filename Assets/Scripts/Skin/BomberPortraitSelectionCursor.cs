@@ -19,6 +19,16 @@ public sealed class BomberPortraitSelectionCursor : MonoBehaviour
     Texture2D cossackPalette;
     float animationTime;
 
+    // For a page that already marks the chosen face in its own way: only L / R.
+    public bool OnlyControls
+    {
+        set
+        {
+            foreach (var corner in corners) corner.enabled = !value;
+            number.enabled = suffix.enabled = !value;
+        }
+    }
+
     public void Initialize(int playerId)
     {
         string[] names = { "TopLeft", "TopRight", "BottomLeft", "BottomRight" };

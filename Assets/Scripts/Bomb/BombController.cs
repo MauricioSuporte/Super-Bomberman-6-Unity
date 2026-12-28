@@ -1248,7 +1248,7 @@ public partial class BombController : MonoBehaviour
         bomb.Rogue = nextRogue;
         bomb.IsExtra = twinOf != null;
         if (bomb.TryGetComponent<MagnetBomb>(out var magnet)) magnet.SetReach(RogueBombs.MagnetReach(nextRogue.Level(RogueBombs.Kind.Magnet)));
-        if (bomb.TryGetComponent<SearchBomb>(out var search)) search.SetPower(RogueBombs.SearchReach(nextRogue.Level(RogueBombs.Kind.Search)), RogueBombs.SearchSpeed(nextRogue.Level(RogueBombs.Kind.Search)));
+        if (bomb.TryGetComponent<SearchBomb>(out var search)) search.SetPower(RogueBombs.SearchReach(nextRogue.Level(RogueBombs.Kind.Search)), RogueBombs.SearchSpeed(nextRogue.Level(RogueBombs.Kind.Search), nextRogue.Fused));
         RogueBombs.Dress(bomb, nextRogue.Look);
     }
 

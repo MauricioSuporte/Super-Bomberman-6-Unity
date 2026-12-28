@@ -9,19 +9,29 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 
 - 3 mundos de 6 salas: Floresta, Fogo e Gelo. Sala 3 = elite + ajudantes. Sala 6 = chefe (um bomber da IA com modificadores). Elite: 1 modificador no mundo 1 e 2 depois. Chefe: um por mundo. Quem já venceu 2 e 4 runs encontra mais um de cada vez, até 4.
 - Ciclo: entra, limpa, pega a recompensa (ou recusa), escolhe a porta que mostra o próximo prêmio, entra. Sem tela intermediária.
-- Sala 1: escolha entre bomba, fogo e velocidade, ou nada. Depois das salas 6 e 12: escolher 1 de 3 maldições (vantagem + desvantagem).
+- Depois da sala 5 há uma sala calma antes do chefe (`RogueStop`). Uma porta leva à loja, as outras a um item de graça. Sobre a porta: loja ou item, seta e o ícone do chefe. A sala calma não conta como sala, não tem inimigos nem blocos, toca a música do salão e já abre as portas do chefe, com o prêmio que ele promete.
+- Moedas (`RoguePlayer.gold`): inimigos vencidos soltam pelo custo, elite e chefe soltam um saco, e 8% dos blocos quebrados escondem algumas. Encostar pega; ao vencer a sala elas voam até o jogador. Uma moeda vale para todos, mas cada um paga da própria bolsa. Só existem dentro da partida; as faíscas continuam na oficina e no resultado.
+- Loja: 6 itens com o preço embaixo (mais um por jogador extra). Pisar compra na hora se houver moedas e o item servir; senão, só toca o som de recusa. O fogo não destrói a mercadoria.
+- Sala 1: escolha entre bomba, fogo e velocidade, ou nada. Depois das salas 6 e 12: o prêmio prometido na porta do chefe e, em seguida, 1 de 3 maldições (vantagem + desvantagem).
 - Começa com 1 fogo, 1 bomba e velocidade base. 1 vida. Corações somam. Co-op até 4: a run termina quando todos caem;
   quem caiu volta na sala seguinte se alguém a venceu.
 - Dano em pontos: a explosão base tira 10. Inimigos têm vida, os blindados têm armadura (barra amarela) antes da vida.
-- Músicas: `Song` no salão, `SongWorld1` a `3` nas salas e `SongBoss` contra os chefes. Sons próprios no tom da música: sala vencida (sobe um degrau por sala), portas, entrar na porta, armadura, elite, fusão, fim da run.
+- Músicas: `Song` no salão, `SongWorld1` a `3` nas salas e `SongBoss` contra os chefes. A loja e a sala do item usam `Song`. Sons próprios no tom da música: portas, entrar na porta, fanfarra de artefato, bomba que sobe de nível, armadura, elite, fusão, fim da run. Vencer a sala não toca música.
+- Sons de coleta, decididos no servidor (`RogueDirector.Sound`): artefato = coleta + fanfarra própria; bomba especial e saco de moedas = coleta + "Special"; pólvora = só a coleta; maldição = os dois sons da Skull do Battle Mode; o que já é item do jogo usa os sons dele.
 - Ar dos mundos: calor em todo o Fogo e neve em todo o Gelo. Na luta contra o chefe passam tratores (mundo 1), há terremoto (mundo 2) e vento (mundo 3). O chefe usa paleta verde, vermelha/quente ou fria, conforme o mundo.
 - Elites perseguem o jogador mais perto pelo caminho mais curto. Quem não é chefe morre com a fumaça e o som dos mundos 1 e 2 do Normal Game.
 - Barra de vida: acima do sprite mais alto do dono, sem arredondar a posição; tamanho fixo, uma camada = 40 pontos. Camadas da última à primeira: vermelho, laranja, verde-limão, verde-água, azul, anil, violeta.
-- Bombas: 2 tipos no máximo, 3 níveis cada. Antes da fusão cada bomba tem um poder só, na ordem em que os tipos foram achados: a primeira em campo usa o primeiro tipo, a segunda usa o segundo, e as demais são comuns. Control, Pierce e Rubber também preenchem as que sobram, porque no jogo normal valem para todas (`FillsAll`). O visual é sempre o do poder que a bomba tem. Com as duas no nível 3, vencer elite ou chefe funde: toda bomba passa a ter os dois poderes. Vencer elite ou chefe também sobe um nível da bomba mais fraca, com um cartão que avisa. Search e Magnet perseguem o bomber chefe.
+- Bombas: 2 tipos no máximo, 3 níveis cada. Antes da fusão cada bomba tem um poder só. O tipo que vale para uma bomba por vez (Power, Magnet, Search) vai sempre primeiro, e todas as outras são do tipo que vale para todas (Control, Pierce, Rubber: `FillsAll`). Dois tipos de uma bomba só seguem a ordem em que foram achados, e as demais são comuns. O visual é sempre o do poder que a bomba tem. Com as duas no nível 3, vencer elite ou chefe funde: toda bomba passa a ter os dois poderes. Vencer elite ou chefe também sobe um nível da bomba mais fraca. O ícone da bomba com "LEVEL UP!" ou "BOMBAS FUNDIDAS!" sobe do jogador até sumir, como um 1UP; não há texto explicativo. Search e Magnet perseguem o bomber chefe.
 - Portas: a sala de elite mostra uma máscara, a do chefe do mundo mostra um bomber coroado, e a perigosa mostra a caveira do modo batalha. Os prêmios aparecem a 3 casas ou mais de quem está em pé, se houver lugar. O que mesmo assim surgir sob alguém só é pego depois que a pessoa sair e voltar.
-- Ritmo dos inimigos (`EnemyTemper`): todos andam 50% mais rápido, como no Hard do Normal Game. No mundo 2 viram em toda bifurcação. No mundo 3 também perseguem quem está a até 4 casas.
-- Chefe do mundo 1: usa a IA Easy, que percebe bombas tarde e por isso é fácil de acertar, com agressividade própria (`MakeDuelist`). Em toda luta de chefe surgem 2 itens, aos 8 e aos 24 s, longe de todos. O chefe também pode pegá-los.
-- Perigo marcado no chão sempre mostra o que vai cair e tem som: foguete para o fogo, bomba para a trilha, gelo para o frio. O aviso dura 1,2 s ou mais.
+- Ritmo dos inimigos (`EnemyTemper`): todos andam 50% mais rápido, como no Hard do Normal Game. No mundo 2 viram em toda bifurcação. No mundo 3 também perseguem quem está a até 4 casas. O elite é a exceção: como persegue o tempo todo, fica na velocidade própria (1 a 2 casas por segundo, contra 3,5 do jogador inicial), e as investidas são as do Normal Game.
+- Chefe do mundo 1: usa a IA Easy, que percebe bombas tarde e por isso é fácil de acertar, com agressividade própria (`MakeDuelist`). Em toda luta de chefe um bloco sorteado esconde 1 item. O chefe também pode pegá-lo. Nada mais aparece sozinho.
+- Perigo marcado no chão sempre mostra o que vai cair e tem som: foguete para o fogo e gelo para o frio. O aviso dura 1,2 s ou mais. A bomba da trilha dos elites é igual a uma bomba do jogo: mesmo pavio, animação, fogo e som, e outra explosão a detona.
+- Portas abrem a 4 casas ou mais de quem está em pé (3 se faltar lugar), nunca sob a copa de um arbusto, sobre um item, outro prêmio ou a estrela. O lugar do desenho vale quando cumpre isso (`RogueDirector.PlaceDoors`).
+- Começo de cada luta: 2,5 s de imunidade para todos. No fim da partida (e do Endless), inimigos e mecanismos param (`QuickRooms.Rest`).
+- Bomba de Borracha: cada toque no chão tira metade do dano de uma explosão de quem está embaixo (`RogueCombat.Bounce`). O mesmo inimigo só conta de novo após 0,4 s.
+- Molas: só o trampolim da fase 2-3 (`J`), que pula para o lado segurado: 4 casas na horizontal, 5 na vertical. A mola de destino aleatório (`s`) não entra em sala do Roguelike.
+- `Fly` e `GreenWing` ficam sem a pressa de 1,5 no mundo 1.
+- Dicas: a imagem fala primeiro. Só artefato, maldição, bomba especial e habilidade abrem cartão; portas, itens básicos e moedas não. A explicação completa fica na pausa, onde o dano da explosão aparece sobre o ícone da pólvora.
 - Prêmios: nenhum fica encostado em outro nem no caminho do outro (`RogueDirector.OpenCell` com `apart`), porque encostar já é escolher.
 - Personagens: abrem só pelas metas deste modo (`RogueProfile.Has`), sem relação com as conquistas. A escolha de cada lugar fica em `RogueProfile` e não muda a dos outros modos (`PlayerPersistentStats.RestoreSelections`). Online vai uma máscara própria, `rogueUnlocks`. Lady Bomber e Bonsaber Bomber não têm posição nela, então ficam livres nas salas online, como nos outros modos. L e R trocam a roupa, e a tela mostra os itens iniciais com ícones.
 - Pausa: esquerda e direita percorrem tudo o que o jogador carrega, com a descrição de cada item, o nível atual da bomba e o seguinte. É local em cada peer.
@@ -34,7 +44,7 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 | Control | atraso 1,0 s | 0,75 s | 0,5 s |
 | Rubber | 1 quique | 2 | 3 (fundida: quiques originais, cada quique livre deixa uma cópia) |
 | Magnet | puxa de 3 casas | 5 | 8 |
-| Search | persegue por 2 casas, a 1/3 da velocidade | 3, a metade | 4, inteira |
+| Search | persegue por 2 casas, a 25% da velocidade | 3, a 50% | 4, a 75% (100% só fundida) |
 
 ## Alvo de progressão
 
@@ -53,7 +63,7 @@ Textos curtos: nome até 18 caracteres, descrição até 80 (japonês até 40).
 
 - characters: `id` = nome da pasta (Bomberman, BigBomber, BonsaberBomber, Bookworm, CossackBomber, GrampaBomber, KamikazeBomber,
   LadyBomber, MechaBomber, MinerBomber, TinyBomber). Bomberman: sem efeitos e único livre no começo.
-- relics: também `rarity` 1..3 e `icon` "coluna,linha" (preenchido pela arte). Nenhuma livre no começo.
+- relics: também `rarity` 1..3. Artefatos e maldições têm `icon` "coluna,linha", preenchido por `make_art.py`, que exige um desenho próprio para cada um. O fundo diz a raridade ou o lado da maldição. A raridade também aparece em 1 a 3 estrelas sobre o artefato, na cor do nome e na palavra Comum, Raro ou Lendário. Nenhuma livre no começo.
 - curses: também `drawback` (string de efeitos ruins, sorteada em separado). O jogo junta um `effects` e um `drawback`:
   então `curses` é uma lista com `kind` "boon" ou "bane", cada uma com um só lado.
 - upgrades (oficina, compradas com faíscas): também `costs` (lista de inteiros, um por nível). `effects` vale por nível.
@@ -69,6 +79,7 @@ Jogador:
 `chill` % de chance de atordoar por 1 s · `moved` % se a bomba foi chutada/socada/lançada · `solo` % se era a única bomba em campo ·
 `mounted` % montado · `shield` golpes absorvidos por sala · `revive` por run · `healRooms` ganha 1 coração a cada N salas limpas ·
 `luck` % de prêmio raro · `rerolls` por run · `choices` opções a mais em relíquias · `sparks` % de faíscas ·
+`gold` % de moedas · `startGold` moedas no começo · `interest` moedas por sala vencida · `discount` % na loja (negativo = mais caro) ·
 `thorns` dano em quem encosta em você · `startBomb` 1 = começa com uma bomba especial sorteada · `startRelic` · `startEgg` ·
 `kick` `punch` `glove` `line` `blockPass` `bombPass` `fullFire` = 1 liga a habilidade.
 
@@ -99,7 +110,7 @@ Cada sala tem 11 linhas de 13 caracteres, depois `~` e outras 11 linhas de mecan
 .............
 ```
 
-`kind`: normal, elite, boss. `worlds`: lista (1, 2, 3 ou `1,2,3`). `min`/`max`: salas em que pode aparecer. `size`: quantos inimigos cabem bem.
+`kind`: normal, elite, boss, e as calmas shop e gift (sem inimigos, blocos nem mecanismos; na loja a fila da mercadoria ocupa a linha do `R`). `worlds`: lista (1, 2, 3 ou `1,2,3`). `min`/`max`: salas em que pode aparecer. `size`: quantos inimigos cabem bem.
 `effects` opcional: Rain, Snow, Heat, Darkness, Night, Thunder, Wind, Fish (separados por +).
 
 Layout: `.` chão · `#` parede · `x` bloco quebrável fixo (raro, o jogo espalha os outros) · `+` casa que fica sempre livre ·

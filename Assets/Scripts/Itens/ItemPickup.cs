@@ -474,8 +474,9 @@ public partial class ItemPickup : MonoBehaviour
     }
 
     // A prize that goes straight to somebody, with everything that touching it does.
-    public void GiveTo(GameObject player)
+    public void GiveTo(GameObject player, bool quiet = false)
     {
+        if (quiet) collectSfx = playerExtraSfx = null;
         foreach (var shape in GetComponentsInChildren<Collider2D>()) shape.enabled = false;
         OnItemPickup(player);
         if (!isBeingDestroyed) Destroy(gameObject, 1f);

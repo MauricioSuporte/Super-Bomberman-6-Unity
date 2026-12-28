@@ -1732,6 +1732,8 @@ public abstract class BattleModeComEditModeTests
         }
         for (int world = 1; world <= RogueRun.Worlds; world++) FileAssert.Exists("Docs/discord/" + DiscordRichPresenceController.RoguePicture(world) + ".png");
         FileAssert.Exists("Docs/discord/endless.png");
+        foreach (string menu in new[] { "SaveFileMenu", "WorldMap", "SkinSelect", "BattleModeMenu", "OnlineLobby", "BossRush", "Achievements", "ControlsMenu" })
+            Assert.AreNotEqual(DiscordRichPresenceController.LargeImageKey, DiscordRichPresenceController.PictureOf(menu), menu);
         Assert.AreEqual("World 2-3: Elite", DiscordRichPresenceController.DescribeRogue(2, RogueRun.EliteRoom));
         Assert.AreEqual("World 1-6: Rival", DiscordRichPresenceController.DescribeRogue(1, RogueRun.RoomsPerWorld));
         Assert.AreEqual("Round 9", DiscordRichPresenceController.DescribeEndless(9));

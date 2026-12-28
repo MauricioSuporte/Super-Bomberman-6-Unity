@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
@@ -59,6 +60,25 @@ public sealed class RogueProfile
         var (counter, goal) = Goal(unlock);
         return goal <= 0 ? 1f : Mathf.Clamp01((float)tally.Get(counter) / goal);
     }
+
+    // About how much of each counter one run gives. Only to tell which door takes longer to open.
+    static readonly Dictionary<string, float> perRun = new()
+    {
+        ["runs"] = 1f, ["deaths"] = 0.8f, ["wins"] = 0.2f, ["rooms"] = 8f, ["best"] = 2f, ["kills"] = 40f, ["elites"] = 1.2f, ["bosses"] = 0.7f, ["armorBreaks"] = 8f,
+        ["fusions"] = 0.4f, ["maxLevel"] = 0.6f, ["chain"] = 1.5f, ["flawless"] = 4f, ["curses"] = 0.7f, ["relics"] = 2f, ["hearts"] = 1f, ["refused"] = 1f,
+        ["sparks"] = 25f, ["movedKills"] = 5f, ["critKills"] = 4f, ["coopRooms"] = 4f
+    };
+
+    // How many runs it takes to open something. Zero when it is open from the start.
+    public static float Effort(string unlock)
+    {
+        var (counter, goal) = Goal(unlock);
+        return goal <= 0 ? 0f : goal / (perRun.TryGetValue(counter, out float many) ? many : 1f);
+    }
+
+    // Common first, and inside each rarity the ones that open first. The files keep their own order.
+    public static RogueItem[] ByRarity(RogueItem[] items) =>
+        items.OrderBy(item => item.rarity).ThenBy(item => Effort(item.unlock)).ToArray();
 
     public bool Remembers(int seat) => seat > 0 && seat <= characters.Count && seat <= skins.Count;
     public void Remember(int seat, BomberCharacter character, BomberSkin skin)

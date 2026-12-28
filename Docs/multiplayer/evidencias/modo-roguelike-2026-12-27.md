@@ -76,6 +76,38 @@ O menu de debug online só é aceito por um servidor de homologação. Não foi 
 
 O cartão do Discord não foi visto no cliente real: as seis imagens novas de `Docs/discord` precisam ser enviadas ao portal do Discord com o nome do arquivo como chave.
 
+## Quinta rodada: moedas, loja e sala do item
+
+Árvore de trabalho sobre `15f02880d`, protocolo 97. Viajam a mais em `RogueState`: a parada (loja ou item), o preço de cada oferta e as moedas de cada jogador. A compra é decidida pela autoridade; o cliente só mostra.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline | `-rogueMode tour -rogueFrom 4 -rogueTo 6`: porta da loja, sala calma, sem moedas não compra, fogo não toca nas ofertas, compra na hora, acordos depois do prêmio do chefe | Atendido |
+| Offline | `-rogueMode bombs`: ordem das bombas, Search que só persegue, fusões | Atendido |
+| Offline | `-rogueMode corners`: curvas ao lado de pilares nas velocidades 3, 1, 0 e -1 | Atendido, 28 de 28 em cada velocidade. Antes da correção: 27 de 28 na 0 e 18 de 28 na -1 |
+| Offline | `-rogueMode tour -rogueFrom 10 -rogueTo 11`, com um e com quatro jogadores: sala do item grátis e chefe | Atendido. Antes da correção as duas voltas paravam |
+| Online | Servidor dedicado e dois clientes, 13 salas, loja no mundo 1 e item grátis no mundo 2 | Atendido em loopback, mesmas ofertas e moedas nos dois clientes |
+| Testes | EditMode dos modos Roguelike, infinito, sala online e catálogo: 1185 aprovados. `Tools/RoomDirectory` 39, `Tools/Ci` 249, `check_rooms.py` e `simulate.py --check` | Atendido. O EditMode completo não foi repetido nesta rodada |
+
+Defeitos achados nesta rodada:
+
+- Abaixo da velocidade base nem todo passo anda um pixel inteiro. Nesses passos vazios o assistente de curvas era abandonado e a centralização puxava o jogador de volta ao pilar. A correção fica em `MovementController`, o mesmo código da previsão do cliente e do servidor; curvas com essa velocidade não foram medidas online.
+- Quem pisava num prêmio no mesmo quadro em que outro jogador coletava o seu precisava sair e voltar. A surpresa agora conta a oferta, e não o lugar.
+- O painel nunca mostrava menos que 1 de velocidade, então a maldição de -2 parecia não fazer nada.
+- O elite recebia a pressa dos inimigos comuns (50%) além de perseguir o tempo todo, e chegava a 3,6 casas por segundo contra 3,5 do jogador inicial.
+
+## Ajustes de 28/12/2026
+
+Mesma árvore, protocolo 97. O estado enviado aos clientes não mudou. `StageHazards` ganhou o aviso `Spring`, para o trampolim se mexer em quem não decide o jogo.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline | `-rogueMode polish -rogueRooms forest_springs`: faíscas no salão, L/R na coleção, 2,5 s de imunidade, trampolim (4 casas ao lado, 5 acima), dano por quicada, teia branca, cartão da bomba, 29 sorteios de portas, item único do duelo, inimigos parados no fim | Atendido |
+| Online | Servidor dedicado e dois clientes: 13 salas, depois duas vezes 3 salas com derrota e nova partida | As duas de 3 salas: OK. Na de 13 salas, a primeira amostra da sala 1 (0,5 s após carregar, primeira carga depois do build) veio antes dos desenhos nos dois clientes; as outras 12 salas corretas |
+| Testes | EditMode Roguelike, infinito, sala online, catálogo e editor de fases: 1332 aprovados. `Tools/Ci` 249, `Tools/RoomDirectory` 39, `check_rooms.py`, `simulate.py --check` | Atendido. EditMode completo só na pipeline |
+
+Sem medição online: pulo do trampolim, dano por quicada e parada dos mecanismos no fim da partida.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

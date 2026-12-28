@@ -95,6 +95,21 @@ public static class RogueCombat
         return left;
     }
 
+    // Every time a rubber bomb touches the floor it hurts the enemies there: half of what its explosion takes.
+    public const float BounceShare = 0.5f, BounceReach = 0.75f;
+
+    public static void Bounce(RogueBlast blast, Vector2 place)
+    {
+        if (!Decides || blast is not { hostile: false } || RogueRun.State.Phase != RoguePhase.Fight || RogueRun.Player(blast.player) is not { } build) return;
+        var stats = RogueRun.Stats(blast.player);
+        var hit = new RogueBlast { player = blast.player, origin = place, moved = true, solo = blast.solo, crit = blast.crit };
+        foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All))
+        {
+            var way = (Vector2)foe.transform.position - place;
+            if (Mathf.Abs(way.x) <= BounceReach && Mathf.Abs(way.y) <= BounceReach) foe.Bounced(build, stats, hit);
+        }
+    }
+
     // Everything that adds, adds together. Only a critical hit multiplies.
     public static float Points(RoguePlayer build, RogueStats stats, RogueBlast blast, RogueFoeBody foe)
     {

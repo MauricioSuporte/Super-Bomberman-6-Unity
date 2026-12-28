@@ -19,7 +19,8 @@ DATA = ROOT / "Assets/Resources/Roguelike"
 EDITOR = ROOT / "Assets/Resources/StageEditor"
 W, H = 13, 11
 AROUND = ((0, -1), (1, 0), (0, 1), (-1, 0))  # Rows grow downwards.
-KINDS = ("normal", "elite", "boss")
+KINDS = ("normal", "elite", "boss", "shop", "gift")
+CALM = ("shop", "gift")  # Before the rival. Nobody fights there, so only the ways count.
 EFFECTS = {"Rain", "Snow", "Heat", "Darkness", "Night", "Thunder", "Wind", "Fish"}
 ROLES = {"walker", "chaser", "shooter", "tank", "charger", "bomber", "trickster"}
 NORMAL_INDEXES = (1, 2, 4, 5)  # Room 3 is the elite and room 6 the boss.
@@ -37,7 +38,7 @@ BLOCKS = set("DXK")
 ROOF = set("TO")
 ENDS = set("ikjley")
 LIMITS = {"B": 8, "E": 8, "N": 8, "G": 12, "X": 16, "K": 16, "I": 4, "L": 16, "e": 8, "y": 8, "q": 4, "Q": 3, "H": 2, "~": 26, "V": 2, "W": 2, "o": 8}
-KNOWN = set("".join(TURNING)) | SOLID | BLOCKS | ROOF | set("RFsBENGcp!f~Iz")
+KNOWN = set("".join(TURNING)) | SOLID | BLOCKS | ROOF | set("RFsJBENGcp!f~Iz")
 RAILS = set("tSUu")
 LAYOUT = set(".#x+1234ehEBRD")
 
@@ -288,6 +289,11 @@ class Board:
         # 5. Blocks.
         if len(self.blocks) > MAX_BLOCKS:
             bad.append(f"{len(self.blocks)} blocos")
+        if room["kind"] in CALM:
+            if self.blocks or self.devices:
+                bad.append("sala calma com bloco ou mecanismo")
+            self.loops = 99
+            return bad
         # 6. The classic grid carries every room.
         lost = [c for c in PILLARS if c not in self.solid]
         if len(lost) > MOST_LOST:
@@ -528,6 +534,9 @@ def main():
         table = {i: sum(r["min"] <= i <= r["max"] for r in normal) for i in NORMAL_INDEXES}
         elite, boss = (sum(r["kind"] == k for r in here) for k in ("elite", "boss"))
         print(f"  mundo {world}: {len(normal)} normais, {elite} elite, {boss} chefe; opcoes por sala {table}")
+        calm = {k: sum(r["kind"] == k for r in here) for k in CALM}
+        if min(calm.values()) < 1:
+            errors.append(f"mundo {world} sem sala calma: {calm}")
         if min(table.values()) < 3 or elite < 2 or boss < 1:
             errors.append(f"mundo {world} tem poucas salas para uma run variada")
     if args.enemies.exists():

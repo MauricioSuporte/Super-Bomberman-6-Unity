@@ -2257,6 +2257,14 @@ public partial class MovementController : MonoBehaviour, IKillable
             hasTurnAssistAlignmentTarget &&
             turnAssistTargetAxis == currentAxis;
 
+        // A slow player does not advance a whole pixel in every step. Without this the empty steps left the turn, and the
+        // centering below pulled the player back to the pillar.
+        if (wasApplyingTurnAssist && moveWorld <= 0f)
+        {
+            MovePositionPixelPerfect(position);
+            return;
+        }
+
         Vector2 beforeAlign = position;
         float alignmentBudget = wasApplyingTurnAssist
             ? moveWorld * TurnAssistLateralSpeed

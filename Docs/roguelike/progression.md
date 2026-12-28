@@ -53,10 +53,18 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 
 - Sala vencida: 5. Elite: +10. Chefe: +25. Run completa: 90 + 30 + 75 = 195, antes de bônus.
 - Vencer duas salas rende 10, o preço exato de Fósforo Longo. A mediana da run 1 compra algo.
-- A oficina inteira custa 1380 (20 níveis). O jogador médio termina por volta da run 11.
+- A oficina inteira custa 1685 (25 níveis). O jogador médio termina por volta da run 11.
 - Teto da oficina: +1 fogo, +1 bomba, +1 velocidade, +20% de dano, +2 corações, 2 trocas, +30% de sorte,
   +30% em chefes, 1 artefato inicial, +20% de faíscas. Depois disso só jogar melhor ajuda.
 - Preço cresce mais rápido que o ganho por nível: comprar largo é melhor que comprar fundo.
+
+### Moedas (dentro da partida)
+
+- `balance.json`: `goldEnemy` por ponto de custo, `goldElite` 8/12/16, `goldBoss` 12/18, `goldPurse` 16/24/32, 8% dos blocos com `goldTile` 1/2/2.
+- Preços do mundo 1: artefato 16/24/34 pela raridade, bomba especial 22, coração 18, habilidade 16, pólvora 14, ovo e básicos 12. `priceWorld` cobra 100/150/200%.
+- A bolsa paga 2 ou 3 itens por loja. Uma partida inteira simulada rende cerca de 150 a 250 moedas.
+- Economia nas builds: Miner (+40% de moedas), Bookworm (loja 20% mais barata), Big Bomber (loja 25% mais cara), Lesma Dourada, Cartão Fidelidade, Cofrinho,
+  Mão de Midas, Imposto, Inflação e, na oficina, Porta-Moedas e Pechincha.
 
 ## 4. Lado dos inimigos
 
@@ -65,17 +73,16 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 - A vida comum é arredondada para baixo em múltiplos de 5. Um ponto que sobra depois do golpe é um golpe jogado fora.
 - O `hp` dos elites é a porcentagem de `eliteHp` do mundo.
 - Salas de elite têm poucos ajudantes; salas de chefe têm zero, porque um duelo contra bomber já ocupa a tela.
-- `hpScale` cresce de 1,0 a 3,4. Sem isso a run ficava mais fácil da sala 7 em diante, pois o dano acumulado ganhava da vida.
-- `eliteHp` 60/130/220 e `bossHp` 100/190/280. O teto de 280 é de propósito: são as 7 camadas da barra (7 x 40).
-  Modificador ou maldição pode passar disso; a barra precisa aceitar uma camada extra.
+- `hpScale` cresce de 1,0 a 7,0. Dobrou no fim porque a loja, o item grátis e o prêmio do chefe dão até 9 itens a mais por partida. Sem isso a run ficava mais fácil da sala 7 em diante, pois o dano acumulado ganhava da vida.
+- `eliteHp` 65/175/340 e `bossHp` 120/270/460. Passam das 7 camadas da barra (7 x 40): as camadas extras ficam todas violeta.
 - A dificuldade do chefe vem mais de `bossLevel` (0, 1, 2) que da vida. Chefe esponja é chato.
 - `damageStep` 15%: leva 10 a 20 com 7 prêmios de dano, então um artefato certo encurta o caminho.
 - `coopHp` 45% e `coopBudget` 35% por jogador extra **não foram simulados**. São ponto de partida.
 
 ## 5. Resultado da simulação
 
-Medianas do jogador médio com os inimigos reais (27/12/2026, 800 jogadores): runs 1 a 8 terminam nas salas 3, 6, 6, 8, 10, 12, 15 e 16.
-A primeira vitória fica perto da run 8. O texto abaixo é da calibração inicial e explica o método.
+Medianas do jogador médio com moedas e loja (27/12/2026, 300 jogadores): runs 1 a 8 terminam nas salas 3, 5, 7, 8, 9, 12, 15 e 18.
+Primeira vitória, mediana: médio na run 7, ótimo na 4, fraco na 14. `--characters` compara os personagens: todos ficam perto da média, com Bomberman um pouco abaixo de propósito. O texto abaixo é da calibração inicial e explica o método.
 
 2000 jogadores por perfil, 15 runs, semente 6. Sala em que a run terminou (18 inclui vitória):
 
