@@ -1,0 +1,39 @@
+#!/bin/sh
+# Every commit takes the player back to the usual start: one life, one bomb, no power.
+# The values of a test session would otherwise reach the players with the next build.
+# Git runs it through .git/hooks/pre-commit, which each clone has to have: exec sh Tools/Git/pre-commit
+file=Assets/Scripts/PlayerPersistentStats.cs
+
+# On Windows sed drops the end of line of the file unless it is told to leave it alone.
+binary=
+echo x | sed -b p > /dev/null 2>&1 && binary=-b
+
+clean() {
+    LC_ALL=C sed $binary -E '/class PlayerState/,/public PlayerState\(\)/ {
+        s/(public int (Life|BombAmount|ExplosionRadius) = )[^;]*;/\11;/
+        s/(public int SpeedInternal = )[^;]*;/\1BaseSpeedNormal;/
+        s/(public bool (Can|Has)[A-Za-z]* = )[^;]*;/\1false;/
+        s/(public MountedType MountedLouie = )[^;]*;/\1MountedType.None;/
+    }'
+}
+
+entry=$(git ls-files -s -- "$file") || exit 1
+[ -n "$entry" ] || exit 0
+mode=$(echo "$entry" | cut -d' ' -f1)
+old=$(echo "$entry" | cut -d' ' -f2)
+new=$(git cat-file blob "$old" | clean | git hash-object -w --stdin) || exit 1
+if [ "$new" != "$old" ]; then
+    git update-index --cacheinfo "$mode,$new,$file" || exit 1
+    echo "Player status reset in this commit."
+fi
+
+if [ -f "$file" ]; then
+    copy=$(mktemp) || exit 1
+    clean < "$file" > "$copy"
+    if [ -s "$copy" ] && ! cmp -s "$copy" "$file"; then
+        cat "$copy" > "$file"
+        echo "Player status reset in $file."
+    fi
+    rm -f "$copy"
+fi
+exit 0

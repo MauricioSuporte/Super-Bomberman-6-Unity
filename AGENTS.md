@@ -273,6 +273,15 @@ the embedded Mirror package.
 | 6000.7 | `[SerializeField]` or public field whose type lacks `[Serializable]` (UAC1001/UAC1010) | Add `[System.Serializable]` to the type when it should be serialized, or `[System.NonSerialized]` to a runtime-only field |
 | 6000.7 (Android) | `lib/arm64-v8a/libmain.so` loader (no longer in the APK; players load `libunity.so` directly) | Nothing in game code. `ua_host64` still starts through libmain, so `Tools/PortMaster/package_release.py` adds the hash-pinned 6000.6 loader `Tools/PortMaster/runtime/libmain.so` when the APK lacks it. Validate with `Tools/PortMaster/sandbox.py` after any engine or runtime change |
 
+## Player status in commits
+
+The starting values in `PlayerPersistentStats.PlayerState` are often raised for a
+play session. No commit may carry them: `Tools/Git/pre-commit` takes life, bombs,
+fire, speed, powers and mount back to the usual start, in the commit and in the file.
+Git runs it through `.git/hooks/pre-commit`, which is not part of a clone. In a new
+clone create that file, executable, with `#!/bin/sh` and `exec sh Tools/Git/pre-commit`.
+Never commit with `--no-verify`.
+
 ## Private HML changelog
 
 For player-facing releases, write one complete English sentence per change in

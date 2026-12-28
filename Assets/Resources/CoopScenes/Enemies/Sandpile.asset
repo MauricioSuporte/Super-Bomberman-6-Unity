@@ -12,19 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: Sandpile
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: 23A1D4BB3793B8E934EE37A8815EEFB08BB9D497F119078FFE37AC6A0F9BB5A6
+  contentHash: 229CF1CA7A75AA5EDC0AC05F18C53EE917F6140ACE09F0B74575B96DB211ACF2
   sprites:
   - {fileID: -331041111035679099, guid: 36d2ef98483a5ab47b8d6f12bf10cfaf, type: 3}
   - {fileID: -7552183858353142772, guid: 36d2ef98483a5ab47b8d6f12bf10cfaf, type: 3}
   - {fileID: 2450915902155259564, guid: 36d2ef98483a5ab47b8d6f12bf10cfaf, type: 3}
   - {fileID: 5007870046637165884, guid: 36d2ef98483a5ab47b8d6f12bf10cfaf, type: 3}
-  - {fileID: -1245087882, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
-  - {fileID: -1346939299, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
+  - {fileID: -1215895621, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
+  - {fileID: -1426474922, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
   - {fileID: -1597741075824049708, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
-  - {fileID: -1861374519, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
-  - {fileID: -344586682, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
   - {fileID: -525072142509190493, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
-  - {fileID: -603512241, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
+  - {fileID: -850050729, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
+  - {fileID: 1004484584, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
+  - {fileID: 368176124, guid: bb852a2fe3e621d40b1110a3434fb690, type: 3}
   - {fileID: -1430849180586043793, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   - {fileID: -2322268683319148442, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}
   - {fileID: -3251351837298874556, guid: c37102e1356f5354b9d804613dcbdacb, type: 3}

@@ -6,3 +6,5 @@ Tools/PortMaster/runtime/ua_host64 binary
 Tools/PortMaster/*.sh text eol=lf
 Tools/PortMaster/runtime/*.* text eol=lf
 Tools/PortMaster/runtime/libmain.so binary
+
+Tools/Git/pre-commit text eol=lf

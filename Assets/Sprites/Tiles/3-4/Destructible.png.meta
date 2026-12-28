@@ -177,8 +177,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: fb27f3d6e1df3d345895ac6f184cbff3
-      internalID: -1346939299
+      spriteID: 81ff2e65082f9194d820ba7a70b9ccbd
+      internalID: -1426474922
       vertices: []
       indices: 
       edges: []
@@ -199,8 +199,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d3adbc84479858045bdae5a35cf60c83
-      internalID: -1861374519
+      spriteID: 32d7ccd2fc7f11540bffb9874827bcaf
+      internalID: 368176124
       vertices: []
       indices: 
       edges: []
@@ -221,8 +221,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 14118f44de5732441b16efae21c95d25
-      internalID: -603512241
+      spriteID: 9ad9cb082e93b374cbc3906907ff7e97
+      internalID: -1215895621
       vertices: []
       indices: 
       edges: []
@@ -243,8 +243,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: c8fffca5fcfe99646b36ea3cb76aa7fb
-      internalID: -1245087882
+      spriteID: 237d2bbe6301aaa4b9187a9acf4033d2
+      internalID: -850050729
       vertices: []
       indices: 
       edges: []
@@ -265,8 +265,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b6fec9590955e5c4ba98e8bce3a2381a
-      internalID: -344586682
+      spriteID: 25fb379155dfd6c4fa21c23e44866638
+      internalID: 1004484584
       vertices: []
       indices: 
       edges: []
@@ -275,7 +275,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 4b2eb3f29f01dd54fb37f18dfef8d974
+    spriteID: 3643555175cfdfc4e8a75da329b602c2
     internalID: 0
     vertices: []
     indices: 
@@ -289,11 +289,11 @@ TextureImporter:
     nameFileIdTable:
       Destructible_0: -525072142509190493
       Destructible_1: -1597741075824049708
-      Destructible_2: -1346939299
-      Destructible_3: -1861374519
-      Destructible_4: -603512241
-      Destructible_5: -1245087882
-      Destructible_6: -344586682
+      Destructible_2: -1426474922
+      Destructible_3: 368176124
+      Destructible_4: -1215895621
+      Destructible_5: -850050729
+      Destructible_6: 1004484584
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
