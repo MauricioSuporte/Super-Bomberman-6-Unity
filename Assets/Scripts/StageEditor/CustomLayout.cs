@@ -604,11 +604,14 @@ public sealed class CustomLayout
         if (Stage.portal >= 0 && !Reaches(Stage.portal % W, Stage.portal / W)) issues.Add(new StageIssue("PortalFar", Stage.portal));
     }
 
-    // Finds the closest cell a bomb left at the start cannot reach, for every player.
+    // Finds the closest cell a bomb left at the start cannot reach, for every player. Where there is none,
+    // the first bomb may go to a cell the player walks to: in a corner, one step aside and back around it.
     void ReserveSpawns()
     {
         var parent = new int[CustomStage.Cells];
+        var walk = new int[CustomStage.Cells];
         var queue = new Queue<int>();
+        var walked = new List<int>();
         for (int slot = 0; slot < Stage.Starts; slot++)
         {
             // The big bosses fly over everything.
@@ -620,19 +623,39 @@ public sealed class CustomLayout
             foreach (var step in Around)
                 if (In(sx + step.x, sy + step.y) && !solid[At(sx + step.x, sy + step.y)]) Reserve(At(sx + step.x, sy + step.y));
 
+            int bomb = start, goal = Escape(start);
+            if (goal < 0)
+            {
+                Array.Copy(parent, walk, walk.Length);
+                var steps = walked.ToArray();
+                for (int i = 1; i < steps.Length && goal < 0; i++) goal = Escape(bomb = steps[i]);
+            }
+            if (goal < 0) { issues.Add(new StageIssue("SpawnTrapped", start, (slot + 1).ToString())); continue; }
+            for (int cell = goal; cell != bomb; cell = parent[cell]) Reserve(cell);
+            for (int cell = bomb; cell != start; cell = walk[cell]) Reserve(cell);
+        }
+
+        ReserveExits();
+
+        void Reserve(int cell) => reserved[cell] = safe[cell] = true;
+
+        // The closest cell the bomb cannot reach, or -1. The way there is in parent.
+        int Escape(int bomb)
+        {
+            int bx = bomb % W, by = bomb / W;
             Array.Fill(parent, -1);
             queue.Clear();
-            parent[start] = start;
-            queue.Enqueue(start);
-            int goal = -1, reached = 0;
-            while (queue.Count > 0 && goal < 0)
+            walked.Clear();
+            parent[bomb] = bomb;
+            queue.Enqueue(bomb);
+            while (queue.Count > 0)
             {
                 int cell = queue.Dequeue();
-                reached++;
+                walked.Add(cell);
                 int x = cell % W, y = cell / W;
-                if (cell != start && !Exposed(sx, sy, x, y)) { goal = cell; break; }
+                if (cell != bomb && !Exposed(bx, by, x, y)) return cell;
                 // Prefer the middle of the arena so that paths do not hug the border.
-                int right = sx <= W / 2 ? 1 : -1, down = sy <= H / 2 ? 1 : -1;
+                int right = bx <= W / 2 ? 1 : -1, down = by <= H / 2 ? 1 : -1;
                 foreach (var step in new[] { new Vector2Int(right, 0), new(0, down), new(-right, 0), new(0, -down) })
                 {
                     int nx = x + step.x, ny = y + step.y;
@@ -643,13 +666,8 @@ public sealed class CustomLayout
                     queue.Enqueue(next);
                 }
             }
-            if (goal < 0) { issues.Add(new StageIssue("SpawnTrapped", start, (slot + 1).ToString())); continue; }
-            for (int cell = goal; cell != start; cell = parent[cell]) Reserve(cell);
+            return -1;
         }
-
-        ReserveExits();
-
-        void Reserve(int cell) => reserved[cell] = safe[cell] = true;
     }
 
     // Whoever leaves the cart needs a free cell to land on.

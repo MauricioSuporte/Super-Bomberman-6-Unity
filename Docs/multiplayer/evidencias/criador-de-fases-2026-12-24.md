@@ -97,3 +97,9 @@ Execuções:
 - Online, fase 21, servidor dedicado e dois clientes com quatro COMs: duas rodadas de dano em seis montarias, 12 perdidas. Nenhum jogador vivo ficou sem imagem no servidor nem nos clientes. Paredes, blocos e piso iguais nos três, sem exceções.
 
 Limites: loopback no mesmo PC. A mordida online foi aplicada pelo comando de teste no mesmo ponto de dano, não esperada da minhoca. Sem R36H, Android real, controle físico ou rede com perda. A recompensa online do Boss Rush foi verificada por teste automático, sem uma corrida completa com dois clientes.
+
+## Aviso "não tem onde se esconder", 28/12/2026
+
+O verificador só pensava na bomba deixada na casa inicial. Um canto com uma casa livre para cada lado era recusado, embora baste pôr a bomba em uma delas e se esconder na outra. Agora, quando a casa inicial não serve, ele testa as casas até onde o jogador consegue andar e mantém livre o caminho encontrado. Um corredor reto sem saída continua recusado.
+
+Servidor, clientes e editor usam o mesmo `CustomLayout`. Teste: `AnElbowBesideTheStartIsEnoughToHideFromABomb`, que repete a fase enviada por um jogador. Sem partida online nova para esta mudança; o comportamento dos COMs nesses cantos não foi medido.

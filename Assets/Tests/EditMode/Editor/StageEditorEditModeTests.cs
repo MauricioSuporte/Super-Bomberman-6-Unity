@@ -215,6 +215,32 @@ public sealed class StageEditorEditModeTests
         }
     }
 
+    // A bomb one step aside of the corner leaves the other side of the corner safe. In a straight dead end nothing does.
+    [Test]
+    public void AnElbowBesideTheStartIsEnoughToHideFromABomb()
+    {
+        CustomLayout Layout(string firstRow, string secondRow)
+        {
+            string map = string.Concat(firstRow, secondRow, "b#...#.#...#b", "b#.#.#.#.#.#b", "b#.........#b", "b...........b",
+                "b#.........#b", "b#.#.#.#.#.#b", "b#...#.#...#b", ".#####.#####.", "..bbb.bbbbb..");
+            var stage = CustomStage.Blank("");
+            stage.wallCells = map.Replace('b', '.').Replace('#', CustomStage.Default);
+            stage.blockCells = map.Replace('#', '.').Replace('b', CustomStage.Always);
+            stage.spawns = new[] { 0, 12, CustomStage.Index(0, 10), CustomStage.Index(12, 10), CustomStage.Index(2, 5), CustomStage.Index(10, 5) };
+            stage.density = 100;
+            return new CustomLayout(stage.Normalize());
+        }
+
+        var elbows = Layout("..bbb.bbbbb..", ".#####.#####.");
+        Assert.That(elbows.Issues.Select(issue => issue.key), Is.Empty);
+        var blocks = elbows.PlacementCells(1);
+        foreach (var cell in new[] { new Vector3Int(0, 0), new Vector3Int(1, 0), new Vector3Int(0, 1), new Vector3Int(11, 0), new Vector3Int(12, 1) })
+            Assert.That(blocks, Has.No.Member(cell));
+
+        var trapped = Layout("..bbb.bbbbb..", ".#####.#####b").Issues;
+        Assert.That(trapped.Select(issue => issue.key + issue.detail), Is.EqualTo(new[] { "SpawnTrapped2" }));
+    }
+
     [Test]
     public void SurprisesAreAlwaysPlayableAndDifferent()
     {
