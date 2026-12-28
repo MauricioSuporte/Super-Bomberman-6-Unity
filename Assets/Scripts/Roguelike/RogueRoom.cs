@@ -516,7 +516,7 @@ public static class RogueRooms
         // More bombs, fire and speed with every world. With fewer bombs the first rival would only wait for its own.
         items[0] = Mathf.Max(2, world);
         items[1] = 1 + world;
-        items[2] = world;
+        items[2] = world - 1;
         items[3] = 1;
         if (world > 1) items[4] = 1;
         items[10 + dice.Next(world == 1 ? 1 : 5)] = 1;

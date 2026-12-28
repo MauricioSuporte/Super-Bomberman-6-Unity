@@ -156,6 +156,7 @@ public sealed class SearchBomb : MonoBehaviour
             return;
         pursuitSuspended = true;
         target = null;
+        lastStep = Vector2Int.zero;
         targetTrail.Clear();
     }
 
@@ -170,7 +171,7 @@ public sealed class SearchBomb : MonoBehaviour
         var movement = owner != null ? owner.GetComponent<MovementController>() : null;
         float tileSize = movement != null ? Mathf.Max(0.0001f, movement.tileSize) : 1f;
         Vector2Int origin = GetCell(transform.position, tileSize);
-        if (target != null)
+        if (target != null && FollowsTrail)
         {
             Vector2Int currentTargetCell = GetTargetCell(target, origin, tileSize);
             if (!IsValidTarget(target) || !IsWithinDetectionRange(origin, currentTargetCell))
@@ -199,6 +200,11 @@ public sealed class SearchBomb : MonoBehaviour
 
         nextScanTime = Time.time + scanInterval;
         scanWalkability.Clear();
+        if (!FollowsTrail)
+        {
+            Hunt(origin, tileSize, owner);
+            return;
+        }
         if (!IsValidTarget(target))
         {
             target = FindTarget(origin, tileSize);
@@ -229,12 +235,124 @@ public sealed class SearchBomb : MonoBehaviour
             targetTrail.Clear();
             return;
         }
-        Vector2 direction = step;
+        Move(step, tileSize, owner);
+    }
 
+    private void Move(Vector2 direction, float tileSize, BombController owner)
+    {
         LayerMask obstacles = LayerMask.GetMask("Stage", "Bomb", "Player", "Enemy", "Louie");
         bomb.StartMagnetPull(direction, tileSize, 1, obstacles, owner.destructibleTiles,
             SpeedMultiplier, obstacles, 0.6f, 0.9f, true, searchMovement: true);
     }
+
+    // In the Battle Mode it walks in the steps of its prey, which leaves an opponent a way to escape.
+    // Against enemies that walk up and down, those steps led it up and down as well. There it goes where they are now.
+    public static bool FollowsTrail => BattleModeRules.Instance != null;
+
+    // Once it noticed somebody it does not let go for a step or two.
+    private const int HoldOn = 2;
+    private const int Unreachable = 50;
+    private Vector2Int lastStep;
+    private readonly List<Vector2Int> route = new(), bestRoute = new();
+
+    // Chosen again on every tile: who is closest on foot, and the way to where they stand now.
+    private void Hunt(Vector2Int origin, float tileSize, BombController owner)
+    {
+        int range = Mathf.Min(limit, detectionRangeTiles);
+        Collider2D best = null;
+        int bestCost = int.MaxValue;
+        bestRoute.Clear();
+        foreach (Collider2D hit in Physics2D.OverlapBoxAll((Vector2)origin * tileSize, Vector2.one * (((range + HoldOn) * 2 + 1) * tileSize), 0f, TargetMask()))
+        {
+            if (!IsValidTarget(hit))
+                continue;
+            Vector2Int cell = GetTargetCell(hit, origin, tileSize);
+            bool held = hit == target;
+            if (Steps(cell - origin) > range + (held ? HoldOn : 0))
+                continue;
+            int cost = PlanRoute(origin, cell, lastStep, next => CanEnter(next, tileSize), route) - (held ? HoldOn : 0);
+            if (cost >= bestCost)
+                continue;
+            bestCost = cost;
+            best = hit;
+            bestRoute.Clear();
+            bestRoute.AddRange(route);
+        }
+        target = best;
+        targetTrail.Clear();
+        foreach (Vector2Int cell in bestRoute)
+            targetTrail.Enqueue(cell);
+        if (bestRoute.Count == 0)
+            return;
+        lastStep = bestRoute[0] - origin;
+        Move(lastStep, tileSize, owner);
+    }
+
+    private static int Steps(Vector2Int way) => Mathf.Abs(way.x) + Mathf.Abs(way.y);
+
+    // The way to the tile beside the goal. Without one, to the closest place there is. Empty when it already stands there.
+    // It only turns back when going on would be clearly longer, so it never hesitates between two ways around a block.
+    public static int PlanRoute(Vector2Int origin, Vector2Int goal, Vector2Int last, System.Func<Vector2Int, bool> open, List<Vector2Int> result)
+    {
+        int gap = Explore(origin, goal, last, Vector2Int.zero, open, result);
+        if (last != Vector2Int.zero && result.Count > 0 && result[0] == origin - last)
+        {
+            var ahead = new List<Vector2Int>();
+            int other = Explore(origin, goal, last, -last, open, ahead);
+            if (ahead.Count > 0 && other <= gap && ahead.Count <= result.Count + 2)
+            {
+                result.Clear();
+                result.AddRange(ahead);
+            }
+        }
+        return gap <= 1 ? result.Count + gap : Unreachable + gap;
+    }
+
+    // Returns how many tiles are missing at the end of the way.
+    private static int Explore(Vector2Int origin, Vector2Int goal, Vector2Int last, Vector2Int banned, System.Func<Vector2Int, bool> open, List<Vector2Int> result)
+    {
+        result.Clear();
+        var before = new Dictionary<Vector2Int, Vector2Int> { [origin] = origin };
+        var queue = new Queue<Vector2Int>();
+        queue.Enqueue(origin);
+        Vector2Int best = origin;
+        int gap = Steps(goal - origin);
+        while (gap > 1 && queue.Count > 0 && before.Count < 256)
+        {
+            Vector2Int cell = queue.Dequeue();
+            // Straight on comes first among ways of the same length.
+            for (int i = -1; i < Directions.Length && gap > 1; i++)
+            {
+                Vector2Int step = i < 0 ? last : Directions[i], next = cell + step;
+                if (step == Vector2Int.zero || cell == origin && step == banned || before.ContainsKey(next) || Steps(next - origin) > 12 || !open(next))
+                    continue;
+                before[next] = cell;
+                queue.Enqueue(next);
+                if (Steps(goal - next) >= gap)
+                    continue;
+                gap = Steps(goal - next);
+                best = next;
+            }
+        }
+        for (Vector2Int cell = best; cell != origin; cell = before[cell])
+            result.Add(cell);
+        result.Reverse();
+        return gap;
+    }
+
+    private int TargetMask()
+    {
+        bool enemyOwner = bomb.Owner != null && bomb.Owner.gameObject.layer == LayerMask.NameToLayer("Enemy");
+        return enemyOwner ? LayerMask.GetMask("Player") : BattleModeRules.Instance != null || AdventureSession.HasBomberBoss
+            ? LayerMask.GetMask("Enemy", "Player") : LayerMask.GetMask("Enemy");
+    }
+
+    // Webs, spears and fire lie on the layer of the enemies too, because they hurt like them. Nobody hunts those.
+    public static bool IsAttack(Collider2D candidate) =>
+        candidate.gameObject.layer == LayerMask.NameToLayer("Enemy") &&
+        candidate.GetComponentInParent<CharacterHealth>() == null &&
+        candidate.GetComponentInParent<EnemyMovementController>() == null &&
+        candidate.GetComponentInParent<MovementController>() == null && !IsBossTarget(candidate);
 
     private void RecordTargetTile(Vector2Int cell)
     {
@@ -279,9 +397,7 @@ public sealed class SearchBomb : MonoBehaviour
 
     private Collider2D FindTarget(Vector2Int origin, float tileSize)
     {
-        bool enemyOwner = bomb.Owner != null && bomb.Owner.gameObject.layer == LayerMask.NameToLayer("Enemy");
-        int mask = enemyOwner ? LayerMask.GetMask("Player") : BattleModeRules.Instance != null || AdventureSession.HasBomberBoss
-            ? LayerMask.GetMask("Enemy", "Player") : LayerMask.GetMask("Enemy");
+        int mask = TargetMask();
         Vector2 center = (Vector2)origin * tileSize;
         Collider2D[] hits = Physics2D.OverlapBoxAll(center,
             Vector2.one * ((detectionRangeTiles * 2 + 1) * tileSize), 0f, mask);
@@ -311,7 +427,7 @@ public sealed class SearchBomb : MonoBehaviour
     {
         Vector2 position = IsBossTarget(candidate)
             ? candidate.ClosestPoint((Vector2)origin * tileSize)
-            : (Vector2)candidate.transform.position;
+            : (Vector2)(candidate.GetComponentInParent<EnemyMovementController>() is { } enemy ? enemy.transform : candidate.transform).position;
         return GetCell(position, tileSize);
     }
 
@@ -325,7 +441,7 @@ public sealed class SearchBomb : MonoBehaviour
         if (owner.gameObject.layer == LayerMask.NameToLayer("Enemy"))
             return candidate.gameObject.layer == LayerMask.NameToLayer("Player");
         if (candidate.gameObject.layer == LayerMask.NameToLayer("Enemy"))
-            return true;
+            return !IsAttack(candidate) && !(candidate.GetComponentInParent<CharacterHealth>() is { IsDead: true });
         BattleModeRules rules = BattleModeRules.Instance;
         bool duel = rules == null && AdventureSession.HasBomberBoss;
         if (rules == null && !duel || candidate.gameObject.layer != LayerMask.NameToLayer("Player"))

@@ -108,6 +108,12 @@ def main():
     s.add(1.44, crash(), .8)
     for i, k in enumerate((84, 88, 91, 96, 100, 96, 91, 96)): s.add(1.5 + i * .12, bell(k), .42, .5 * (-1) ** i)
     s.save("Won")
+    # Somebody who fell stands up again: a low breath, light that climbs and gathers, and a warm chord as they open their eyes.
+    s = Sound(2.1); s.add(0, sweep(200, 8000, .85, 2.6), .5).add(0, bell(60), .4)
+    for i, k in enumerate((60, 64, 67, 72, 76, 79, 84, 88)): s.add(.08 + i * .09, spark(k + 12), .3 + i * .05, .6 * (-1) ** i)
+    s.add(.85, kick(), .9).add(.85, crash(), .35).add(.85, brass([55, 60, 64, 67, 72, 76], .8, 3200), 1)
+    for i, k in enumerate((96, 100, 103)): s.add(.9 + i * .08, bell(k), .45, .4 * (-1) ** i)
+    s.save("Revive")
 
 
 if __name__ == "__main__":

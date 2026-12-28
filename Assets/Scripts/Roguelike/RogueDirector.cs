@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Assets.Scripts.Netcode;
 using UnityEngine;
 
@@ -113,6 +114,62 @@ public sealed class RogueDirector : MonoBehaviour
             if (offer.Prize != RoguePrize.Damage && !grew) GameAudioSettings.PlayVoiceSfx(speaker, sounds.special);
         }
         if (offer.price > 0) GameAudioSettings.PlaySfx(speaker, sounds.coin, 0.7f);
+    }
+
+    // ----- Standing up again -----
+
+    public const float RiseSeconds = 0.85f;
+
+    // The fall is over and the body still lies there. Stars gather over it, a light opens, and they are back.
+    public void Raise(MovementController player)
+    {
+        StartCoroutine(Rise());
+
+        IEnumerator Rise()
+        {
+            var place = player.transform.position;
+            int cell = Cell(place);
+            // Never back into a hole or into a wall.
+            if (cell < 0 || !Open(cell % CustomStage.Width, cell / CustomStage.Width) || map.HasFootprint(cell % CustomStage.Width, cell / CustomStage.Width))
+                cell = FreeCell(place, 0f, false);
+            if (cell >= 0) place = Center(cell);
+            if (RogueSounds.All) Hear(RogueSounds.All.revive);
+            const int order = 121;
+            var gold = new Color32(255, 224, 96, 255);
+            var glow = RogueArt.Draw("Glow", floor, place, RogueArt.Get(RogueArt.Mark.Fill), order);
+            glow.transform.localScale = Vector3.zero;
+            var stars = new SpriteRenderer[8];
+            for (int i = 0; i < stars.Length; i++) stars[i] = RogueArt.Draw("Rise", floor, place, RogueArt.Get(i % 2 == 0 ? RogueArt.Mark.Star : RogueArt.Mark.Spark), order + 2);
+            for (float age = 0f; age < RiseSeconds; age += Time.deltaTime)
+            {
+                float part = age / RiseSeconds, away = 1.9f * (1f - part * part);
+                for (int i = 0; i < stars.Length; i++)
+                {
+                    float turn = (i / (float)stars.Length + part * 0.75f) * Mathf.PI * 2f;
+                    stars[i].transform.position = place + new Vector3(Mathf.Cos(turn) * away, Mathf.Sin(turn) * away + part * 0.3f, 0f);
+                    stars[i].transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Min(1f, part * 3f));
+                }
+                glow.color = new Color32(gold.r, gold.g, gold.b, (byte)(150f * part));
+                glow.transform.position = place + Vector3.up * (1.6f * part);
+                glow.transform.localScale = new Vector3(0.15f + 0.75f * part * part, 0.6f + 3.4f * part, 1f);
+                yield return null;
+            }
+            foreach (var star in stars) Destroy(star.gameObject);
+            if (player) player.RiseAgain(place);
+            // The light closes and a ring runs out over the floor.
+            var ring = RogueArt.Draw("Ring", floor, place, RogueArt.Get(RogueArt.Mark.Bubble), order + 1);
+            for (float left = 0.35f; left > 0f; left -= Time.deltaTime)
+            {
+                float part = left / 0.35f;
+                glow.color = new Color32(255, 250, 216, (byte)(200f * part));
+                glow.transform.localScale = new Vector3(0.9f * part, 4f, 1f);
+                ring.transform.localScale = Vector3.one * (1f + 3f * (1f - part));
+                ring.color = new Color(1f, 0.95f, 0.6f, part);
+                yield return null;
+            }
+            Destroy(glow.gameObject);
+            Destroy(ring.gameObject);
+        }
     }
 
     // ----- Coins -----
@@ -292,7 +349,9 @@ public sealed class RogueDirector : MonoBehaviour
 
     public void Blink(RogueFoeBody foe)
     {
-        int cell = FreeCell(foe.transform.position, 4f, true);
+        // Close to its prey, with a few steps to react. It used to land as far away as it could.
+        var prey = EnemyTemper.Prey(foe.transform.position);
+        int cell = FreeCell(prey ? prey.transform.position : foe.transform.position, 2.8f, !prey);
         if (cell < 0 || !foe.Movement) return;
         StartCoroutine(Jump());
 
@@ -307,9 +366,7 @@ public sealed class RogueDirector : MonoBehaviour
             }
             Destroy(mark.gameObject);
             if (!foe || !foe.Health || foe.Health.IsDead) yield break;
-            foe.transform.position = Center(cell);
-            if (foe.TryGetComponent<Rigidbody2D>(out var body)) body.position = Center(cell);
-            foe.Movement.RefreshPathAfterExternalTeleport();
+            foe.Movement.SettleAt(Center(cell));
         }
     }
 
@@ -692,6 +749,7 @@ public sealed class RogueDirector : MonoBehaviour
             calm = busy ? 0f : calm + Time.deltaTime;
         }
         clearing = true;
+        while (FrameObjectCache<MovementController>.Active().Any(player => player && player.Rising)) yield return null;
         if (Standing().Count == 0) yield break;
         if (!Harmed) RogueRun.State.tally.flawless++;
         foreach (var player in Standing())

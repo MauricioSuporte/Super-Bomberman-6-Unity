@@ -77,7 +77,7 @@ public static class RoguePlayCheck
         Application.runInBackground = true;
         Application.logMessageReceived += Listen;
         steps.Clear();
-        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "polish" ? PolishRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "polish" ? PolishRoutine() : mode == "hunts" ? HuntsRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
         EditorApplication.update += Step;
     }
 
@@ -332,6 +332,150 @@ public static class RoguePlayCheck
 
     static object Secret(object owner, string name) => owner.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).GetValue(owner);
     static object Ask(object owner, string method, params object[] values) => owner.GetType().GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(owner, values);
+
+    // The search bomb, the dragon that lands and blinks, the short bars and getting up again.
+    static IEnumerator HuntsRoutine()
+    {
+        yield return 2f;
+        Vector2 At(int cell) => BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width);
+        RogueRun.Begin(Team(1), seed);
+        Prefer();
+        RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Skill });
+        yield return Until(() => Ready() && RogueDirector.Instance.Fighting, 25f, "room");
+        yield return 0.5f;
+        Shot("bars");
+        yield return 0.3f;
+        var body = RogueDirector.Body(1);
+        var bombs = body.GetComponent<BombController>();
+        var build = RogueRun.Player(1);
+        body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(300f);
+        var target = RogueFoeBody.All[0];
+        foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) if (foe != target) foe.gameObject.SetActive(false);
+        target.Movement.enabled = false;
+        target.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
+        target.Health.life = 5000;
+        // An open floor with the pillars of the game.
+        var game = Game;
+        for (int cell = 0; cell < CustomStage.Cells; cell++) game.destructibleTilemap.SetTile(game.destructibleTilemap.WorldToCell(At(cell)), null);
+        yield return 0.3f;
+        int lane = -1;
+        for (int cell = 0; cell < CustomStage.Cells && lane < 0; cell++)
+        {
+            bool open = cell % CustomStage.Width <= CustomStage.Width - 6;
+            for (int x = 0; open && x < 6; x++) open &= !SolidAt(At(cell + x));
+            if (open) lane = cell;
+        }
+        void Stand(int cell) { target.transform.position = At(cell); target.GetComponent<Rigidbody2D>().position = At(cell); }
+
+        build.bombs.Clear();
+        build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Search, level = 3 });
+        RogueRun.Changed();
+        // The enemy walks up and down four tiles away, with webs all around the bomb.
+        var weaver = AdventureStage.Spawn(StageFoe.Load("Despider").prefab, At(lane), target.transform.parent);
+        yield return null;
+        var spider = weaver.GetComponent<DespiderMovementController>();
+        weaver.SetActive(false);
+        for (int round = 0; round < 2; round++)
+        {
+            Stand(lane + 4);
+            Move(1, lane < CustomStage.Cells / 2 ? CustomStage.Cells - 1 : 0);
+            bombs.TryPlaceBombAtIgnoringInputLock(At(lane + 1));
+            yield return null;
+            var hunter = new List<Bomb>(Bomb.ActiveBombs)[0];
+            if (round == 1) DespiderWebProjectile.Launch(((AnimatedSpriteRenderer[])Secret(spider, "webs"))[0], (AnimatedSpriteRenderer)Secret(spider, "expand"), At(lane), Vector2.right, 1f);
+            var trail = new List<int> { lane + 1 };
+            float began = Time.time, touched = -1f;
+            while (hunter && !hunter.HasExploded && Time.time - began < 2.3f)
+            {
+                if ((int)((Time.time - began) / 0.35f) % 2 == 0) Stand(lane + 4); else Stand(lane + 5);
+                int now = Cell(hunter.transform.position);
+                if (trail[^1] != now) trail.Add(now);
+                if (touched < 0f && Mathf.Abs(now - Cell(target.transform.position)) <= 1) touched = Time.time - began;
+                yield return null;
+            }
+            int turns = 0;
+            for (int i = 2; i < trail.Count; i++) if (trail[i] == trail[i - 2]) turns++;
+            Judge(round == 0 ? "the search bomb reaches an enemy that walks up and down" : "a web does not lead it away", touched >= 0f && turns == 0, $"after {touched:0.00} s, {turns} turns, way {string.Join(" ", trail.ConvertAll(cell => cell - lane))}");
+            Shot("hunt" + round);
+            yield return Until(() => Bomb.ActiveBombs.Count == 0 && !Array.Exists(UnityEngine.Object.FindObjectsByType<BombExplosion>(), flame => flame.IsLive), 8f, "fuse");
+            foreach (var web in UnityEngine.Object.FindObjectsByType<DespiderWebProjectile>()) UnityEngine.Object.Destroy(web.gameObject);
+            yield return 0.4f;
+        }
+
+        // The dragon.
+        Move(1, CustomStage.Cells / 2);
+        var dragon = AdventureStage.Spawn(StageFoe.Load("Mageko").prefab, At(lane), target.transform.parent);
+        yield return 0.2f;
+        var foeBody = dragon.GetComponent<RogueFoeBody>();
+        var walk = (MagekoMovementController)foeBody.Movement;
+        foeBody.Health.life = 5000;
+        float air = 0f, all = 0f;
+        int inside = 0, far = 0;
+        for (int jump = 0; jump < 9; jump++)
+        {
+            if (!walk.Airborne)
+            {
+                RogueDirector.Instance.Blink(foeBody);
+                yield return 0.85f;
+                if (Vector2.Distance(dragon.transform.position, body.transform.position) > 7f) far++;
+            }
+            for (float left = 2f; left > 0f; left -= Time.deltaTime)
+            {
+                all += Time.deltaTime;
+                if (walk.Airborne) air += Time.deltaTime;
+                else if (SolidAt(dragon.transform.position)) inside++;
+                yield return null;
+            }
+        }
+        Judge("the dragon never walks into a wall", inside == 0, inside + " frames");
+        Judge("it lands close to its prey", far == 0, far.ToString());
+        Judge("it is on the floor most of the time", air / all < 0.35f, $"{air / all:P0} in the air");
+        Shot("dragon");
+        yield return 0.3f;
+        dragon.SetActive(false);
+
+        // Falling with a second life.
+        var bare = body.GetComponent<MovementController>();
+        var health = body.GetComponent<CharacterHealth>();
+        health.StopInvulnerability();
+        Stand(lane);
+        Move(1, lane + 4);
+        build.revives = 1;
+        bombs.bombAmout = 3;
+        bombs.explosionRadius = 4;
+        RogueRun.Changed();
+        yield return 0.2f;
+        health.life = 1;
+        health.TakeDamage(1);
+        yield return 0.1f;
+        Judge("falls for real", bare.isDead && bare.Rising && build.revives == 0);
+        bool silent = true, lost = false;
+        float fell = Time.time;
+        int shots = 0;
+        while (bare.isDead && Time.time - fell < 8f)
+        {
+            foreach (var source in UnityEngine.Object.FindObjectsByType<AudioSource>()) silent &= !source.isPlaying || source.clip != GameMusicController.Instance.deathMusic;
+            lost |= RogueRun.State.Phase == RoguePhase.Lost;
+            if (Time.time - fell > shots * 0.3f) Shot($"rise{shots++:00}");
+            yield return null;
+        }
+        Shot("risen");
+        Judge("and stands up again", !bare.isDead && !bare.Rising && body.activeInHierarchy && health.life == 1 && health.IsInvulnerable, $"after {Time.time - fell:0.0} s, life {health.life}");
+        Judge("with everything they had", bombs.bombAmout == 3 && bombs.explosionRadius == 4 && build.bombs.Count == 1, $"{bombs.bombAmout} {bombs.explosionRadius}");
+        Judge("without the song of the end", silent && !lost);
+        var before = body.transform.position;
+        PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.MoveLeft, true);
+        yield return 0.5f;
+        PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.MoveLeft, false);
+        Judge("and can walk", Vector2.Distance(before, body.transform.position) > 0.5f);
+        yield return 3.5f;
+        health.StopInvulnerability();
+        health.TakeDamage(1);
+        yield return 0.1f;
+        Judge("the next fall is the last", bare.isDead && !bare.Rising);
+        yield return Until(() => RogueRun.State.Phase == RoguePhase.Lost, 12f, "end");
+        yield return 0.5f;
+    }
 
     static IEnumerator PolishRoutine()
     {

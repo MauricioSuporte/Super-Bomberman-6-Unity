@@ -53,7 +53,7 @@
     { "id": "Knight", "world": 1, "hp": 90, "armor": 40 },
     { "id": "Tree", "world": 1, "hp": 110, "armor": 20 },
     { "id": "Despider", "world": 1, "hp": 100, "armor": 0 },
-    { "id": "Mageko", "world": 2, "hp": 95, "armor": 40 },
+    { "id": "Mageko", "world": 2, "hp": 75, "armor": 20 },
     { "id": "Faroh", "world": 2, "hp": 105, "armor": 50 },
     { "id": "Grein", "world": 2, "hp": 100, "armor": 40 },
     { "id": "SnowMan", "world": 3, "hp": 95, "armor": 50 },

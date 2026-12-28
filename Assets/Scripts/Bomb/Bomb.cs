@@ -523,6 +523,14 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         return hit != null;
     }
 
+    // For a search bomb the webs and shots of the enemies are no obstacle.
+    private bool TileHasSomebody(Vector2 pos, bool besidesFoes)
+    {
+        foreach (Collider2D hit in Physics2D.OverlapBoxAll(pos, Vector2.one * (kickTileSize * 0.6f), 0f, besidesFoes ? LayerMask.GetMask("Player") : LayerMask.GetMask("Player", "Enemy")))
+            if (!SearchBomb.IsAttack(hit)) return true;
+        return false;
+    }
+
     private bool TileHasCharacter(Vector2 pos)
     {
         int charMask = LayerMask.GetMask("Player", "Enemy");
@@ -2314,7 +2322,8 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                     break;
                 }
 
-                if (IsMagnetTileBlocked(next, blockMoveMask, overlapBoxSize))
+                // On its way to an enemy that comes closer it goes on. Jumping back to the last tile was the wrong way.
+                if (IsMagnetTileBlocked(next, blockMoveMask, overlapBoxSize, searchMovement && !SearchBomb.FollowsTrail))
                 {
                     cancelAndReturn = true;
                     break;
@@ -2345,7 +2354,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 break;
             }
 
-            if (IsMagnetTileBlocked(next, blockMoveMask, overlapBoxSize))
+            if (IsMagnetTileBlocked(next, blockMoveMask, overlapBoxSize, searchMovement && !SearchBomb.FollowsTrail))
             {
                 rb.position = start;
                 transform.position = start;
@@ -2402,10 +2411,12 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         return !IsMagnetTileBlocked(worldCenter, LayerMask.GetMask("Stage", "Bomb", "Player", "Enemy", "Louie"), 0.6f);
     }
 
-    private bool IsMagnetTileBlocked(Vector2 worldCenter, LayerMask mask, float boxSize)
+    private bool IsMagnetTileBlocked(Vector2 worldCenter, LayerMask mask, float boxSize, bool besidesFoes = false)
     {
-        if (TileHasCharacter(worldCenter, LayerMask.GetMask("Player", "Enemy")))
+        if (TryGetComponent<SearchBomb>(out _) ? TileHasSomebody(worldCenter, besidesFoes) : TileHasCharacter(worldCenter, LayerMask.GetMask("Player", "Enemy")))
             return true;
+        if (besidesFoes)
+            mask &= ~LayerMask.GetMask("Enemy");
 
         if (IsLouieAt(worldCenter, boxSize))
             return true;

@@ -102,6 +102,7 @@ public sealed class RogueFoeBody : MonoBehaviour
     // A bomber counts its speed in steps.
     void Hurry(float percent)
     {
+        if (percent > 0f) percent *= 0.5f; // Half as much as an elite gains. Faster ones could not be read any more.
         if (percent != 0f && TryGetComponent<MovementController>(out var walk)) PlayerPersistentStats.Get(StageBoss.PlayerId).SpeedInternal = Hurried(walk, percent);
     }
 
@@ -230,7 +231,8 @@ public sealed class RogueFoeBody : MonoBehaviour
         {
             yield return null;
             var director = RogueDirector.Instance;
-            if (!director || !director.Fighting) continue;
+            // In the air it is safe already. Its tricks wait until it is back.
+            if (!director || !director.Fighting || Movement && Movement.Airborne) continue;
             float step = Time.deltaTime;
             // It heals only while it is left alone.
             if (Health.life < healed) hurtAt = Time.time;
@@ -256,7 +258,7 @@ public sealed class RogueFoeBody : MonoBehaviour
 
     IEnumerator Shield(float seconds)
     {
-        while (Health.IsInvulnerable) yield return null;
+        while (!Health.IsDead && (Health.IsInvulnerable || Movement && Movement.Airborne)) yield return null;
         if (Health.IsDead) yield break;
         shielded = true;
         Health.SetExternalInvulnerability(true);
@@ -306,7 +308,10 @@ public sealed class RogueFoeBody : MonoBehaviour
         return Mathf.Min(top, 2.5f);
     }
 
-    // Always the same width. The color says how many bars are left under this one.
+    // Every point is as wide on every enemy, so a weak one has a short bar. From one layer on the width stays and the colors count.
+    public static float Width(int full) => Mathf.Clamp(Mathf.Round(BarPixels * full / LayerPoints / 2f) * 2f, 4f, BarPixels);
+
+    // The color says how many bars are left under this one.
     public static (Color front, Color behind, float part) Layer(int life, int full)
     {
         if (life <= 0) return (layers[0], Color.clear, 0f);
@@ -330,20 +335,21 @@ public sealed class RogueFoeBody : MonoBehaviour
         shownArmor = Armor;
         var (front, behind, part) = Layer(Health.life, FullLife);
         bool armored = Armor > 0;
-        Stretch(back, BarPixels + 2f, armored ? 6f : 4f, 0f, armored ? 1f : 0f);
-        Stretch(under, BarPixels, 2f, 0f, 0f);
+        float width = Width(FullLife);
+        Stretch(back, width + 2f, armored ? 6f : 4f, 0f, armored ? 1f : 0f);
+        Stretch(under, width, 2f, 0f, 0f);
         under.color = behind;
-        Stretch(fill, Mathf.Max(1f, Mathf.Round(BarPixels * part)), 2f, -1f, 0f);
+        Stretch(fill, Mathf.Max(1f, Mathf.Round(width * part)), 2f, width, 0f);
         fill.color = front;
         plate.enabled = armored;
-        if (armored) Stretch(plate, Mathf.Max(1f, Mathf.Round(BarPixels * Armor / Mathf.Max(1, fullArmor))), 1f, -1f, 2.5f);
+        if (armored) Stretch(plate, Mathf.Max(1f, Mathf.Round(width * Armor / Mathf.Max(1, fullArmor))), 1f, width, 2.5f);
     }
 
-    // In pixels. Side -1 keeps the left end in place.
-    static void Stretch(SpriteRenderer piece, float width, float height, float side, float up)
+    // In pixels. Inside a frame of a given width it keeps to the left end.
+    static void Stretch(SpriteRenderer piece, float width, float height, float frame, float up)
     {
         piece.transform.localScale = new Vector3(width * Pixel, height * Pixel, 1f);
-        piece.transform.localPosition = new Vector3(side < 0f ? (width - BarPixels) * 0.5f * Pixel : 0f, up * Pixel, 0f);
+        piece.transform.localPosition = new Vector3(frame > 0f ? (width - frame) * 0.5f * Pixel : 0f, up * Pixel, 0f);
     }
 
     void OnDestroy()

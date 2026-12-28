@@ -138,6 +138,20 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
+    public void EveryIdleFrameOfBonsaberBomberHasItsTime()
+    {
+        const BindingFlags fields = BindingFlags.Static | BindingFlags.NonPublic;
+        var character = new object[] { (BomberCharacter)495354350 };
+        var frames = (int[])typeof(PlayerBomberSkinController).GetMethod("GetAfkFrames", fields).Invoke(null, character);
+        var times = (float[])typeof(PlayerBomberSkinController).GetMethod("GetAfkDurations", fields).Invoke(null, character);
+        // The renderer ignores the times when their number is not the number of frames.
+        Assert.AreEqual(frames.Length, times.Length);
+        float total = 0f;
+        foreach (float time in times) total += time;
+        Assert.AreEqual(8.36f, total, 0.001f);
+    }
+
+    [Test]
     public void BonsaberBomberStartsUnlockedWithAllItsPalettesAndPortraits()
     {
         var character = (BomberCharacter)495354350;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Assets.Scripts.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -205,12 +206,24 @@ public static class RogueRun
         var pool = new List<RogueItem>(Array.FindAll(RogueContent.Modifiers, item => item.tier <= World && (!IsBoss || item.boss) && Opens(item)));
         // Who already won finds stronger guards: one more trick after 2 wins and another after 4.
         int count = Mathf.Min(4, (IsBoss ? World : World > 1 ? 2 : 1) + Mathf.Min(2, Host.tally.wins / 2));
-        for (int i = 0; i < count && pool.Count > 0; i++)
+        State.modifiers.AddRange(Choose(pool, count, IsElite && Plan.eliteFoe?.id == "Mageko", dice.Next).ConvertAll(item => item.id));
+    }
+
+    public static bool Hides(RogueItem item) => RogueStats.Read(item.effects).Any(effect => effect.stat is RogueStat.shieldPhase or RogueStat.blink);
+
+    // Being out of reach is one trick, never two of them on the same guard. The dragon has its flight already.
+    public static List<RogueItem> Choose(List<RogueItem> pool, int count, bool flies, Func<int, int> dice)
+    {
+        var result = new List<RogueItem>();
+        if (flies) pool.RemoveAll(Hides);
+        for (; result.Count < count && pool.Count > 0;)
         {
-            var pick = pool[dice.Next(pool.Count)];
+            var pick = pool[dice(pool.Count)];
             pool.Remove(pick);
-            State.modifiers.Add(pick.id);
+            if (Hides(pick)) pool.RemoveAll(Hides);
+            result.Add(pick);
         }
+        return result;
     }
 
     public static void Load() => AdventureSession.Load();

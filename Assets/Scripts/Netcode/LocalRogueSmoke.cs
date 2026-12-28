@@ -64,6 +64,7 @@ namespace Assets.Scripts.Netcode
                 yield return Until(() => Ready(now), 40f, "room " + room);
                 yield return new WaitForSecondsRealtime(2f);
                 Say($"server room={room} foes={RogueFoeBody.All.Count}");
+                if (room == 1) yield return FallOnce();
                 float end = Time.realtimeSinceStartup + 25f;
                 while (RogueRun.State.Phase == RoguePhase.Fight && Time.realtimeSinceStartup < end)
                 {
@@ -128,6 +129,30 @@ namespace Assets.Scripts.Netcode
             Say("server done");
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit(0);
+        }
+
+        // Each of them falls once with a second life, so both see their own and that of the other.
+        IEnumerator FallOnce()
+        {
+            foreach (var build in new List<RoguePlayer>(RogueRun.State.players))
+            {
+                var body = RogueDirector.Body(build.id);
+                var health = body.GetComponent<CharacterHealth>();
+                var move = body.GetComponent<MovementController>();
+                build.revives = 1;
+                build.shield = 0;
+                for (float end = Time.realtimeSinceStartup + 6f; !move.isDead && Time.realtimeSinceStartup < end;)
+                {
+                    health.StopInvulnerability();
+                    health.life = 1;
+                    health.TakeDamage(1);
+                    yield return null;
+                }
+                bool rising = move.isDead && move.Rising;
+                yield return Until(() => !move.isDead, 10f, "rise");
+                Say($"server rise player={build.id} rising={rising} life={health.life} left={build.revives} phase={RogueRun.State.Phase}");
+                yield return new WaitForSecondsRealtime(1f);
+            }
         }
 
         static void Stand(int id, int cell)
@@ -259,8 +284,33 @@ namespace Assets.Scripts.Netcode
             }
         }
 
+        // What a client sees of somebody who falls and stands up again.
+        IEnumerator ReportRise()
+        {
+            var down = new HashSet<NetworkPlayerState>();
+            while (true)
+            {
+                yield return null;
+                if (!RogueRun.Active) continue;
+                foreach (var player in FindObjectsByType<NetworkPlayerState>())
+                {
+                    if (player.IsDeadForCamera) { if (down.Add(player)) Shoot("fall" + player.GetComponent<MovementController>().PlayerId); continue; }
+                    if (!down.Contains(player)) continue;
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    if (!player) continue;
+                    var move = player.GetComponent<MovementController>();
+                    bool drawn = Array.Exists(player.GetComponentsInChildren<SpriteRenderer>(), one => one.enabled && one.sprite);
+                    Say($"client rise player={move.PlayerId} dead={move.isDead} life={player.GetComponent<CharacterHealth>().life} drawn={drawn}");
+                    Shoot("rise" + move.PlayerId);
+                    down.Remove(player);
+                }
+                down.RemoveWhere(player => !player);
+            }
+        }
+
         IEnumerator Report()
         {
+            StartCoroutine(ReportRise());
             int runs = 0;
             bool answered = false;
             while (true)

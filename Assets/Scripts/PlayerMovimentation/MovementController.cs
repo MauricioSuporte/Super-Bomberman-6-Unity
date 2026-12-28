@@ -3747,6 +3747,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (IsPlayer() &&
             notifyGameManagerDeath &&
             checkWinStateOnDeath &&
+            !Rising &&
             !battleRevengeSwapDeathPending)
         {
             if (!BossRushSession.IsActive &&
@@ -3789,8 +3790,22 @@ public partial class MovementController : MonoBehaviour, IKillable
             col.enabled = false;
     }
 
+    // Has fallen in a run of the Roguelike mode and stands up again when the animation is over.
+    public bool Rising { get; private set; }
+
+    public void RiseAgain(Vector2 place)
+    {
+        Rising = false;
+        RespawnFromBattleRevenge(place, 3f, 0.1f);
+        ForceIdleFacing(Vector2.down, "RiseAgain");
+        if (Assets.Scripts.Netcode.NetSync.IsServer &&
+            TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerState>(out var state) && state.isServer)
+            state.ServerFinishRevengeReturn(forceRespawn: true);
+    }
+
     private void BeginDeathCommon()
     {
+        Rising = IsPlayer() && RogueCombat.Rises(this, bombController);
         BeginArenaRemovalCommon(notifyGameManagerDeath: true, resetStagePowerups: true);
     }
 
@@ -3894,6 +3909,12 @@ public partial class MovementController : MonoBehaviour, IKillable
             battleRevengeSwapDeathCompleted = null;
 
             callback?.Invoke();
+            return;
+        }
+
+        if (Rising && RogueDirector.Instance)
+        {
+            RogueDirector.Instance.Raise(this);
             return;
         }
 

@@ -7,7 +7,7 @@ public sealed class RogueSounds : ScriptableObject
     public AudioClip[] doors, enter; // World 1, 2, 3 and the rivals.
     // A fanfare for every artefact.
     public AudioClip[] relic;
-    public AudioClip armor, danger, fusion, lost, won, coin, levelUp;
+    public AudioClip armor, danger, fusion, lost, won, coin, levelUp, revive;
     // The ones of the items of the game: the voice of a special item, and the two of the Skull.
     public AudioClip special, skull, skullVoice;
     // What the elites and the rivals throw. Everybody hears them from the arena.

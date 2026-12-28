@@ -53,10 +53,20 @@ public class PlayerBomberSkinController : MonoBehaviour
     };
     // Lifts the tea bowl, holds the last sip and lowers it again.
     static readonly int[] GrampaBomberAfkFrames = { 128, 128, 129, 130, 131, 131, 130, 129 };
-    // Lowers the visor, lets the light run across it and raises it again.
+    // Blinks, lowers the visor, draws the light twice and raises the visor again. Order and times of the artist.
     static readonly int[] BonsaberBomberAfkFrames =
     {
-        131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 136, 136, 135, 134, 133, 132
+        131, 132, 131, 132, 131, 133, 134, 135,
+        136, 137, 136, 137, 136, 137, 136, 137,
+        138, 139, 140, 141, 142, 139, 140, 141, 142, 138,
+        136, 137, 135, 134, 133, 132
+    };
+    static readonly float[] BonsaberBomberAfkDurations =
+    {
+        0.6f, 0.6f, 0.6f, 0.6f, 1.2f, 0.2f, 0.2f, 0.2f,
+        0.16f, 0.16f, 0.16f, 0.16f, 0.16f, 0.16f, 0.16f, 0.16f,
+        0.24f, 0.18f, 0.18f, 0.18f, 0.18f, 0.18f, 0.18f, 0.18f, 0.18f, 0.24f,
+        0.16f, 0.1f, 0.2f, 0.2f, 0.2f, 0.1f
     };
     static readonly int[] DismountedAfk2Frames = { 19, 20, 65, 66, 89, 90, 42, 43 };
     static readonly int[] BombermanTimeOverFrames = { 98, 97, 96, 95, 94 };
@@ -248,7 +258,7 @@ public class PlayerBomberSkinController : MonoBehaviour
             targetMap,
             skin,
             speedMultiplier: afkSpeedMultiplier,
-            frameDurations: usePalette2Animations ? BombermanPalette2AfkDurations : null
+            frameDurations: usePalette2Animations ? BombermanPalette2AfkDurations : GetAfkDurations(character)
         );
 
         ApplyFrameSequence(
@@ -710,6 +720,13 @@ public class PlayerBomberSkinController : MonoBehaviour
             BomberCharacter.TinyBomber => TinyBomberAfkFrames,
             _ => BombermanAfkFrames
         };
+    }
+
+    static float[] GetAfkDurations(BomberCharacter character)
+    {
+        return BomberSkinResourceCatalog.GetCharacterFolderName(character) == "BonsaberBomber"
+            ? BonsaberBomberAfkDurations
+            : null;
     }
 
     static float GetAfkSpeedMultiplier(BomberCharacter character)

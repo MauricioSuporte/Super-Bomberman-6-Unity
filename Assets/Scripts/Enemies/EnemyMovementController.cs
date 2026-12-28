@@ -182,6 +182,24 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         targetTile = rb.position + direction * tileSize;
     }
 
+    // High above the floor, where nothing reaches it.
+    public virtual bool Airborne => false;
+
+    // Puts it on a tile and lets it choose its way from there. Going on as before could lead into a wall.
+    public void SettleAt(Vector2 place)
+    {
+        if (isDead || rb == null)
+            return;
+
+        transform.position = place;
+        rb.position = targetTile = place;
+        isStuck = false;
+        stuckTimer = 0f;
+        Physics2D.SyncTransforms();
+        DecideNextTile();
+        Hunt();
+    }
+
     protected virtual void FixedUpdate()
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;

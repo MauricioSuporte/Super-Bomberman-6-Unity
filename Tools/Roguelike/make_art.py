@@ -277,7 +277,7 @@ def signs():
     for n in range(3): result[130 + n] = stars(n + 1)
     # The skills and the prizes without their square: kick, line, punch, glove, blocks, bombs, special, egg, full fire.
     for n, (column, row) in enumerate(((38, 3), (39, 3), (40, 3), (41, 3), (32, 1), (41, 0), (33, 2), (36, 3), (36, 0))): result[120 + n] = cell(column, row) if row == 1 else bare(column, row)
-    result[126], result[127] = special_bomb(), egg()
+    result[126], result[127], result[128] = special_bomb(), egg(), any_item()
     return result
 
 
@@ -330,61 +330,66 @@ def marks():
     return result
 
 
-# Colors of each kind, from dark to light, and the mark it leaves on a fused bomb.
+# The fused bombs are the bomb of the game in its three sizes, one half in the colours of each kind, with the sign of both.
 KINDS = ['Power', 'Pierce', 'Control', 'Rubber', 'Magnet', 'Search']
-TONES = {
-    'Power': [(60, 24, 16), (176, 48, 24), (248, 128, 40), (255, 216, 120)],
-    'Pierce': [(16, 24, 88), (32, 72, 200), (64, 136, 248), (176, 224, 255)],
-    'Control': [(24, 40, 64), (40, 96, 120), (72, 176, 176), (192, 248, 232)],
-    'Rubber': [(72, 72, 88), (136, 140, 156), (208, 212, 220), (255, 255, 255)],
-    'Magnet': [(88, 16, 32), (184, 32, 56), (240, 72, 88), (255, 184, 184)],
-    'Search': [(24, 24, 32), (52, 52, 68), (96, 96, 120), (176, 176, 200)],
+TONES = {  # Five steps from dark to light, as in the bombs of the sheet.
+    'Power': [(88, 8, 16), (136, 16, 16), (184, 32, 16), (232, 88, 32), (255, 176, 120)],
+    'Pierce': [(16, 8, 96), (0, 32, 160), (8, 80, 224), (56, 152, 255), (176, 232, 255)],
+    'Control': [(0, 64, 56), (0, 104, 80), (16, 152, 104), (72, 208, 136), (192, 255, 208)],
+    'Rubber': [(96, 96, 120), (144, 144, 168), (192, 192, 212), (228, 228, 240), (255, 255, 255)],
+    'Magnet': [(48, 0, 80), (80, 8, 128), (128, 32, 184), (184, 88, 240), (232, 184, 255)],
+    'Search': [(24, 24, 32), (40, 40, 52), (64, 64, 80), (104, 104, 124), (176, 176, 200)],
+}
+INKS = {'y': (255, 224, 40), 'o': (216, 120, 0), 'w': (255, 255, 255), 'r': (232, 24, 32), 'g': (152, 160, 184), 'b': (40, 104, 240)}
+SIGNS = {  # For the large and the medium bomb, and for the small one.
+    'Power': (['yyy.', 'y..y', 'yyy.', 'y...', 'y...'], ['yyy', 'yyy', 'y..']),
+    'Pierce': (['..w..', '..y..', '.yyy.', '.yyo.', 'yyyoo'], ['.w.', '.y.', 'yyo']),
+    'Control': (['.www.', 'wrrrw', 'wrwrw', 'wrrrw', '.www.'], ['www', 'wrw', 'www']),
+    'Rubber': (['.bbb.', 'b...b', '.....', '.bbb.', 'b...b'], ['.b.', 'b.b', '...']),
+    'Magnet': (['ww.ww', 'rr.rr', 'rr.rr', 'rrrrr', '.rrr.'], ['w.w', 'r.r', 'rrr']),
+    'Search': (['.www.', 'wwrrw', 'wwrrw', '.www.'], ['www', 'wrw', 'www']),
 }
 
 
-def mark(d, kind, cx, cy, r):
-    if kind == 'Power':      # The letter P.
-        d.line((cx - 1, cy - 2, cx - 1, cy + 3), fill=(255, 232, 80)); d.rectangle((cx - 1, cy - 2, cx + 2, cy + 1), outline=(255, 232, 80))
-    elif kind == 'Pierce':   # Gold spikes out of the sides.
-        for a, b in ((-1, 0), (1, 0), (0, 1)):
-            x, y = cx + a * r, cy + b * r
-            d.polygon([(x + b * 2, y + a * 2), (x - b * 2, y - a * 2), (x + a * 2, y + b * 2)], fill=(255, 208, 48))
-    elif kind == 'Control':  # An aerial with a lamp.
-        d.line((cx - 3, cy - r + 1, cx - 3, cy - r - 2), fill=(230, 236, 240)); d.point((cx - 3, cy - r - 2), fill=(255, 64, 64))
-        d.rectangle((cx - 2, cy + 1, cx + 2, cy + 2), fill=(255, 224, 96)); d.point((cx, cy + 1), fill=(200, 40, 40))
-    elif kind == 'Rubber':   # Two pale bands.
-        d.arc((cx - r + 1, cy - 1, cx + r - 1, cy + 4), 10, 170, fill=(255, 255, 255)); d.arc((cx - r + 1, cy + 1, cx + r - 1, cy + 6), 10, 170, fill=(200, 208, 220))
-    elif kind == 'Magnet':   # Poles.
-        d.rectangle((cx - r, cy + 1, cx - r + 1, cy + 3), fill=(240, 244, 255)); d.rectangle((cx + r - 1, cy + 1, cx + r, cy + 3), fill=(240, 244, 255))
-        d.arc((cx - 3, cy - 3, cx + 3, cy + 3), 180, 360, fill=(240, 244, 255))
-    else:                    # One eye that looks for somebody.
-        d.ellipse((cx - 2, cy - 1, cx + 2, cy + 2), fill=(255, 255, 255)); d.rectangle((cx, cy, cx + 1, cy + 1), fill=(216, 24, 40))
-
-
 def fused(one, two, size):
-    """One half of each kind, split by a slanted seam that glows, with both marks."""
-    im = Image.new('RGBA', (16, 16)); r = [7, 6, 5][size]; cx, cy = 7, 9
-    for y in range(16):
-        for x in range(16):
-            dx, dy = x - cx, y - cy
-            if dx * dx + dy * dy > r * r + 1: continue
-            tones = TONES[one] if dx + dy * 0.35 < 0 else TONES[two]
-            light = -(dx + dy) / r
-            im.putpixel((x, y), tones[3 if light > 1.05 else 2 if light > 0.1 else 1 if light > -0.95 else 0] + (255,))
-    d = ImageDraw.Draw(im)
-    d.line((cx + 2, cy - r + 1, cx - 2, cy + r - 1), fill=(255, 244, 184))
-    for kind in (one, two):  # Marks on the body stay on their own half when both need it.
-        body = kind in ('Power', 'Control', 'Search')
-        both = one in ('Power', 'Control', 'Search') and two in ('Power', 'Control', 'Search')
-        mark(d, kind, cx + ((-3 if kind == one else 3) if body and both else 0), cy, r)
-    d.line((cx + 3, cy - r, cx + 5, cy - r - 1), fill=(120, 80, 48))
-    spark = [(255, 255, 255), (255, 224, 64), (255, 128, 32)][size]
-    for x, y in ((cx + 6, cy - r - 2), (cx + 6, cy - r - 1), (cx + 7, cy - r - 1)):
-        if 0 <= x < 16 and 0 <= y < 16: im.putpixel((x, y), spark + (255,))
-    i = Icon(); i.im = im
-    return i.done()
+    im = ITEMS.crop(((19 + size) * 16, 0, (20 + size) * 16, 16)); px = im.load(); base = im.copy().load()
+    body = [(x, y) for y in range(16) for x in range(16) if base[x, y][3] and base[x, y][2] > base[x, y][0] + 24]
+    left, right = min(x for x, _ in body), max(x for x, _ in body); top, low = min(y for _, y in body), max(y for _, y in body)
+    middle, height = (left + right) / 2, (top + low) / 2
+    for x, y in body:
+        k = sum(base[x, y][:3]) / 3; side = x - middle + (y - height) * 0.35
+        px[x, y] = TONES[one if side <= 0 else two][0 if k < 48 else 1 if k < 84 else 2 if k < 130 else 3 if k < 190 else 4] + (255,)
+    small = size == 2
+    for n, kind in enumerate((one, two)):
+        sign = SIGNS[kind][small]; wide, high = len(sign[0]), len(sign)
+        x0 = int(middle) - wide if n == 0 else int(middle) + 2
+        y0 = int(height) - high // 2 + 2 - small
+        spots = {(x0 + x, y0 + y): INKS[ink] for y, line in enumerate(sign) for x, ink in enumerate(line) if ink != '.' and (x0 + x, y0 + y) in body}
+        # A dark edge below and beside it, so it reads on any colour.
+        for x, y in spots:
+            for place in ((x + 1, y), (x, y + 1), (x + 1, y + 1)) if not small else ((x, y + 1),):
+                if place in body and place not in spots: px[place] = TONES[kind][0] + (255,)
+        for place, ink in spots.items(): px[place] = ink + (255,)
+    return im
 
 
+def any_item():
+    """Any special item: a shining item of the game with a star, where a door leads to a skill nobody knows yet."""
+    im = Image.new('RGBA', (16, 16)); d = ImageDraw.Draw(im)
+    d.rectangle((1, 0, 14, 15), fill=INK); d.rectangle((0, 1, 15, 14), fill=INK)
+    d.rectangle((1, 1, 14, 14), fill=(255, 232, 120, 255)); d.line((2, 14, 14, 14), fill=(216, 112, 0, 255)); d.line((14, 2, 14, 14), fill=(216, 112, 0, 255))
+    for y in range(2, 14):
+        for x in range(2, 14):
+            k = (x + y - 4) / 22
+            im.putpixel((x, y), (96, 216, 255, 255) if k < .25 else (40, 152, 248, 255) if k < .55 else (24, 96, 224, 255) if k < .8 else (32, 56, 168, 255))
+    star = ['.....ww.....', '.....wy.....', '....wyyy....', '....wyyo....', 'wwwwyyyyoooo', '.wyyyyyyyyo.', '..wyyyyyyo..', '...yyyyyy...', '..wyyyyyyo..', '..wyyooyyo..', '.wyoo..ooyo.', '.oo......oo.']
+    tone = {'w': (255, 255, 224, 255), 'y': (255, 224, 48, 255), 'o': (232, 136, 0, 255)}
+    cells = {(2 + x, 2 + y): tone[c] for y, line in enumerate(star) for x, c in enumerate(line) if c != '.'}
+    for x, y in cells:
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in cells and 2 <= x + a <= 13 and 2 <= y + b <= 13: im.putpixel((x + a, y + b), (16, 24, 96, 255))
+    for place, c in cells.items(): im.putpixel(place, c)
+    return im
 
 
 def bare(column, row, through_all=False):

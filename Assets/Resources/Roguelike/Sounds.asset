@@ -45,3 +45,4 @@ MonoBehaviour:
   bombSet: {fileID: 8300000, guid: da95ad1eaf576a54599d96cc59b94c11, type: 3}
   iceWarning: {fileID: 8300000, guid: 29d5d8cb38794f31815bf00ff9b9d7b4, type: 3}
   ice: {fileID: 8300000, guid: b5434ed8d4b64c70ae88831a72a8f8f8, type: 3}
+  revive: {fileID: 8300000, guid: 9b4fe98c8484431b873685564cdb6fd3, type: 3}

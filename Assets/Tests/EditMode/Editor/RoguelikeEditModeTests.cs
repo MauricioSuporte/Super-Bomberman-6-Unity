@@ -349,6 +349,59 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void TheBarOfAWeakEnemyIsShorter()
+    {
+        Assert.That(RogueFoeBody.Width(10), Is.LessThan(RogueFoeBody.Width(20)));
+        Assert.That(RogueFoeBody.Width(20), Is.LessThan(RogueFoeBody.Width(40)));
+        Assert.That(RogueFoeBody.Width(400), Is.EqualTo(RogueFoeBody.Width(40)));
+    }
+
+    [Test]
+    public void TheSearchBombGoesStraightToItsPrey()
+    {
+        var way = new List<Vector2Int>();
+        bool Pillars(Vector2Int cell) => cell.x % 2 == 0 || cell.y % 2 == 0;
+        int cost = SearchBomb.PlanRoute(Vector2Int.zero, new Vector2Int(3, 0), Vector2Int.zero, Pillars, way);
+        Assert.That(way, Is.EqualTo(new[] { new Vector2Int(1, 0), new Vector2Int(2, 0) }));
+        Assert.That(cost, Is.EqualTo(3));
+        // Around a block two ways are equally long. Having chosen one, it stays with it.
+        bool Block(Vector2Int cell) => cell != new Vector2Int(2, 0);
+        foreach (var side in new[] { Vector2Int.up, Vector2Int.down })
+        {
+            var place = new Vector2Int(1, 0);
+            var last = side;
+            for (int i = 0; i < 6; i++)
+            {
+                SearchBomb.PlanRoute(place, new Vector2Int(4, 0), last, Block, way);
+                if (way.Count == 0) break;
+                Assert.That(way[0], Is.Not.EqualTo(place - last), "it turned back");
+                last = way[0] - place;
+                place = way[0];
+            }
+            Assert.That(Mathf.Abs(place.x - 4) + Mathf.Abs(place.y), Is.EqualTo(1));
+        }
+        // Nobody can be reached behind a wall. It still comes as close as it can and rests there.
+        bool Wall(Vector2Int cell) => cell.x < 3;
+        Assert.That(SearchBomb.PlanRoute(Vector2Int.zero, new Vector2Int(5, 0), Vector2Int.zero, Wall, way), Is.GreaterThan(20));
+        Assert.That(way[^1], Is.EqualTo(new Vector2Int(2, 0)));
+        SearchBomb.PlanRoute(way[^1], new Vector2Int(5, 0), Vector2Int.right, Wall, way);
+        Assert.That(way, Is.Empty);
+    }
+
+    [Test]
+    public void NoGuardHidesInTwoWays()
+    {
+        Assert.That(System.Array.FindAll(RogueContent.Modifiers, RogueRun.Hides).Length, Is.GreaterThan(1));
+        for (int seed = 1; seed < 300; seed++)
+            foreach (bool flies in new[] { false, true })
+            {
+                var guard = RogueRun.Choose(new List<RogueItem>(RogueContent.Modifiers), 4, flies, new System.Random(seed).Next);
+                Assert.That(guard.Count, Is.EqualTo(4));
+                Assert.That(guard.FindAll(RogueRun.Hides).Count, Is.LessThanOrEqualTo(flies ? 0 : 1));
+            }
+    }
+
+    [Test]
     public void DamageAddsUpAndOnlyCriticalHitsMultiply()
     {
         var build = new RoguePlayer { id = 1, damage = 2 };

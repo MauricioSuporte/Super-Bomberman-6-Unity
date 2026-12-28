@@ -108,6 +108,18 @@ Mesma árvore, protocolo 97. O estado enviado aos clientes não mudou. `StageHaz
 
 Sem medição online: pulo do trampolim, dano por quicada e parada dos mecanismos no fim da partida.
 
+## Ajustes de 28/12/2026, segunda rodada
+
+Mesmo protocolo 97: nenhuma mensagem nem SyncVar mudou. O retorno usa `ServerFinishRevengeReturn(forceRespawn: true)`, o mesmo do Easy.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline | `-rogueMode hunts`: Search contra inimigo que anda de um lado ao outro, com e sem teia ao lado; nove teleportes e voos do Mageko; queda com vida extra, volta, passo, queda final | Atendido: 0,7 s até o alvo sem voltar, nenhum quadro dentro de parede, 25% do tempo no ar, volta em 2,7 s com bombas e fogo |
+| Online | Servidor dedicado e dois clientes, 13 salas; na sala 2 cada jogador cai uma vez com vida extra e volta, visto pelos dois clientes | Atendido em loopback |
+| Testes | EditMode Roguelike, infinito, sala online, catálogo e editor de fases: 1336 aprovados. `Tools/Ci` 249, `Tools/RoomDirectory` 39, `check_rooms.py`, `simulate.py --check` | Atendido. EditMode completo só na pipeline |
+
+Sem medição online: caminho da Search com atraso de rede e o Mageko. Quem cai em buraco não tem animação própria de volta: levanta na casa livre mais perto.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

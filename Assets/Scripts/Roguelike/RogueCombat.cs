@@ -49,15 +49,21 @@ public static class RogueCombat
             RogueRun.Changed();
             return 0;
         }
-        if (target.life - amount <= 0 && build.revives > 0)
-        {
-            build.revives--;
-            target.life = 1;
-            target.StartTemporaryInvulnerability(3f);
-            RogueRun.Changed();
-            return 0;
-        }
         return amount;
+    }
+
+    // Asked at the moment a player falls, whatever it was. Who can come back keeps what they carry.
+    public static bool Rises(MovementController player, BombController bombs)
+    {
+        if (!Decides || !RogueDirector.Instance || RogueRun.State.Phase is RoguePhase.Lost or RoguePhase.Won || RogueRun.Player(player.PlayerId) is not { revives: > 0 } build) return false;
+        build.revives--;
+        PlayerPersistentStats.SaveFrom(player.PlayerId, player, bombs);
+        var saved = PlayerPersistentStats.Get(player.PlayerId);
+        saved.Life = 1;
+        saved.MountedLouie = MountedType.None;
+        saved.QueuedEggs.Clear();
+        RogueRun.Changed();
+        return true;
     }
 
     // ----- Enemies -----

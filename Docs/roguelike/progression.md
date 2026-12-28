@@ -74,7 +74,7 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 - O `hp` dos elites é a porcentagem de `eliteHp` do mundo.
 - Salas de elite têm poucos ajudantes; salas de chefe têm zero, porque um duelo contra bomber já ocupa a tela.
 - `hpScale` cresce de 1,0 a 7,0. Dobrou no fim porque a loja, o item grátis e o prêmio do chefe dão até 9 itens a mais por partida. Sem isso a run ficava mais fácil da sala 7 em diante, pois o dano acumulado ganhava da vida.
-- `eliteHp` 65/175/340 e `bossHp` 120/270/460. Passam das 7 camadas da barra (7 x 40): as camadas extras ficam todas violeta.
+- `eliteHp` 65/175/340 e `bossHp` 85/190/320 (eram 120/270/460: o duelo ficava longo, porque o rival desvia). Passam das 7 camadas da barra (7 x 40): as camadas extras ficam todas violeta.
 - A dificuldade do chefe vem mais de `bossLevel` (0, 1, 2) que da vida. Chefe esponja é chato.
 - `damageStep` 15%: leva 10 a 20 com 7 prêmios de dano, então um artefato certo encurta o caminho.
 - `coopHp` 45% e `coopBudget` 35% por jogador extra **não foram simulados**. São ponto de partida.

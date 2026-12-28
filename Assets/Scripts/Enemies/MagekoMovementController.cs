@@ -42,7 +42,12 @@ public sealed class MagekoMovementController : JunctionTurningEnemyMovementContr
         base.Awake();
         flightHeight = 3f;
         flightSeconds = 3f;
+        // As an elite it spends its time on the floor, where somebody can fight it.
+        if (RogueRun.Active) (flightSeconds, groundWaitSeconds) = (1.2f, 8f);
     }
+
+    public override bool Airborne => state is State.Ascending or State.Flying or State.Descending;
+
 
     protected override void Start()
     {
@@ -424,8 +429,7 @@ public sealed class MagekoMovementController : JunctionTurningEnemyMovementContr
     protected override void OnTriggerEnter2D(Collider2D other)
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
-        bool airborne = state == State.Ascending || state == State.Flying || state == State.Descending;
-        if (airborne && other.gameObject.layer == LayerMask.NameToLayer("Explosion"))
+        if (Airborne && other.gameObject.layer == LayerMask.NameToLayer("Explosion"))
             return;
 
         base.OnTriggerEnter2D(other);

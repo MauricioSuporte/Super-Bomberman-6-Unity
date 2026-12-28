@@ -1899,7 +1899,7 @@ public class GameManager : MonoBehaviour
             if (!movement.gameObject.activeInHierarchy)
                 continue;
 
-            if (movement.isDead)
+            if (movement.isDead && !movement.Rising)
                 continue;
 
             aliveNotDead++;

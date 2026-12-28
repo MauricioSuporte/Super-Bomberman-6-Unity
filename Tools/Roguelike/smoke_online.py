@@ -17,6 +17,11 @@ def check_rogue(args, logs, problems, seen):
                 if (room, phase) not in seen[name]: problems.append(f"{name} never saw room {room} {phase}")
         if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
         if "client characters" not in logs[name]: problems.append(f"{name} never came back to the characters")
+    # Both fall once in the second room and stand up again, on the server and in both views.
+    if len(re.findall(r"server rise player=\d+ rising=True life=1 left=0 phase=Fight", logs["server"])) != 2: problems.append("the server did not bring both back")
+    for name in ("client-1", "client-2"):
+        views = re.findall(r"client rise player=(\d+) dead=(\w+) life=(\d+) drawn=(\w+)", logs[name])
+        if len(views) != 2 or any(view[1:] != ("False", "1", "True") for view in views): problems.append(f"{name} saw the return as {views}")
     # The shop and the free item before a rival: both peers stand in the same room, with the same stock and the same purses.
     server = re.findall(r"server stop=(\w+) world=(\d+) stock=(\d+) left=(\d+) doors=(\d+) coins=(\S+)", logs["server"])
     if len(server) < args.rooms // 6: problems.append("the server never opened a quiet room")
