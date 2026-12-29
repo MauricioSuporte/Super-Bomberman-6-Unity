@@ -127,7 +127,7 @@ public sealed partial class OnlineRoomEditModeTests
         finally { ProbeCacheDisabled.SetValue(null, previous); }
     }
 
-    sealed class ProbeWorld : IDisposable
+    sealed partial class ProbeWorld : IDisposable
     {
         const int WallLayer = 29;
         readonly NetSync.NetMode oldMode = NetSync.Mode;

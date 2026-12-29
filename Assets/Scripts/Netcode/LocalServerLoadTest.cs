@@ -1708,9 +1708,10 @@ namespace Assets.Scripts.Netcode
             }
             // 14 s cycle with stops between segments; odd/even players are offset so the two clients rarely overlap.
             float t = (Time.unscaledTime - walkStartedAt + (mover.PlayerId & 1) * 3.5f) % 14f;
-            input.SetSyntheticHeld(1, PlayerAction.MoveRight, t < 2.4f);
+            bool corners = t >= 11.6f && t < 13.8f; // two directions held, to round corners
+            input.SetSyntheticHeld(1, PlayerAction.MoveRight, t < 2.4f || corners);
             input.SetSyntheticHeld(1, PlayerAction.MoveLeft, t >= 3f && t < 5.4f);
-            input.SetSyntheticHeld(1, PlayerAction.MoveUp, t >= 6f && t < 8.4f);
+            input.SetSyntheticHeld(1, PlayerAction.MoveUp, t >= 6f && t < 8.4f || corners);
             input.SetSyntheticHeld(1, PlayerAction.MoveDown, t >= 9f && t < 11.4f);
         }
 

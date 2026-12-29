@@ -1978,3 +1978,10 @@ Desde o protocolo 93 (94 com `leaving` e os blocos sorteados; 95 com o modo infi
 O modo infinito segue o mesmo contrato: `EndlessRun.State` viaja em `CoopSessionState.endless`, o servidor decide e cada peer desenha a sua HUD. `leaving` para o relógio dos clientes no instante em que alguém entra no portal. `song` é a música escolhida na pausa. As decorações laterais do gelo nascem só onde o jogo é decidido e chegam aos clientes como cópias. O tempo mostrado no cliente é contado localmente entre dois estados e corrigido pelo próximo.
 
 O menu de debug (L+R) só existe no Editor e em builds com o canal de atualização de homologação. Online, o cliente envia `DebugItemRequest` e o servidor altera apenas o jogador daquela conexão, se o próprio servidor também for de homologação; a resposta `DebugItemView` traz os valores atuais. Offline o jogo para enquanto o menu está aberto; online ele segue e só as teclas de quem abriu deixam de chegar à arena.
+
+## Curvas e parada depois do chute (protocolo 100)
+
+- O assistente de curva vale até 0,75 tile da faixa livre. O resto, 3 pixels para cada lado do meio de um bloco, é a zona em que o jogador fica parado contra ele. Não voltar a ampliar esse alcance para 1 tile: o jogador passa a escorregar do bloco.
+- Com duas direções, `CanCutCorner` começa a curva na mesma distância e com a mesma velocidade lateral de uma direção só. `IsFinishingTurnInto` segura a direção até o alinhamento. As duas consultas não acionam habilidades, para uma bomba depois da quina não ser chutada de longe.
+- Depois de um chute, o motor segura o jogador por 3 passos fixos (contando o do chute) enquanto ele aperta para a bomba. Outra direção ou soltar o botão termina a espera. `NetworkMovementState.kickHold` leva os passos restantes ao dono e `ReplayInitialKick` refaz a espera no replay, também quando o contato foi achado no Update.
+- Regressões em `MovementCornerEditModeTests.cs`, todas pelo tick usado pelo servidor e pela predição.

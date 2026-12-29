@@ -55,10 +55,11 @@ public partial class MovementController : MonoBehaviour, IKillable
     [Tooltip("Enable the zig-zag behaviour when two directional buttons are held.")]
     [SerializeField] private bool enableDualInput = true;
 
-    // How far from the middle of a tile a turn still works, in tiles. The far one only counts when nothing closer
-    // is open: in front of a pillar there is then always a way to slide into, instead of a spot where the button
-    // does nothing. The same for every character and every speed.
-    const float TurnAssistNear = 0.75f, TurnAssistFar = 1f;
+    // How far from the middle of an open lane a turn still works, in tiles. What is left, about a fifth of a tile to
+    // each side of the middle of a block, is where the player stays against the block instead of sliding around it.
+    const float TurnAssistNear = 0.75f;
+    // Steps the player stays in place while still pressing towards the bomb just kicked, the kick step included.
+    const byte KickHoldSteps = 3;
     // Extra speed used only to finish the lateral alignment while the requested movement keeps its normal speed.
     const float TurnAssistLateralSpeed = 1.75f;
 
@@ -259,7 +260,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         public NetworkEnemyForceState enemyForce;
         public bool taggedPass;
         public string passTag;
-        public byte axis, alignAxis, movementCapabilities;
+        public byte axis, alignAxis, movementCapabilities, kickHold;
         public MountedType mount;
         public int animationSpeed;
         public bool hasInput, alignTarget, reentryActive, canPredict, continuousPresentation;
@@ -327,7 +328,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         pendingSingle = pendingSingleTurnDirection, lastMove = lastMoveDirCardinal,
         axis = (byte)currentAxis, alignAxis = (byte)turnAssistTargetAxis,
         alignTarget = hasTurnAssistAlignmentTarget, alignCoordinate = turnAssistAlignmentCoordinate,
-        hasInput = hasInput, accX = accPixelsX, accY = accPixelsY,
+        hasInput = hasInput, accX = accPixelsX, accY = accPixelsY, kickHold = kickHoldSteps,
         reentryActive = bombReentryCenteringActive, reentryStart = bombReentryCenterStart,
         reentryTarget = bombReentryCenterTarget, reentryElapsed = bombReentryCenterElapsed,
         worldSpeed = SnapshotBaseWorldSpeed * SnapshotSpeedMultiplier,
@@ -374,6 +375,8 @@ public partial class MovementController : MonoBehaviour, IKillable
         RestoreConveyorState(state.conveyor);
         RestorePusherState(state.pusher, state.serverTime);
         RestoreEnemyForceState(state.enemyForce, state.serverTime);
+        // A hold that survived its step always points where the player is pressing.
+        kickHoldSteps = state.kickHold; kickHoldDirection = NormalizeCardinal(state.direction);
         // Object references and traversal ownership are authoritative, never replayed.
         _lastAdjKickedBomb = null;
         _ownedBombPlantTraversal.Clear();
@@ -995,6 +998,19 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (dualPrimary == Vector2.zero)
             return dualSecondary;
 
+        if (IsFinishingTurnInto(dualPrimary))
+        {
+            pendingTurnDirection = Vector2.zero;
+            return dualPrimary;
+        }
+
+        if (CanCutCorner(dualPrimary, dualSecondary))
+        {
+            DoAxisSwitch();
+            pendingTurnDirection = Vector2.zero;
+            return dualPrimary;
+        }
+
         bool primaryBlocked = IsMoveBlocked(dualPrimary);
         bool secondaryBlocked = dualSecondary != Vector2.zero && IsMoveBlocked(dualSecondary);
 
@@ -1095,6 +1111,44 @@ public partial class MovementController : MonoBehaviour, IKillable
         return dualPrimary;
     }
 
+    // Two directions held round a corner from the same distance, and at the same speed, as one.
+    // The block beside the player ends at the next lane, and the player is close enough to round it.
+    private bool CanCutCorner(Vector2 moving, Vector2 turn)
+    {
+        if (tileSize <= 0.0001f || turn == Vector2.zero || NormalizeCardinal(direction) != moving)
+            return false;
+
+        Vector2 pos = Rigidbody != null ? Rigidbody.position : (Vector2)transform.position;
+        bool turningToHorizontal = Mathf.Abs(turn.x) > 0.01f;
+        Vector2 lane = turningToHorizontal
+            ? new Vector2(pos.x, GetApproachTileCentre(pos.y, moving.y))
+            : new Vector2(GetApproachTileCentre(pos.x, moving.x), pos.y);
+
+        float distance = Vector2.Distance(pos, lane);
+        return distance > alignEpsilon && IsWithinTurnAssistTolerance(distance) &&
+               IsLaneOpen(lane, turn) &&
+               IsBlockedAtPosition(lane + (turn - moving) * tileSize, turn, false);
+    }
+
+    private bool IsFinishingTurnInto(Vector2 turn)
+    {
+        bool horizontal = Mathf.Abs(turn.x) > 0.01f;
+        if (!hasTurnAssistAlignmentTarget || NormalizeCardinal(direction) != turn ||
+            turnAssistTargetAxis != (horizontal ? MoveAxis.Horizontal : MoveAxis.Vertical))
+            return false;
+
+        Vector2 pos = Rigidbody != null ? Rigidbody.position : (Vector2)transform.position;
+        Vector2 lane = horizontal
+            ? new Vector2(pos.x, turnAssistAlignmentCoordinate)
+            : new Vector2(turnAssistAlignmentCoordinate, pos.y);
+        return IsWithinTurnAssistTolerance(Vector2.Distance(pos, lane)) && IsLaneOpen(lane, turn);
+    }
+
+    // Only looks: a bomb around the corner must not be kicked from here.
+    private bool IsLaneOpen(Vector2 lane, Vector2 turn) =>
+        !IsBlockedAtPosition(lane, turn, false) &&
+        !IsBlockedAtPosition(lane + turn * (tileSize * 0.5f), turn, false);
+
     private bool ShouldDelayDualAxisSwitchForBlockedDirection(Vector2 blockedDirection)
     {
         if (tileSize <= 0.0001f)
@@ -1154,9 +1208,9 @@ public partial class MovementController : MonoBehaviour, IKillable
         return withinTolerance;
     }
 
-    private bool IsWithinTurnAssistTolerance(float distance, float tiles = TurnAssistNear)
+    private bool IsWithinTurnAssistTolerance(float distance)
     {
-        return distance <= tiles * tileSize + alignEpsilon;
+        return distance <= TurnAssistNear * tileSize + alignEpsilon;
     }
 
     private float GetApproachTileCentre(float coordinate, float approachDirection)
@@ -1181,11 +1235,13 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (newDir == Vector2.zero)
             return false;
 
-        if (previousDir == Vector2.zero)
+        // A standing player rounds the block whatever way the character faces.
+        bool standing = previousDir == Vector2.zero;
+        if (standing)
             previousDir = NormalizeCardinal(facingDirection);
 
-        bool turningToHorizontal = Mathf.Abs(newDir.x) > 0.01f && Mathf.Abs(previousDir.y) > 0.01f;
-        bool turningToVertical = Mathf.Abs(newDir.y) > 0.01f && Mathf.Abs(previousDir.x) > 0.01f;
+        bool turningToHorizontal = Mathf.Abs(newDir.x) > 0.01f && (standing || Mathf.Abs(previousDir.y) > 0.01f);
+        bool turningToVertical = Mathf.Abs(newDir.y) > 0.01f && (standing || Mathf.Abs(previousDir.x) > 0.01f);
 
         if (!turningToHorizontal && !turningToVertical)
             return false;
@@ -1204,15 +1260,9 @@ public partial class MovementController : MonoBehaviour, IKillable
             : lowerCoordinate;
 
         bool hasDistinctAlternate = !Mathf.Approximately(alternateCoordinate, preferredCoordinate);
-        bool preferredValid = false, alternateValid = false;
-
-        for (int look = 0; look < 2 && !preferredValid && !alternateValid; look++)
-        {
-            float tiles = look == 0 ? TurnAssistNear : TurnAssistFar;
-            preferredValid = EvaluateTurnAssistCandidate(pos, newDir, turningToHorizontal, coordinate, preferredCoordinate, tiles);
-            if (!preferredValid && hasDistinctAlternate)
-                alternateValid = EvaluateTurnAssistCandidate(pos, newDir, turningToHorizontal, coordinate, alternateCoordinate, tiles);
-        }
+        bool preferredValid = EvaluateTurnAssistCandidate(pos, newDir, turningToHorizontal, coordinate, preferredCoordinate);
+        bool alternateValid = !preferredValid && hasDistinctAlternate &&
+            EvaluateTurnAssistCandidate(pos, newDir, turningToHorizontal, coordinate, alternateCoordinate);
 
         if (!preferredValid && !alternateValid)
             return false;
@@ -1230,11 +1280,10 @@ public partial class MovementController : MonoBehaviour, IKillable
         Vector2 requestedDirection,
         bool turningToHorizontal,
         float coordinate,
-        float targetCoordinate,
-        float tiles)
+        float targetCoordinate)
     {
         float distance = Mathf.Abs(coordinate - targetCoordinate);
-        if (!IsWithinTurnAssistTolerance(distance, tiles))
+        if (!IsWithinTurnAssistTolerance(distance))
             return false;
 
         Vector2 targetPosition = turningToHorizontal
@@ -1254,7 +1303,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (hasTurnAssistAlignmentTarget && turnAssistTargetAxis == moveAxis)
         {
             float coordinate = axisIsHorizontal ? position.y : position.x;
-            if (Mathf.Abs(coordinate - turnAssistAlignmentCoordinate) <= TurnAssistFar * tileSize + alignEpsilon)
+            if (Mathf.Abs(coordinate - turnAssistAlignmentCoordinate) <= TurnAssistNear * tileSize + alignEpsilon)
                 return turnAssistAlignmentCoordinate;
 
             hasTurnAssistAlignmentTarget = false;
@@ -2063,7 +2112,42 @@ public partial class MovementController : MonoBehaviour, IKillable
         InvalidateObstacleProbes();
         bool handled = ability.TryHandleBlockedHit(hit, dir, tileSize, obstacleMask);
         InvalidateObstacleProbes();
+        if (handled && ability is BombKickAbility)
+        {
+            StartKickHold(dir);
+            // The replay of this step must hold too, whichever check found the bomb.
+            if (predictLocally && hit.TryGetComponent<Bomb>(out var kicked) &&
+                TryGetComponent<Assets.Scripts.Netcode.NetworkBombFx>(out var fx))
+                fx.MarkInitialMotorHold(kicked);
+        }
         return handled;
+    }
+
+    private byte kickHoldSteps;
+    private Vector2 kickHoldDirection;
+
+    private void StartKickHold(Vector2 dir)
+    {
+        kickHoldDirection = NormalizeCardinal(dir);
+        kickHoldSteps = KickHoldSteps;
+    }
+
+    // After a kick the player keeps the place for a moment while still pressing towards the bomb. Any other
+    // direction, or releasing the button, ends it at once.
+    private void EndKickHoldOnOtherDirection()
+    {
+        if (kickHoldSteps > 0 && NormalizeCardinal(direction) != kickHoldDirection)
+            kickHoldSteps = 0;
+    }
+
+    private bool TryHoldAfterKick()
+    {
+        if (kickHoldSteps == 0)
+            return false;
+
+        kickHoldSteps--;
+        MovePositionPixelPerfect(QuantizeToPixelGrid(Rigidbody.position));
+        return true;
     }
 
     private int GetObstacleHitCount(Vector2 worldPosition, Vector2 size)
@@ -2178,10 +2262,15 @@ public partial class MovementController : MonoBehaviour, IKillable
         using var performanceSample = BattleModePerformanceMarkers.PlayerFixedUpdate.Auto();
         using var timing = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.PlayerPhysicsStep);
 
+        EndKickHoldOnOtherDirection();
+
         if (UpdateBombReentryCentering())
             return;
 
         if (ShouldSkipFixedUpdate())
+            return;
+
+        if (TryHoldAfterKick())
             return;
 
         if (_lastAdjKickedBomb != null && !IsKickMovingForMotor(_lastAdjKickedBomb))
@@ -2238,11 +2327,8 @@ public partial class MovementController : MonoBehaviour, IKillable
 
         if (TryKickAdjacentBombFromCurrentTile(position, direction))
         {
-            Vector2 holdPos = Rigidbody != null ? Rigidbody.position : position;
-            holdPos = QuantizeToPixelGrid(holdPos);
-
-            LogCurve($"FixedUpdate TryKickAdjacentBombFromCurrentTile -> holdPos:{holdPos}");
-            MovePositionPixelPerfect(holdPos);
+            LogCurve($"FixedUpdate TryKickAdjacentBombFromCurrentTile -> hold:{position}");
+            if (!TryHoldAfterKick()) MovePositionPixelPerfect(position);
             return;
         }
 
@@ -5478,7 +5564,7 @@ public partial class MovementController : MonoBehaviour, IKillable
             bool requestedBlockedFromIdle = IsMoveBlocked(singleDir);
             bool hasValidTurnAssistTarget =
                 requestedBlockedFromIdle &&
-                CaptureTurnAssistAlignmentTarget(facingDirection, singleDir);
+                CaptureTurnAssistAlignmentTarget(Vector2.zero, singleDir);
 
             if (requestedBlockedFromIdle && !hasValidTurnAssistTarget)
             {
@@ -5764,9 +5850,13 @@ public partial class MovementController : MonoBehaviour, IKillable
         // Replay reproduces the one motor hold at the original predicted contact;
         // it never creates a new prediction, command, sound or gameplay effect.
         if (predictLocally && replayingNetworkTick)
-            return TryGetComponent<Assets.Scripts.Netcode.NetworkBombFx>(out var replayFx) &&
-                TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerInput>(out var replayInput) &&
-                replayFx.ReplayInitialKick(replayInput.CurrentMovementTick, moveDir);
+        {
+            if (!TryGetComponent<Assets.Scripts.Netcode.NetworkBombFx>(out var replayFx) ||
+                !TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerInput>(out var replayInput) ||
+                !replayFx.ReplayInitialKick(replayInput.CurrentMovementTick, moveDir)) return false;
+            StartKickHold(moveDir);
+            return true;
+        }
         if (moveDir == Vector2.zero)
         {
             LogBombEscape($"[KickAdj] skip moveDir zero pos:{position}", verbose: true);
@@ -5898,7 +5988,6 @@ public partial class MovementController : MonoBehaviour, IKillable
                         MotionDiagnosticProbe.KickContact(this, bomb, dir, playerToBombDist);
                         if (HandleBlockedHit(ability, bombCollider, dir))
                         {
-                            GetComponent<Assets.Scripts.Netcode.NetworkBombFx>()?.MarkInitialMotorHold(bomb);
                             _lastAdjKickedBomb = bomb;
                             return true;
                         }
