@@ -77,7 +77,7 @@ public static class RoguePlayCheck
         Application.runInBackground = true;
         Application.logMessageReceived += Listen;
         steps.Clear();
-        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "polish" ? PolishRoutine() : mode == "hunts" ? HuntsRoutine() : mode == "faroh" ? FarohRoutine() : mode == "toast" ? ToastRoutine() : mode == "updater" ? UpdaterRoutine() : mode == "fusion" ? FusionRoutine() : mode == "endlesssave" ? EndlessSaveRoutine() : mode == "slots" ? SlotsRoutine() : mode == "resume" ? ResumeRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "polish" ? PolishRoutine() : mode == "hunts" ? HuntsRoutine() : mode == "faroh" ? FarohRoutine() : mode == "toast" ? ToastRoutine() : mode == "updater" ? UpdaterRoutine() : mode == "fusion" ? FusionRoutine() : mode == "endlesssave" ? EndlessSaveRoutine() : mode == "slots" ? SlotsRoutine() : mode == "juggle" ? JuggleRoutine() : mode == "cherry" ? CherryRoutine() : mode == "sums" ? SumsRoutine() : mode == "resume" ? ResumeRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
         EditorApplication.update += Step;
     }
 
@@ -237,7 +237,7 @@ public static class RoguePlayCheck
             Prepare(1, (RogueBombs.Kind.Rubber, level));
             var ball = Drop(1);
             yield return Punch(ball);
-            Check("rubber " + level + " bounces", ball.RubberBounceIndex + 1, level, level + 4); // More only over an occupied tile.
+            Check("rubber " + level + " bounces", ball.RubberBounceIndex + 1, 1, 7); // As in the other modes, on every level.
             yield return Burn();
         }
 
@@ -275,6 +275,28 @@ public static class RoguePlayCheck
         Check("never two on one tile", places.Count, count, count);
         yield return Burn();
         Check("fused reach", reached, 12, 12);
+
+        Prepare(1, (RogueBombs.Kind.Control, 3), (RogueBombs.Kind.Rubber, 3));
+        RogueBombs.Evolve(build, null);
+        var rolling = Drop(3);
+        Move(0, 0);
+        yield return 0.4f;
+        Check("the kick starts", rolling.StartKick(Vector2.right, 1f, LayerMask.GetMask("Stage", "Bomb"), Game.destructibleTilemap) ? 1 : 0, 1, 1);
+        yield return 3.5f;
+        int left = 0;
+        foreach (var bomb in UnityEngine.Object.FindObjectsByType<Bomb>()) if (!bomb.HasExploded) left++;
+        Check("a kicked rubber bomb leaves twins at its bounces", left, 2, 9);
+        Shot("kicktwins");
+        yield return 0.3f;
+        var was = rolling.GetComponentInChildren<SpriteRenderer>().sprite.texture;
+        PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionB, true);
+        yield return 0.1f;
+        PlayerInputManager.Instance.SetSyntheticHeld(1, PlayerAction.ActionB, false);
+        yield return 0.15f;
+        var paint = Array.Find(UnityEngine.Object.FindObjectsByType<Bomb>(), bomb => !bomb.HasExploded && bomb.GetComponentInChildren<SpriteRenderer>().color.r > 1.5f);
+        Check("the armed fused bomb is only tinted", paint && paint.GetComponentInChildren<SpriteRenderer>().sprite.texture == was ? 1 : 0, 1, 1);
+        Shot("tint");
+        yield return Burn();
     }
 
     // Turning beside a pillar has to work as well for somebody who sold their speed as for anybody else.
@@ -743,6 +765,217 @@ public static class RoguePlayCheck
     }
 
     // The two places for bombs in the pause and what comes out of them.
+    // Rubber bombs bounce over the rival of a world again and again. It has to walk away and not pay for every single bounce.
+    // The cherry bomb of the roguelike mode: the sum on the cards, its fire at each level, a fused one, the door and the collection.
+    static IEnumerator SumsRoutine()
+    {
+        yield return 1f;
+        SaveSystem.SetLanguage(GameLanguage.PortugueseBr);
+        if (!GamePauseController.Instance) new GameObject("Pause").AddComponent<GamePauseController>();
+        int At(Vector2 place)
+        {
+            for (int cell = 0; cell < CustomStage.Cells; cell++) if ((BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width) - (Vector3)place).sqrMagnitude < 0.3f) return cell;
+            return -1;
+        }
+        RogueRun.Begin(Team(1), 20261228);
+        RogueRun.Load();
+        yield return Until(Ready, 40f, "room");
+        yield return 1f;
+        var build = RogueRun.Player(1);
+        var body = RogueDirector.Body(1);
+        var hands = body.GetComponent<BombController>();
+        body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(120f);
+        void Own(params (RogueBombs.Kind kind, int level)[] kinds)
+        {
+            build.bombs.Clear();
+            foreach (var (kind, level) in kinds) build.bombs.Add(new RogueOwnedBomb { kind = (int)kind, level = level });
+            RogueRun.Changed();
+        }
+        IEnumerator Burn(string name, float seconds)
+        {
+            hands.TryPlaceBombAtIgnoringInputLock(body.transform.position);
+            var bomb = hands.GetLastPlacedBomb();
+            Judge(name + " is a cherry bomb", bomb && bomb.GetComponent<Bomb>().IsCherryBomb, bomb ? bomb.GetComponent<SpriteRenderer>().sprite.name : "none");
+            yield return 0.4f;
+            Shot(name + "-bomb");
+            float first = -1f, last = 0f;
+            for (double stop = EditorApplication.timeSinceStartup + 7; EditorApplication.timeSinceStartup < stop && (first < 0f || Time.time - last < 0.4f);)
+            {
+                foreach (var fire in UnityEngine.Object.FindObjectsByType<BombExplosion>())
+                    if (fire && fire.IsLive && Array.Exists(fire.GetComponentsInChildren<SpriteRenderer>(), drawn => drawn.enabled && drawn.sprite && drawn.sprite.name.StartsWith("CherryExplosion")))
+                    {
+                        if (first < 0f) { first = Time.time; Shot(name + "-fire"); }
+                        last = Time.time;
+                    }
+                yield return null;
+            }
+            Judge(name + " burns blue", first >= 0f && Mathf.Abs(last - first - seconds) < 0.1f, $"{last - first:0.00} of {seconds:0.00} s");
+        }
+        for (int level = 1; level <= 3; level++)
+        {
+            Own((RogueBombs.Kind.Cherry, level));
+            yield return Burn("cherry" + level, RogueBombs.CherrySeconds(level));
+        }
+        Own((RogueBombs.Kind.Power, 3), (RogueBombs.Kind.Cherry, 3));
+        build.fused = true;
+        yield return Burn("fused", RogueBombs.CherrySeconds(3));
+        build.fused = false;
+
+        // The cards: nothing known, and then the pair that was fused before.
+        Own((RogueBombs.Kind.Power, 1));
+        while (RogueRun.State.Phase == RoguePhase.Fight)
+        {
+            foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) if (foe && foe.Health && !foe.Health.IsDead) { foe.Health.StopInvulnerability(); RogueCombat.Kill(foe.Health); }
+            yield return 0.1f;
+        }
+        yield return Until(() => RogueRun.State.Phase == RoguePhase.Prize && RogueRun.State.prizes.Count > 0, 20f, "prize");
+        foreach (var offer in RogueRun.State.prizes)
+            Judge("the prize lies away from the player", Vector2.Distance(body.transform.position, BattleArenaLayout.CellCenter(offer.cell % CustomStage.Width, offer.cell / CustomStage.Width)) >= 4f, offer.Prize.ToString());
+        foreach (bool known in new[] { false, true })
+        {
+            if (known) RogueRun.Own.Discover("fusion", RogueBombs.FusedRow(RogueBombs.Kind.Power, RogueBombs.Kind.Cherry).ToString());
+            RogueRun.State.prizes.Clear();
+            int beside = At(body.transform.position) + 1;
+            RogueRun.State.prizes.Add(new RogueOffer { prize = (int)RoguePrize.Special, bomb = (int)RogueBombs.Kind.Cherry, cell = beside });
+            RogueRun.Changed();
+            yield return 0.6f;
+            Shot("card-" + known);
+            yield return 0.3f;
+        }
+        Own((RogueBombs.Kind.Power, 1), (RogueBombs.Kind.Cherry, 2));
+        Toggle();
+        yield return 0.6f;
+        for (int i = 0; i < 4; i++) { Shot("pause" + i); yield return 0.3f; yield return Press(PlayerAction.MoveRight); yield return 0.2f; }
+        Toggle();
+        yield return 0.4f;
+        RogueRun.State.doors.Clear();
+        RogueRun.State.doors.Add(new RogueOffer { prize = (int)RoguePrize.Special, cell = At(body.transform.position) + 3 });
+        RogueRun.Changed();
+        yield return 0.8f;
+        Shot("door");
+        yield return 0.5f;
+        SceneManager.LoadScene(RogueRun.HubScene);
+        yield return Until(() => UnityEngine.Object.FindAnyObjectByType<RogueHubController>(), 15f, "hub");
+        yield return 1.5f;
+        Ask(UnityEngine.Object.FindAnyObjectByType<RogueHubController>(), "OpenCollection", 2);
+        yield return 0.6f;
+        Shot("collection");
+        yield return 0.4f;
+    }
+
+    // The cherry bomb in the settings of Battle Mode and in a battle, beside a usual bomb.
+    static IEnumerator CherryRoutine()
+    {
+        yield return 1f;
+        SaveSystem.SetLanguage(GameLanguage.PortugueseBr);
+        SaveSystem.SetBattleModePlayerControlModes(new[] { BattleModePlayerControlMode.Man, BattleModePlayerControlMode.Man, BattleModePlayerControlMode.Off, BattleModePlayerControlMode.Off, BattleModePlayerControlMode.Off, BattleModePlayerControlMode.Off });
+        int place = Array.FindIndex(GameManager.BattleModeHiddenDropEntries, entry => entry.ItemType == ItemType.CherryBomb);
+        var amounts = GameManager.GetDefaultBattleModeHiddenItemAmounts();
+        amounts[place] = 7;
+        SaveSystem.SetBattleModeItemAmounts(amounts);
+        Judge("the amount is kept", SaveSystem.GetBattleModeItemAmounts(GameManager.GetDefaultBattleModeHiddenItemAmounts())[place] == 7);
+        int arena = SaveSystem.GetBattleModeStageIndex();
+        var handicap = SaveSystem.GetBattleModeHandicapForStage(arena);
+        handicap.players[0].bombType = (int)BattleModeHandicapBombType.Cherry;
+        SaveSystem.SetBattleModeHandicapForStage(arena, handicap);
+        Judge("the handicap is kept", SaveSystem.GetBattleModeHandicapForStage(arena).players[0].bombType == (int)BattleModeHandicapBombType.Cherry);
+        foreach (string page in new[] { "OpenItemSelectMenu", "OpenHandicapSelectMenu" })
+        {
+            SceneManager.LoadScene("BattleModeMenu");
+            yield return Until(() => SceneManager.GetActiveScene().name == "BattleModeMenu", 15f, "menu");
+            yield return 2.5f;
+            var menu = UnityEngine.Object.FindAnyObjectByType<BattleModeMenu>();
+            menu.StopAllCoroutines();
+            menu.StartCoroutine((IEnumerator)typeof(BattleModeMenu).GetMethod(page, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(menu, null));
+            yield return 1.5f;
+            Shot(page);
+            yield return 0.5f;
+        }
+
+        SceneManager.LoadScene("BattleMode_1");
+        yield return Until(() => SceneManager.GetActiveScene().name == "BattleMode_1" && Game && !Game.IntroIsRunning && RogueDirector.Body(1) && RogueDirector.Body(2) && !RogueDirector.Body(1).GetComponent<MovementController>().InputLocked, 40f, "battle");
+        yield return 1f;
+        for (int id = 1; id <= 2; id++) RogueDirector.Body(id).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+        Judge("player 1 begins with the bomb", RogueDirector.Body(1).GetComponent<AbilitySystem>().IsEnabled(CherryBombAbility.AbilityId) && PlayerPersistentStats.Get(1).HasCherryBomb);
+        for (int id = 1; id <= 2; id++) RogueDirector.Body(id).GetComponent<BombController>().explosionRadius = 2;
+        float[] first = { -1f, -1f }, last = { 0f, 0f };
+        for (int id = 1; id <= 2; id++)
+        {
+            var bombs = RogueDirector.Body(id).GetComponent<BombController>();
+            bombs.TryPlaceBombAtIgnoringInputLock(RogueDirector.Body(id).transform.position);
+            var bomb = bombs.GetLastPlacedBomb();
+            Judge($"bomb of player {id}", bomb && bomb.GetComponent<Bomb>().IsCherryBomb == (id == 1), bomb ? bomb.name + " " + bomb.GetComponent<SpriteRenderer>().sprite.name : "none");
+        }
+        yield return 0.5f;
+        Shot("bombs");
+        int most = 0, picture = 0;
+        for (double stop = EditorApplication.timeSinceStartup + 6; EditorApplication.timeSinceStartup < stop;)
+        {
+            int blue = 0;
+            foreach (var fire in UnityEngine.Object.FindObjectsByType<BombExplosion>())
+            {
+                if (!fire || !fire.IsLive) continue;
+                // The fire inside a breaking block is not drawn.
+                if (Array.Find(fire.GetComponentsInChildren<SpriteRenderer>(), drawn => drawn.enabled && drawn.sprite) is not { } look) continue;
+                int kind = look.sprite.name.StartsWith("CherryExplosion") ? 0 : 1;
+                if (kind == 0) blue++;
+                if (first[kind] < 0f) first[kind] = Time.time;
+                last[kind] = Time.time;
+            }
+            most = Mathf.Max(most, blue);
+            if (first[0] >= 0f && picture < 5 && Time.time - first[0] >= 0.05f + picture * 0.19f) Shot("fire" + picture++);
+            yield return null;
+        }
+        float cherry = last[0] - first[0], usual = last[1] - first[1];
+        Judge("the blue fire stays longer", first[0] >= 0f && first[1] >= 0f && Mathf.Abs(cherry / usual - BombController.CherryBlastFactor) < 0.2f, $"{cherry:0.00} s and {usual:0.00} s, {most} blue parts");
+    }
+
+    static IEnumerator JuggleRoutine()
+    {
+        yield return 1.5f;
+        RogueRun.Begin(Team(1), 20261228);
+        RogueRun.State.room = RogueRun.RoomsPerWorld - 2;
+        RogueRun.Player(1).bombs.Clear();
+        RogueRun.Player(1).bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Rubber, level = 3 });
+        RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Special });
+        yield return Until(() => Ready() && RogueRun.IsBoss && RogueDirector.Body(StageBoss.PlayerId) && RogueDirector.Instance.Fighting, 25f, "rival");
+        yield return 3f;
+        var rival = RogueDirector.Body(StageBoss.PlayerId);
+        var body = RogueDirector.Body(1);
+        var bombs = body.GetComponent<BombController>();
+        var life = rival.GetComponent<CharacterHealth>();
+        body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(120f);
+        int full = life.life, hits = 0, last = life.life;
+        float still = 0f, longest = 0f;
+        for (int round = 0; round < 6 && rival && !life.IsDead; round++)
+        {
+            while (bombs.bombAmout < 1) bombs.AddBomb();
+            bombs.explosionRadius = 1;
+            // From three tiles away on an open side, straight at it.
+            var at = Cell(rival.transform.position);
+            Vector2 way = at % CustomStage.Width >= 6 ? Vector2.right : Vector2.left;
+            var from = BattleArenaLayout.CellCenter(at % CustomStage.Width - (int)way.x * 3, at / CustomStage.Width);
+            bombs.TryPlaceBombAtIgnoringInputLock(from);
+            Bomb ball = null;
+            foreach (var bomb in UnityEngine.Object.FindObjectsByType<Bomb>()) if (!bomb.HasExploded && bomb.Owner == bombs) ball = bomb;
+            if (ball && !ball.StartPunch(way, 1f, 3, LayerMask.GetMask("Stage", "Bomb"), Game.destructibleTilemap)) Say("no throw from " + from);
+            for (double stop = EditorApplication.timeSinceStartup + 5; EditorApplication.timeSinceStartup < stop && rival && !life.IsDead;)
+            {
+                var was = (Vector2)rival.transform.position;
+                yield return null;
+                if (!rival) break;
+                bool over = ball && ball.IsBeingPunched && Vector2.Distance(ball.GetLogicalPosition(), rival.transform.position) < 1.5f;
+                still = over && (Vector2)rival.transform.position == was ? still + Time.deltaTime : 0f;
+                longest = Mathf.Max(longest, still);
+                if (life.life < last) { hits++; Say($"hit {last} -> {life.life}"); }
+                last = life.life;
+            }
+        }
+        Judge("the rival does not wait under the bouncing bomb", longest < 1.2f, $"stood {longest:0.00} s, {hits} hits, {full} -> {last}");
+        Shot("juggle");
+        yield return 0.3f;
+    }
+
     static IEnumerator SlotsRoutine()
     {
         yield return 1.5f;

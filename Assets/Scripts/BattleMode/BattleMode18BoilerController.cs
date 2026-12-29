@@ -116,6 +116,8 @@ public sealed class BattleMode18BoilerController : MonoBehaviour
         }
     }
 
+    internal void Alarm() => GetComponent<BoilerPowderTrailIgniterPrefab>().Flash();
+
     internal void Present(byte kind, Vector3Int[] smothered)
     {
         if (kind == Doors) GetComponent<BoilerTriggerGroundTileHandler>().PresentDoors();

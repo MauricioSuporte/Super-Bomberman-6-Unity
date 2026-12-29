@@ -876,6 +876,8 @@ namespace Assets.Scripts.Netcode
                 GamePauseController.ForceUnpause();
             }
             ResetBattleStart(newSceneName);
+            RogueAsked = default;
+            rogueLobby = newSceneName is RogueRun.HubScene or EndlessRun.HubScene;
             roomPresentationByConnection.Clear();
             Debug.Log($"[Room] scene={newSceneName} players={playerIdByConnection.Count} admin={RoomAdminPlayerId}");
             if (!roomStarted || newSceneName == NetworkLobby.SceneName)
@@ -967,7 +969,7 @@ namespace Assets.Scripts.Netcode
 
         string CaptureOwnerMenuView()
         {
-            if (!InOwnerMenu) return "";
+            if (!InOwnerMenu || rogueLobby) return "";
             string scene = SceneManager.GetActiveScene().name;
             if (BomberSkinSelectMenu.Embedded != null || BomberSkinSelectMenu.PendingModeScene == scene)
                 return BomberSkinSelectMenu.SelectionView(scene);

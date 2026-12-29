@@ -17,6 +17,7 @@ namespace Assets.Scripts.Netcode
     {
         string pictures, last = "";
         int rooms;
+        bool gimmicks;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Create()
@@ -28,6 +29,7 @@ namespace Assets.Scripts.Netcode
             var smoke = new GameObject("Roguelike Smoke").AddComponent<LocalRogueSmoke>();
             smoke.rooms = index + 1 < args.Length && int.TryParse(args[index + 1], out int rooms) ? rooms : 7;
             int folder = Array.IndexOf(args, "-rogue-smoke-pictures");
+            smoke.gimmicks = Array.IndexOf(args, "-rogue-smoke-gimmicks") >= 0;
             smoke.pictures = folder >= 0 && folder + 1 < args.Length ? args[folder + 1] : "";
             DontDestroyOnLoad(smoke.gameObject);
         }
@@ -38,6 +40,8 @@ namespace Assets.Scripts.Netcode
         {
             while (!NetSync.IsOnline) yield return null;
             bool endless = BombermanNetworkManager.RoomMode == OnlineRoomMode.Endless;
+            if (!NetSync.IsServer) { StartCoroutine(ReportLobby()); StartCoroutine(ReportMarker()); StartCoroutine(ReportGimmicks()); }
+            if (gimmicks) { if (NetSync.IsServer) yield return DecideGimmicks(); yield break; }
             if (!NetSync.IsServer) StartCoroutine(ReportEndless());
             yield return NetSync.IsServer ? endless ? DecideEndless() : Decide() : Report();
         }
@@ -65,7 +69,10 @@ namespace Assets.Scripts.Netcode
                 yield return Until(() => Ready(now), 40f, "room " + room);
                 yield return new WaitForSecondsRealtime(2f);
                 Say($"server room={room} foes={RogueFoeBody.All.Count}");
-                if (room == 1) { yield return LeaveAndGoOn(); yield return FallOnce(); }
+                if (room == 1) { yield return LeaveAndGoOn(); yield return FallOnce(); yield return StayDown(); }
+                Say($"server standing room={room} players={Standing()}");
+                foreach (var build in RogueRun.State.players) if (RogueDirector.Body(build.id) is { } safe && safe) safe.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+                if (RogueRun.IsBoss) yield return new WaitForSecondsRealtime(12f); // The tractors of the first rival drive by.
                 float end = Time.realtimeSinceStartup + 25f;
                 while (RogueRun.State.Phase == RoguePhase.Fight && Time.realtimeSinceStartup < end)
                 {
@@ -82,7 +89,8 @@ namespace Assets.Scripts.Netcode
                     foreach (var build in new List<RoguePlayer>(RogueRun.State.players))
                     {
                         var prizes = RogueRun.State.prizes;
-                        if (prizes.Count > 0) RogueRun.Pick(build.id, prizes[build.id % prizes.Count], RogueDirector.Body(build.id));
+                        // Nobody takes a relic twice, so the next one may be the first that fits.
+                        for (int i = 0, count = prizes.Count; i < count && !RogueRun.Pick(build.id, prizes[(build.id + i) % count], RogueDirector.Body(build.id)); i++) { }
                     }
                 }
                 yield return Until(() => RogueRun.State.doors.Count > 0, 5f, "doors " + room);
@@ -125,8 +133,11 @@ namespace Assets.Scripts.Netcode
             yield return new WaitForSecondsRealtime(2f);
             RogueRun.Fail();
             BombermanNetworkManager.ServerSendCoopSession();
-            yield return Until(() => SceneManager.GetActiveScene().name == RogueRun.HubScene, 30f, "hub");
-            yield return new WaitForSecondsRealtime(3f);
+            yield return Until(() => SceneManager.GetActiveScene().name == RogueRun.HubScene && BombermanNetworkManager.RogueAsked.open, 30f, "hub");
+            // From the menu of the room into another run. Somebody asked for a face that is worn already.
+            yield return Until(() => RogueRun.Active && Ready(0), 40f, "run from the menu");
+            Say($"server menu run players={RogueRun.State.players.Count} faces={string.Join("/", RogueRun.State.players.ConvertAll(build => PlayerPersistentStats.Get(build.id).Character + "-" + PlayerPersistentStats.Get(build.id).Skin))}");
+            yield return new WaitForSecondsRealtime(2f);
             Say("server done");
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit(0);
@@ -165,6 +176,23 @@ namespace Assets.Scripts.Netcode
             yield return new WaitForSecondsRealtime(2f);
             GamePauseController.ForceUnpause();
             yield return new WaitForSecondsRealtime(1f);
+        }
+
+        static string Standing() => string.Join("/", RogueRun.State.players.FindAll(build => RogueDirector.Body(build.id) is { } body && body && !body.GetComponent<MovementController>().isDead).ConvertAll(build => build.id));
+
+        // The first of them falls for good, and comes back only after the rival of the act.
+        IEnumerator StayDown()
+        {
+            var body = RogueDirector.Body(RogueRun.State.players[0].id);
+            var health = body.GetComponent<CharacterHealth>();
+            for (float end = Time.realtimeSinceStartup + 6f; body && !body.GetComponent<MovementController>().isDead && Time.realtimeSinceStartup < end;)
+            {
+                health.StopInvulnerability();
+                health.life = 1;
+                health.TakeDamage(1);
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(3f);
         }
 
         // Each of them falls once with a second life, so both see their own and that of the other.
@@ -270,14 +298,173 @@ namespace Assets.Scripts.Netcode
                 EndlessRun.Fail(0);
                 if (run == 0) yield return Until(() => EndlessRun.Active && EndlessRun.State.seed != seed && RoundReady(0), 40f, "second run");
             }
-            yield return Until(() => SceneManager.GetActiveScene().name == EndlessRun.HubScene, 30f, "hub");
-            yield return new WaitForSecondsRealtime(3f);
+            yield return Until(() => SceneManager.GetActiveScene().name == EndlessRun.HubScene && BombermanNetworkManager.RogueAsked.open, 30f, "hub");
+            yield return Until(() => BomberSkinSelectMenu.Embedded != null, 30f, "characters after the menu");
+            yield return new WaitForSecondsRealtime(2f);
+            Say("server done");
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit(0);
+        }
+
+        // One round for each machine that was seen broken online. The clients take pictures of it.
+        static readonly (string name, Func<CustomLayout, bool> has)[] machines =
+        {
+            ("powder", map => map.Uses(3)), ("volcano", map => Count(map, StageGimmick.Volcano) > 0),
+            ("push", map => PushPlace(map) != null), ("rocket", map => Count(map, StageGimmick.Rocket) > 0), ("penguin", map => Count(map, StageGimmick.Penguin) > 0)
+        };
+
+        static int Count(CustomLayout map, char symbol)
+        {
+            int count = 0;
+            for (int cell = 0; cell < CustomStage.Cells; cell++) if (map.Gimmick(cell % CustomStage.Width, cell / CustomStage.Width) == symbol) count++;
+            return count;
+        }
+
+        // A block that has a hole right beside it, and the side to hit it from.
+        static (Vector2Int block, Vector2Int step)? PushPlace(CustomLayout map)
+        {
+            for (int y = 0; y < CustomStage.Height; y++)
+            for (int x = 0; x < CustomStage.Width; x++)
+                if (map.Gimmick(x, y) == StageGimmick.Push)
+                    foreach (var step in new[] { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down })
+                        if (map.Gimmick(x + step.x, y - step.y) == StageGimmick.Hole) return (new Vector2Int(x, y), step);
+            return null;
+        }
+
+        IEnumerator DecideGimmicks()
+        {
+            yield return Until(() => EndlessRun.Active && RoundReady(EndlessRun.State.round), 180f, "start");
+            var players = new List<int>(EndlessRun.State.players);
+            foreach (var (name, has) in machines)
+            {
+                int seed = 0, round = 0;
+                for (int attempt = 0; attempt < 1000 && seed == 0; attempt++)
+                {
+                    int number = 500 + attempt / 10 * 7, place = attempt % 10; // Nothing can be seen in the dark round. The tractors come with the first rival of the Roguelike.
+                    if (place == 7) continue;
+                    if (EndlessRooms.Build(number, place, players.Count, new List<string>(), out _) is { } stage && has(new CustomLayout(stage))) (seed, round) = (number, place);
+                    if (attempt % 10 == 9) yield return null;
+                }
+                if (seed == 0) { Say("server machine=" + name + " never found"); continue; }
+                EndlessRun.Begin(players, seed, round);
+                EndlessRun.Load();
+                yield return null;
+                yield return Until(() => RoundReady(round) && EndlessRun.State.seed == seed, 60f, name);
+                Say($"server machine={name} seed={seed} round={round}");
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (int id in players) if (RogueDirector.Body(id) is { } safe && safe) safe.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+                foreach (var foe in FindObjectsByType<EnemyMovementController>()) { foe.speed = 0f; if (foe.TryGetComponent<CharacterHealth>(out var health)) health.StartTemporaryInvulnerability(60f); }
+                yield return new WaitForSecondsRealtime(2f);
+                var map = CustomArena.Layout;
+                var bombs = RogueDirector.Body(players[0]).GetComponent<BombController>();
+                var game = GameManager.Instance;
+                Vector3Int At(int x, int y) => BattleArenaLayout.Origin + new Vector3Int(x, -y, 0);
+                if (name == "powder")
+                    for (int cell = 0; cell < CustomStage.Cells; cell++)
+                    {
+                        if (map.Gimmick(cell % CustomStage.Width, cell / CustomStage.Width) != StageGimmick.Powder) continue;
+                        bool placed = bombs.TryPlaceBombAtIgnoringInputLock(BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width));
+                        Say("server powder bomb=" + placed);
+                        if (placed) break;
+                    }
+                if (name == "push" && PushPlace(map) is { } push)
+                {
+                    var cell = At(push.block.x, push.block.y);
+                    game.Hazards.HandleExplosionHit(null, (Vector2)game.indestructibleTilemap.GetCellCenterWorld(cell) - push.step, cell, game.indestructibleTilemap.GetTile(cell));
+                    yield return new WaitForSecondsRealtime(4f);
+                    var goal = cell + (Vector3Int)push.step;
+                    Say($"server push cell={cell.x},{cell.y} goal={goal.x},{goal.y} gone={!game.indestructibleTilemap.HasTile(cell)} filled={!game.indestructibleTilemap.HasTile(goal)}");
+                }
+                if (name == "rocket")
+                    for (int cell = 0; cell < CustomStage.Cells; cell++)
+                        if (map.Gimmick(cell % CustomStage.Width, cell / CustomStage.Width) == StageGimmick.Rocket)
+                        {
+                            game.Hazards.HandleHit(bombs, BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width), At(cell % CustomStage.Width, cell / CustomStage.Width));
+                            break;
+                        }
+                yield return new WaitForSecondsRealtime(name is "push" or "powder" ? 5f : name == "volcano" ? 17f : 12f);
+            }
             Say("server done");
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit(0);
         }
 
         // ----- Clients -----
+
+        const int Shots = 34;
+        IEnumerator ReportGimmicks()
+        {
+            string seen = "";
+            int number = 0, shot = 0;
+            float next = 0f, stood = 0f, longest = 0f, step = 0f;
+            var sounds = new HashSet<string>();
+            var places = new Dictionary<SpriteRenderer, float>();
+            while (true)
+            {
+                yield return null;
+                if (!gimmicks && !(RogueRun.Active && RogueRun.IsBoss) || !QuickRooms.Active || SceneManager.GetActiveScene().name != AdventureSession.SceneName) continue;
+                string key = $"{(EndlessRun.Active ? EndlessRun.State.seed : RogueRun.State.seed)}/{(EndlessRun.Active ? EndlessRun.State.round : RogueRun.State.room)}";
+                if (shot == Shots) { shot++; Say($"client machine={number} longestStop={longest:0.000} largestStep={step:0.000} sounds={string.Join(",", sounds)}"); }
+                if (key != seen)
+                {
+                    seen = key; number++; shot = 0; longest = step = stood = 0f; sounds.Clear(); places.Clear();
+                }
+                foreach (var source in FindObjectsByType<AudioSource>()) if (source.name == "CoopSound" && source.clip) sounds.Add(source.clip.name);
+                // How evenly the tractors move on this screen, at one tile a second.
+                foreach (var sprite in FindObjectsByType<SpriteRenderer>())
+                {
+                    if (!sprite.enabled || !sprite.sprite || !sprite.sprite.texture.name.Contains("Tractor", StringComparison.OrdinalIgnoreCase)) continue;
+                    float y = sprite.transform.position.y;
+                    if (places.TryGetValue(sprite, out float was) && Mathf.Abs(y - was) < 3f)
+                    {
+                        step = Mathf.Max(step, Mathf.Abs(y - was));
+                        stood = y == was ? stood + Time.unscaledDeltaTime : 0f;
+                        longest = Mathf.Max(longest, stood);
+                    }
+                    places[sprite] = y;
+                }
+                if (Time.realtimeSinceStartup < next || shot >= Shots) continue;
+                next = Time.realtimeSinceStartup + 0.45f;
+                Shoot($"machine{number}-{shot++:00}");
+            }
+        }
+
+        // The menu of the mode opens for everybody. Its owner starts, goes on with the kept run, and leaves the last one open.
+        IEnumerator ReportLobby()
+        {
+            int number = 0;
+            while (true)
+            {
+                while (!BombermanNetworkManager.RogueAsked.open) yield return null;
+                var asked = BombermanNetworkManager.RogueAsked;
+                yield return new WaitForSecondsRealtime(2f);
+                bool menu = asked.endless ? FindAnyObjectByType<EndlessHubController>() : FindAnyObjectByType<RogueHubController>();
+                Say($"client lobby number={++number} kept={asked.kept} owner={BombermanNetworkManager.IsRoomAdmin} menu={menu} characters={BomberSkinSelectMenu.Embedded != null}");
+                Shoot("lobby" + number);
+                yield return new WaitForSecondsRealtime(0.5f);
+                if (!asked.kept && !asked.endless && !BombermanNetworkManager.IsRoomAdmin) NetworkClient.Send(new RogueFaceWanted { character = (byte)PlayerPersistentStats.Get(1).Character, skin = (byte)PlayerPersistentStats.Get(1).Skin });
+                yield return new WaitForSecondsRealtime(1f);
+                if (!asked.kept && BombermanNetworkManager.IsRoomAdmin) NetworkClient.Send(new RogueRunAnswer { goOn = false });
+                while (BombermanNetworkManager.RogueAsked.open) yield return null;
+            }
+        }
+
+        // Every room begins with the arrow over the own player, and only over that one.
+        IEnumerator ReportMarker()
+        {
+            string seen = "";
+            while (true)
+            {
+                yield return null;
+                if (!QuickRooms.Active || FindAnyObjectByType<QuickMarker>() is not { } marker || !marker || marker.Shown == 0) continue;
+                string key = $"{(EndlessRun.Active ? EndlessRun.State.seed : RogueRun.State.seed)}/{(EndlessRun.Active ? EndlessRun.State.round : RogueRun.State.room)}/{(EndlessRun.Active ? 0 : RogueRun.State.stop)}";
+                if (key == seen) continue;
+                seen = key;
+                yield return new WaitForSecondsRealtime(0.7f);
+                Say($"client marker room={(EndlessRun.Active ? EndlessRun.State.round : RogueRun.State.room)} shown={(marker ? marker.Shown : 0)}");
+                if (!gimmicks) Shoot("marker" + key.Replace('/', '-'));
+            }
+        }
 
         IEnumerator ReportEndless()
         {
@@ -293,7 +480,7 @@ namespace Assets.Scripts.Netcode
                 string key = $"{state.seed}/{state.round}/{state.phase}";
                 if (key == seen) continue;
                 seen = key;
-                yield return new WaitForSecondsRealtime(state.Phase == EndlessPhase.Clear ? 1f : 0.4f);
+                yield return new WaitForSecondsRealtime(state.Phase == EndlessPhase.Clear || state.round == 0 ? 1f : 0.4f);
                 // The room draws copies, so the pictures tell what they are.
                 int foes = 0, exits = 0, wet = 0;
                 var looks = new HashSet<Texture>();
@@ -349,11 +536,11 @@ namespace Assets.Scripts.Netcode
         // Everybody sees the question, the owner answers it. Afterwards the room waits in the pause.
         IEnumerator ReportReturn()
         {
-            while (!BombermanNetworkManager.RogueAsked.open) yield return null;
+            while (!BombermanNetworkManager.RogueAsked.kept) yield return null;
             yield return new WaitForSecondsRealtime(1.5f);
             Say($"client question room={BombermanNetworkManager.RogueAsked.room} owner={BombermanNetworkManager.IsRoomAdmin} kept={RogueSave.Load(true, BombermanNetworkManager.RogueAsked.endless).Length > 0}");
             Shoot("question");
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return new WaitForSecondsRealtime(4f); // A slower machine still loads the menu.
             if (BombermanNetworkManager.IsRoomAdmin) NetworkClient.Send(new RogueRunAnswer { goOn = true });
             while (!GamePauseController.IsPaused || !QuickRooms.Active) yield return null;
             yield return new WaitForSecondsRealtime(1f);
@@ -378,14 +565,13 @@ namespace Assets.Scripts.Netcode
                 if (!RogueRun.Active)
                 {
                     if (scene != last) Say("client scene=" + (last = scene) + " selection=" + (BomberSkinSelectMenu.Embedded != null));
-                    if (scene == RogueRun.HubScene && BomberSkinSelectMenu.Embedded != null && last != "chosen") { last = "chosen"; Say("client characters"); Shoot("characters"); }
                     continue;
                 }
                 var state = RogueRun.State;
                 string key = $"{state.seed}/{state.room}/{state.stop}/{state.phase}/{state.prizes.Count}/{state.doors.Count}";
                 if (key == last || scene != AdventureSession.SceneName) continue;
                 last = key;
-                yield return new WaitForSecondsRealtime(0.5f);
+                yield return new WaitForSecondsRealtime(state.room == 0 && state.Phase == RoguePhase.Fight ? 1f : 0.5f);
                 int foes = 0, bars = 0;
                 foreach (var sprite in FindObjectsByType<SpriteRenderer>())
                 {

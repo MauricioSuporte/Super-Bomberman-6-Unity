@@ -55,7 +55,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         RandomEggsMax,
         Skull,
         LineBomb,
-        SearchBomb
+        SearchBomb,
+        CherryBomb
     }
 
     [System.Serializable]
@@ -274,6 +275,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         ItemSelectEntryId.RubberBomb,
         ItemSelectEntryId.MagnetBomb,
         ItemSelectEntryId.SearchBomb,
+        ItemSelectEntryId.CherryBomb,
         ItemSelectEntryId.FullFire,
         ItemSelectEntryId.BombPass,
         ItemSelectEntryId.DestructiblePass,
@@ -611,6 +613,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         ItemSelectEntryId.RubberBomb,
         ItemSelectEntryId.MagnetBomb,
         ItemSelectEntryId.SearchBomb,
+        ItemSelectEntryId.CherryBomb,
         ItemSelectEntryId.FullFire,
         ItemSelectEntryId.BombPass,
         ItemSelectEntryId.DestructiblePass,
@@ -4558,6 +4561,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         nextOrder.Insert(nextOrder.IndexOf(ItemSelectEntryId.PowerGlove) + 1, ItemSelectEntryId.LineBomb);
         nextOrder.Remove(ItemSelectEntryId.SearchBomb);
         nextOrder.Insert(nextOrder.IndexOf(ItemSelectEntryId.MagnetBomb) + 1, ItemSelectEntryId.SearchBomb);
+        nextOrder.Remove(ItemSelectEntryId.CherryBomb);
+        nextOrder.Insert(nextOrder.IndexOf(ItemSelectEntryId.SearchBomb) + 1, ItemSelectEntryId.CherryBomb);
 
         bool changed = resolvedItemSelectEntryOrder.Count != nextOrder.Count;
         if (!changed)
@@ -4629,6 +4634,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             ItemSelectEntryId.PowerBomb => new GameManager.BattleModeHiddenDropEntry(GameManager.BattleModeHiddenDropEntryKind.Item, ItemType.PowerBomb),
             ItemSelectEntryId.RubberBomb => new GameManager.BattleModeHiddenDropEntry(GameManager.BattleModeHiddenDropEntryKind.Item, ItemType.RubberBomb),
             ItemSelectEntryId.SearchBomb => new GameManager.BattleModeHiddenDropEntry(GameManager.BattleModeHiddenDropEntryKind.Item, ItemType.SearchBomb),
+            ItemSelectEntryId.CherryBomb => new GameManager.BattleModeHiddenDropEntry(GameManager.BattleModeHiddenDropEntryKind.Item, ItemType.CherryBomb),
             ItemSelectEntryId.MagnetBomb => new GameManager.BattleModeHiddenDropEntry(GameManager.BattleModeHiddenDropEntryKind.Item, ItemType.MagnetBomb),
             ItemSelectEntryId.FullFire => new GameManager.BattleModeHiddenDropEntry(GameManager.BattleModeHiddenDropEntryKind.Item, ItemType.FullFire),
             ItemSelectEntryId.BombPass => new GameManager.BattleModeHiddenDropEntry(GameManager.BattleModeHiddenDropEntryKind.Item, ItemType.BombPass),
@@ -5817,6 +5823,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
             BattleModeHandicapBombType.Pierce => GetItemIconSprite(ItemType.PierceBomb),
             BattleModeHandicapBombType.Control => GetItemIconSprite(ItemType.ControlBomb),
             BattleModeHandicapBombType.Search => GetItemIconSprite(ItemType.SearchBomb),
+            BattleModeHandicapBombType.Cherry => GetItemIconSprite(ItemType.CherryBomb),
             BattleModeHandicapBombType.Magnet => GetItemIconSprite(ItemType.MagnetBomb),
             _ => GetItemIconSprite(ItemType.ExtraBomb)
         };
@@ -5911,7 +5918,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
 
             case 5:
                 player.bombType = WrapValue(player.bombType + delta,
-                    (int)BattleModeHandicapBombType.Default, (int)BattleModeHandicapBombType.Search);
+                    (int)BattleModeHandicapBombType.Default, (int)BattleModeHandicapBombType.Cherry);
                 break;
 
             case 6:

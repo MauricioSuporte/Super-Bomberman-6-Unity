@@ -146,6 +146,7 @@ public sealed class BattleModeHud : MonoBehaviour
     [SerializeField] private Sprite rubberBombSprite;
     [SerializeField] private Sprite magnetBombSprite;
     [SerializeField] private Sprite searchBombSprite;
+    [SerializeField] private Sprite cherryBombSprite;
     [SerializeField] private Sprite remoteBombSprite;
     [SerializeField] private Sprite pierceBombSprite;
 
@@ -1069,6 +1070,9 @@ public sealed class BattleModeHud : MonoBehaviour
 
         if (state.HasSearchBomb)
             return searchBombSprite;
+
+        if (state.HasCherryBomb)
+            return cherryBombSprite;
 
         if (state.HasMagnetBomb)
             return magnetBombSprite;

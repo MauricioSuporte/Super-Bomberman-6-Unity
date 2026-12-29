@@ -290,7 +290,7 @@ public static class RogueSave
         state.SpeedInternal = PlayerPersistentStats.ClampSpeedInternal(person.speed);
         state.CanKickBombs = Has(0); state.CanPunchBombs = Has(1); state.HasPowerGlove = Has(2); state.HasLineBomb = Has(3);
         state.CanPassBombs = Has(4); state.CanPassDestructibles = Has(5); state.HasPierceBombs = Has(6); state.HasControlBombs = Has(7);
-        state.HasPowerBomb = Has(8); state.HasRubberBombs = Has(9); state.HasMagnetBomb = Has(10); state.HasSearchBomb = Has(11); state.HasFullFire = Has(12);
+        state.HasPowerBomb = Has(8); state.HasRubberBombs = Has(9); state.HasMagnetBomb = Has(10); state.HasSearchBomb = Has(11); state.HasFullFire = Has(12); state.HasCherryBomb = Has(13);
         state.MountedLouie = Enum.IsDefined(typeof(MountedType), person.mount) ? (MountedType)person.mount : MountedType.None;
         state.QueuedEggs.Clear();
         foreach (int egg in person.eggs) if (Enum.IsDefined(typeof(ItemType), egg) && state.QueuedEggs.Count < 8) state.QueuedEggs.Add((ItemType)egg);
@@ -311,7 +311,7 @@ public static class RogueSave
         void Add(int skill, bool has) { if (has) skills |= 1 << skill; }
         Add(0, state.CanKickBombs); Add(1, state.CanPunchBombs); Add(2, state.HasPowerGlove); Add(3, state.HasLineBomb);
         Add(4, state.CanPassBombs); Add(5, state.CanPassDestructibles); Add(6, state.HasPierceBombs); Add(7, state.HasControlBombs);
-        Add(8, state.HasPowerBomb); Add(9, state.HasRubberBombs); Add(10, state.HasMagnetBomb); Add(11, state.HasSearchBomb); Add(12, state.HasFullFire);
+        Add(8, state.HasPowerBomb); Add(9, state.HasRubberBombs); Add(10, state.HasMagnetBomb); Add(11, state.HasSearchBomb); Add(12, state.HasFullFire); Add(13, state.HasCherryBomb);
         return new RogueSnapshot.Person
         {
             id = id, life = state.Life, bombs = state.BombAmount, fire = state.ExplosionRadius, speed = state.SpeedInternal, skills = skills,

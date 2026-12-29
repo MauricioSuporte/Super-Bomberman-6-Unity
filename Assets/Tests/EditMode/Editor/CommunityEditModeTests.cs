@@ -188,8 +188,8 @@ public sealed class CommunityEditModeTests
     public void OldPlacesInTheListsStayWhereTheyAre()
     {
         string items = string.Join(" ", GameManager.BattleModeHiddenDropEntries.Select(entry => entry.Kind == GameManager.BattleModeHiddenDropEntryKind.Item ? entry.ItemType.ToString() : entry.Kind.ToString()));
-        Assert.That(items, Does.StartWith("ExtraBomb BlastRadius SpeedIncrese BombKick BombPunch PierceBomb ControlBomb PowerBomb RubberBomb MagnetBomb FullFire BombPass DestructiblePass InvincibleSuit Heart PowerGlove RandomEggsMin RandomEggsMax Skull LineBomb SearchBomb"));
-        Assert.That(string.Join(" ", StageBoss.Items), Does.StartWith("ExtraBomb BlastRadius SpeedIncrese BombKick BombPunch PowerGlove LineBomb FullFire DestructiblePass BombPass PierceBomb ControlBomb PowerBomb RubberBomb MagnetBomb SearchBomb"));
+        Assert.That(items, Does.StartWith("ExtraBomb BlastRadius SpeedIncrese BombKick BombPunch PierceBomb ControlBomb PowerBomb RubberBomb MagnetBomb FullFire BombPass DestructiblePass InvincibleSuit Heart PowerGlove RandomEggsMin RandomEggsMax Skull LineBomb SearchBomb CherryBomb"));
+        Assert.That(string.Join(" ", StageBoss.Items), Does.StartWith("ExtraBomb BlastRadius SpeedIncrese BombKick BombPunch PowerGlove LineBomb FullFire DestructiblePass BombPass PierceBomb ControlBomb PowerBomb RubberBomb MagnetBomb SearchBomb CherryBomb"));
         Assert.That(string.Join(" ", StageBoss.Mounts), Does.StartWith("None Blue Black Purple Green Yellow Pink Red Mole Tank"));
         Assert.That(string.Join(" ", Enum.GetNames(typeof(StageBoss.Kind))), Does.StartWith("None Bomber ClownMask SunMask FreezerVenus"));
         static string Bits<T>() where T : Enum => string.Join(" ", ((T[])Enum.GetValues(typeof(T))).Select(value => $"{value}={Convert.ToInt32(value)}"));

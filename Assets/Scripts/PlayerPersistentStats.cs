@@ -36,6 +36,7 @@ public static partial class PlayerPersistentStats
         public bool HasRubberBombs = false;
         public bool HasMagnetBomb = false;
         public bool HasSearchBomb = false;
+        public bool HasCherryBomb = false;
         public bool HasFullFire = false;
 
         public MountedType MountedLouie = MountedType.None;
@@ -236,6 +237,7 @@ public static partial class PlayerPersistentStats
         s.HasRubberBombs = false;
         s.HasMagnetBomb = false;
         s.HasSearchBomb = false;
+        s.HasCherryBomb = false;
         s.HasFullFire = false;
 
         s.MountedLouie = MountedType.None;
@@ -271,6 +273,7 @@ public static partial class PlayerPersistentStats
         s.HasRubberBombs = false;
         s.HasMagnetBomb = false;
         s.HasSearchBomb = false;
+        s.HasCherryBomb = false;
         s.HasFullFire = false;
 
         s.MountedLouie = MountedType.None;
@@ -314,6 +317,7 @@ public static partial class PlayerPersistentStats
         s.HasRubberBombs = false;
         s.HasMagnetBomb = false;
         s.HasSearchBomb = false;
+        s.HasCherryBomb = false;
         s.HasFullFire = false;
 
         s.MountedLouie = MountedType.None;
@@ -408,6 +412,7 @@ public static partial class PlayerPersistentStats
         bool runtimeRubber = false;
         bool runtimeMagnet = false;
         bool runtimeSearch = false;
+        bool runtimeCherry = false;
 
         if (abilitySystem != null)
         {
@@ -444,6 +449,7 @@ public static partial class PlayerPersistentStats
             var magnet = abilitySystem.Get<MagnetBombAbility>(MagnetBombAbility.AbilityId);
             runtimeMagnet = magnet != null && magnet.IsEnabled;
             runtimeSearch = abilitySystem.IsEnabled(SearchBombAbility.AbilityId);
+            runtimeCherry = abilitySystem.IsEnabled(CherryBombAbility.AbilityId);
         }
 
         if (runtimeKick)
@@ -482,6 +488,7 @@ public static partial class PlayerPersistentStats
         if (runtimeSearch)
         {
             s.HasSearchBomb = true;
+            s.HasCherryBomb = false;
             s.HasMagnetBomb = false;
             s.HasControlBombs = false;
             s.HasPierceBombs = false;
@@ -490,6 +497,9 @@ public static partial class PlayerPersistentStats
         }
         else if (runtimeMagnet || runtimeControl || runtimePierce || runtimePower || runtimeRubber)
             s.HasSearchBomb = false;
+            s.HasCherryBomb = false;
+
+        if (runtimeCherry) TakeCherryBomb(s);
 
         if (runtimeControl)
         {
@@ -519,6 +529,13 @@ public static partial class PlayerPersistentStats
             s.HasPierceBombs = false;
             s.HasPowerBomb = false;
         }
+    }
+
+    // A bomber has one kind of bomb at a time.
+    static void TakeCherryBomb(PlayerState s)
+    {
+        s.HasPierceBombs = s.HasControlBombs = s.HasPowerBomb = s.HasRubberBombs = s.HasMagnetBomb = s.HasSearchBomb = false;
+        s.HasCherryBomb = true;
     }
 
     public static void SyncBattleModeComAbilityScripts(GameObject playerGo, int playerId)
@@ -685,6 +702,9 @@ public static partial class PlayerPersistentStats
             if (s.HasSearchBomb) abilitySystem.Enable(SearchBombAbility.AbilityId);
             else abilitySystem.Disable(SearchBombAbility.AbilityId);
 
+            if (s.HasCherryBomb) abilitySystem.Enable(CherryBombAbility.AbilityId);
+            else abilitySystem.Disable(CherryBombAbility.AbilityId);
+
             if (s.CanPassBombs) abilitySystem.Enable(BombPassAbility.AbilityId);
             else abilitySystem.Disable(BombPassAbility.AbilityId);
 
@@ -843,6 +863,7 @@ public static partial class PlayerPersistentStats
         to.HasRubberBombs = from.HasRubberBombs;
         to.HasMagnetBomb = from.HasMagnetBomb;
         to.HasSearchBomb = from.HasSearchBomb;
+        to.HasCherryBomb = from.HasCherryBomb;
         to.HasFullFire = from.HasFullFire;
 
         to.MountedLouie = from.MountedLouie;
@@ -931,6 +952,7 @@ public static partial class PlayerPersistentStats
         s.HasRubberBombs = false;
         s.HasMagnetBomb = false;
         s.HasSearchBomb = false;
+        s.HasCherryBomb = false;
         s.HasFullFire = false;
 
         s.MountedLouie = MountedType.None;
@@ -964,6 +986,7 @@ public static partial class PlayerPersistentStats
         s.HasRubberBombs = false;
         s.HasMagnetBomb = false;
         s.HasSearchBomb = false;
+        s.HasCherryBomb = false;
         s.HasFullFire = false;
 
         s.MountedLouie = MountedType.None;
@@ -1064,6 +1087,7 @@ public static partial class PlayerPersistentStats
         state.HasRubberBombs = false;
         state.HasMagnetBomb = false;
         state.HasSearchBomb = false;
+        state.HasCherryBomb = false;
 
         switch (bombType)
         {
@@ -1085,6 +1109,11 @@ public static partial class PlayerPersistentStats
 
             case BattleModeHandicapBombType.Search:
                 state.HasSearchBomb = true;
+                state.HasCherryBomb = false;
+                break;
+
+            case BattleModeHandicapBombType.Cherry:
+                state.HasCherryBomb = true;
                 break;
 
             case BattleModeHandicapBombType.Magnet:
@@ -1131,6 +1160,7 @@ public static partial class PlayerPersistentStats
         s.HasRubberBombs = false;
         s.HasMagnetBomb = false;
         s.HasSearchBomb = false;
+        s.HasCherryBomb = false;
         s.HasFullFire = false;
 
         s.MountedLouie = MountedType.None;
@@ -1291,6 +1321,7 @@ public static partial class PlayerPersistentStats
                 s.HasRubberBombs = false;
                 s.HasMagnetBomb = false;
                 s.HasSearchBomb = false;
+                s.HasCherryBomb = false;
                 break;
 
             case ItemType.ControlBomb:
@@ -1300,6 +1331,7 @@ public static partial class PlayerPersistentStats
                 s.HasRubberBombs = false;
                 s.HasMagnetBomb = false;
                 s.HasSearchBomb = false;
+                s.HasCherryBomb = false;
                 break;
 
             case ItemType.PowerBomb:
@@ -1309,6 +1341,7 @@ public static partial class PlayerPersistentStats
                 s.HasRubberBombs = false;
                 s.HasMagnetBomb = false;
                 s.HasSearchBomb = false;
+                s.HasCherryBomb = false;
                 break;
 
             case ItemType.RubberBomb:
@@ -1318,10 +1351,12 @@ public static partial class PlayerPersistentStats
                 s.HasPowerBomb = false;
                 s.HasMagnetBomb = false;
                 s.HasSearchBomb = false;
+                s.HasCherryBomb = false;
                 break;
 
             case ItemType.MagnetBomb:
                 s.HasSearchBomb = false;
+                s.HasCherryBomb = false;
                 s.HasMagnetBomb = true;
                 s.HasPierceBombs = false;
                 s.HasControlBombs = false;
@@ -1329,8 +1364,13 @@ public static partial class PlayerPersistentStats
                 s.HasRubberBombs = false;
                 break;
 
+            case ItemType.CherryBomb:
+                TakeCherryBomb(s);
+                break;
+
             case ItemType.SearchBomb:
                 s.HasSearchBomb = true;
+                s.HasCherryBomb = false;
                 s.HasMagnetBomb = false;
                 s.HasPierceBombs = false;
                 s.HasControlBombs = false;
@@ -1423,6 +1463,9 @@ public static partial class PlayerPersistentStats
         if (s.HasSearchBomb)
             candidates.Add(ItemType.SearchBomb);
 
+        if (s.HasCherryBomb)
+            candidates.Add(ItemType.CherryBomb);
+
         if (s.HasFullFire)
             candidates.Add(ItemType.FullFire);
 
@@ -1499,6 +1542,10 @@ public static partial class PlayerPersistentStats
                 s.HasSearchBomb = false;
                 break;
 
+            case ItemType.CherryBomb:
+                s.HasCherryBomb = false;
+                break;
+
             case ItemType.FullFire:
                 s.HasFullFire = false;
                 break;
@@ -1571,6 +1618,9 @@ public static partial class PlayerPersistentStats
 
             case ItemType.SearchBomb:
                 abilitySystem.Disable(SearchBombAbility.AbilityId);
+                break;
+            case ItemType.CherryBomb:
+                abilitySystem.Disable(CherryBombAbility.AbilityId);
                 break;
             case ItemType.FullFire:
                 abilitySystem.Disable(FullFireAbility.AbilityId);

@@ -116,6 +116,7 @@ public sealed class EndlessDirector : QuickDirector
         if (!EndlessRun.Active) return;
         if (EndlessRun.State.Phase == EndlessPhase.Lost) QuickRooms.Rest();
         most = Mathf.Max(most, game.EnemiesAlive);
+        SendAway(EndlessRun.State.fallen);
         ReturnWhenReady();
         Follow();
         if (!greeted && Fighting) Greet();

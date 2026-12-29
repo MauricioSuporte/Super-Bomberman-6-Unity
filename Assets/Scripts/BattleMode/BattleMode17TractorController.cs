@@ -207,7 +207,7 @@ public sealed class BattleMode17TractorController : MonoBehaviour
 
     void Draw(Route route)
     {
-        if (Application.isBatchMode) return;
+        if (Application.isBatchMode && !BombermanNetworkManager.IsCoopStage) return; // The peers of a co-op stage see what the server draws.
         if (!route.driver) route.driver = CreateVisual("Tractor", first, 21);
         float x = route.column - 7;
         float y = route.bottom;

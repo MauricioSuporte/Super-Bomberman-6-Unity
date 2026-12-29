@@ -381,6 +381,7 @@ public static class BossRushSession
             state.HasRubberBombs = false;
             state.HasMagnetBomb = false;
             state.HasSearchBomb = false;
+            state.HasCherryBomb = false;
             state.HasFullFire = false;
             state.MountedLouie = MountedType.None;
             state.QueuedEggs.Clear();
@@ -446,6 +447,7 @@ public static class BossRushSession
             state.HasRubberBombs = false;
             state.HasMagnetBomb = false;
             state.HasSearchBomb = false;
+            state.HasCherryBomb = false;
             state.HasFullFire = false;
             state.MountedLouie = MountedType.None;
             state.QueuedEggs.Clear();

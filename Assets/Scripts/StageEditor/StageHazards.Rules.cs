@@ -7,7 +7,8 @@ using Random = UnityEngine.Random;
 // Rules and weather with a job. They only use small pictures that are already loaded.
 public sealed partial class StageHazards
 {
-    const float BoltWarning = 1.6f, GustWarning = 2f, GustSeconds = 1f, QuakeWarning = 2.5f, FarewellWarning = 1f;
+    internal const float QuakeWarning = 2.5f;
+    const float BoltWarning = 1.6f, GustWarning = 2f, GustSeconds = 1f, FarewellWarning = 1f;
     internal const int FarewellRadius = 2;
     const int Bits = 26, ItemLimit = 6;
 

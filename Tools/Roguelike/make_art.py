@@ -1,4 +1,4 @@
-"""Draws the template art of the roguelike mode: one sheet of icons and the fifteen fused bombs.
+"""Draws the template art of the roguelike mode: one sheet of icons and the fused bombs.
 
 Run: python Tools/Roguelike/make_art.py [preview.png]
 The artists may paint over the results. The sizes and the order of the cells are what the game reads
@@ -320,6 +320,7 @@ def marks():
     result[88] = I().el(0, 8, 15, 15, 'd').el(1, 8, 14, 13, 'g').el(3, 9, 12, 12, 'w').done()
     result[89] = I().poly((8, 0), (10, 5), (15, 6), (11, 9), (13, 15), (8, 11), (3, 15), (5, 9), (1, 6), (6, 5), c='y').dot('w', (8, 4), (7, 6)).done()
     for n, place in enumerate(((20, 2), (20, 1), (22, 2), (24, 0), (26, 4), (22, 1))): result[90 + n] = cell(*place)
+    result[179] = cell(20, 3)  # The cherry bomb came later, when the places beside the others were taken.
     # An elite: a horned mask with teeth.
     result[96] = (I().poly((0, 1), (3, 3), (5, 7), (2, 7), c='w').poly((15, 1), (12, 3), (10, 7), (13, 7), c='w').el(2, 4, 13, 14, 'p').el(4, 5, 11, 10, 'v')
                   .poly((3, 7), (7, 9), (4, 10), c='y').poly((12, 7), (8, 9), (11, 10), c='y').dot('k', (5, 8), (10, 8), (5, 9), (10, 9))
@@ -331,7 +332,7 @@ def marks():
 
 
 # The fused bombs are the bomb of the game in its three sizes, one half in the colours of each kind, with the sign of both.
-KINDS = ['Power', 'Pierce', 'Control', 'Rubber', 'Magnet', 'Search']
+KINDS = ['Power', 'Pierce', 'Control', 'Rubber', 'Magnet', 'Search', 'Cherry']
 TONES = {  # Five steps from dark to light, as in the bombs of the sheet.
     'Power': [(88, 8, 16), (136, 16, 16), (184, 32, 16), (232, 88, 32), (255, 176, 120)],
     'Pierce': [(16, 8, 96), (0, 32, 160), (8, 80, 224), (56, 152, 255), (176, 232, 255)],
@@ -339,8 +340,9 @@ TONES = {  # Five steps from dark to light, as in the bombs of the sheet.
     'Rubber': [(96, 96, 120), (144, 144, 168), (192, 192, 212), (228, 228, 240), (255, 255, 255)],
     'Magnet': [(48, 0, 80), (80, 8, 128), (128, 32, 184), (184, 88, 240), (232, 184, 255)],
     'Search': [(24, 24, 32), (40, 40, 52), (64, 64, 80), (104, 104, 124), (176, 176, 200)],
+    'Cherry': [(72, 0, 32), (120, 0, 48), (176, 8, 72), (232, 64, 112), (255, 176, 200)],
 }
-INKS = {'y': (255, 224, 40), 'o': (216, 120, 0), 'w': (255, 255, 255), 'r': (232, 24, 32), 'g': (152, 160, 184), 'b': (40, 104, 240)}
+INKS = {'y': (255, 224, 40), 'o': (216, 120, 0), 'w': (255, 255, 255), 'r': (232, 24, 32), 'g': (152, 160, 184), 'b': (40, 104, 240), 'c': (72, 200, 255)}
 SIGNS = {  # For the large and the medium bomb, and for the small one.
     'Power': (['yyy.', 'y..y', 'yyy.', 'y...', 'y...'], ['yyy', 'yyy', 'y..']),
     'Pierce': (['..w..', '..y..', '.yyy.', '.yyo.', 'yyyoo'], ['.w.', '.y.', 'yyo']),
@@ -348,6 +350,7 @@ SIGNS = {  # For the large and the medium bomb, and for the small one.
     'Rubber': (['.bbb.', 'b...b', '.....', '.bbb.', 'b...b'], ['.b.', 'b.b', '...']),
     'Magnet': (['ww.ww', 'rr.rr', 'rr.rr', 'rrrrr', '.rrr.'], ['w.w', 'r.r', 'rrr']),
     'Search': (['.www.', 'wwrrw', 'wwrrw', '.www.'], ['www', 'wrw', 'www']),
+    'Cherry': (['..c..', '.cc..', '.cwc.', 'cwwwc', '.cwc.'], ['.c.', 'cwc', 'cwc']),  # Its blue fire.
 }
 
 
@@ -431,18 +434,12 @@ def bare(column, row, through_all=False):
 
 
 def special_bomb():
-    """Any special bomb: the big bomb of the game in the colours of its item, with a star on it."""
-    im = ITEMS.crop((19 * 16, 0, 20 * 16, 16)); px = im.load()
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = px[x, y]
-            if a and b > r + 24: # The blue body, from dark to light.
-                k = (r + g + b) / 3
-                px[x, y] = (136, 24, 24, 255) if k < 48 else (184, 40, 24, 255) if k < 84 else (232, 72, 32, 255) if k < 130 else (255, 136, 48, 255) if k < 180 else (255, 216, 144, 255)
+    """Any special bomb: the orange bomb of the revenge bomber with a star on it."""
+    im = cell(27, 11); px = im.load()
     star = [(7, 6), (7, 7), (5, 8), (6, 8), (7, 8), (8, 8), (9, 8), (6, 9), (7, 9), (8, 9), (6, 10), (8, 10), (5, 11), (9, 11)]
     for x, y in star:
         for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            if (x + a, y + b) not in star: px[x + a, y + b] = (96, 16, 24, 255)
+            if (x + a, y + b) not in star: px[x + a, y + b] = (96, 40, 0, 255)
     for x, y in star: px[x, y] = (255, 248, 200, 255)
     return im
 
@@ -501,12 +498,13 @@ def main():
     sheet = Image.new('RGBA', (160, 336))
     def put(index, picture): sheet.alpha_composite(picture, (index % 10 * 16, index // 10 * 16))
     for row in range(7):
-        for column in range(10): put(row * 10 + column, cell(32 + column, row))
+        for column in range(10):
+            if row * 10 + column != 69: put(row * 10 + column, cell(32 + column, row))  # Its place belongs to the arrows of another draw.
     for index, picture in marks().items(): put(index, picture)
     for index, picture in signs().items(): put(index, picture)
     content = json.loads((OUT / 'content.json').read_text(encoding='utf8'))
     # Every relic and every curse has a drawing of its own. A new one has to be drawn before it can be used.
-    for group, first, room, drawings, ground in (('relics', 140, 40, RELICS, lambda item: item['rarity']), ('curses', 180, 30, CURSES, lambda item: item['kind'])):
+    for group, first, room, drawings, ground in (('relics', 140, 39, RELICS, lambda item: item['rarity']), ('curses', 180, 30, CURSES, lambda item: item['kind'])):
         missing = [item['id'] for item in content[group] if item['id'] not in drawings]
         if missing or len(content[group]) > room: raise SystemExit(f'{group}: no drawing for {missing}, {len(content[group])} of {room} places')
         for n, item in enumerate(content[group]):
@@ -518,11 +516,11 @@ def main():
     put(137, marks()[77]); put(138, bare(38, 6, True)); put(139, skull())
     shop = stall()
     sheet.save(OUT / 'RogueSheet.png')
-    bombs = Image.new('RGBA', (48, 240)); row = 0
-    for a in range(6):
-        for b in range(a + 1, 6):
-            for size in range(3): bombs.alpha_composite(fused(KINDS[a], KINDS[b], size), (size * 16, row * 16))
-            row += 1
+    # A fusion that somebody found is kept by its row, so the ones of a new kind go below.
+    pairs = [(a, b) for a in range(6) for b in range(a + 1, 6)] + [(a, 6) for a in range(6)]
+    bombs = Image.new('RGBA', (48, 16 * len(pairs)))
+    for row, (a, b) in enumerate(pairs):
+        for size in range(3): bombs.alpha_composite(fused(KINDS[a], KINDS[b], size), (size * 16, row * 16))
     bombs.save(OUT / 'FusedBombs.png')
     if len(sys.argv) > 1:
         view = Image.new('RGBA', (160 + 8 + 96, 336), (72, 128, 80, 255))

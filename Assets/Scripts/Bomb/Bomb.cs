@@ -152,6 +152,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
     public bool IsPierceBomb { get; set; }
     public bool IsPowerBomb { get; set; }
     public bool IsRubberBomb { get; set; }
+    public bool IsCherryBomb { get; set; }
     public bool IsRevengeBomb { get; set; }
     public RogueBombs.Charge Rogue { get; set; } // Its powers and levels in the roguelike mode.
     public bool IsExtra { get; set; }            // Never came out of the stock of its owner.
@@ -565,6 +566,10 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 continue;
 
             if (mc.CompareTag("Player") && IsPlayerProtectedFromAirborneBombImpact(mc))
+                continue;
+
+            // In a run every bounce hurts. A rival that also stood still would lose its life to one bomb.
+            if (IsRubberBomb && RogueRun.Active && AdventureSession.IsBoss(mc.PlayerId))
                 continue;
 
             stunned ??= new HashSet<StunReceiver>();
@@ -1048,7 +1053,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
 
         if (IsRubberBomb)
         {
-            int minBounces = RogueBombs.Bounces(owner ? owner.PlayerId : 0, RubberBounceSeed);
+            int minBounces = RubberBombBounceSequence.MinimumBounces(RubberBounceSeed);
             int bouncesDone = 0;
             int sequenceIndex = 0;
             Vector2 heading = kickDirection;
@@ -1706,6 +1711,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
     {
         bool diagnosticFirstMotion = false;
         Vector2 diagnosticOrigin = rb.position;
+        Vector2? turnedAt = null; // Where a fused rubber bomb of a run leaves a twin once it is gone from there.
         while (true)
         {
             if (HasExploded || !isKicked)
@@ -1735,6 +1741,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                         break;
 
                     TryPlayKickSfx_StopOthers(GetKickBounceClip(), bounceSfxVolume);
+                    turnedAt = currentTileCenter;
                     continue;
                 }
 
@@ -1768,6 +1775,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                     AudioClip bounceClip = handledBounceSfx != null ? handledBounceSfx : GetKickBounceClip();
                     float bounceVolume = handledBounceSfx != null ? handledBounceSfxVolume : bounceSfxVolume;
                     TryPlayKickSfx_StopOthers(bounceClip, bounceVolume);
+                    turnedAt = currentTileCenter;
                     continue;
                 }
 
@@ -1792,6 +1800,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                         break;
 
                     TryPlayKickSfx_StopOthers(GetKickBounceClip(), bounceSfxVolume);
+                    turnedAt = currentTileCenter;
                     continue;
                 }
 
@@ -1876,6 +1885,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 {
                     kickDirection = -kickDirection;
                     TryPlayKickSfx_StopOthers(GetKickBounceClip(), bounceSfxVolume);
+                    turnedAt = start;
                     continue;
                 }
 
@@ -1899,6 +1909,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 {
                     kickDirection = -kickDirection;
                     TryPlayKickSfx_StopOthers(GetKickBounceClip(), bounceSfxVolume);
+                    turnedAt = start;
                     continue;
                 }
 
@@ -1918,6 +1929,9 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             UpdateKickPushedSkullSegment(start, 1f);
 
             DestroyPickupsAtWorld(next);
+
+            if (turnedAt is { } place && IsRubberBomb && Rogue != null && owner && !HasExploded) owner.LeaveRogueTwin(this, place);
+            turnedAt = null;
 
             if (owner != null)
                 owner.NotifyBombAt(next, gameObject);

@@ -78,7 +78,8 @@ public class GameManager : MonoBehaviour
         new(BattleModeHiddenDropEntryKind.RandomEggsMax),
         new(BattleModeHiddenDropEntryKind.Item, ItemType.Skull),
         new(BattleModeHiddenDropEntryKind.Item, ItemType.LineBomb),
-        new(BattleModeHiddenDropEntryKind.Item, ItemType.SearchBomb)
+        new(BattleModeHiddenDropEntryKind.Item, ItemType.SearchBomb),
+        new(BattleModeHiddenDropEntryKind.Item, ItemType.CherryBomb)
     };
 
     public static readonly MountedType[] BattleModeRandomEggMountTypes =
@@ -136,6 +137,7 @@ public class GameManager : MonoBehaviour
     [Min(0)] public int powerBombAmount = 0;
     [Min(0)] public int rubberBombAmount = 0;
     [Min(0)] public int searchBombAmount;
+    [Min(0)] public int cherryBombAmount;
     [Min(0)] public int magnetBombAmount = 0;
     [Min(0)] public int fullFireAmount = 0;
     [Min(0)] public int bombPassAmount = 0;
@@ -870,6 +872,7 @@ public class GameManager : MonoBehaviour
         TryAssignItem(destructibleCells, ref cursor, ItemType.RubberBomb, rubberBombAmount);
         TryAssignItem(destructibleCells, ref cursor, ItemType.MagnetBomb, magnetBombAmount);
         TryAssignItem(destructibleCells, ref cursor, ItemType.SearchBomb, searchBombAmount);
+        TryAssignItem(destructibleCells, ref cursor, ItemType.CherryBomb, cherryBombAmount);
         TryAssignItem(destructibleCells, ref cursor, ItemType.FullFire, fullFireAmount);
         TryAssignItem(destructibleCells, ref cursor, ItemType.BombPass, bombPassAmount);
         TryAssignItem(destructibleCells, ref cursor, ItemType.DestructiblePass, destructiblePassAmount);
@@ -1018,6 +1021,7 @@ public class GameManager : MonoBehaviour
             ItemType.RubberBomb => 1,
             ItemType.MagnetBomb => 1,
             ItemType.SearchBomb => 0,
+            ItemType.CherryBomb => 0,
             ItemType.FullFire => 1,
             ItemType.BombPass => 1,
             ItemType.DestructiblePass => 1,
@@ -1080,6 +1084,7 @@ public class GameManager : MonoBehaviour
             case ItemType.RubberBomb: rubberBombAmount = amount; break;
             case ItemType.MagnetBomb: magnetBombAmount = amount; break;
             case ItemType.SearchBomb: searchBombAmount = amount; break;
+            case ItemType.CherryBomb: cherryBombAmount = amount; break;
             case ItemType.FullFire: fullFireAmount = amount; break;
             case ItemType.BombPass: bombPassAmount = amount; break;
             case ItemType.DestructiblePass: destructiblePassAmount = amount; break;
@@ -2283,6 +2288,8 @@ public class GameManager : MonoBehaviour
             return ItemType.MagnetBomb;
         if (state.HasSearchBomb)
             return ItemType.SearchBomb;
+        if (state.HasCherryBomb)
+            return ItemType.CherryBomb;
 
         return ItemType.LandMine;
     }

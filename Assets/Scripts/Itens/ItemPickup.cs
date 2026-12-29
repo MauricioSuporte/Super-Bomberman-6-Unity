@@ -671,6 +671,10 @@ public partial class ItemPickup : MonoBehaviour
                     break;
                 }
 
+            case ItemType.CherryBomb:
+                GetOrCreateAbilitySystem(player).Enable(CherryBombAbility.AbilityId);
+                break;
+
             case ItemType.FullFire:
                 GetOrCreateAbilitySystem(player).Enable(FullFireAbility.AbilityId);
                 break;

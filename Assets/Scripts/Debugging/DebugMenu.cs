@@ -138,7 +138,7 @@ public static class DebugItems
     const int Bombs = 0, Fire = 1, Speed = 2, Life = 3, Skills = 4, Special = 11, Mount = 12, Damage = 13, FirstBomb = 14, FirstLevel = 15, SecondBomb = 16, SecondLevel = 17, Fusion = 18, Coins = 19, Relics = 20;
 
     static readonly ItemType[] skills = { ItemType.FullFire, ItemType.BombKick, ItemType.BombPunch, ItemType.PowerGlove, ItemType.LineBomb, ItemType.BombPass, ItemType.DestructiblePass };
-    static readonly ItemType[] specials = { ItemType.PierceBomb, ItemType.ControlBomb, ItemType.PowerBomb, ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb };
+    static readonly ItemType[] specials = { ItemType.PierceBomb, ItemType.ControlBomb, ItemType.PowerBomb, ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb, ItemType.CherryBomb };
     static readonly string[] names = { "BOMBS", "FIRE", "SPEED", "LIFE", "FULL FIRE", "KICK", "PUNCH", "GLOVE", "LINE BOMB", "BOMB PASS", "BLOCK PASS", "SPECIAL BOMB", "MOUNT",
         "ROGUE DAMAGE", "ROGUE BOMB 1", "  LEVEL", "ROGUE BOMB 2", "  LEVEL", "FUSION", "COINS" };
 
@@ -170,7 +170,7 @@ public static class DebugItems
         ItemType.FullFire => state.HasFullFire, ItemType.BombKick => state.CanKickBombs, ItemType.BombPunch => state.CanPunchBombs, ItemType.PowerGlove => state.HasPowerGlove,
         ItemType.LineBomb => state.HasLineBomb, ItemType.BombPass => state.CanPassBombs, ItemType.DestructiblePass => state.CanPassDestructibles,
         ItemType.PierceBomb => state.HasPierceBombs, ItemType.ControlBomb => state.HasControlBombs, ItemType.PowerBomb => state.HasPowerBomb,
-        ItemType.RubberBomb => state.HasRubberBombs, ItemType.MagnetBomb => state.HasMagnetBomb, ItemType.SearchBomb => state.HasSearchBomb, _ => false
+        ItemType.RubberBomb => state.HasRubberBombs, ItemType.MagnetBomb => state.HasMagnetBomb, ItemType.SearchBomb => state.HasSearchBomb, ItemType.CherryBomb => state.HasCherryBomb, _ => false
     };
 
     static void Drop(PlayerPersistentStats.PlayerState state, ItemType item)
@@ -233,7 +233,7 @@ public static class DebugItems
                 if (item == Special)
                 {
                     int next = Around(now + step, 0, specials.Length);
-                    state.HasPierceBombs = state.HasControlBombs = state.HasPowerBomb = state.HasRubberBombs = state.HasMagnetBomb = state.HasSearchBomb = false;
+                    state.HasPierceBombs = state.HasControlBombs = state.HasPowerBomb = state.HasRubberBombs = state.HasMagnetBomb = state.HasSearchBomb = state.HasCherryBomb = false;
                     if (next > 0) PlayerPersistentStats.Take(state, specials[next - 1]);
                 }
                 else if (now > 0) Drop(state, skills[item - Skills]);

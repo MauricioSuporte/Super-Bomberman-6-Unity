@@ -281,7 +281,18 @@ public sealed class BattleModeComRubberBombAwarenessAbility : MonoBehaviour, IBa
 
         foreach (Bomb bomb in Bomb.ActiveBombs)
         {
-            if (bomb == null || bomb.HasExploded || !bomb.IsRubberBomb || !bomb.IsBeingKicked)
+            if (bomb == null || bomb.HasExploded || !bomb.IsRubberBomb)
+                continue;
+
+            // In a run every bounce hurts the rival, so it also keeps away from one that jumps around.
+            if (bomb.IsBeingPunched && RogueRun.Active && AdventureSession.IsBoss(identity.playerId))
+            {
+                AddBounceThreat(bomb, myTile, Vector2Int.right);
+                AddBounceThreat(bomb, myTile, Vector2Int.up);
+                continue;
+            }
+
+            if (!bomb.IsBeingKicked)
                 continue;
 
             Vector2 kickDir = bomb.CurrentKickDirection;
@@ -338,6 +349,21 @@ public sealed class BattleModeComRubberBombAwarenessAbility : MonoBehaviour, IBa
         }
 
         return activeThreats.Count > 0;
+    }
+
+    // Nobody knows where the next jump goes: the places around it count, in both lines.
+    private void AddBounceThreat(Bomb bomb, Vector2Int myTile, Vector2Int axis)
+    {
+        const int Around = 2;
+        Vector2Int bombTile = WorldToTile(bomb.transform.position);
+        Vector2Int from = bombTile - axis * Around, to = bombTile + axis * Around;
+        activeThreats.Add(new RubberThreat
+        {
+            Bomb = bomb, BombTile = bombTile, Axis = axis, LaneMin = from, LaneMax = to,
+            Radius = bomb.Owner != null ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb)) : 2,
+            DistanceToMe = LaneDistance(bombTile, axis, from, to, myTile)
+        });
+        for (int step = -Around; step <= Around; step++) laneTiles.Add(bombTile + axis * step);
     }
 
     /// <summary>

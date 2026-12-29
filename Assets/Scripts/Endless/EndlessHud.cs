@@ -37,6 +37,7 @@ public sealed class EndlessHud : RoguePages
         title = ui.Label(banner, new Rect(4f, 6f, 142f, 14f), "", 9f, TextAlignmentOptions.Center, StageUi.Focus);
         detail = ui.Label(banner, new Rect(4f, 15f, 142f, 9f), "", 6.5f, TextAlignmentOptions.Center);
         banner.gameObject.SetActive(false);
+        QuickMarker.Show(gameObject, ui, EndlessRun.State.players.FindAll(id => !EndlessRun.State.fallen.Contains(id)));
     }
 
     void OnDestroy() { if (current == this) current = null; }

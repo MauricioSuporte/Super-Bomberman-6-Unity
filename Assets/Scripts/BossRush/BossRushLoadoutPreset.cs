@@ -56,6 +56,7 @@ public class BossRushLoadoutPreset
         state.HasRubberBombs = hasRubberBombs;
         state.HasMagnetBomb = hasMagnetBomb;
         state.HasSearchBomb = hasSearchBomb;
+        state.HasCherryBomb = false;
         state.HasFullFire = hasFullFire;
 
         if (state.HasControlBombs)

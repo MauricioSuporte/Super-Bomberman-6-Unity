@@ -318,7 +318,7 @@ namespace Assets.Scripts.Netcode
                     playback.landingDecided = true;
                     playback.landingOccupied = movingBomb.PredictsOccupiedLanding(motion.end, tile);
                 }
-                Vector2 direction = playback.landingOccupied || motion.bounceIndex + 1 < RogueBombs.Bounces(TryGetComponent<PlayerIdentity>(out var thrower) ? thrower.playerId : 0, motion.bounceSeed)
+                Vector2 direction = playback.landingOccupied || motion.bounceIndex + 1 < RubberBombBounceSequence.MinimumBounces(motion.bounceSeed)
                     ? RubberBombBounceSequence.NextDirection(motion.bounceSeed, motion.bounceIndex + 1, Heading(motion.end - motion.start), playback.landingOccupied)
                     : Vector2.zero;
                 if (movingBomb.TryPreviewNetworkPunch(motion.end, direction, tile, 1, out var next, out _) &&
@@ -694,30 +694,30 @@ namespace Assets.Scripts.Netcode
 
 
         [Server]
-        public void ServerEmit(Vector2 origin, ExplosionFx[] parts, bool pierce, float duration)
+        public void ServerEmit(Vector2 origin, ExplosionFx[] parts, bool pierce, float duration, bool cherry = false)
         {
             if (parts == null || parts.Length == 0)
                 return;
-            RpcPlay(origin, parts, pierce, duration, NetworkTime.localTime);
+            RpcPlay(origin, parts, pierce, cherry, duration, NetworkTime.localTime);
         }
 
         [ClientRpc]
-        void RpcPlay(Vector2 origin, ExplosionFx[] parts, bool pierce, float duration, double time)
+        void RpcPlay(Vector2 origin, ExplosionFx[] parts, bool pierce, bool cherry, float duration, double time)
         {
             // No host o visual já foi tocado localmente pela simulação.
             if (isServer || bomb == null || BombermanNetworkManager.IsCoopStage)
                 return;
 
             var visualHost = NetworkBombMotionLifetime.ApprovedVisualHost(this);
-            if (visualHost != null) visualHost.StartCoroutine(PlayOnTimeline(bomb.GetNetworkExplosionVisualPrefab(), origin, parts, pierce, duration, time));
+            if (visualHost != null) visualHost.StartCoroutine(PlayOnTimeline(bomb.GetNetworkExplosionVisualPrefab(), origin, parts, pierce, cherry, duration, time));
         }
 
-        static IEnumerator PlayOnTimeline(BombExplosion prefab, Vector2 origin, ExplosionFx[] parts, bool pierce, float duration, double time)
+        static IEnumerator PlayOnTimeline(BombExplosion prefab, Vector2 origin, ExplosionFx[] parts, bool pierce, bool cherry, float duration, double time)
         {
             while (NetworkClient.active && prefab != null && NetworkTime.time < time) yield return null;
             if (!NetworkClient.active || prefab == null) yield break;
             for (int i = 0; i < parts.Length; i++)
-                BombController.PlayApprovedExplosionVisual(prefab, parts[i].pos, parts[i].part, parts[i].dir, origin, duration, pierce);
+                BombController.PlayApprovedExplosionVisual(prefab, parts[i].pos, parts[i].part, parts[i].dir, origin, duration, pierce, cherry);
 
             // Som da explosão (o VFX acima é mudo; o áudio era host-only).
             // Explosion audio arrives through the shared server sound event.

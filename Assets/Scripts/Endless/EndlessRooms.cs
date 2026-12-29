@@ -144,7 +144,7 @@ public static class EndlessRooms
     static readonly ItemType[] treats =
     {
         ItemType.BombKick, ItemType.PierceBomb, ItemType.BombPunch, ItemType.ControlBomb, ItemType.PowerGlove, ItemType.PowerBomb, ItemType.LineBomb,
-        ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb, ItemType.DestructiblePass, ItemType.BombPass, ItemType.FullFire
+        ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb, ItemType.DestructiblePass, ItemType.BombPass, ItemType.FullFire, ItemType.CherryBomb
     };
 
     // One heart in every ten rounds. Nobody knows in which one.

@@ -97,6 +97,7 @@ namespace Assets.Scripts.Netcode
 
             SetAbility(LineBombAbility.AbilityId, (abilityFlags & (1 << 11)) != 0);
             SetAbility(SearchBombAbility.AbilityId, (abilityFlags & (1 << 12)) != 0);
+            SetAbility(CherryBombAbility.AbilityId, (abilityFlags & (1 << 13)) != 0);
 
             appliedAbilityFlags = abilityFlags;
         }
@@ -249,6 +250,7 @@ namespace Assets.Scripts.Netcode
                 if (rt.HasFullFire)         flags |= 1 << 10;
                 if (rt.HasLineBomb)         flags |= 1 << 11;
                 if (rt.HasSearchBomb)       flags |= 1 << 12;
+                if (rt.HasCherryBomb)       flags |= 1 << 13;
             }
             if (flags != abilityFlags) abilityFlags = flags;
 
@@ -349,6 +351,7 @@ namespace Assets.Scripts.Netcode
                 rt.HasFullFire         = (abilityFlags & (1 << 10)) != 0;
                 rt.HasLineBomb         = (abilityFlags & (1 << 11)) != 0;
                 rt.HasSearchBomb       = (abilityFlags & (1 << 12)) != 0;
+                rt.HasCherryBomb       = (abilityFlags & (1 << 13)) != 0;
                 rt.Character           = (BomberCharacter)character;
                 rt.Skin                = (BomberSkin)skin;
             }

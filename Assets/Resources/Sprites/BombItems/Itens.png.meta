@@ -365,6 +365,54 @@ TextureImporter:
   - first:
       213: -7902612550326690526
     second: Itens_115
+  - first:
+      213: 230100001
+    second: CherryBombLarge
+  - first:
+      213: 230100002
+    second: CherryBombMedium
+  - first:
+      213: 230100003
+    second: CherryBombSmall
+  - first:
+      213: 230100004
+    second: CherryBombIcon
+  - first:
+      213: 230100005
+    second: CherryExplosionStartWeak
+  - first:
+      213: 230100006
+    second: CherryExplosionStartMedium
+  - first:
+      213: 230100007
+    second: CherryExplosionStartStrong
+  - first:
+      213: 230100008
+    second: CherryExplosionStartMaximum
+  - first:
+      213: 230100009
+    second: CherryExplosionMiddleWeak
+  - first:
+      213: 230100010
+    second: CherryExplosionMiddleMedium
+  - first:
+      213: 230100011
+    second: CherryExplosionMiddleStrong
+  - first:
+      213: 230100012
+    second: CherryExplosionMiddleMaximum
+  - first:
+      213: 230100013
+    second: CherryExplosionEndWeak
+  - first:
+      213: 230100014
+    second: CherryExplosionEndMedium
+  - first:
+      213: 230100015
+    second: CherryExplosionEndStrong
+  - first:
+      213: 230100016
+    second: CherryExplosionEndMaximum
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -2168,6 +2216,358 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: CherryBombLarge
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 256
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e0ccfbc847e2e1f60fb28f66932bd9e
+      internalID: 230100001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryBombMedium
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 256
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 802b598e7d3114b5a5feb170172b945c
+      internalID: 230100002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryBombSmall
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 256
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2398ca29e83064646a6e30fe7b989c84
+      internalID: 230100003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryBombIcon
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 208
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: afe7d4a1baa11d7e3f9eaf4c25149a9d
+      internalID: 230100004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionStartWeak
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 377476d26c9eb18dc0624a7d39616caa
+      internalID: 230100005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionStartMedium
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07f9f272a05051fecd0180da0be9d809
+      internalID: 230100006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionStartStrong
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 192
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5ee89bcdcd6efc36ad26cd9e444da752
+      internalID: 230100007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionStartMaximum
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 272
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f142c3d420d7f7ec8b502c1a3d995343
+      internalID: 230100008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionMiddleWeak
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36e0c2f497a1f93b209ef6c9078f7fab
+      internalID: 230100009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionMiddleMedium
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06bb53cc55d68a482a86c6ce3cec16ca
+      internalID: 230100010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionMiddleStrong
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 192
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c2c42dcabfabd3caa8dda97c702700c7
+      internalID: 230100011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionMiddleMaximum
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 272
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 27ad2ae113d91a5227f348faa502de67
+      internalID: 230100012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionEndWeak
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e05e09021398f409dd23c8709b154fc
+      internalID: 230100013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionEndMedium
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 128
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 369ae0b618277bd7c8b8f0d6252c5d78
+      internalID: 230100014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionEndStrong
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 208
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 94cdffd34600314d2ca9cc688fba096d
+      internalID: 230100015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CherryExplosionEndMaximum
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 288
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7332ec41c80a79f44629df860b0dd4f0
+      internalID: 230100016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -2189,6 +2589,22 @@ TextureImporter:
       BombPassIcon: 1068740896
       BombPunchIcon: 211479980
       BombSmall: 1234905470
+      CherryBombIcon: 230100004
+      CherryBombLarge: 230100001
+      CherryBombMedium: 230100002
+      CherryBombSmall: 230100003
+      CherryExplosionEndMaximum: 230100016
+      CherryExplosionEndMedium: 230100014
+      CherryExplosionEndStrong: 230100015
+      CherryExplosionEndWeak: 230100013
+      CherryExplosionMiddleMaximum: 230100012
+      CherryExplosionMiddleMedium: 230100010
+      CherryExplosionMiddleStrong: 230100011
+      CherryExplosionMiddleWeak: 230100009
+      CherryExplosionStartMaximum: 230100008
+      CherryExplosionStartMedium: 230100006
+      CherryExplosionStartStrong: 230100007
+      CherryExplosionStartWeak: 230100005
       ClockIcon: -519587761
       ControlBombFrame1: 999233777
       ControlBombFrame2: -776634882

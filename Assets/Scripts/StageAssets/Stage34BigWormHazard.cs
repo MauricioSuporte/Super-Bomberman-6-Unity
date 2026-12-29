@@ -279,7 +279,8 @@ namespace StageAssets
                 GameAudioSettings.PlaySfxClip(audioSource, attackSfx);
             else if (attackSfx != null)
             {
-                // Every peer plays its own strike here, so nothing is sent.
+                // In Battle Mode every peer plays its own strike.
+                BombermanNetworkManager.CoopMachineSound(attackSfx);
                 audioSource.clip = attackSfx;
                 audioSource.volume = GameAudioSettings.ApplySfxVolume(1f);
                 audioSource.Play();

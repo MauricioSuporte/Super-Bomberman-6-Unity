@@ -185,7 +185,7 @@ public sealed class ZippoMovementController : JunctionTurningEnemyMovementContro
         }
 
         enraged = true;
-        speed = baseSpeed * enragedSpeedMultiplier;
+        speed = baseSpeed * EnemyTemper.Rage(enragedSpeedMultiplier);
 
         if (damagedSprite != null)
             damagedSprite.enabled = false;

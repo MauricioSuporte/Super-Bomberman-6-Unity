@@ -18,6 +18,9 @@ public class BombExplosion : MonoBehaviour
     private static Sprite[] pierceStartSprites;
     private static Sprite[] pierceMiddleSprites;
     private static Sprite[] pierceEndSprites;
+    private static Sprite[] cherryStartSprites;
+    private static Sprite[] cherryMiddleSprites;
+    private static Sprite[] cherryEndSprites;
     private static bool pierceSpritesPreloaded;
 
     public AnimatedSpriteRenderer start;
@@ -53,6 +56,7 @@ public class BombExplosion : MonoBehaviour
     private bool pooledInstance;
     private bool isReleased;
     private bool usePierceSprites;
+    private bool useCherrySprites;
     private bool defaultSpritesCaptured;
     private Sprite defaultStartIdle;
     private Sprite[] defaultStartAnimation;
@@ -245,9 +249,12 @@ public class BombExplosion : MonoBehaviour
 
         // One load of the shared sheet: it holds every item and explosion sprite.
         Sprite[] allSprites = Resources.LoadAll<Sprite>(SharedSheetSpritesPath);
-        pierceStartSprites = LoadPierceSprites(allSprites, "Start");
-        pierceMiddleSprites = LoadPierceSprites(allSprites, "Middle");
-        pierceEndSprites = LoadPierceSprites(allSprites, "End");
+        pierceStartSprites = LoadStrengths(allSprites, "PierceExplosionStart", BlastFrames);
+        pierceMiddleSprites = LoadStrengths(allSprites, "PierceExplosionMiddle", BlastFrames);
+        pierceEndSprites = LoadStrengths(allSprites, "PierceExplosionEnd", BlastFrames);
+        cherryStartSprites = LoadStrengths(allSprites, "CherryExplosionStart", CherryFrames);
+        cherryMiddleSprites = LoadStrengths(allSprites, "CherryExplosionMiddle", CherryFrames);
+        cherryEndSprites = LoadStrengths(allSprites, "CherryExplosionEnd", CherryFrames);
         pierceSpritesPreloaded = true;
     }
 
@@ -289,7 +296,7 @@ public class BombExplosion : MonoBehaviour
 
     void SetRenderer(AnimatedSpriteRenderer renderer, ExplosionPart part)
     {
-        ApplySpriteSet(renderer, part, usePierceSprites);
+        ApplySpriteSet(renderer, part);
 
         if (start != null) start.enabled = renderer == start;
         if (middle != null) middle.enabled = renderer == middle;
@@ -307,6 +314,7 @@ public class BombExplosion : MonoBehaviour
         OwnerPlayerId = 0;
         IsRevengeBomb = false;
         usePierceSprites = false;
+        useCherrySprites = false;
         isReleased = false;
         RestoreDefaultSortingOrder();
         ResetRenderers();
@@ -460,11 +468,12 @@ public class BombExplosion : MonoBehaviour
         }
     }
 
-    public void Play(ExplosionPart part, Vector2 direction, float delay, float duration, Vector2 origin, bool usePierceSprites = false)
+    public void Play(ExplosionPart part, Vector2 direction, float delay, float duration, Vector2 origin, bool usePierceSprites = false, bool useCherrySprites = false)
     {
         StopTimers();
 
         this.usePierceSprites = usePierceSprites;
+        this.useCherrySprites = useCherrySprites;
         SetOrigin(origin);
         SetDirection(direction);
         if (delay > 0f)
@@ -556,7 +565,7 @@ public class BombExplosion : MonoBehaviour
         animation = renderer != null ? renderer.animationSprite : null;
     }
 
-    private void ApplySpriteSet(AnimatedSpriteRenderer renderer, ExplosionPart part, bool pierce)
+    private void ApplySpriteSet(AnimatedSpriteRenderer renderer, ExplosionPart part)
     {
         if (renderer == null)
             return;
@@ -566,10 +575,10 @@ public class BombExplosion : MonoBehaviour
         Sprite idle;
         Sprite[] animation;
 
-        if (pierce && TryGetPierceSprites(part, out var pierceSprites))
+        if ((useCherrySprites || usePierceSprites) && TryGetSheetSprites(part, useCherrySprites, out var sheetSprites))
         {
-            idle = pierceSprites[0];
-            animation = pierceSprites;
+            idle = sheetSprites[0];
+            animation = sheetSprites;
         }
         else
         {
@@ -600,22 +609,26 @@ public class BombExplosion : MonoBehaviour
         }
     }
 
-    private static bool TryGetPierceSprites(ExplosionPart part, out Sprite[] sprites)
+    private static bool TryGetSheetSprites(ExplosionPart part, bool cherry, out Sprite[] sprites)
     {
         PreloadPierceSprites();
 
         sprites = part switch
         {
-            ExplosionPart.Start => pierceStartSprites,
-            ExplosionPart.Middle => pierceMiddleSprites,
-            ExplosionPart.End => pierceEndSprites,
+            ExplosionPart.Start => cherry ? cherryStartSprites : pierceStartSprites,
+            ExplosionPart.Middle => cherry ? cherryMiddleSprites : pierceMiddleSprites,
+            ExplosionPart.End => cherry ? cherryEndSprites : pierceEndSprites,
             _ => null
         };
 
         return sprites != null && sprites.Length > 0;
     }
 
-    private static Sprite[] LoadPierceSprites(Sprite[] allSprites, string partName)
+    // Weak, medium, strong and maximum fire, one after the other. The cherry fire lasts longer: it swells three times before it goes out.
+    private static readonly int[] BlastFrames = { 0, 1, 2, 3, 3, 2, 1, 0 };
+    private static readonly int[] CherryFrames = { 0, 1, 2, 3, 3, 2, 3, 3, 2, 3, 3, 2, 1, 0 };
+
+    private static Sprite[] LoadStrengths(Sprite[] allSprites, string prefix, int[] order)
     {
         if (allSprites == null || allSprites.Length == 0)
             return null;
@@ -623,17 +636,13 @@ public class BombExplosion : MonoBehaviour
         Sprite[] strengths = new Sprite[4];
         for (int i = 0; i < strengths.Length; i++)
         {
-            string spriteName = $"PierceExplosion{partName}{GetExplosionStrengthName(i)}";
+            string spriteName = prefix + GetExplosionStrengthName(i);
             strengths[i] = Array.Find(allSprites, sprite => sprite != null && sprite.name == spriteName);
             if (strengths[i] == null)
                 return null;
         }
 
-        return new[]
-        {
-            strengths[0], strengths[1], strengths[2], strengths[3],
-            strengths[3], strengths[2], strengths[1], strengths[0]
-        };
+        return Array.ConvertAll(order, strength => strengths[strength]);
     }
 
     private static string GetExplosionStrengthName(int index)

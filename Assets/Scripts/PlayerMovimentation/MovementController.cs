@@ -3579,6 +3579,9 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (layer == enemyLayer && AdventureSession.IsBoss(playerId) && IsPlayer())
             return;
 
+        if (layer == enemyLayer && ShelteredByBomb(other))
+            return;
+
         if (Time.time < nextContactDamageTime)
             return;
 
@@ -3659,6 +3662,31 @@ public partial class MovementController : MonoBehaviour, IKillable
 
         DeathSequence();
         nextContactDamageTime = Time.time + cd;
+    }
+
+    const float ShelterReach = 0.75f, ShelterSize = 1.3f;
+
+    // Whoever stands on a bomb is out of reach for an enemy on the next tile, which can not enter this one.
+    // Online the place of the player reaches the server a little late, so close to the bomb counts too.
+    bool ShelteredByBomb(Collider2D enemy)
+    {
+        if (!QuickRooms.Active || !IsPlayer()) return false;
+        var size = enemy.bounds.size;
+        if (size.x > ShelterSize * tileSize || size.y > ShelterSize * tileSize) return false; // A giant does not care.
+        var walker = enemy.GetComponentInParent<EnemyMovementController>();
+        if (!walker) return false;
+        foreach (var bomb in Bomb.ActiveBombs)
+        {
+            if (!bomb || bomb.HasExploded || bomb.IsBeingPunched || bomb.IsBeingKicked || bomb.IsBeingHeldByPowerGlove) continue;
+            if (Shelters(bomb.GetLogicalPosition(), transform.position, walker.transform.position, tileSize)) return true;
+        }
+        return false;
+    }
+
+    public static bool Shelters(Vector2 bomb, Vector2 player, Vector2 enemy, float tile)
+    {
+        static float Gap(Vector2 way) => Mathf.Max(Mathf.Abs(way.x), Mathf.Abs(way.y));
+        return Gap(player - bomb) <= ShelterReach * tile && Gap(enemy - bomb) > 0.5f * tile && Gap(enemy - bomb) > Gap(player - bomb);
     }
 
     private CharacterHealth GetMountedLouieHealth()

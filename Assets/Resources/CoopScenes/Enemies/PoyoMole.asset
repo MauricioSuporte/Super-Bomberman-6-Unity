@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: PoyoMole
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: E0B09C79CC0D6FA143775376AB7813389B431F29D5EDFECBD3F4B215B6B5F74B
+  contentHash: 38B765395A0CCEEC9C4449581D7E16D5A995821F5EBD2ED5B1F7B731EC716822
   sprites:
   - {fileID: -772443056090933315, guid: 0d85c13a6c8d60a43b39cec7fa38d12c, type: 3}
   - {fileID: 5260609529471197790, guid: 0d85c13a6c8d60a43b39cec7fa38d12c, type: 3}
@@ -322,6 +322,22 @@ MonoBehaviour:
   - {fileID: 213900003, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
   - {fileID: 213900004, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
   - {fileID: 213900005, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100001, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100002, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100003, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100004, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100005, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100006, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100007, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100008, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100009, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100010, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100011, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100012, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100013, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100014, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100015, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
+  - {fileID: 230100016, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
   - {fileID: 279933836, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
   - {fileID: 405466705, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}
   - {fileID: 409135102, guid: 508037450cc8f7947a3eb47e7ada206c, type: 3}

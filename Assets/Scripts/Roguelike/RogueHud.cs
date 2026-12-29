@@ -48,6 +48,7 @@ public sealed class RogueHud : RoguePages
         card = new Card(ui, ui.root, new Rect(16f, 176f, 224f, 34f));
         card.root.gameObject.SetActive(false);
         hint = ui.Label(strip, new Rect(5f, 1f, 246f, 12f), "", 6.5f, TextAlignmentOptions.Center, StageUi.Text);
+        QuickMarker.Show(gameObject, ui, RogueRun.State.players.ConvertAll(build => build.id).FindAll(id => !RogueRun.State.fallen.Contains(id)));
     }
 
     void OnDestroy() { if (current == this) current = null; }
@@ -110,8 +111,9 @@ public sealed class RogueHud : RoguePages
         {
             var owned = build != null && i < build.bombs.Count ? build.bombs[i] : null;
             bool fused = build is { fused: true };
-            bombs[i].enabled = owned != null && !(fused && i > 0);
-            bombs[i].sprite = owned == null ? null : fused ? RogueBombs.Frames(RogueBombs.Encode((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind) + RogueBombs.FusedLook)?[1] : RogueArt.Bomb((RogueBombs.Kind)owned.kind);
+            var picture = Slot(build, i);
+            bombs[i].enabled = picture;
+            bombs[i].sprite = picture;
             levels[i].text = owned == null || fused && i > 0 ? "" : fused ? RogueText.Get("Fused") : "Lv" + owned.level;
         }
         Listen(state, entered);
@@ -243,6 +245,9 @@ public sealed class RogueHud : RoguePages
         return build.fused ? RogueBombs.Frames(RogueBombs.Encode((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind) + RogueBombs.FusedLook)?[1] : RogueArt.Bomb((RogueBombs.Kind)build.bombs[slot].kind);
     }
 
+    // A place without a bomb holds one that nobody knows yet. Of two bombs that became one, the second place is gone.
+    static Sprite Slot(RoguePlayer build, int slot) => Picture(build, slot) is { } picture && picture ? picture : build == null || build.fused ? null : RogueArt.Mystery();
+
     // Two bombs and the coins of each one.
     void Share(RogueState state)
     {
@@ -256,7 +261,7 @@ public sealed class RogueHud : RoguePages
             {
                 int i = p * RogueBombs.MaxKinds + slot;
                 if (shared.Count <= i) shared.Add(ui.Picture(strip, new Rect(Left + p * Step + slot * Size, 1f, Size, Size), null));
-                var picture = Picture(state.players[p], slot);
+                var picture = Slot(state.players[p], slot);
                 shared[i].enabled = picture;
                 shared[i].sprite = picture;
             }
@@ -269,22 +274,9 @@ public sealed class RogueHud : RoguePages
         public readonly Sprite sprite;
         public readonly bool bad;
         public readonly string label, name, text; // The label stands in the place of a picture.
-        public readonly bool round; // It lies in the ring of a bomb.
-        public readonly string before; // Stands between this one and the last.
-        public Carried(Sprite sprite, string name, string text, bool bad = false, string label = "", bool round = false, string before = "") =>
-            (this.sprite, this.name, this.text, this.bad, this.label, this.round, this.before) = (sprite, name, text, bad, label, round, before);
-    }
-
-    // What the two bombs would become. Only somebody who has made this fusion before knows it.
-    static Carried Outcome(RoguePlayer build)
-    {
-        if (build.bombs.Count == RogueBombs.MaxKinds)
-        {
-            var (one, two) = ((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind);
-            if (RogueRun.Own.found.Contains("fusion/" + RogueBombs.FusedRow(one, two)))
-                return new Carried(RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1], RogueText.Fused(one, two), RogueText.Get("FusionText"), round: true, before: "=");
-        }
-        return new Carried(null, RogueText.Get("Fusion"), RogueText.Get("FusionText"), label: "?", round: true, before: "=");
+        public Carried(Sprite sprite, string name, string text, bool bad = false, string label = "") => (this.sprite, this.name, this.text, this.bad, this.label) = (sprite, name, text, bad, label);
+        // Between the bombs of the sum: nothing to choose.
+        public bool Sign => name.Length == 0 && label.Length > 0;
     }
 
     static List<Carried> Things(RoguePlayer build)
@@ -304,19 +296,22 @@ public sealed class RogueHud : RoguePages
         }
         else
         {
-            // Two places, and what comes out of them: one + other = ?
+            // The two bombs and what they make: one with a question mark, or the fusion that this player has found before.
             for (int slot = 0; slot < RogueBombs.MaxKinds; slot++)
             {
-                string plus = slot > 0 ? "+" : "";
-                if (slot >= build.bombs.Count) { list.Add(new Carried(null, RogueText.Get("EmptyBomb"), RogueText.Get("EmptyBombText"), round: true, before: plus)); continue; }
+                if (slot > 0) list.Add(new Carried(null, "", "", label: "+"));
+                if (slot >= build.bombs.Count) { list.Add(new Carried(RogueArt.Mystery(), "", "")); continue; }
                 var owned = build.bombs[slot];
                 var kind = (RogueBombs.Kind)owned.kind;
                 // What it does now, and what the next level brings.
                 string words = RogueText.BombDetail(kind, owned.level);
                 if (owned.level < RogueBombs.MaxLevel) words += $"\n<color=#A8A4B8>{RogueText.Get("Level", owned.level + 1)}: {RogueText.BombDetail(kind, owned.level + 1)}</color>";
-                list.Add(new Carried(RogueArt.Bomb(kind), RogueText.Bomb(kind) + "  " + RogueText.Get("Level", owned.level), words, round: true, before: plus));
+                list.Add(new Carried(RogueArt.Bomb(kind), RogueText.Bomb(kind) + "  " + RogueText.Get("Level", owned.level), words));
             }
-            list.Add(Outcome(build));
+            list.Add(new Carried(null, "", "", label: "="));
+            var (one, two, known) = RogueBombs.Sum(build, RogueBombs.Kind.None, RogueRun.Own.found.Contains);
+            list.Add(known ? new Carried(RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1], RogueText.Fused(one, two),
+                RogueText.Get("FusedText") + "\n" + RogueText.BombDetail(one, RogueBombs.MaxLevel, true) + "\n" + RogueText.BombDetail(two, RogueBombs.MaxLevel, true)) : new Carried(RogueArt.Mystery(), "", ""));
         }
         for (int i = 0; i < RogueRun.Skills; i++)
             if (RogueRun.HasSkill(build.id, i)) list.Add(new Carried(RogueArt.Skill(i), RogueText.Get("Skill" + i), RogueText.Get("SkillText" + i)));
@@ -356,19 +351,21 @@ public sealed class RogueHud : RoguePages
         var list = NetSync.IsOnline ? state.players.FindAll(build => build.id == Me()) : state.players;
         var tricks = state.Phase == RoguePhase.Fight ? state.modifiers : new List<string>();
         bag.Clear();
+        var empty = new List<Rect>();
         var signs = new List<(Rect area, string text)>();
-        const float SignWidth = 8f;
         float y = 3f;
         foreach (var build in list)
         {
             float x = Left;
             foreach (var thing in Things(build))
             {
-                if (thing.label.Length == 0 && !thing.sprite && !thing.round) continue;
-                float width = thing.label.Length > 0 && !thing.round ? 20f : Step;
-                if (thing.before.Length > 0) { signs.Add((new Rect(x - 1f, y, SignWidth, Size), thing.before)); x += SignWidth - 1f; }
+                if (thing.label.Length == 0 && !thing.sprite) continue;
+                float width = thing.Sign ? 8f : thing.label.Length > 0 ? 20f : Step;
                 if (x + width > Right + Step) { x = Left + Step; y += Row; }
-                bag.Add((new Rect(x, y, width - 1f, Size), thing));
+                // There is nothing to say about a bomb that is still missing.
+                if (thing.Sign) signs.Add((new Rect(x - 1f, y, width, Size), thing.label));
+                else if (thing.name.Length == 0) empty.Add(new Rect(x, y, Size, Size));
+                else bag.Add((new Rect(x, y, width - 1f, Size), thing));
                 x += width;
             }
             y += Row;
@@ -386,16 +383,10 @@ public sealed class RogueHud : RoguePages
         for (int i = 0; i < tricks.Count; i++)
             if (RogueContent.Find(RogueContent.Modifiers, tricks[i]) is { } trick)
                 ui.Label(window, new Rect(5f, y + 1f + i * 9f, 230f, 8f), trick.Name + ": " + trick.Description, 5.5f, TextAlignmentOptions.Left, StageUi.Focus);
-        foreach (var (area, text) in signs) ui.Label(window, area, text, 7f, TextAlignmentOptions.Center, StageUi.Focus);
+        foreach (var area in empty) ui.Picture(window, area, RogueArt.Mystery());
+        foreach (var (area, sign) in signs) ui.Label(window, area, sign, 8f, TextAlignmentOptions.Center, StageUi.Focus);
         foreach (var (area, thing) in bag)
         {
-            if (thing.round)
-            {
-                ui.Picture(window, area, RogueArt.Ring());
-                if (thing.sprite) ui.Picture(window, area, thing.sprite);
-                if (thing.label.Length > 0) ui.Label(window, area, thing.label, 7f, TextAlignmentOptions.Center, StageUi.Focus);
-                continue;
-            }
             if (thing.label.Length > 0)
             {
                 // The number of an explosion, on the picture of the item that makes it bigger.
@@ -424,6 +415,15 @@ public sealed class RogueHud : RoguePages
         StageUi.Place(picked, frame);
         StageUi.Place((RectTransform)picked.GetChild(0), new Rect(0f, 0f, frame.width, frame.height));
         about.Say(thing.name, thing.text);
+    }
+
+    // Two bombs and what they make: a bomb with a question mark, or the one that this player has fused before.
+    void Sum(Card on, RoguePlayer build, RogueBombs.Kind offered, float right)
+    {
+        var (one, two, known) = RogueBombs.Sum(build, offered, RogueRun.Own.found.Contains);
+        if (one == RogueBombs.Kind.None) { on.Sum(ui, null, null, null, right); return; }
+        on.Sum(ui, RogueArt.Bomb(one), two == RogueBombs.Kind.None ? RogueArt.Mystery() : RogueArt.Bomb(two),
+            known ? RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1] : RogueArt.Mystery(), right);
     }
 
     // ----- Prizes and doors -----
@@ -461,6 +461,8 @@ public sealed class RogueHud : RoguePages
         StageUi.Place(card.root, new Rect(16f, low ? 28f : 175f, 224f, 34f));
         if (star) card.Say(RogueText.Get("Reroll"), "");
         else Describe(near, RogueRun.Player(who.PlayerId));
+        bool bomb = !star && near.Prize == RoguePrize.Special;
+        Sum(card, bomb ? RogueRun.Player(who.PlayerId) : null, bomb ? (RogueBombs.Kind)near.bomb : RogueBombs.Kind.None, 5f);
     }
 
     void Describe(RogueOffer offer, RoguePlayer build)

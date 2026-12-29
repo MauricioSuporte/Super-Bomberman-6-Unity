@@ -22,7 +22,11 @@ Rodadas sem fim: o objetivo é chegar o mais longe possível. É um modo separad
 
 - Há uma partida guardada só, em `endless-run.dat`. Uma vida perdida é gravada na hora, e a partida some quando todos caem.
 - Continuar é a mesma partida: o recorde conta uma partida e só os inimigos novos (`EndlessRecord.counted`).
-- Online quem guarda é a máquina do dono da sala (`endless-run-online.dat`). Todos veem a pergunta e o dono responde (`RogueRunAsked`, `RogueRunAnswer`). O grupo precisa ter o mesmo tamanho. O servidor confere tudo o que recebe.
+- Online quem guarda é a máquina do dono da sala (`endless-run-online.dat`). A sala abre o salão para todos, e o dono começa ou continua (`RogueRunAsked`, `RogueRunAnswer`). O grupo precisa ter o mesmo tamanho. O servidor confere tudo o que recebe.
+
+## Quem cai
+
+Com dois jogadores ou mais, o salão oferece Modo Normal e Modo Fácil (`EndlessState.easy`). No Fácil quem cai volta na rodada seguinte. No Normal volta depois de um rival, a cada 10 rodadas, se alguém estiver de pé.
 
 ## Música
 
@@ -55,6 +59,8 @@ Vencer a rodada 30 libera o Bonsaber Bomber para todos da partida (`PersonalAchi
 ## Online
 
 `EndlessRun.State` viaja em `CoopSessionState.endless` e só o servidor escreve nele. O dono da sala escolhe entre jogar de novo e sair, com a mesma mensagem do Roguelike (`RogueChoice`).
+
+Online os mecanismos da arena rodam só no servidor. Desenho, chão e som chegam prontos aos clientes (`IsCoopStage`); as mensagens que os mecanismos trocam no Battle Mode são ignoradas aqui, menos o tremor da câmera e o clarão da caldeira.
 
 ## Validar
 

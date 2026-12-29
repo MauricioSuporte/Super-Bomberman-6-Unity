@@ -458,6 +458,9 @@ public sealed class RogueDirector : QuickDirector
 
     // ----- Fire from above -----
 
+    // The marks wait as long as the ones of the volcano. The whistle belongs to the last part of the fall.
+    const float MeteorSeconds = 3f, WhistleSeconds = 1.6f;
+
     public void Meteor()
     {
         // One of them always looks for a player. The rest cuts off the usual ways out.
@@ -469,7 +472,7 @@ public sealed class RogueDirector : QuickDirector
             int cell = FreeCell(Vector3.zero, 0f, false);
             if (cell >= 0 && !cells.Contains(cell)) cells.Add(cell);
         }
-        StartCoroutine(Strike(cells, 1.6f));
+        StartCoroutine(Strike(cells, MeteorSeconds));
     }
 
     // A bomb of a strong enemy: the same picture, the same fuse, the same fire and the same sound as one of the players.
@@ -524,10 +527,11 @@ public sealed class RogueDirector : QuickDirector
             if (art) falling.Add(RogueArt.Draw("Meteor", floor, Center(cell) + Vector3.up * 14f, art.rocketDown[0], 125));
             game.ArenaWarnings?.Announce(Vector2Int.RoundToInt((Vector2)Center(cell)), Time.time, delay, 0.5f);
         }
-        if (art) Hear(art.descendSfx, 0.7f);
+        bool whistled = !art;
         for (float left = delay; left > 0f; left -= Time.deltaTime)
         {
             note.left = left;
+            if (!whistled && left <= WhistleSeconds) { whistled = true; Hear(art.descendSfx, 0.7f); }
             for (int i = 0; i < falling.Count; i++)
             {
                 falling[i].sprite = art.rocketDown[(int)(left * 12f) % art.rocketDown.Length];
@@ -651,7 +655,7 @@ public sealed class RogueDirector : QuickDirector
     }
 
     // Nothing to take may appear under somebody or on the next steps of who is walking.
-    public const float ItemGap = 3f;
+    public const float ItemGap = 5f;
 
     // What a place costs for being too close to the players. More for every tile that is missing.
     public static float Crowd(int cell, List<Vector2> players)
@@ -860,6 +864,7 @@ public sealed class RogueDirector : QuickDirector
         if (!RogueRun.Active) return;
         if (RogueRun.State.Phase is RoguePhase.Lost or RoguePhase.Won) QuickRooms.Rest();
         if (leaving) { Spin(); return; }
+        SendAway(RogueRun.State.fallen);
         ReturnWhenReady();
         Follow();
         if (!greeted && Fighting) Greet();
@@ -1046,6 +1051,9 @@ public sealed class RogueDirector : QuickDirector
     readonly Dictionary<int, int> surprised = new();
     float dealClock;
     HashSet<RogueOffer> offered = new();
+    // Whoever still runs from the fight and steps on a new prize or door did not choose it.
+    const float SurpriseSeconds = 1f;
+    readonly Dictionary<RogueOffer, float> since = new();
     int starSeen = -1;
 
     void Touch()
@@ -1057,11 +1065,12 @@ public sealed class RogueDirector : QuickDirector
         // The offer counts, not its place: what was there before somebody else took theirs is no surprise.
         var now = new HashSet<RogueOffer>(state.prizes);
         now.UnionWith(state.doors);
+        foreach (var offer in now) if (!offered.Contains(offer)) since[offer] = Time.time;
         foreach (var player in players)
         {
             int under = Cell(player.transform.position);
             foreach (var offer in now)
-                if (offer.cell == under && !offered.Contains(offer)) surprised[player.PlayerId] = under;
+                if (offer.cell == under && (!since.TryGetValue(offer, out float from) || Time.time - from < SurpriseSeconds)) surprised[player.PlayerId] = under;
             if (under >= 0 && under == RerollCell && starSeen != under) surprised[player.PlayerId] = under;
         }
         starSeen = RerollCell;

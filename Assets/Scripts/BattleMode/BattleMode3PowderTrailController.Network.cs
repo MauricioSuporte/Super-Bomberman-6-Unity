@@ -34,6 +34,14 @@ public sealed partial class BattleMode3PowderTrailController
         }
     }
 
+    // In the same order on every peer.
+    internal IEnumerable<UnityEngine.Tilemaps.TileBase> ExplosionTiles()
+    {
+        BuildExplosionTiles();
+        foreach (var set in new[] { horizontalExplosionTiles, horizontalExplosionTilesFlippedY, verticalExplosionTiles, verticalExplosionTilesFlippedX, cornerExplosionTiles, jointExplosionTiles })
+            if (set != null) foreach (var tile in set) if (tile) yield return tile;
+    }
+
     void Update()
     {
         if (NetSync.Mode == NetSync.NetMode.Client) PresentNetworkPowder();

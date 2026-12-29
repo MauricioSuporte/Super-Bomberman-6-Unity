@@ -251,6 +251,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
 
     void Play(AudioClip clip, float volume = 1f)
     {
+        if (clip) BombermanNetworkManager.CoopMachineSound(clip, volume);
         if (clip && !Application.isBatchMode) speaker.PlayOneShot(clip, GameAudioSettings.ApplySfxVolume(volume));
     }
 

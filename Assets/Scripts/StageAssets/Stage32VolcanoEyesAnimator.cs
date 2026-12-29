@@ -442,6 +442,7 @@ namespace StageAssets
             if (clip != null && audioSource != null)
                 {
                 if (!IsArena) BombermanNetworkManager.CoopPlaySound(clip, eruptionSfxGain);
+                else BombermanNetworkManager.CoopMachineSound(clip, eruptionSfxGain);
                 audioSource.PlayOneShot(clip, eruptionSfxGain * Mathf.Clamp01(GameAudioSettings.SfxVolume));
             }
         }

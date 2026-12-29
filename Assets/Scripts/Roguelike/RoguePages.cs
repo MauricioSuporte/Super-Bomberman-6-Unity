@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Assets.Scripts.Netcode;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.InputSystem;
 
 // Pages, focus and input shared by the hub and the result of a run. Pad, keys, mouse and fingers all work.
@@ -34,6 +36,62 @@ public abstract class RoguePages : MonoBehaviour
     // The same sound in the key of the song that plays: one for each world, the last one for the rivals.
     public static AudioClip InTune(AudioClip[] clips) => clips.Length == 0 ? null : clips[Mathf.Min(RogueRun.IsBoss ? clips.Length - 1 : RogueRun.World - 1, clips.Length - 1)];
 
+    // ----- The menu of the mode in an online room -----
+
+    // Everybody sees it. Each one changes their own things, and the owner of the room starts.
+    StagePage lobby;
+    bool lobbyOwned;
+    float lobbyClock;
+    string lobbyFaces = "";
+
+    protected static bool InLobby => NetSync.IsOnline && BombermanNetworkManager.RogueAsked.open;
+    protected static bool Owner => !NetSync.IsOnline || BombermanNetworkManager.IsRoomAdmin;
+
+    protected void FollowLobby(Action open, Action closed)
+    {
+        if (!NetSync.IsOnline || NetSync.IsServer && Application.isBatchMode) return;
+        // The owner may leave, and somebody else has to start then.
+        if (lobby != null && (!InLobby || lobbyOwned != Owner))
+        {
+            while (pages.Count > 0) Close();
+            lobby = null;
+            if (!InLobby) { closed(); return; }
+        }
+        if (!InLobby) return;
+        if (lobby == null)
+        {
+            lobbyOwned = Owner;
+            Busy = false;
+            open();
+            lobby = Top;
+        }
+        if (Time.unscaledTime < lobbyClock) return;
+        lobbyClock = Time.unscaledTime + 0.2f;
+        if (!NetSync.IsServer) PlayerPersistentStats.ApplyOnlineSelections(SaveSystem.BattleConfigurationData);
+        string faces = "";
+        foreach (int id in BombermanNetworkManager.RoomPlayers) faces += $"{id}:{PlayerPersistentStats.Get(id).Character}:{PlayerPersistentStats.Get(id).Skin}:{BombermanNetworkManager.RoomPlayerName(id)};";
+        if (faces == lobbyFaces) return;
+        lobbyFaces = faces;
+        foreach (var page in pages) page.Refresh();
+    }
+
+    protected void Answer(bool goOn, bool easy = false, string upgrades = "")
+    {
+        if (Busy) return;
+        Busy = true;
+        Mirror.NetworkClient.Send(new RogueRunAnswer { goOn = goOn, easy = easy, upgrades = upgrades });
+    }
+
+    protected void AskLeaveRoom(string title, string words, string back)
+    {
+        var page = Open("LeaveRoom", true);
+        ui.Window(page.root, new Rect(24f, 66f, 208f, 92f), StageUi.Dark);
+        ui.Label(page.root, new Rect(30f, 72f, 196f, 14f), title, 10f, TextAlignmentOptions.Center, StageUi.Focus);
+        ui.Label(page.root, new Rect(32f, 92f, 192f, 30f), words, 7f, TextAlignmentOptions.Top, StageUi.Text, true);
+        page.Add(new Rect(32f, 128f, 92f, 24f), title, null, BombermanNetworkManager.LeaveRoom, StageUi.Bad, size: 7f);
+        page.SetFocus(page.Add(new Rect(132f, 128f, 92f, 24f), back, null, Close, size: 8f));
+    }
+
     protected StagePage Open(string name, bool dim = false)
     {
         MobileControlsRoot.EnsureEvents();
@@ -55,7 +113,7 @@ public abstract class RoguePages : MonoBehaviour
     {
         ui.Fit();
         var page = Top;
-        if (page == null || Busy) return;
+        if (page == null || Busy || OnlineChatOverlay.BlocksLocalInput) return;
         bool pointed = ReadPointer(out bool pressed, out bool cancelled, out int wheel);
         var input = PlayerInputManager.Instance;
         bool accept = input != null && (input.AnyGetDown(PlayerAction.ActionA) || input.AnyGetDown(PlayerAction.Start));
@@ -185,5 +243,37 @@ public abstract class RoguePages : MonoBehaviour
             if (name.text != title) name.text = title;
             if (text.text != words) text.text = words;
         }
+
+        // A + B = C at the end of the title. Without a result there is no sum.
+        RectTransform sum;
+        Image[] parts;
+        public void Sum(StageUi ui, Sprite one, Sprite two, Sprite both, float right)
+        {
+            const float Size = 12f, Sign = 8f, Width = Size * 3f + Sign * 2f;
+            bool show = both;
+            if (!sum)
+            {
+                if (!show) return;
+                sum = ui.Group("Sum", root, new Rect(root.rect.width - right - Width, 1f, Width, Size));
+                parts = new Image[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    parts[i] = ui.Picture(sum, new Rect(i * (Size + Sign), 0f, Size, Size), one);
+                    if (i < 2) ui.Label(sum, new Rect(Size + i * (Size + Sign), 0f, Sign, Size), i == 0 ? "+" : "=", 8f, TextAlignmentOptions.Center, StageUi.Focus);
+                }
+                name.enableAutoSizing = true;
+                name.fontSizeMax = name.fontSize;
+                name.fontSizeMin = name.fontSize * 0.6f;
+            }
+            if (sum.gameObject.activeSelf != show || nameWidth < 0f)
+            {
+                if (nameWidth < 0f) nameWidth = name.rectTransform.rect.width;
+                sum.gameObject.SetActive(show);
+                StageUi.Place(name.rectTransform, new Rect(5f, 2f, show ? root.rect.width - right - Width - 8f : nameWidth, name.rectTransform.rect.height));
+            }
+            if (!show) return;
+            (parts[0].sprite, parts[1].sprite, parts[2].sprite) = (one, two, both);
+        }
+        float nameWidth = -1f;
     }
 }

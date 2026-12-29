@@ -27,6 +27,7 @@ public static class AbilityRegistry
         { RubberBombAbility.AbilityId, typeof(RubberBombAbility) },
         { MagnetBombAbility.AbilityId, typeof(MagnetBombAbility) },
         { SearchBombAbility.AbilityId, typeof(SearchBombAbility) },
+        { CherryBombAbility.AbilityId, typeof(CherryBombAbility) },
     };
 
     public static bool TryGetType(string id, out Type type) => map.TryGetValue(id, out type);

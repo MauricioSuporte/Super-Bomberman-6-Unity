@@ -808,7 +808,7 @@ public sealed partial class OnlineRoomEditModeTests
             var approvedPrefab = owner.GetNetworkExplosionVisualPrefab(); Assert.AreSame(prefab, approvedPrefab);
             var parts = new[] { new ExplosionFx { pos = new Vector2(7000, 7000), part = 0, dir = Vector2.up } };
             wait = (System.Collections.IEnumerator)typeof(NetworkBombFx).GetMethod("PlayOnTimeline", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
-                .Invoke(null, new object[] { approvedPrefab, Vector2.zero, parts, false, 0.3f, NetworkTime.time + 100 });
+                .Invoke(null, new object[] { approvedPrefab, Vector2.zero, parts, false, true, 0.3f, NetworkTime.time + 100 });
             Assert.IsTrue(wait.MoveNext()); Object.DestroyImmediate(actor); actor = null;
             Assert.IsTrue(wait.MoveNext(), "An already-approved timeline wait must survive its owner's destruction without dereferencing gameplay components.");
             clientState.SetValue(null, System.Enum.Parse(clientState.FieldType, "Disconnected")); Assert.IsFalse(wait.MoveNext());

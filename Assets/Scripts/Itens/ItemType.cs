@@ -29,5 +29,6 @@ public enum ItemType
     OneUp = 26,
     LineBomb = 27,
     SearchBomb = 28,
-    RandomLouieEgg = 29
+    RandomLouieEgg = 29,
+    CherryBomb = 30
 }

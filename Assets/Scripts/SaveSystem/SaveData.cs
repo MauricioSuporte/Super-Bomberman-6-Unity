@@ -175,7 +175,8 @@ public enum BattleModeHandicapBombType
     Pierce = 3,
     Control = 4,
     Magnet = 5,
-    Search = 6
+    Search = 6,
+    Cherry = 7
 }
 
 public enum BattleModeHandicapMovementAbility

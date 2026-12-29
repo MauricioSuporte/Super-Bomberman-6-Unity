@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Assets.Scripts.MenuBackgrounds;
+using Assets.Scripts.Netcode;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -31,7 +32,7 @@ public sealed class RogueHubController : RoguePages
             if (song.intro) GameMusicController.Instance.PlayMusicIntroThenLoop(song.intro, song.volume, song.loop, song.volume, 1f, false);
             else GameMusicController.Instance.PlayMusic(song.loop, song.volume, true, 1f, false);
         }
-        if (Assets.Scripts.Netcode.NetSync.IsOnline) { StartCoroutine(OnlineRoutine()); return; }
+        if (NetSync.IsOnline) { StartCoroutine(OnlineRoutine()); return; }
         for (int id = 1; id <= MostPlayers; id++) Fit(id);
         OpenHome();
         if (OpenWorkshopNext) OpenWorkshop();
@@ -42,8 +43,7 @@ public sealed class RogueHubController : RoguePages
     void Update()
     {
         Run();
-        ShowGift();
-        FollowQuestion();
+        FollowLobby(OpenLobby, CloseLobby);
     }
 
     // ----- The run that was left -----
@@ -72,98 +72,58 @@ public sealed class RogueHubController : RoguePages
         ui.Window(page.root, new Rect(24f, 66f, 208f, 92f), StageUi.Dark);
         ui.Label(page.root, new Rect(30f, 72f, 196f, 14f), RogueText.Get("NewRun"), 10f, TextAlignmentOptions.Center, StageUi.Focus);
         ui.Label(page.root, new Rect(32f, 88f, 192f, 34f), RogueText.Get("LoseKept"), 7f, TextAlignmentOptions.Top, StageUi.Text, true);
-        page.Add(new Rect(32f, 128f, 92f, 24f), RogueText.Get("NewRun"), null, () => { RogueSave.Abandon(); Go(); }, StageUi.Bad, size: 8f);
+        page.Add(new Rect(32f, 128f, 92f, 24f), RogueText.Get("NewRun"), null, () => { if (NetSync.IsOnline) { Launch(false); return; } RogueSave.Abandon(); Go(); }, StageUi.Bad, size: 8f);
         page.SetFocus(page.Add(new Rect(132f, 128f, 92f, 24f), RogueText.Get("Back"), null, Close, size: 8f));
     }
 
-    // In a room everybody sees the question, and its owner answers.
-    StagePage question;
+    // ----- In a room -----
 
-    void FollowQuestion()
+    // The menu is the same one. Everybody has their own characters and workshop, and only the owner starts.
+    void OpenLobby()
     {
-        if (!Assets.Scripts.Netcode.NetSync.IsOnline || Assets.Scripts.Netcode.NetSync.IsServer && Application.isBatchMode) return;
-        var asked = Assets.Scripts.Netcode.BombermanNetworkManager.RogueAsked;
-        if (asked.open == (question != null)) return;
-        if (!asked.open)
-        {
-            while (pages.Contains(question)) Close();
-            question = null;
-            return;
-        }
-        question = OpenScreen("Title");
-        question.back = null;
-        var card = new Card(ui, question.root, new Rect(20f, 70f, 216f, 44f));
-        card.Say(RogueText.Get("KeptRun"), Where(new RogueRoomName(asked.room, asked.stop, asked.seconds)) + "\n" + RogueText.Get("KeptText"));
-        if (!Assets.Scripts.Netcode.BombermanNetworkManager.IsRoomAdmin)
-        {
-            ui.Label(question.root, new Rect(20f, 134f, 216f, 14f), RogueText.Get("Waiting"), 7f, TextAlignmentOptions.Center, StageUi.Soft);
-            return;
-        }
-        bool sent = false;
-        void Answer(bool goOn)
-        {
-            if (sent) return;
-            sent = true;
-            if (!goOn) RogueSave.CountLate(RogueSave.Read(RogueSave.Load(true)));
-            Mirror.NetworkClient.Send(new Assets.Scripts.Netcode.RogueRunAnswer { goOn = goOn });
-        }
-        var yes = question.Add(new Rect(20f, 128f, 104f, 26f), RogueText.Get("Continue"), RogueArt.Get(RogueArt.Mark.Portal), () => Answer(true), StageUi.Good, size: 8f);
-        question.Add(new Rect(132f, 128f, 104f, 26f), RogueText.Get("NewRun"), null, () => Answer(false), size: 8f);
-        question.SetFocus(yes);
+        StartCoroutine(Fade(0f));
+        // What this machine wore here the last time.
+        var profile = SaveSystem.PersonalProfile;
+        Wear(Mine.Remembers(1) ? (BomberCharacter)Mine.characters[0] : (BomberCharacter)profile.player1SelectedCharacter,
+            Mine.Remembers(1) ? (BomberSkin)Mine.skins[0] : (BomberSkin)profile.player1SelectedSkin);
+        OpenHome();
     }
 
-    // The selection of a room is the same as in the other modes. What a character does here goes under it.
-    Card gift;
-    RectTransform giftBag;
-    string giftOf = "";
-
-    void ShowGift()
+    void CloseLobby()
     {
-        var menu = BomberSkinSelectMenu.Embedded;
-        int id = Assets.Scripts.Netcode.BombermanNetworkManager.LocalRoomPlayerId;
-        var item = menu && menu.TryGetChoice(id, out var character) ? RogueContent.Character(character) : null;
-        if (item == null) { gift?.root.gameObject.SetActive(false); if (giftBag) giftBag.gameObject.SetActive(false); return; }
-        gift ??= new Card(ui, ui.root, new Rect(12f, 154f, 232f, 26f));
-        if (!giftBag) giftBag = ui.Group("Bag", ui.root, new Rect(12f, 181f, 232f, 17f));
-        giftBag.gameObject.SetActive(true);
-        giftBag.SetAsLastSibling();
-        if (giftOf != item.id) { giftOf = item.id; Bag(giftBag, item); }
-        gift.root.gameObject.SetActive(true);
-        gift.root.SetAsLastSibling();
-        gift.Say(item.Name, item.Description);
+        Busy = true;
+        curtain.color = Color.black;
+        curtain.gameObject.SetActive(true);
     }
 
-    // A room only stops here to choose its characters. The run starts right after.
+    static void Wear(BomberCharacter character, BomberSkin skin) => Mirror.NetworkClient.Send(new RogueFaceWanted { character = (byte)character, skin = (byte)skin });
+
+    void Launch(bool goOn)
+    {
+        if (!goOn) RogueSave.CountLate(RogueSave.Read(RogueSave.Load(true)));
+        Answer(goOn, upgrades: string.Join(",", Mine.upgrades));
+    }
+
+    // The room waits here for its owner. The run starts right after.
     IEnumerator OnlineRoutine()
     {
         OpenWorkshopNext = false;
-        curtain.gameObject.SetActive(false);
         ui.Fit();
-        if (Assets.Scripts.Netcode.NetSync.IsServer)
+        if (!NetSync.IsServer) yield break;
+        var team = new List<int>();
+        GameSession.Instance.GetActivePlayerIds(team);
+        RogueSnapshot kept = null;
+        yield return BombermanNetworkManager.ServerOpenRogueLobby(team, (run, _) => kept = run);
+        if (SceneManager.GetActiveScene() != gameObject.scene || Leaving) yield break;
+        BomberSkinSelectMenu.PendingModeScene = null;
+        if (kept != null)
         {
-            var team = new List<int>();
-            GameSession.Instance.GetActivePlayerIds(team);
-            RogueSnapshot kept = null;
-            yield return Assets.Scripts.Netcode.BombermanNetworkManager.ServerOfferRogueRun(team, run => kept = run);
-            if (SceneManager.GetActiveScene() != gameObject.scene || Leaving) yield break;
-            if (kept != null)
-            {
-                Assets.Scripts.Netcode.BombermanNetworkManager.ServerUseFaces(kept);
-                if (RogueRun.Resume(kept, team))
-                {
-                    BomberSkinSelectMenu.PendingModeScene = null;
-                    RogueRun.Load();
-                    yield break;
-                }
-            }
+            BombermanNetworkManager.ServerUseFaces(kept);
+            if (RogueRun.Resume(kept, team)) { RogueRun.Load(); yield break; }
         }
-        var frames = new MenuBackgroundFrames().CharacterSelect(MenuBackgroundStyle.Roguelike);
-        yield return BomberSkinSelectMenu.OpenModeSelection(RogueRun.HubScene, ui.root, null, frames, () => { }, () => { });
-        curtain.color = Color.black;
-        curtain.gameObject.SetActive(true);
-        if (!Assets.Scripts.Netcode.NetSync.IsServer || SceneManager.GetActiveScene() != gameObject.scene || Leaving) yield break;
         var ids = new List<int>();
         GameSession.Instance.GetActivePlayerIds(ids);
+        PlayerPersistentStats.ApplyOnlineSelections(SaveSystem.BattleConfigurationData);
         RogueRun.Begin(ids);
         RogueRun.Load();
     }
@@ -255,7 +215,11 @@ public sealed class RogueHubController : RoguePages
     void OpenHome()
     {
         var page = OpenScreen("Title");
-        page.back = () => Leave(() => { PlayerPersistentStats.RestoreSelections(); TitleScreenSkip.SkipNextIntro = true; SceneManager.LoadScene("TitleScreen"); });
+        bool online = NetSync.IsOnline;
+        int me = online ? BombermanNetworkManager.LocalRoomPlayerId : 0;
+        bool Plays(int id) => online ? Array.IndexOf(BombermanNetworkManager.RoomPlayers, id) >= 0 : id <= players;
+        void Exit() => AskLeaveRoom(RogueText.Get("LeaveRoom"), RogueText.Get("LeaveRoomAsk"), RogueText.Get("Back"));
+        page.back = online ? Exit : () => Leave(() => { PlayerPersistentStats.RestoreSelections(); TitleScreenSkip.SkipNextIntro = true; SceneManager.LoadScene("TitleScreen"); });
         Wallet(page);
         ui.Label(page.root, new Rect(12f, 32f, 170f, 12f), Mine.tally.best > 0 ? RogueText.Get("Best", $"{(Mine.tally.best - 1) / 6 + 1}-{(Mine.tally.best - 1) % 6 + 1}") : "", 7f, TextAlignmentOptions.Left, StageUi.Soft);
 
@@ -264,17 +228,17 @@ public sealed class RogueHubController : RoguePages
         for (int i = 0; i < MostPlayers; i++)
         {
             int id = i + 1;
-            faces[i] = page.Add(new Rect(12f + i * 59f, 48f, 55f, 58f), null, Portrait("Bomberman"), () => OpenCharacters(id), StageUi.Panel);
+            faces[i] = page.Add(new Rect(12f + i * 59f, 48f, 55f, 58f), null, Portrait("Bomberman"), online && id != me ? null : () => OpenCharacters(id), id == me ? StageUi.Good : StageUi.Panel);
             var name = ui.Label(faces[i].rect, new Rect(1f, 46f, 53f, 11f), "", 5.5f, TextAlignmentOptions.Center);
             StageUi.Place(faces[i].icon.rectTransform, new Rect(11f, 8f, 32f, 32f));
             faces[i].refresh = widget =>
             {
-                bool plays = id <= players;
+                bool plays = Plays(id);
                 var saved = PlayerPersistentStats.Get(id);
                 widget.Show(plays);
                 widget.icon.enabled = plays;
                 widget.icon.sprite = HudCharacterPortraitCatalog.LoadSelection(saved.Character, saved.Skin, 0);
-                name.text = plays ? RogueContent.Character(saved.Character)?.Name : RogueText.Get("Player", id);
+                name.text = !plays ? online ? "" : RogueText.Get("Player", id) : online ? BombermanNetworkManager.RoomPlayerName(id) : RogueContent.Character(saved.Character)?.Name;
             };
             faces[i].refresh(faces[i]);
         }
@@ -289,28 +253,35 @@ public sealed class RogueHubController : RoguePages
             };
         }
         // A run that was left comes first. It needs a row of its own.
-        var kept = RogueSave.Kept();
-        float high = kept != null ? 19f : 26f, second = kept != null ? 167f : 147f, third = kept != null ? 188f : 178f;
+        var kept = online ? null : RogueSave.Kept();
+        var asked = BombermanNetworkManager.RogueAsked;
+        bool goesOn = online ? asked.kept : kept != null;
+        var where = online ? new RogueRoomName(asked.room, asked.stop, asked.seconds) : kept != null ? new RogueRoomName(kept.state.room, kept.state.stop, kept.state.seconds) : default;
+        float high = goesOn ? 19f : 26f, second = goesOn ? 167f : 147f, third = goesOn ? 188f : 178f;
         StageWidget goOn = null;
-        if (kept != null)
+        if (goesOn && Owner)
         {
-            goOn = page.Add(new Rect(12f, 146f, 114f, 19f), RogueText.Get("Continue"), RogueArt.Get(RogueArt.Mark.Portal), () => GoOn(kept), StageUi.Good, size: 8f);
-            goOn.focused = () => card.Say(RogueText.Get("KeptRun") + ": " + RogueText.Get("Players", kept.state.players.Count), Where(new RogueRoomName(kept.state.room, kept.state.stop, kept.state.seconds)) + "\n" + RogueText.Get("KeptText"));
+            goOn = page.Add(new Rect(12f, 146f, 114f, 19f), RogueText.Get("Continue"), RogueArt.Get(RogueArt.Mark.Portal), () => { if (online) Launch(true); else GoOn(kept); }, StageUi.Good, size: 8f);
+            goOn.focused = () => card.Say(RogueText.Get("KeptRun") + ": " + RogueText.Get("Players", online ? BombermanNetworkManager.RoomPlayers.Length : kept.state.players.Count), Where(where) + "\n" + RogueText.Get("KeptText"));
         }
-        var go = kept != null ? page.Add(new Rect(130f, 146f, 114f, 19f), RogueText.Get("NewRun"), null, AskNew, size: 8f)
-            : page.Add(new Rect(12f, 147f, 114f, 26f), RogueText.Get("Play"), RogueArt.Get(RogueArt.Mark.Portal), Go, StageUi.Good, size: 9f);
+        // The guests see what the owner is about to choose.
+        if (!Owner) ui.Label(page.root, new Rect(12f, 147f, 114f, high), (goesOn ? RogueText.Get("KeptRun") + ": " + Where(where) + "\n" : "") + RogueText.Get("Waiting"), 6f, TextAlignmentOptions.Center, StageUi.Soft, true);
+        var go = !Owner ? null : goesOn ? page.Add(new Rect(130f, 146f, 114f, 19f), RogueText.Get("NewRun"), null, AskNew, size: 8f)
+            : page.Add(new Rect(12f, 147f, 114f, 26f), RogueText.Get("Play"), RogueArt.Get(RogueArt.Mark.Portal), online ? () => Launch(false) : Go, StageUi.Good, size: 9f);
         // What a player gets out of the next run is the best reason to start it.
-        go.focused = () =>
+        if (go != null) go.focused = () =>
         {
             var (_, item, _) = Mine.Nearest();
             if (item != null) card.Say(RogueText.Get("Next") + ": " + item.Name, RogueText.Unlock(item.unlock, Mine.tally));
             else card.Say(RogueText.Get("Play"), "");
         };
-        var count = page.Add(new Rect(kept != null ? 12f : 130f, second, kept != null ? 232f : 114f, high), RogueText.Get("Players", players), null, () => players = players % MostPlayers + 1, refresh: widget => widget.label.text = RogueText.Get("Players", players), size: 8f);
-        count.focused = () => card.Say(RogueText.Get("Players", players), "");
-        page.Add(new Rect(12f, third, 114f, kept != null ? 19f : 24f), RogueText.Get("Workshop"), RogueArt.Get(RogueArt.Mark.Hammer), OpenWorkshop, size: 8f);
-        page.Add(new Rect(130f, third, 114f, kept != null ? 19f : 24f), RogueText.Get("Collection"), RogueArt.Get(RogueArt.Mark.Book), () => OpenCollection(0), size: 8f);
-        page.SetFocus(goOn ?? go);
+        // A room already knows how many go, so the way out stands there.
+        var place = new Rect(goesOn && Owner ? 12f : 130f, Owner ? second : 147f, goesOn && Owner ? 232f : 114f, high);
+        var count = online ? page.Add(place, RogueText.Get("LeaveRoom"), null, Exit, size: 8f) : page.Add(place, RogueText.Get("Players", players), null, () => players = players % MostPlayers + 1, refresh: widget => widget.label.text = RogueText.Get("Players", players), size: 8f);
+        count.focused = () => card.Say(online ? RogueText.Get("LeaveRoom") : RogueText.Get("Players", players), "");
+        page.Add(new Rect(12f, third, 114f, goesOn ? 19f : 24f), RogueText.Get("Workshop"), RogueArt.Get(RogueArt.Mark.Hammer), OpenWorkshop, size: 8f);
+        page.Add(new Rect(130f, third, 114f, goesOn ? 19f : 24f), RogueText.Get("Collection"), RogueArt.Get(RogueArt.Mark.Book), () => OpenCollection(0), size: 8f);
+        page.SetFocus(goOn ?? go ?? Array.Find(faces, face => face.press != null) ?? count);
     }
 
     void Go() => Leave(() =>
@@ -380,8 +351,11 @@ public sealed class RogueHubController : RoguePages
         }
         void Wear(StageWidget widget)
         {
-            (saved.Character, saved.Skin) = skins[widget];
-            Mine.Remember(id, saved.Character, saved.Skin);
+            var (character, skin) = skins[widget];
+            // In a room the server decides, because no two players may look the same.
+            if (NetSync.IsOnline) RogueHubController.Wear(character, skin);
+            else (saved.Character, saved.Skin) = (character, skin);
+            Mine.Remember(NetSync.IsOnline ? 1 : id, character, skin);
             SaveSystem.SavePersonalProfile();
         }
         page.animate += _ =>
@@ -542,8 +516,8 @@ public sealed class RogueHubController : RoguePages
         {
             RogueBombs.Kind one = RogueBombs.All[a], two = RogueBombs.All[b];
             bool found = Mine.found.Contains("fusion/" + RogueBombs.FusedRow(one, two));
-            var widget = page.Add(new Rect(12f + n % 5 * 47f, 50f + n / 5 * 36f, 44f, 33f), null, RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1], () => { }, StageUi.Panel);
-            StageUi.Place(widget.icon.rectTransform, new Rect(10f, 4f, 24f, 24f));
+            var widget = page.Add(new Rect(12f + n % 7 * 33.4f, 50f + n / 7 * 36f, 31.6f, 33f), null, RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1], () => { }, StageUi.Panel);
+            StageUi.Place(widget.icon.rectTransform, new Rect(3.8f, 4f, 24f, 24f));
             if (!found) widget.icon.color = new Color(0f, 0f, 0f, 0.8f);
             string text = RogueText.BombDetail(one, 3) + " " + RogueText.BombDetail(two, 3);
             widget.focused = () => card.Say(RogueText.Fused(one, two), found ? text : RogueText.Get("Unknown"));

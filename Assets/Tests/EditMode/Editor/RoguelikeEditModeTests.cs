@@ -150,7 +150,7 @@ public sealed class RoguelikeEditModeTests
     public void BossesOnlyGetTricksTheyCanDo()
     {
         foreach (var item in RogueContent.Modifiers)
-            if (item.boss) foreach (var (stat, _) in RogueStats.Read(item.effects)) Assert.That(stat, Is.Not.EqualTo(RogueStat.blink).And.Not.EqualTo(RogueStat.split), item.id);
+            if (item.boss) foreach (var (stat, _) in RogueStats.Read(item.effects)) Assert.That(stat, Is.Not.EqualTo(RogueStat.blink).And.Not.EqualTo(RogueStat.split).And.Not.EqualTo(RogueStat.regen), item.id);
     }
 
     [Test]
@@ -268,7 +268,7 @@ public sealed class RoguelikeEditModeTests
         Assert.That(new[] { RogueBombs.ControlDelay(1), RogueBombs.ControlDelay(2), RogueBombs.ControlDelay(3) }, Is.EqualTo(new[] { 1f, 0.75f, 0.5f }));
         Assert.That(new[] { RogueBombs.SearchReach(1), RogueBombs.SearchReach(2), RogueBombs.SearchReach(3) }, Is.EqualTo(new[] { 2, 3, 4 }));
         Assert.That(new[] { RogueBombs.SearchSpeed(1, false), RogueBombs.SearchSpeed(2, false), RogueBombs.SearchSpeed(3, false), RogueBombs.SearchSpeed(3, true) }, Is.EqualTo(new[] { 0.25f, 0.5f, 0.75f, 1f }).Within(0.001f));
-        Assert.That(new[] { RogueBombs.RubberBounces(1), RogueBombs.RubberBounces(2), RogueBombs.RubberBounces(3) }, Is.EqualTo(new[] { 1, 2, 3 }));
+        Assert.That(new[] { RogueBombs.RubberShare(1), RogueBombs.RubberShare(2), RogueBombs.RubberShare(3) }, Is.EqualTo(new[] { 0.5f, 0.75f, 1f }));
     }
 
     [Test]
@@ -377,8 +377,8 @@ public sealed class RoguelikeEditModeTests
         var player = new List<Vector2> { BattleArenaLayout.CellCenter(6, 5) };
         int Cell(int x, int y) => y * CustomStage.Width + x;
         Assert.That(RogueDirector.Crowd(Cell(6, 5), player), Is.GreaterThan(RogueDirector.Crowd(Cell(7, 5), player)));
-        Assert.That(RogueDirector.Crowd(Cell(8, 5), player), Is.GreaterThan(0f));
-        Assert.That(RogueDirector.Crowd(Cell(9, 5), player), Is.Zero);
+        Assert.That(RogueDirector.Crowd(Cell(10, 5), player), Is.GreaterThan(0f));
+        Assert.That(RogueDirector.Crowd(Cell(11, 5), player), Is.Zero);
         Assert.That(RogueDirector.Crowd(Cell(6, 5), new List<Vector2>()), Is.Zero);
     }
 
@@ -426,6 +426,37 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void FusionsKeepTheirPlaceInTheCollection()
+    {
+        // These numbers are in the saves of the players.
+        Assert.That(RogueBombs.FusedRow(RogueBombs.Kind.Power, RogueBombs.Kind.Pierce), Is.Zero);
+        Assert.That(RogueBombs.FusedRow(RogueBombs.Kind.Search, RogueBombs.Kind.Power), Is.EqualTo(4));
+        Assert.That(RogueBombs.FusedRow(RogueBombs.Kind.Magnet, RogueBombs.Kind.Search), Is.EqualTo(14));
+        Assert.That(RogueBombs.FusedRow(RogueBombs.Kind.Power, RogueBombs.Kind.Cherry), Is.EqualTo(15));
+        Assert.That(RogueBombs.FusedRow(RogueBombs.Kind.Cherry, RogueBombs.Kind.Search), Is.EqualTo(20));
+        Assert.That(RogueArt.Bomb(RogueBombs.Kind.Cherry).name, Is.EqualTo("RogueSheet_179"));
+    }
+
+    [Test]
+    public void TheSumOnlyShowsAFusionThatWasMade()
+    {
+        const RogueBombs.Kind Cherry = RogueBombs.Kind.Cherry, Power = RogueBombs.Kind.Power, Magnet = RogueBombs.Kind.Magnet, None = RogueBombs.Kind.None;
+        var build = new RoguePlayer { id = 1 };
+        var found = new List<string>();
+        Assert.That(RogueBombs.Sum(build, None, found.Contains).one, Is.EqualTo(None), "nothing to add");
+        Assert.That(RogueBombs.Sum(build, Cherry, found.Contains), Is.EqualTo((Cherry, None, false)));
+        RogueBombs.Give(build, Power);
+        Assert.That(RogueBombs.Sum(build, Power, found.Contains), Is.EqualTo((Power, None, false)));
+        Assert.That(RogueBombs.Sum(build, Cherry, found.Contains), Is.EqualTo((Power, Cherry, false)));
+        found.Add("fusion/15");
+        Assert.That(RogueBombs.Sum(build, Cherry, found.Contains), Is.EqualTo((Power, Cherry, true)));
+        RogueBombs.Give(build, Cherry);
+        Assert.That(RogueBombs.Sum(build, Magnet, found.Contains), Is.EqualTo((Power, Cherry, true)), "a third kind feeds the two");
+        build.fused = true;
+        Assert.That(RogueBombs.Sum(build, None, found.Contains).one, Is.EqualTo(None));
+    }
+
+    [Test]
     public void EveryFusionHasItsOwnFrames()
     {
         var seen = new HashSet<Rect>();
@@ -440,6 +471,48 @@ public sealed class RoguelikeEditModeTests
             Assert.That(look, Is.LessThanOrEqualTo(255), "the look travels as one byte");
         }
         Assert.That(RogueBombs.Arming, Has.Length.EqualTo(3));
+    }
+
+    [Test]
+    public void TheRubberBombTellsItsDamageAndTheFusedOneItsTwins()
+    {
+        for (int level = 1; level <= 3; level++) Assert.That(RogueText.BombDetail(RogueBombs.Kind.Rubber, level), Does.Contain($"{25 * (level + 1)}%"));
+    }
+
+    [Test]
+    public void WhoFellWaitsForTheBossWhileAFriendStands()
+    {
+        var team = new List<int> { 1, 2, 3 };
+        Assert.That(QuickDirector.WhoStaysOut(team, false, id => id == 2), Is.EqualTo(new[] { 1, 3 }));
+        Assert.That(QuickDirector.WhoStaysOut(team, true, id => id == 2), Is.Empty, "the rival of the act is down");
+        Assert.That(QuickDirector.WhoStaysOut(team, false, id => false), Is.Empty, "somebody has to play");
+        Assert.That(QuickDirector.WhoStaysOut(team, false, id => true), Is.Empty);
+    }
+
+    [Test]
+    public void ABombUnderThePlayerKeepsTheEnemyBesideItAway()
+    {
+        Assert.That(MovementController.Shelters(Vector2.zero, new Vector2(0.2f, 0f), Vector2.right, 1f), Is.True);
+        Assert.That(MovementController.Shelters(Vector2.zero, Vector2.zero, new Vector2(0.3f, 0f), 1f), Is.False, "it stands on the same tile");
+        Assert.That(MovementController.Shelters(Vector2.zero, new Vector2(1f, 0f), new Vector2(2f, 0f), 1f), Is.False, "the player left the bomb");
+    }
+
+    [Test]
+    public void TheArrowShowsOnlyTheOwnPlayerOnline()
+    {
+        var team = new List<int> { 1, 2 };
+        Assert.That(QuickMarker.Whose(team, true, 2), Is.EqualTo(new[] { 2 }));
+        Assert.That(QuickMarker.Whose(team, true, 5), Is.Empty);
+        Assert.That(QuickMarker.Whose(team, false, 1), Is.EqualTo(team));
+        Assert.That(QuickMarker.Whose(new List<int> { 1 }, false, 1), Is.Empty);
+    }
+
+    [Test]
+    public void EnemiesThatNothingStopsDoNotHurry()
+    {
+        var coin = System.Array.Find(Resources.LoadAll<StageFoe>("StageEditor/Enemies"), foe => foe.prefab && foe.prefab.GetComponent<JunctionPursuitCrazyMovementController>());
+        Assert.That(coin, Is.Not.Null);
+        Assert.That(EnemyTemper.PaceOf(coin.prefab.GetComponent<EnemyMovementController>()), Is.EqualTo(0.8f));
     }
 
     [Test]

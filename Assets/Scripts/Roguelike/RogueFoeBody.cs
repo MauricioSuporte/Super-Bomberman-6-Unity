@@ -211,14 +211,15 @@ public sealed class RogueFoeBody : MonoBehaviour
     }
 
     // A rubber bomb that comes down on it. The next bounce counts only a moment later.
-    const float BounceGap = 0.4f;
+    // A rival gets the time to step aside before the next one.
+    const float BounceGap = 0.4f, BossBounceGap = 1.2f;
     float bouncedAt = -1f;
 
-    public void Bounced(RoguePlayer build, RogueStats stats, RogueBlast blast)
+    public void Bounced(RoguePlayer build, RogueStats stats, RogueBlast blast, float share)
     {
-        if (!Health || Health.IsDead || shielded || Health.IsInvulnerable || Time.time < bouncedAt + BounceGap) return;
+        if (!Health || Health.IsDead || shielded || Health.IsInvulnerable || Time.time < bouncedAt + (Boss ? BossBounceGap : BounceGap)) return;
         bouncedAt = Time.time;
-        int points = Absorb(RogueCombat.Points(build, stats, blast, this) * RogueCombat.BounceShare, stats[RogueStat.armorBreak]);
+        int points = Absorb(RogueCombat.Points(build, stats, blast, this) * share, stats[RogueStat.armorBreak]);
         if (points >= Health.life && points > 0) { RogueRun.State.tally.movedKills++; RogueCombat.Kill(Health); return; }
         Health.life -= points;
         // Only a blink. A longer one would swallow the explosion that follows.

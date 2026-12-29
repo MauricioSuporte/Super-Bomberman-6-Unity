@@ -19,6 +19,36 @@ def check_return(logs, problems):
     if owners != 1: problems.append(f"{owners} owners saw the question")
 
 
+def check_lobby(args, logs, problems):
+    """The room opens the menu of the mode for everybody, and each room begins with the arrow over the own player."""
+    for name in ("client-1", "client-2"):
+        lobbies = re.findall(r"client lobby number=\d+ kept=(\w+) owner=\w+ menu=(\w+) characters=(\w+)", logs[name])
+        if [lobby[0] for lobby in lobbies] != ["True", "False"]: problems.append(f"{name} saw the menu as {lobbies}")
+        if any(lobby[1:] != ("True", "False") for lobby in lobbies): problems.append(f"{name}: the room did not open the menu of the mode: {lobbies}")
+        marked = {int(room): shown for room, shown in re.findall(r"client marker room=(\d+) shown=(\d+)", logs[name])}
+        owner = "owner=True" in logs[name]
+        for room in range(args.rooms):
+            if args.mode == "Roguelike" and owner and 2 <= room <= 5: continue  # Down until the rival of the act falls.
+            if marked.get(room) != "1": problems.append(f"{name} room {room}: {marked.get(room, 'no')} arrows")
+
+
+def check_fallen(logs, problems):
+    """Player 1 falls for good in the second room and comes back only after the rival of the act."""
+    standing = dict(re.findall(r"server standing room=(\d+) players=(\S*)", logs["server"]))
+    for room, players in standing.items():
+        if players != ("2" if 1 <= int(room) <= 5 else "1/2"): problems.append(f"room {room}: {players or 'nobody'} played")
+    faces = re.search(r"server menu run players=2 faces=(\S+)/(\S+)", logs["server"])
+    if not faces or faces[1] == faces[2]: problems.append(f"the run from the menu has the faces {faces and faces.groups()}")
+
+
+def check_gimmicks(logs, problems):
+    for name in re.findall(r"server machine=(\w+) never found", logs["server"]): problems.append(f"no round with {name}")
+    push = re.search(r"server push .* gone=(\w+) filled=(\w+)", logs["server"])
+    if push and push.groups() != ("True", "True"): problems.append(f"the block did not fall into the hole: {push[0]}")
+    for name in ("client-1", "client-2"):
+        for line in re.findall(r"client machine=.*", logs[name]): print(name, line)
+
+
 def check_rogue(args, logs, problems, seen):
     for name in ("client-1", "client-2"):
         seen[name] = {}
@@ -30,8 +60,14 @@ def check_rogue(args, logs, problems, seen):
             for phase in ("Fight", "Prize"):
                 if (room, phase) not in seen[name]: problems.append(f"{name} never saw room {room} {phase}")
         if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
-        if "client characters" not in logs[name]: problems.append(f"{name} never came back to the characters")
     check_return(logs, problems)
+    check_lobby(args, logs, problems)
+    check_fallen(logs, problems)
+    for name in ("client-1", "client-2"):  # The tractors of the first rival: never stopped for long, never in leaps.
+        ways = re.findall(r"client machine=1 longestStop=([\d.,]+) largestStep=([\d.,]+)", logs[name])
+        if not ways: problems.append(f"{name} never saw the tractors")
+        elif float(ways[0][1].replace(",", ".")) == 0 or float(ways[0][0].replace(",", ".")) > .15 or float(ways[0][1].replace(",", ".")) > .3: problems.append(f"{name}: the tractors do not run evenly: {ways[0]}")
+        else: print(name, "tractors", ways[0])
     # Both fall once in the second room and stand up again, on the server and in both views.
     if len(re.findall(r"server rise player=\d+ rising=True life=1 left=0 phase=Fight", logs["server"])) != 2: problems.append("the server did not bring both back")
     for name in ("client-1", "client-2"):
@@ -56,6 +92,7 @@ def check_rogue(args, logs, problems, seen):
 
 def check_endless(args, logs, problems):
     check_return(logs, problems)
+    check_lobby(args, logs, problems)
     drawings = {}
     for name in ("client-1", "client-2"):
         for number, phase, stage, hud, foes, portal, swamp, wet in re.findall(r"client round=(\d+) phase=(\w+) stage=(\w+) hud=(\w+) foes=(\d+) portal=(\w+) swamp=(\w+) wet=(\d+)", logs[name]):
@@ -94,6 +131,7 @@ def main():
     parser.add_argument("--rooms", type=int, default=7)
     parser.add_argument("--mode", choices=("Roguelike", "Endless"), default="Roguelike")
     parser.add_argument("--port", type=int, default=7961)
+    parser.add_argument("--gimmicks", action="store_true", help="Endless only: one round for each machine, with pictures")
     parser.add_argument("--rendered", action="store_true", help="draw the clients and keep pictures")
     args = parser.parse_args()
     out = args.output.resolve()
@@ -105,7 +143,7 @@ def main():
         save.mkdir()
         graphics = ["-screen-fullscreen", "0"] if args.rendered and name != "server" else ["-batchmode", "-nographics"]  # A batch player draws only black.
         pictures = ["-rogue-smoke-pictures", str(out / name), "-screen-width", "768", "-screen-height", "672"] if args.rendered and name != "server" else []
-        process = subprocess.Popen([str(args.player), *graphics, "-logFile", str(out / f"{name}.log"), "-rogue-smoke", str(args.rooms), *extra, *pictures],
+        process = subprocess.Popen([str(args.player), *graphics, "-logFile", str(out / f"{name}.log"), "-rogue-smoke", str(args.rooms), *extra, *pictures, *(["-rogue-smoke-gimmicks"] if args.gimmicks else [])],
                                    cwd=args.player.parent, env=dict(os.environ, SB6_SAVE_DIRECTORY=str(save), **(env or {})),
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         owned.append(process)
@@ -124,7 +162,7 @@ def main():
         else: sys.exit("server never opened")
         for index in (1, 2):
             launch(f"client-{index}", ["-online-join", f"kcp://127.0.0.1:{args.port}", "-load-test-client", "-load-test-duration", "900", "-local-diagnostic-name", f"Rogue{index}"])
-        try: code = server.wait(60 + args.rooms * 15)
+        try: code = server.wait(260 if args.gimmicks else 60 + args.rooms * 15)
         except subprocess.TimeoutExpired: code = "timeout"
         time.sleep(1)
     finally:
@@ -134,10 +172,11 @@ def main():
     logs = {name: (out / f"{name}.log").read_text(encoding="utf-8", errors="replace") for name in ("server", "client-1", "client-2")}
     problems = [] if code == 0 else [f"server ended with {code}"]
     seen = {}
-    if args.mode == "Endless": check_endless(args, logs, problems)
+    if args.gimmicks: check_gimmicks(logs, problems)
+    elif args.mode == "Endless": check_endless(args, logs, problems)
     else: check_rogue(args, logs, problems, seen)
     for name, text in logs.items():
-        for line in sorted(set(re.findall(r"^(?:\w*Exception: .*|\[Coop\] Missing.*|.*FAILED timeout.*)$", text, re.M)))[:8]: problems.append(f"{name}: {line}")
+        for line in sorted(set(re.findall(r"^(?:\w*Exception: .*|\[Coop\] Missing.*|\[Coop\] Catalog asset unavailable.*|.*FAILED timeout.*)$", text, re.M)))[:8]: problems.append(f"{name}: {line}")
     (out / "result.json").write_text(json.dumps(dict(problems=problems, rooms=args.rooms), indent=2), encoding="utf-8")
     print("\n".join(problems) or "OK")
     return 1 if problems else 0

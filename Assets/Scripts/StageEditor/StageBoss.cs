@@ -20,7 +20,8 @@ public static class StageBoss
     {
         ItemType.ExtraBomb, ItemType.BlastRadius, ItemType.SpeedIncrese, ItemType.BombKick, ItemType.BombPunch,
         ItemType.PowerGlove, ItemType.LineBomb, ItemType.FullFire, ItemType.DestructiblePass, ItemType.BombPass,
-        ItemType.PierceBomb, ItemType.ControlBomb, ItemType.PowerBomb, ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb
+        ItemType.PierceBomb, ItemType.ControlBomb, ItemType.PowerBomb, ItemType.RubberBomb, ItemType.MagnetBomb, ItemType.SearchBomb,
+        ItemType.CherryBomb
     };
     static readonly int[] usual = { 2, 2, 2, 1 };
     const int Kick = 3, BombPass = 9, FirstBomb = 10;
@@ -116,6 +117,7 @@ public static class StageBoss
         state.HasRubberBombs = Has(ItemType.RubberBomb);
         state.HasMagnetBomb = Has(ItemType.MagnetBomb);
         state.HasSearchBomb = Has(ItemType.SearchBomb);
+        state.HasCherryBomb = Has(ItemType.CherryBomb);
         state.MountedLouie = Mounts[stage.bossMount];
         state.QueuedEggs.Clear();
     }

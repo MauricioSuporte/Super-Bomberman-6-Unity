@@ -49,6 +49,7 @@ public sealed class RogueState
     public float seconds, doorTimer;
     public string plan = "", boss = "", owner = "";
     public List<string> modifiers = new(), recent = new();
+    public List<int> fallen = new(); // Who sits this room out.
     public List<RogueOffer> prizes = new(), doors = new();
     public List<RoguePlayer> players = new();
     public RogueTally tally = new();
@@ -84,6 +85,13 @@ public static class RogueRun
     public static RogueProfile Own => SaveSystem.PersonalProfile.rogue ??= new RogueProfile();
     static RogueProfile Host => SaveSystem.Data.rogue ??= new RogueProfile();
 
+    // What the owner of a room bought while everybody waited in the menu of the mode.
+    internal static void Lend(string upgrades)
+    {
+        if (upgrades == null || ReferenceEquals(Host, Own)) return;
+        Host.upgrades = new List<string>(upgrades.Split(',', StringSplitOptions.RemoveEmptyEntries)).FindAll(id => RogueContent.Find(RogueContent.Upgrades, id) != null);
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
     {
@@ -108,6 +116,7 @@ public static class RogueRun
         State.leaving = false;
         State.doorTimer = 0f;
         foreach (var build in State.players) build.door = -1;
+        State.fallen ??= new List<int>();
         Active = true;
         ResetCount();
         world = null;
@@ -270,11 +279,8 @@ public static class RogueRun
     // Leaving through a door. The players were already saved by the stage.
     public static void NextRoom(RogueOffer door)
     {
-        foreach (var build in State.players)
-        {
-            var saved = PlayerPersistentStats.Get(build.id);
-            saved.Life = Mathf.Max(1, saved.Life); // Who fell gets up in the next room.
-        }
+        // Who fell waits until the friends beat the rival at the end of a world.
+        State.fallen = QuickDirector.WhoStaysOut(State.players.ConvertAll(build => build.id), IsBoss && State.Stop == RogueStop.None);
         // The quiet room belongs to the place before it. Only a fight counts as one more.
         State.stop = door.stop;
         if (door.stop == 0) State.room++;

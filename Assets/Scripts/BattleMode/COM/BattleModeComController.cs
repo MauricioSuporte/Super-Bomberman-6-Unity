@@ -9275,6 +9275,10 @@ public sealed class BattleModeComController : MonoBehaviour
     {
         float danger = GetDangerSeconds(tile, null);
         float blastSeconds = (bombController != null ? bombController.explosionDuration : 0.5f) + 0.1f;
+        // The fire of a cherry bomb stays longer.
+        foreach (Bomb bomb in Bomb.ActiveBombs)
+            if (bomb != null && bomb.IsCherryBomb && !bomb.HasExploded && bomb.Owner != null)
+                blastSeconds = Mathf.Max(blastSeconds, bomb.Owner.BlastSeconds(bomb) + 0.1f);
         if (danger + blastSeconds > arrivalSeconds) return danger;
 
         Vector2 world = TileToWorld(tile);

@@ -101,8 +101,8 @@ public static class RogueCombat
         return left;
     }
 
-    // Every time a rubber bomb touches the floor it hurts the enemies there: half of what its explosion takes.
-    public const float BounceShare = 0.5f, BounceReach = 0.75f;
+    // Every time a rubber bomb touches the floor it hurts the enemies there. How much depends on its level.
+    public const float BounceReach = 0.75f;
 
     public static void Bounce(RogueBlast blast, Vector2 place)
     {
@@ -112,7 +112,7 @@ public static class RogueCombat
         foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All))
         {
             var way = (Vector2)foe.transform.position - place;
-            if (Mathf.Abs(way.x) <= BounceReach && Mathf.Abs(way.y) <= BounceReach) foe.Bounced(build, stats, hit);
+            if (Mathf.Abs(way.x) <= BounceReach && Mathf.Abs(way.y) <= BounceReach) foe.Bounced(build, stats, hit, RogueBombs.RubberShare(build.Bomb(RogueBombs.Kind.Rubber)?.level ?? 1));
         }
     }
 

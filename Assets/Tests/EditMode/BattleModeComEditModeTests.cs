@@ -2726,6 +2726,79 @@ public abstract class BattleModeComEditModeTests
         finally { Object.DestroyImmediate(player); }
     }
 
+    [Test]
+    public void CherryBomb_ReplacesOtherBombTypesAndCanBeReplaced()
+    {
+        var player = new GameObject("Cherry bomb exclusivity");
+        if (!player.TryGetComponent<Collider2D>(out _)) player.AddComponent<BoxCollider2D>();
+        player.SetActive(false);
+        try
+        {
+            var abilities = player.AddComponent<AbilitySystem>();
+            string[] others = { PierceBombAbility.AbilityId, ControlBombAbility.AbilityId, PowerBombAbility.AbilityId,
+                RubberBombAbility.AbilityId, MagnetBombAbility.AbilityId, SearchBombAbility.AbilityId };
+            foreach (string other in others)
+            {
+                abilities.Enable(other);
+                abilities.Enable(CherryBombAbility.AbilityId);
+                Assert.IsTrue(abilities.IsEnabled(CherryBombAbility.AbilityId));
+                Assert.IsFalse(abilities.IsEnabled(other), other);
+                abilities.Enable(other);
+                Assert.IsFalse(abilities.IsEnabled(CherryBombAbility.AbilityId), other);
+            }
+        }
+        finally { Object.DestroyImmediate(player); }
+
+        var state = new PlayerPersistentStats.PlayerState { HasSearchBomb = true };
+        PlayerPersistentStats.Take(state, ItemType.CherryBomb);
+        Assert.IsTrue(state.HasCherryBomb && !state.HasSearchBomb);
+        Assert.IsTrue(PlayerPersistentStats.CloneState(state).HasCherryBomb);
+        PlayerPersistentStats.Take(state, ItemType.PierceBomb);
+        Assert.IsTrue(state.HasPierceBombs && !state.HasCherryBomb);
+    }
+
+    [Test]
+    public void CherryBomb_BurnsBlueAndLonger()
+    {
+        var bomb = Resources.Load<GameObject>("Bombs/CherryBomb");
+        Assert.AreEqual("CherryBombMedium", bomb.GetComponent<SpriteRenderer>().sprite.name);
+        Assert.AreEqual(4, bomb.GetComponent<AnimatedSpriteRenderer>().animationSprite.Length);
+        Assert.AreEqual(ItemType.CherryBomb, AutoItemDatabase.Get(ItemType.CherryBomb).type);
+
+        var root = new GameObject("Cherry bomb"); root.SetActive(false);
+        var fire = Object.Instantiate(Resources.Load<BombExplosion>("Explosions/BombExplosion"));
+        try
+        {
+            root.AddComponent<BoxCollider2D>();
+            var owner = root.AddComponent<BombController>();
+            owner.explosionDuration = 0.5f;
+            var planted = root.AddComponent<Bomb>();
+            Assert.AreEqual(0.5f, owner.BlastSeconds(planted));
+            planted.IsCherryBomb = true;
+            Assert.AreEqual(0.875f, owner.BlastSeconds(planted), 0.001f);
+
+            var sound = typeof(BombController).GetMethod("GetExplosionSfx", BindingFlags.Instance | BindingFlags.NonPublic);
+            for (int radius = 1; radius <= 10; radius++)
+            {
+                var own = (AudioClip)sound.Invoke(owner, new object[] { radius, false, true });
+                Assert.AreEqual("CherryExplosion" + radius, own.name);
+                foreach (bool pierce in new[] { false, true })
+                    Assert.Greater(own.length, ((AudioClip)sound.Invoke(owner, new object[] { radius, pierce, false })).length, "level " + radius);
+            }
+
+            foreach (var part in new[] { BombExplosion.ExplosionPart.Start, BombExplosion.ExplosionPart.Middle, BombExplosion.ExplosionPart.End })
+            {
+                var renderer = part == BombExplosion.ExplosionPart.Start ? fire.start : part == BombExplosion.ExplosionPart.Middle ? fire.middle : fire.end;
+                fire.Play(part, Vector2.right, 0f, 0.875f, Vector2.zero, false, true);
+                Assert.That(renderer.animationSprite, Is.All.Matches<Sprite>(sprite => sprite.name.StartsWith("CherryExplosion" + part)));
+                Assert.AreEqual(0.875f, renderer.animationSprite.Length * renderer.animationTime, 0.001f, "The fire goes out with its last picture.");
+                fire.Play(part, Vector2.right, 0f, 0.5f, Vector2.zero);
+                Assert.That(renderer.animationSprite, Is.All.Matches<Sprite>(sprite => sprite.name.StartsWith("Explosion" + part)));
+            }
+        }
+        finally { Object.DestroyImmediate(root); Object.DestroyImmediate(fire.gameObject); }
+    }
+
     [TestCase("Glove")]
     [TestCase("YellowLouie")]
     [TestCase("ExternalStop")]

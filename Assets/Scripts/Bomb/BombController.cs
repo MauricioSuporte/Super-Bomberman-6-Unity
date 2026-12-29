@@ -124,8 +124,10 @@ public partial class BombController : MonoBehaviour
     private const int ExplosionSfxRadiusCount = 10;
     private const string DefaultExplosionSfxResourcesPath = "Sounds/Explosions/BombExplosion";
     private const string PierceExplosionSfxResourcesPath = "Sounds/Explosions/PierceBombExplosion";
+    private const string CherryExplosionSfxResourcesPath = "Sounds/Explosions/CherryBombExplosion";
     private static AudioClip[] cachedDefaultExplosionSfx;
     private static AudioClip[] cachedPierceExplosionSfx;
+    private static AudioClip[] cachedCherryExplosionSfx;
     private static bool explosionSfxPreloaded;
     private static AudioSource currentExplosionAudio;
 
@@ -694,7 +696,7 @@ public partial class BombController : MonoBehaviour
     {
         BombExplosion explosion = BombExplosion.Spawn(explosionPrefab, position, Quaternion.identity);
         ApplyExplosionSource(explosion, sourceBomb);
-        explosion.Play(part, direction, 0f, explosionDuration, origin, sourceBomb != null && sourceBomb.IsPierceBomb);
+        explosion.Play(part, direction, 0f, BlastSeconds(sourceBomb), origin, sourceBomb != null && sourceBomb.IsPierceBomb, sourceBomb != null && sourceBomb.IsCherryBomb);
 
         if (_netFxCollector != null)
             _netFxCollector.Add(new Assets.Scripts.Netcode.ExplosionFx { pos = position, part = (byte)part, dir = direction });
@@ -710,17 +712,17 @@ public partial class BombController : MonoBehaviour
         return explosionPrefab;
     }
 
-    public void PlayNetworkExplosionVisual(Vector2 position, byte part, Vector2 direction, Vector2 origin, float duration, bool pierce)
-        => PlayApprovedExplosionVisual(GetNetworkExplosionVisualPrefab(), position, part, direction, origin, duration, pierce);
+    public void PlayNetworkExplosionVisual(Vector2 position, byte part, Vector2 direction, Vector2 origin, float duration, bool pierce, bool cherry = false)
+        => PlayApprovedExplosionVisual(GetNetworkExplosionVisualPrefab(), position, part, direction, origin, duration, pierce, cherry);
 
-    public static void PlayApprovedExplosionVisual(BombExplosion prefab, Vector2 position, byte part, Vector2 direction, Vector2 origin, float duration, bool pierce)
+    public static void PlayApprovedExplosionVisual(BombExplosion prefab, Vector2 position, byte part, Vector2 direction, Vector2 origin, float duration, bool pierce, bool cherry = false)
     {
         if (prefab == null) return;
         BombExplosion explosion = BombExplosion.Spawn(prefab, position, Quaternion.identity);
         if (explosion == null)
             return;
 
-        explosion.Play((BombExplosion.ExplosionPart)part, direction, 0f, duration, origin, pierce);
+        explosion.Play((BombExplosion.ExplosionPart)part, direction, 0f, duration, origin, pierce, cherry);
         explosion.SetCollisionEnabled(false);
     }
 
@@ -758,7 +760,7 @@ public partial class BombController : MonoBehaviour
             return null;
 
         ApplyExplosionSource(explosion, sourceBomb);
-        explosion.PlayDamageOnly(explosionDuration, origin);
+        explosion.PlayDamageOnly(BlastSeconds(sourceBomb), origin);
         return explosion;
     }
 
@@ -780,6 +782,21 @@ public partial class BombController : MonoBehaviour
     public void RefundBombSlot()
     {
         bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
+    }
+
+    // Measured in Power Bomberman: the fire of a cherry bomb stays about 1.7 times as long as the usual one.
+    public const float CherryBlastFactor = 1.75f;
+    private static GameObject cherryBombPrefab;
+    private static GameObject CherryBombPrefab => cherryBombPrefab ? cherryBombPrefab : cherryBombPrefab = Resources.Load<GameObject>("Bombs/CherryBomb");
+
+    /// <summary>How long the fire of this bomb stays.</summary>
+    public float BlastSeconds(Bomb bomb) => bomb == null || !bomb.IsCherryBomb ? explosionDuration
+        : bomb.Rogue != null ? RogueBombs.CherrySeconds(bomb.Rogue.Level(RogueBombs.Kind.Cherry)) : explosionDuration * CherryBlastFactor;
+
+    private bool IsCherryEnabled()
+    {
+        var abilitySystem = GetAbilitySystem();
+        return abilitySystem != null && abilitySystem.IsEnabled(CherryBombAbility.AbilityId);
     }
 
     private bool IsPierceEnabled()
@@ -1246,6 +1263,7 @@ public partial class BombController : MonoBehaviour
         bomb.SetFuseSeconds(RogueCombat.Fuse(playerId, bomb.FuseSeconds));
         if (nextRogue == null) return;
         bomb.Rogue = nextRogue;
+        bomb.IsCherryBomb = nextRogue.Has(RogueBombs.Kind.Cherry); // Also when a fused one has the body of its other half.
         bomb.IsExtra = twinOf != null;
         if (bomb.TryGetComponent<MagnetBomb>(out var magnet)) magnet.SetReach(RogueBombs.MagnetReach(nextRogue.Level(RogueBombs.Kind.Magnet)));
         if (bomb.TryGetComponent<SearchBomb>(out var search)) search.SetPower(RogueBombs.SearchReach(nextRogue.Level(RogueBombs.Kind.Search)), RogueBombs.SearchSpeed(nextRogue.Level(RogueBombs.Kind.Search), nextRogue.Fused));
@@ -1330,7 +1348,8 @@ public partial class BombController : MonoBehaviour
                 : canUsePowerNow && powerBombPrefab != null ? powerBombPrefab
                 : controlEnabled && controlBombPrefab != null ? controlBombPrefab
                 : pierceEnabled && pierceBombPrefab != null ? pierceBombPrefab
-                : rubberEnabled && rubberBombPrefab != null ? rubberBombPrefab : bombPrefab;
+                : rubberEnabled && rubberBombPrefab != null ? rubberBombPrefab
+                : nextRogue.Has(RogueBombs.Kind.Cherry) && CherryBombPrefab != null ? CherryBombPrefab : bombPrefab;
         }
 
         canUsePowerNow = !assumeActiveBomb && CanUsePowerBombNow();
@@ -1352,6 +1371,7 @@ public partial class BombController : MonoBehaviour
             (controlEnabled && controlBombPrefab != null) ? controlBombPrefab :
             (pierceEnabled && pierceBombPrefab != null) ? pierceBombPrefab :
             (rubberEnabled && rubberBombPrefab != null) ? rubberBombPrefab :
+            (IsCherryEnabled() && !canUsePowerNow && !controlEnabled && !pierceEnabled && !rubberEnabled && CherryBombPrefab != null) ? CherryBombPrefab :
             bombPrefab);
 
     }
@@ -1474,6 +1494,7 @@ public partial class BombController : MonoBehaviour
         bombComponent.IsControlBomb = controlEnabled;
         bombComponent.IsPierceBomb = pierceEnabled;
         bombComponent.IsRubberBomb = rubberEnabled;
+        bombComponent.IsCherryBomb = prefabToUse == cherryBombPrefab;
         CaptureExplosionRadiusAtPlanting(bombComponent);
 
         if (canUsePowerNow)
@@ -1953,7 +1974,7 @@ public partial class BombController : MonoBehaviour
                 currentExplosionAudio.Stop();
 
             currentExplosionAudio = explosionAudio;
-            PlayExplosionSfx(currentExplosionAudio, effectiveRadius, pierce);
+            PlayExplosionSfx(currentExplosionAudio, effectiveRadius, pierce, bombComp != null && bombComp.IsCherryBomb);
         }
 
         TryHandleGroundExplosionHit(snapped);
@@ -2000,12 +2021,12 @@ public partial class BombController : MonoBehaviour
             left,
             right);
 
-        float spotlightDuration = Mathf.Max(0.01f, explosionDuration);
+        float spotlightDuration = Mathf.Max(0.01f, BlastSeconds(bombComp));
         StartSafeCoroutine(AnimateBlackoutSpotlights(bombSpotlightId, spotlightDuration));
 
         float destroyDelay = 0.1f;
 
-        AudioClip destroyDelaySfx = GetExplosionSfx(effectiveRadius, pierce);
+        AudioClip destroyDelaySfx = GetExplosionSfx(effectiveRadius, pierce, bombComp != null && bombComp.IsCherryBomb);
         if (destroyDelaySfx != null)
         {
             destroyDelay = destroyDelaySfx.length;
@@ -2022,7 +2043,7 @@ public partial class BombController : MonoBehaviour
             if (TryGetComponent<Assets.Scripts.Netcode.NetworkBombFx>(out var fx))
             {
                 if (_netFxCollector != null && _netFxCollector.Count > 0)
-                    fx.ServerEmit(snapped, _netFxCollector.ToArray(), pierce, explosionDuration);
+                    fx.ServerEmit(snapped, _netFxCollector.ToArray(), pierce, BlastSeconds(bombComp), bombComp != null && bombComp.IsCherryBomb);
                 if (_netDestroyedCells != null && _netDestroyedCells.Count > 0)
                     fx.ServerEmitDestroyed(_netDestroyedCells.ToArray());
             }
@@ -2063,7 +2084,7 @@ public partial class BombController : MonoBehaviour
 
         if (bomb == null)
             return;
-        AudioClip clip = GetExplosionSfx(GetPredictedBlastRadius(bomb), bomb.IsPierceBomb);
+        AudioClip clip = GetExplosionSfx(GetPredictedBlastRadius(bomb), bomb.IsPierceBomb, bomb.IsCherryBomb);
         if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
             clip.LoadAudioData();
     }
@@ -2077,6 +2098,7 @@ public partial class BombController : MonoBehaviour
 
         cachedDefaultExplosionSfx = LoadExplosionSfxSet(DefaultExplosionSfxResourcesPath, "Explosion", "Exposion");
         cachedPierceExplosionSfx = LoadExplosionSfxSet(PierceExplosionSfxResourcesPath, "PierceExplosion", "PierceExposion");
+        cachedCherryExplosionSfx = LoadExplosionSfxSet(CherryExplosionSfxResourcesPath, "CherryExplosion", "CherryExplosion");
         explosionSfxPreloaded = true;
     }
 
@@ -2094,11 +2116,11 @@ public partial class BombController : MonoBehaviour
         return clips;
     }
 
-    private AudioClip GetExplosionSfx(int radius, bool pierce)
+    private AudioClip GetExplosionSfx(int radius, bool pierce, bool cherry = false)
     {
         PreloadExplosionSfx();
 
-        AudioClip[] sfxSet = pierce ? cachedPierceExplosionSfx : cachedDefaultExplosionSfx;
+        AudioClip[] sfxSet = cherry ? cachedCherryExplosionSfx : pierce ? cachedPierceExplosionSfx : cachedDefaultExplosionSfx;
         AudioClip clip = GetExplosionSfxFromSet(sfxSet, radius);
         if (clip != null)
             return clip;
@@ -2118,7 +2140,7 @@ public partial class BombController : MonoBehaviour
         return sfxSet[index];
     }
 
-    private void TryHandleItemHitByExplosion(Collider2D itemHit, Vector2 direction)
+    private void TryHandleItemHitByExplosion(Collider2D itemHit, Vector2 direction, Bomb sourceBomb = null)
     {
         if (itemHit == null)
             return;
@@ -2127,7 +2149,7 @@ public partial class BombController : MonoBehaviour
         if (item == null)
             return;
 
-        if (item.TryBounceSkull(direction, 1f, itemHit, explosionDuration + 0.05f))
+        if (item.TryBounceSkull(direction, 1f, itemHit, BlastSeconds(sourceBomb) + 0.05f))
             return;
 
         item.DestroyWithExplosionAnimation();
@@ -2212,7 +2234,7 @@ public partial class BombController : MonoBehaviour
             var itemHit = Physics2D.OverlapBox(position, Vector2.one * 0.5f, 0f, itemLayerMask);
             if (itemHit != null)
             {
-                TryHandleItemHitByExplosion(itemHit, direction);
+                TryHandleItemHitByExplosion(itemHit, direction, sourceBomb);
 
                 if (pierce)
                 {
@@ -2737,12 +2759,12 @@ public partial class BombController : MonoBehaviour
         }
     }
 
-    private void PlayExplosionSfx(AudioSource source, int radius, bool pierce = false)
+    private void PlayExplosionSfx(AudioSource source, int radius, bool pierce, bool cherry)
     {
         if (source == null)
             return;
 
-        AudioClip clip = GetExplosionSfx(radius, pierce);
+        AudioClip clip = GetExplosionSfx(radius, pierce, cherry);
 
         if (clip != null)
             GameAudioSettings.PlaySfx(source, clip, explosionSfxVolume, exclusiveExplosion: true);
@@ -3724,6 +3746,7 @@ public partial class BombController : MonoBehaviour
         bombComponent.IsControlBomb = controlEnabled;
         bombComponent.IsPierceBomb = pierceEnabled;
         bombComponent.IsRubberBomb = rubberEnabled;
+        bombComponent.IsCherryBomb = prefabToUse == cherryBombPrefab;
         CaptureExplosionRadiusAtPlanting(bombComponent);
 
         if (canUsePowerNow)

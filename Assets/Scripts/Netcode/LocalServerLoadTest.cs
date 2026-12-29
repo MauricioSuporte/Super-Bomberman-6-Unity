@@ -1355,6 +1355,7 @@ namespace Assets.Scripts.Netcode
             DriveRemoteWalk();
             if (bombAbilitySmoke && NetworkClient.active)
             {
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-load-test-cherry") >= 0) CherryBombSmoke.Watch();
                 if (!bombAbilityHandler)
                 {
                     bombAbilityHandler = true;

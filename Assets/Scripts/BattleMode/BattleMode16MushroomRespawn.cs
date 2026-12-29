@@ -123,7 +123,7 @@ public sealed class BattleMode16MushroomRespawn : MonoBehaviour
             // Restore only collision and artwork. Never reroll a destroyed block's reward.
             if (CanRestore(cell)) game.destructibleTilemap.SetTile(cell, BlockAt(cell));
         }
-        else if (phase == Preview && !Application.isBatchMode && frames is { Length: > 0 })
+        else if (phase == Preview && (!Application.isBatchMode || BombermanNetworkManager.IsCoopStage) && frames is { Length: > 0 })
         {
             var visual = new GameObject("Mushroom regrowth", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
             visual.transform.SetParent(game.destructibleTilemap.transform, false);

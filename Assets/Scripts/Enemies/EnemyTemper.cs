@@ -6,8 +6,15 @@ public static class EnemyTemper
     // As fast as on the hard level of the Normal Game.
     public const float Speed = 1.5f;
     public static float Pace => EndlessRun.Active ? EndlessRun.Pace : Speed;
-    // The flies of the first world come over the walls, so in a run they keep the pace they were drawn with.
-    public static float PaceOf(EnemyMovementController enemy) => RogueRun.Active && RogueRun.World == 1 && enemy is FlyMovimentController ? 1f : Pace;
+    // Nothing stops the ones that come over the blocks, so they never hurry. The coin is fast by nature and also goes after the players.
+    public static float PaceOf(EnemyMovementController enemy) => enemy switch
+    {
+        JunctionPursuitCrazyMovementController => 0.8f,
+        JunctionTurningGhostEnemyMovementController => 1f,
+        _ => Pace
+    };
+    // Who gets faster from a blow already hurries here. Three times that was more than anybody can run from.
+    public static float Rage(float drawn) => QuickRooms.Active ? Mathf.Min(drawn, 1.5f) : drawn;
     // From how many tiles away they notice somebody in the last world.
     public const int Sight = 4;
 

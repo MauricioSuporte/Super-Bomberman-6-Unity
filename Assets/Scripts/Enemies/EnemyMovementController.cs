@@ -771,8 +771,24 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         return hit != null;
     }
 
+    // Somebody put a bomb on the tile that this one was already entering: it walks back to where it came from.
+    // To the closest tile it would jump onto the bomb, and into whoever stands there.
+    bool BacksOff()
+    {
+        if (!QuickRooms.Active || direction == Vector2.zero || !HasBombAt(targetTile)) return false;
+        Vector2 from = targetTile - direction * tileSize, gone = rb.position - from;
+        float along = Vector2.Dot(gone, direction);
+        if (along < 0.01f || along > tileSize || (gone - direction * along).sqrMagnitude > 0.01f || IsTileBlocked(from)) return false;
+        isStuck = false;
+        direction = -direction;
+        UpdateSpriteDirection(direction);
+        targetTile = from;
+        return true;
+    }
+
     protected void HandleBombAhead()
     {
+        if (BacksOff()) return;
         SnapToGrid();
 
         Vector2 backwardDir = -direction;

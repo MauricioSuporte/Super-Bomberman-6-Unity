@@ -319,6 +319,7 @@ public static class StageText
         ["ItemMagnetBomb"] = ("MAGNET BOMB", "BOMBA MAGNÉTICA", "BOMBA MAGNÉTICA", "マグネットボム"),
         ["ItemSkull"] = ("SKULL: BAD EFFECTS", "CAVEIRA: EFEITOS RUINS", "CALAVERA: EFECTOS MALOS", "ドクロ"),
         ["ItemLineBomb"] = ("LINE BOMB", "BOMBAS EM LINHA", "BOMBAS EN LÍNEA", "ラインボム"),
+        ["ItemCherryBomb"] = ("CHERRY BOMB", "BOMBA CEREJA", "BOMBA CEREZA", "チェリーボム"),
         ["ItemSearchBomb"] = ("SEARCH BOMB", "BOMBA RASTREADORA", "BOMBA RASTREADORA", "サーチボム"),
         ["ItemBlueLouieEgg"] = ("EGGS PER ROUND", "OVOS POR RODADA", "HUEVOS POR RONDA", "ラウンドごとのタマゴ"),
         ["StartItems"] = ("STARTING ITEMS", "ITENS INICIAIS", "OBJETOS INICIALES", "はじめの持ち物"),

@@ -256,7 +256,7 @@ public partial class StageIntroTransition
         Destroy(sound, (s_startSfxClip ? s_startSfxClip.length : 0) + 0.25f);
     }
 
-    static Image CreateBattlePlayerCursor(RectTransform parent, int playerId)
+    internal static Image CreateBattlePlayerCursor(RectTransform parent, int playerId)
     {
         var cursor = new GameObject("LocalPlayerCursor", typeof(RectTransform), typeof(Image), typeof(CanvasGroup)).GetComponent<Image>();
         cursor.transform.SetParent(parent, false);
@@ -327,6 +327,9 @@ public partial class StageIntroTransition
     // Over the player the cursor goes up and down by two pixels until the round starts. It never comes down on the head.
     internal static float EntranceCursorSway(float elapsed) =>
         elapsed <= CursorTravelSeconds ? 0f : Mathf.Round(1f - Mathf.Cos((elapsed - CursorTravelSeconds) * 6f));
+
+    // Straight over somebody, without the way from the portrait.
+    internal static void PointAt(Image cursor, RectTransform frame, Transform player, float time) => MoveEntranceCursor(cursor, frame, player, default, CursorTravelSeconds + time % 1000f);
 
     static void MoveEntranceCursor(Image cursor, RectTransform safe, Transform player, Vector2 origin, float elapsed)
     {

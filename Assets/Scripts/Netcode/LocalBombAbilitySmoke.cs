@@ -11,6 +11,48 @@ namespace Assets.Scripts.Netcode
     struct BombAbilitySmokeStep : NetworkMessage { public int serial, held; public string label; }
     struct BombAbilitySmokeAck : NetworkMessage { public int serial; public uint tick; }
 
+    // What a client sees of the cherry bombs: the bomb itself, and how long each fire stays.
+    static class CherryBombSmoke
+    {
+        static readonly float[] began = { -1f, -1f }, seen = new float[2];
+        static readonly int[] most = new int[2];
+        static readonly HashSet<uint> known = new();
+        static readonly HashSet<EntityId> heard = new();
+
+        public static void Watch()
+        {
+            foreach (var speaker in UnityEngine.Object.FindObjectsByType<AudioSource>())
+                if (speaker.name == "CoopSound" && speaker.clip && speaker.clip.name.Contains("Expl", StringComparison.Ordinal) | speaker.clip.name.Contains("Expos", StringComparison.Ordinal) && heard.Add(speaker.GetEntityId()))
+                    Debug.Log("[LoadTest] cherry client sound=" + speaker.clip.name);
+            var parts = new int[2];
+            foreach (var fire in ComSceneObjects<BombExplosion>.Get())
+            {
+                if (!fire || !fire.IsLive) continue;
+                foreach (var drawn in fire.GetComponentsInChildren<SpriteRenderer>())
+                    if (drawn.enabled && drawn.sprite) parts[drawn.sprite.name.StartsWith("CherryExplosion", StringComparison.Ordinal) ? 0 : 1]++;
+            }
+            float now = Time.unscaledTime;
+            for (int kind = 0; kind < 2; kind++)
+            {
+                if (parts[kind] > 0)
+                {
+                    if (began[kind] < 0f) { began[kind] = now; most[kind] = 0; }
+                    seen[kind] = now;
+                    most[kind] = Mathf.Max(most[kind], parts[kind]);
+                }
+                else if (began[kind] >= 0f)
+                {
+                    Debug.Log("[LoadTest] cherry client fire=" + (kind == 0 ? "blue" : "usual") + " seconds=" + (seen[kind] - began[kind]).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " parts=" + most[kind]);
+                    began[kind] = -1f;
+                }
+            }
+            foreach (var bomb in Bomb.ActiveBombs)
+                if (bomb && bomb.TryGetComponent<NetworkIdentity>(out var identity) && identity.netId != 0 && known.Add(identity.netId))
+                    Debug.Log("[LoadTest] cherry client bomb=" + bomb.name + " sprite=" + bomb.GetComponent<SpriteRenderer>().sprite.name + " ability=" +
+                        (NetworkClient.localPlayer && NetworkClient.localPlayer.GetComponent<AbilitySystem>().IsEnabled(CherryBombAbility.AbilityId)));
+        }
+    }
+
     public partial class BombermanNetworkManager
     {
         bool bombAbilitySmokeRegistered, bombAbilitySmokeStarted;
@@ -31,7 +73,7 @@ namespace Assets.Scripts.Netcode
             if (bombAbilitySmokeStarted || InLobbyScene() || BattleStartPending || Time.timeSinceLevelLoad < 12 ||
                 NetworkServer.connections.Count < 2 || bombAbilitySmokeAcks.Count < 2) return;
             bombAbilitySmokeStarted = true;
-            StartCoroutine(CheckBombAbilities());
+            StartCoroutine(HasArg("-load-test-cherry") ? CheckCherryBombs() : CheckBombAbilities());
         }
 
         IEnumerator BombAbilityInput(NetworkConnectionToClient peer, int held, string label)
@@ -47,6 +89,37 @@ namespace Assets.Scripts.Netcode
                 yield return null;
             }
             throw new InvalidOperationException("A14 hardware input acknowledgement timeout: " + label);
+        }
+
+        // Each player gets the cherry bomb in turn and plants with the button. The other one plants a usual bomb.
+        IEnumerator CheckCherryBombs()
+        {
+            var peers = new List<NetworkConnectionToClient>(NetworkServer.connections.Values);
+            for (int round = 0; round < peers.Count; round++)
+            {
+                foreach (var peer in peers)
+                {
+                    int id = peer.identity.GetComponent<MovementController>().PlayerId;
+                    peer.identity.GetComponent<CharacterHealth>().SetExternalInvulnerability(true);
+                    var state = PlayerPersistentStats.GetRuntime(id);
+                    var abilities = peer.identity.GetComponent<AbilitySystem>();
+                    state.HasCherryBomb = peer == peers[round];
+                    state.HasPierceBombs = state.HasControlBombs = state.HasPowerBomb = state.HasRubberBombs = state.HasMagnetBomb = state.HasSearchBomb = false;
+                    foreach (string kind in new[] { PierceBombAbility.AbilityId, ControlBombAbility.AbilityId, PowerBombAbility.AbilityId, RubberBombAbility.AbilityId, MagnetBombAbility.AbilityId, SearchBombAbility.AbilityId, CherryBombAbility.AbilityId }) abilities.Disable(kind);
+                    if (state.HasCherryBomb) abilities.Enable(CherryBombAbility.AbilityId);
+                }
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var peer in peers)
+                {
+                    yield return BombAbilityInput(peer, 16, "Cherry plant");
+                    yield return new WaitForSecondsRealtime(.3f);
+                    var placed = peer.identity.GetComponent<BombController>().GetLastPlacedBomb();
+                    Debug.Log("[LoadTest] cherry server round=" + round + " owner=" + (peer == peers[round]) + " bomb=" + (placed ? placed.name : "none"));
+                    yield return BombAbilityInput(peer, 0, "Cherry neutral");
+                }
+                yield return new WaitForSecondsRealtime(5f);
+            }
+            Debug.Log("[LoadTest] cherry completed");
         }
 
         IEnumerator CheckBombAbilities()

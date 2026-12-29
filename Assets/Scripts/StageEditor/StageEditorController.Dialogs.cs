@@ -278,7 +278,9 @@ public sealed partial class StageEditorController
             Cell(i, 1, ItemIcon(StageBoss.Items[i]), () => label, () => Amount(amounts[item], amounts[item] > 0), step => StageStart.Give(amounts, item, step));
         }
         Cell(count, 1, ItemIcon(ItemType.Heart), () => StageText.Get("ItemHeart"), () => Amount(life, life > 0), step => life = (life + step + StageStart.MaxLife + 1) % (StageStart.MaxLife + 1));
-        Cell(count + 1, 3, StageIcons.Get(StageIcon.Start2), () => StageText.Get("BossMount"), () => Amount(StageText.Get("Mount" + StageBoss.Mounts[mount]), mount > 0),
+        // The mount is three cells wide, so it goes to the next line when it does not fit.
+        int ride = (count + 1) % columns + 3 <= columns ? count + 1 : (count + columns) / columns * columns;
+        Cell(ride, 3, StageIcons.Get(StageIcon.Start2), () => StageText.Get("BossMount"), () => Amount(StageText.Get("Mount" + StageBoss.Mounts[mount]), mount > 0),
             step => mount = (mount + step + StageBoss.Mounts.Length) % StageBoss.Mounts.Length);
         void Clear(bool custom)
         {

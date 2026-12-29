@@ -359,6 +359,9 @@ public sealed class BattleModeRules : MonoBehaviour
             case ItemType.SearchBomb:
                 SetBombType(state, search: true);
                 break;
+            case ItemType.CherryBomb:
+                SetBombType(state, cherry: true);
+                break;
             case ItemType.MagnetBomb:
                 SetBombType(state, magnet: true);
                 break;
@@ -392,7 +395,8 @@ public sealed class BattleModeRules : MonoBehaviour
         bool power = false,
         bool rubber = false,
         bool magnet = false,
-        bool search = false)
+        bool search = false,
+        bool cherry = false)
     {
         state.HasPierceBombs = pierce;
         state.HasControlBombs = control;
@@ -400,6 +404,7 @@ public sealed class BattleModeRules : MonoBehaviour
         state.HasRubberBombs = rubber;
         state.HasMagnetBomb = magnet;
         state.HasSearchBomb = search;
+        state.HasCherryBomb = cherry;
     }
 
     static MountedType EggToLouie(ItemType type)

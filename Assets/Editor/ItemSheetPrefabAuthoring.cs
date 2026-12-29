@@ -15,6 +15,7 @@ public static class ItemSheetPrefabAuthoring
     private const string ControlBombPrefabPath = "Assets/Prefabs/Bombs/ControlBomb.prefab";
     private const string SearchBombPrefabPath = "Assets/Prefabs/Bombs/SearchBomb.prefab";
     private const string SearchBombResourcesPrefabPath = "Assets/Resources/Bombs/SearchBomb.prefab";
+    private const string CherryBombPrefabPath = "Assets/Resources/Bombs/CherryBomb.prefab";
     private const string MagnetBombPrefabPath = "Assets/Prefabs/Bombs/MagnetBomb.prefab";
     private const string RevengeBombPrefabPath = "Assets/Prefabs/Bombs/MadBomberBomb.prefab";
     private const string ExplosionPrefabPath = "Assets/Resources/Explosions/BombExplosion.prefab";
@@ -39,6 +40,7 @@ public static class ItemSheetPrefabAuthoring
         new("Assets/Resources/Items/Heart.prefab", "Heart", "Heart", 33, 1),
         new("Assets/Resources/Items/InvincibleSuit.prefab", "InvincibleSuit", "InvincibleSuit", 36, 1),
         new("Assets/Resources/Items/SearchBomb.prefab", "SearchBomb", "SearchBomb", 32, 2),
+        new("Assets/Resources/Items/CherryBomb.prefab", "CherryBomb", "CherryBomb", 41, 6),
         new("Assets/Resources/Items/MagnetBomb.prefab", "MagnetBomb", "MagnetBomb", 38, 2),
         new("Assets/Resources/Items/PierceBomb.prefab", "PierceBomb", "PierceBomb", 38, 1),
         new("Assets/Resources/Items/PowerBomb.prefab", "PowerBomb", "PowerBomb", 40, 1),
@@ -66,6 +68,7 @@ public static class ItemSheetPrefabAuthoring
         prefabsChanged |= ApplyMagnetBombSpritesIfNeeded();
         prefabsChanged |= ApplySearchBombSpritesIfNeeded(SearchBombPrefabPath);
         prefabsChanged |= ApplySearchBombSpritesIfNeeded(SearchBombResourcesPrefabPath);
+        prefabsChanged |= ApplyCherryBombSpritesIfNeeded();
         prefabsChanged |= ApplyRevengeBombSpritesIfNeeded();
         foreach (ItemIconDefinition item in ItemIcons)
         {
@@ -285,6 +288,31 @@ public static class ItemSheetPrefabAuthoring
         }
 
         Debug.Log("[ItemSheetPrefabAuthoring] PierceBomb.prefab now uses Itens.png cells (20,1), (19,1), (20,1), (21,1).");
+    }
+
+    private static bool ApplyCherryBombSpritesIfNeeded()
+    {
+        if (IsAnimatedSpritePrefabConfigured(CherryBombPrefabPath, false, "CherryBombMedium", "CherryBombLarge", "CherryBombMedium", "CherryBombSmall"))
+            return false;
+
+        GameObject prefabRoot = PrefabUtility.LoadPrefabContents(CherryBombPrefabPath);
+        try
+        {
+            var frames = new[] { "Medium", "Large", "Medium", "Small" }.Select(size => LoadSprite("CherryBomb" + size)).ToArray();
+            if (frames.Any(frame => frame == null))
+                throw new InvalidOperationException("Cherry bomb sprite cells could not be loaded from Itens.png.");
+            var renderer = prefabRoot.GetComponent<AnimatedSpriteRenderer>();
+            renderer.idleSprite = prefabRoot.GetComponent<SpriteRenderer>().sprite = frames[0];
+            renderer.animationSprite = frames;
+            renderer.idle = false;
+            renderer.loop = true;
+            PrefabUtility.SaveAsPrefabAsset(prefabRoot, CherryBombPrefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(prefabRoot);
+        }
+        return true;
     }
 
     private static bool ApplyRubberBombSpritesIfNeeded()
@@ -810,7 +838,23 @@ public static class ItemSheetPrefabAuthoring
             CreateSpriteRect("PierceExplosionEndWeak", 9, 16, existingSpriteRects),
             CreateSpriteRect("PierceExplosionEndMedium", 9, 11, existingSpriteRects),
             CreateSpriteRect("PierceExplosionEndStrong", 9, 6, existingSpriteRects),
-            CreateSpriteRect("PierceExplosionEndMaximum", 9, 1, existingSpriteRects)
+            CreateSpriteRect("PierceExplosionEndMaximum", 9, 1, existingSpriteRects),
+            CreateSpriteRect("CherryBombLarge", 19, 3, existingSpriteRects),
+            CreateSpriteRect("CherryBombMedium", 20, 3, existingSpriteRects),
+            CreateSpriteRect("CherryBombSmall", 21, 3, existingSpriteRects),
+            CreateSpriteRect("CherryBombIcon", 41, 6, existingSpriteRects, ItemIconSize),
+            CreateSpriteRect("CherryExplosionStartWeak", 14, 17, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionStartMedium", 14, 12, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionStartStrong", 14, 7, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionStartMaximum", 14, 2, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionMiddleWeak", 15, 17, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionMiddleMedium", 15, 12, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionMiddleStrong", 15, 7, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionMiddleMaximum", 15, 2, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionEndWeak", 15, 16, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionEndMedium", 15, 11, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionEndStrong", 15, 6, existingSpriteRects),
+            CreateSpriteRect("CherryExplosionEndMaximum", 15, 1, existingSpriteRects)
         };
 
         dataProvider.SetSpriteRects(spriteRects);

@@ -349,7 +349,11 @@ namespace Assets.Scripts.Netcode
             coopMergedCatalog.contentHash = string.Join("+", parts.ConvertAll(part => part.contentHash));
             coopMergedCatalog.resourceSoundPaths = catalog.resourceSoundPaths;
             coopMergedCatalog.sprites = Join(part => part.sprites);
-            coopMergedCatalog.tiles = Join(part => part.tiles);
+            // The fire of the powder trail is made of tiles that every peer builds for itself.
+            var fire = new List<UnityEngine.Tilemaps.TileBase>();
+            foreach (var trail in FindObjectsByType<BattleMode3PowderTrailController>(FindObjectsInactive.Include))
+                if (trail.gameObject.scene.name == scene) fire.AddRange(trail.ExplosionTiles());
+            coopMergedCatalog.tiles = Join(part => part.tiles, fire.ToArray());
             coopMergedCatalog.materials = Join(part => part.materials);
             coopMergedCatalog.sounds = Join(part => part.sounds, EndlessRun.Active ? new List<AudioClip>(EndlessRun.Clips()).ToArray() : new[] { song != null ? song.intro : null, song != null ? song.loop : null });
             return coopMergedCatalog;
@@ -944,6 +948,13 @@ namespace Assets.Scripts.Netcode
         void ApplyBattleFeedback(BattleFeedback message)
         {
             if (NetworkServer.active || !NetSync.IsOnline || message.scene != SceneManager.GetActiveScene().name) return;
+            // In a co-op stage the pictures, the tiles and the sounds of the machines come from the server.
+            // The machines of this peer are switched off, and waking them up here would leave a second, frozen copy.
+            if (IsCoopStage && message.kind is < 2 or > 5)
+            {
+                PresentCoopView(message);
+                return;
+            }
             if (message.kind == StageHazards.Feedback)
             {
                 if (GameManager.Instance && GameManager.Instance.Hazards)
@@ -1000,6 +1011,33 @@ namespace Assets.Scripts.Netcode
                 case 5: item.DestroyFromMovingBombImpact(); break;
                 // Item motion uses approved revisioned segments, never client terrain decisions.
             }
+        }
+
+        // What belongs to the screen of each peer and not to the arena.
+        void PresentCoopView(BattleFeedback message)
+        {
+            if (message.kind == StageHazards.Feedback && (StageHazards.Act)message.steps == StageHazards.Act.Quake) StartCoroutine(ShakeCoopView(StageHazards.QuakeWarning));
+            else if (message.kind == BattleMode18BoilerController.Warning && UnityEngine.Object.FindAnyObjectByType<BattleMode18BoilerController>() is { } boiler && boiler) boiler.Alarm();
+        }
+
+        System.Collections.IEnumerator ShakeCoopView(float seconds)
+        {
+            Vector3 shift = default;
+            var view = Camera.main ? Camera.main.transform : null;
+            for (float left = seconds; view && left > 0f; left -= Time.deltaTime)
+            {
+                view.position -= shift;
+                shift = new Vector3(((int)(left * 20f) & 1) == 0 ? 0.0625f : -0.0625f, 0f, 0f);
+                view.position += shift;
+                yield return null;
+            }
+            if (view) view.position -= shift;
+        }
+
+        // A machine of an arena that plays its own sounds on every peer in Battle Mode. In a co-op stage only the server has it running.
+        public static void CoopMachineSound(AudioClip clip, float volume = 1f)
+        {
+            if (IsCoopStage) CoopPlaySound(clip, volume);
         }
 
         AudioSource remoteExplosionAudio;

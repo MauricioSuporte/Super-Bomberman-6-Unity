@@ -8,9 +8,11 @@ namespace Assets.Scripts.Netcode
     // The room plays the run, and the machine of its owner keeps the moment. Empty data means that there is nothing to keep.
     public struct RogueRunKept : NetworkMessage { public byte[] data; public bool endless; }
     public struct RogueRunWanted : NetworkMessage { public bool endless; }
-    // Shown to everybody in the menu of the mode: go on with the kept run, or begin a new one? In the endless mode the room is the round.
-    public struct RogueRunAsked : NetworkMessage { public bool open, endless; public int room, stop; public float seconds; }
-    public struct RogueRunAnswer : NetworkMessage { public bool goOn; }
+    // The menu of the mode is open for the whole room until its owner starts. Kept: there is a run to go on with. In the endless mode the room is the round.
+    public struct RogueRunAsked : NetworkMessage { public bool open, endless, kept; public int room, stop; public float seconds; }
+    // The upgrades are the ones that the owner has at this moment, because the workshop is open too.
+    public struct RogueRunAnswer : NetworkMessage { public bool goOn, easy; public string upgrades; }
+    public struct RogueFaceWanted : NetworkMessage { public byte character, skin; }
 
     public partial class BombermanNetworkManager
     {
@@ -19,7 +21,8 @@ namespace Assets.Scripts.Netcode
         public static RogueRunAsked RogueAsked { get; private set; }
         RogueSnapshot offeredRun;
         bool rogueOffered;
-        bool? rogueAnswer;
+        RogueRunAnswer? rogueAnswer;
+        bool rogueLobby; // Nobody chooses characters for the endless mode before its menu is done.
 
         void InitializeRogueSaveServer()
         {
@@ -31,7 +34,12 @@ namespace Assets.Scripts.Netcode
             });
             NetworkServer.RegisterHandler<RogueRunAnswer>((connection, message) =>
             {
-                if (IsRoomOwner(connection) && RogueAsked.open) rogueAnswer = message.goOn;
+                if (IsRoomOwner(connection) && RogueAsked.open) rogueAnswer = message;
+            });
+            NetworkServer.RegisterHandler<RogueFaceWanted>((connection, message) =>
+            {
+                if (RogueAsked is { open: true, endless: false } && playerIdByConnection.TryGetValue(connection.connectionId, out int id) && Array.IndexOf(RoomPlayers, id) >= 0)
+                    ServerWear(id, (BomberCharacter)message.character, (BomberSkin)message.skin);
             });
         }
 
@@ -53,12 +61,28 @@ namespace Assets.Scripts.Netcode
                 if (peer != null && peer.isAuthenticated && manager.IsRoomOwner(peer)) peer.Send(new RogueRunKept { data = data, endless = endless });
         }
 
-        // Asks the owner for a kept run of a group of this size and lets them choose. Null means a new run.
-        internal static IEnumerator ServerOfferRogueRun(System.Collections.Generic.List<int> players, Action<RogueSnapshot> decided, bool endless = false)
+        // Two players never look the same. The next free colour takes the place of one that is worn.
+        void ServerWear(int id, BomberCharacter character, BomberSkin skin)
+        {
+            if (!BomberSkinResourceCatalog.IsAvailableCharacter(character) || !CanChooseCharacter(id, character)) (character, skin) = (BomberCharacter.Bomberman, (BomberSkin)id);
+            skin = BomberSkinResourceCatalog.NormalizeGeneratedSkin(character, skin);
+            bool Worn() => Array.Exists(RoomPlayers, other => other != id && PlayerPersistentStats.Get(other).Character == character && PlayerPersistentStats.Get(other).Skin == skin);
+            for (int i = 0; i < RoomPlayers.Length && Worn(); i++) skin = (BomberSkin)StageBoss.NextSkin((int)character, (int)skin, 1);
+            var saved = PlayerPersistentStats.Get(id);
+            (saved.Character, saved.Skin) = (character, skin);
+            PlayerPersistentStats.SaveSelectedSkin(id);
+            nextRoomBroadcast = 0;
+        }
+
+        // Opens the menu of the mode for the whole room, with the kept run of a group of this size, and waits for the owner. Null means a new run.
+        internal static IEnumerator ServerOpenRogueLobby(System.Collections.Generic.List<int> players, Action<RogueSnapshot, bool> decided, bool endless = false)
         {
             RogueSnapshot found = null;
+            bool easy = false;
             if (NetworkServer.active && singleton is BombermanNetworkManager manager)
             {
+                manager.rogueLobby = true;
+                if (!endless) foreach (int id in players) manager.ServerWear(id, PlayerPersistentStats.Get(id).Character, PlayerPersistentStats.Get(id).Skin);
                 manager.rogueOffered = false;
                 manager.offeredRun = null;
                 manager.rogueAnswer = null;
@@ -67,25 +91,28 @@ namespace Assets.Scripts.Netcode
                 for (float left = RogueOfferSeconds; left > 0f && !manager.rogueOffered; left -= Time.unscaledDeltaTime) yield return null;
                 manager.rogueOffered = true; // Too late counts as nothing.
                 var run = manager.offeredRun;
-                if (RogueSave.Seat(run, players))
+                if (!RogueSave.Seat(run, players)) run = null;
+                // Who enters the menu late has to see it too.
+                for (float again = 0f; manager.rogueAnswer == null; again -= Time.unscaledDeltaTime)
                 {
-                    // Who enters the menu late has to see the question too.
-                    for (float again = 0f; manager.rogueAnswer == null; again -= Time.unscaledDeltaTime)
+                    if (again <= 0f)
                     {
-                        if (again <= 0f)
-                        {
-                            Ask(endless ? new RogueRunAsked { open = true, endless = true, room = run.endless.round, seconds = run.endless.seconds }
-                                : new RogueRunAsked { open = true, room = run.state.room, stop = run.state.stop, seconds = run.state.seconds });
-                            again = 1f;
-                        }
-                        yield return null;
+                        Ask(run == null ? new RogueRunAsked { open = true, endless = endless }
+                            : endless ? new RogueRunAsked { open = true, endless = true, kept = true, room = run.endless.round, seconds = run.endless.seconds }
+                            : new RogueRunAsked { open = true, kept = true, room = run.state.room, stop = run.state.stop, seconds = run.state.seconds });
+                        again = 1f;
                     }
-                    if (manager.rogueAnswer == true) found = run;
-                    Ask(default);
+                    yield return null;
                 }
+                var answer = manager.rogueAnswer.Value;
+                if (answer.goOn) found = run;
+                easy = answer.easy;
+                if (!endless) RogueRun.Lend(answer.upgrades);
+                Ask(default);
                 manager.offeredRun = null;
+                manager.rogueLobby = false;
             }
-            decided(found);
+            decided(found, easy);
         }
 
         static void Ask(RogueRunAsked question)

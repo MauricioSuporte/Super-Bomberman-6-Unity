@@ -883,6 +883,8 @@ Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-20
 
 28/12/2026, quarta rodada: protocolo 99. As mesmas mensagens dizem de que modo é a partida (`endless`), e o modo infinito também guarda e continua. Servidor dedicado e dois clientes Windows na mesma máquina: 11 rodadas do infinito e 13 salas do Roguelike, com saída no meio da luta, pergunta ao dono e volta ao mesmo momento. EditMode 1347/1347. Sem execução: Android, PortMaster, Linux, macOS, WAN e três ou quatro clientes.
 
+28/12/2026, quinta rodada: protocolo 100. Salão do modo na sala online, quem cai espera o chefe do mundo, seta sobre o próprio jogador e mecanismos da arena só do servidor nas salas cooperativas. Servidor dedicado e dois clientes Windows na mesma máquina: 7 salas do Roguelike, 10 rodadas do infinito e uma volta pelos mecanismos com fotos. Sem execução: Android, PortMaster, Linux, macOS, WAN e três ou quatro clientes.
+
 28/12/2026, segunda rodada: reviver com animação de morte provado com servidor dedicado e dois clientes; busca da Search bomb e elite Mageko provados só offline.
 
 | Cenário | Evidência | Estado |
@@ -928,3 +930,17 @@ Detalhes: [evidencias/modo-infinito-2026-12-27.md](evidencias/modo-infinito-2026
 | --- | --- | --- |
 | Só a destruição do núcleo por 0,5 s, depois os minis com 0,5 s de proteção | Compilação e conferência dos prefabs | Pendente em Play Mode |
 | O mesmo online (servidor decide, clientes veem as cópias) | Sem execução, testes dispensados pelo usuário | Pendente |
+
+## Bomba Cereja: fogo azul mais longo e sons próprios (28/12/2026)
+
+O servidor decide bomba, duração (1,75x) e dano. O cliente recebe `cherry` no RPC do fogo (protocolo 100) e o som pelo catálogo ou pelo nome do recurso.
+Checagem online: `Tools/RoomDirectory/smoke_cherry.py` (servidor, dois clientes, sprite da bomba, tempo do fogo e sons ouvidos).
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Quantidade de itens e desvantagem do Battle Mode, bomba e fogo azul na batalha | Offline, Play Mode: 0,87 s contra 0,50 s da comum | Atendido |
+| Dez sons, um por nível do fogo | Compilação e medidas dos arquivos | Pendente em Play Mode |
+| Testes EditMode da Bomba Cereja | Escritos, sem resultado | Pendente |
+| Servidor e dois clientes | Checagem escrita, sem execução | Pendente |
+| Três ou quatro clientes, R36H, Android em aparelho e WAN | Sem execução | Pendente |
+| Bomba Cereja no Roguelike (níveis e fusões), no Modo Infinito, soma nos cartões e prêmio longe do jogador | Compilação e conferência dos desenhos; `RoguePlayCheck` modo `sums` escrito, sem execução | Pendente offline e online |

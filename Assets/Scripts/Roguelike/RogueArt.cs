@@ -9,7 +9,7 @@ public static class RogueArt
     {
         Renew = 69, Portal = 70, Boss = 74, Lock = 75, Spark = 76, Damage = 77, Unknown = 78, Chest = 79,
         Fill = 80, Frame = 81, Warning = 82, Frost = 84, Bubble = 85, Arrow = 86, Curse = 87, Plate = 88, Star = 89,
-        Coin = 100, Coins = 104, Purse = 105, ArrowRight = 106, ArrowLeft = 107, Shop = 108, SmallCoin = 109, Digit = 110, BareSkill = 120, BareSpecial = 126, BareEgg = 127, AnyItem = 128, SmallPowder = 129,
+        Coin = 100, Coins = 104, Purse = 105, ArrowRight = 106, ArrowLeft = 107, Shop = 108, SmallCoin = 109, Digit = 110, CherryBomb = 179, BareSkill = 120, BareSpecial = 126, BareEgg = 127, AnyItem = 128, SmallPowder = 129,
         Rarity = 130, FirstBare = 133, Skull = 139, FirstBomb = 90, Elite = 96, Check = 97, Book = 98, Hammer = 99
     }
 
@@ -26,26 +26,47 @@ public static class RogueArt
         return index >= 0 && index < sheet.Length ? sheet[index] : null;
     }
 
-    static Sprite ring;
+    static Sprite mystery;
 
-    // The empty place of a bomb.
-    public static Sprite Ring()
+    // The empty place of a special bomb: one that nobody knows yet.
+    static readonly string[] mysteryRows =
     {
-        if (ring) return ring;
-        const int Size = 12;
-        var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
-        for (int y = 0; y < Size; y++)
-        for (int x = 0; x < Size; x++)
-        {
-            float far = new Vector2(x - (Size - 1) * 0.5f, y - (Size - 1) * 0.5f).magnitude;
-            texture.SetPixel(x, y, far > 6f ? Color.clear : far > 4.9f ? new Color32(200, 196, 224, 255) : new Color32(16, 12, 28, 200));
-        }
+        "..........fs....",
+        ".........k.sf...",
+        "........kk......",
+        ".....kkkggkk....",
+        "...kkbbbbggbkk..",
+        "..kbblbbbbbbbbk.",
+        "..kblyyyyyybbbk.",
+        ".kbbyyybbyyybbbk",
+        ".kbbyybbbbyybbbk",
+        ".kbbbbbbbyyybbbk",
+        ".kbbbbbyyybbbbbk",
+        ".kbbbbbyybbbbbbk",
+        "..kbbbbbbbbbbbk.",
+        "..kbbbbyybbbbbk.",
+        "...kkbbyybbbkk..",
+        ".....kkkkkkk....",
+    };
+
+    public static Sprite Mystery()
+    {
+        if (mystery) return mystery;
+        int size = mysteryRows.Length;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+            texture.SetPixel(x, size - 1 - y, mysteryRows[y][x] switch
+            {
+                'k' => new Color32(16, 12, 28, 255), 'b' => new Color32(74, 72, 104, 255), 'l' => new Color32(150, 148, 188, 255), 'g' => new Color32(112, 110, 146, 255),
+                'y' => new Color32(255, 216, 106, 255), 'f' => new Color32(255, 120, 40, 255), 's' => new Color32(255, 232, 140, 255), _ => new Color32(0, 0, 0, 0)
+            });
         texture.Apply();
-        return ring = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), Vector2.one * 0.5f, 16f);
+        return mystery = Sprite.Create(texture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, 16f);
     }
 
     public static Sprite Get(Mark mark, int frame = 0) => Cell((int)mark + frame);
-    public static Sprite Bomb(RogueBombs.Kind kind) => kind == RogueBombs.Kind.None ? Cell(0) : Cell((int)Mark.FirstBomb + (int)kind - 1);
+    public static Sprite Bomb(RogueBombs.Kind kind) => kind == RogueBombs.Kind.None ? Cell(0) : kind == RogueBombs.Kind.Cherry ? Get(Mark.CherryBomb) : Cell((int)Mark.FirstBomb + (int)kind - 1);
 
     // The icons of the items of the game keep their place: column and row of the original sheet.
     public static Sprite Icon(string place)

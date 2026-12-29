@@ -17,7 +17,8 @@ public sealed class EndlessState
     public float seconds;
     public string room = "", boss = "";
     public List<string> recent = new();
-    public List<int> players = new();
+    public List<int> players = new(), fallen = new(); // The second ones sit this round out.
+    public bool easy; // Who falls comes back in the next round, and not only after a rival.
     public EndlessPhase Phase => (EndlessPhase)phase;
 }
 
@@ -27,6 +28,7 @@ public sealed class EndlessRecord
 {
     public int solo, team, runs, kills; // Rounds that were cleared, alone and with friends.
     public float soloTime, teamTime;
+    public bool easy; // The last choice for a group.
     public List<EndlessCounted> counted = new(); // The last games. One that goes on is still the same game.
     public int Best(bool together) => together ? team : solo;
 }
@@ -96,12 +98,12 @@ public static class EndlessRun
 
     internal static int CheckSeed; // The checks play a known game.
 
-    public static void Begin(IReadOnlyList<int> players, int seed = 0, int round = 0)
+    public static void Begin(IReadOnlyList<int> players, int seed = 0, int round = 0, bool easy = false)
     {
         if (seed == 0) (seed, CheckSeed) = (CheckSeed, 0);
         Gather(players);
         RogueSave.Drop(true); // One game at a time.
-        State = new EndlessState { seed = seed != 0 ? seed : UnityEngine.Random.Range(1, int.MaxValue), round = round, song = State.song, players = new List<int>(players) };
+        State = new EndlessState { seed = seed != 0 ? seed : UnityEngine.Random.Range(1, int.MaxValue), round = round, song = State.song, players = new List<int>(players), easy = easy };
         Active = true;
         ResetCount();
         Listen();
@@ -115,6 +117,7 @@ public static class EndlessRun
         Gather(players);
         State = moment.endless;
         State.leaving = false;
+        State.fallen ??= new List<int>();
         State.revision++;
         Active = true;
         ResetCount();
@@ -215,8 +218,7 @@ public static class EndlessRun
 
     static void NextRound()
     {
-        // Who fell gets up in the next round.
-        foreach (int id in State.players) PlayerPersistentStats.Get(id).Life = Mathf.Max(1, PlayerPersistentStats.Get(id).Life);
+        State.fallen = QuickDirector.WhoStaysOut(State.players, State.easy || IsBoss);
         State.round++;
         Open();
         Load();
@@ -278,7 +280,7 @@ public static class EndlessRun
         var ids = new List<int>(State.players);
         Count();
         PlayerPersistentStats.RollbackStage();
-        Begin(ids);
+        Begin(ids, easy: State.easy);
         Load();
     }
 

@@ -60,9 +60,9 @@ public class AbilitySystem : MonoBehaviour
         else if (id == PowerGloveAbility.AbilityId && IsEnabled(LineBombAbility.AbilityId))
             Disable(LineBombAbility.AbilityId);
 
-        if (id == SearchBombAbility.AbilityId)
+        if (id == SearchBombAbility.AbilityId || id == CherryBombAbility.AbilityId)
         {
-            string[] bombTypes = { SearchBombAbility.AbilityId, MagnetBombAbility.AbilityId,
+            string[] bombTypes = { SearchBombAbility.AbilityId, CherryBombAbility.AbilityId, MagnetBombAbility.AbilityId,
                 PierceBombAbility.AbilityId, ControlBombAbility.AbilityId,
                 PowerBombAbility.AbilityId, RubberBombAbility.AbilityId };
             foreach (string bombType in bombTypes)
@@ -73,7 +73,10 @@ public class AbilitySystem : MonoBehaviour
         else if (id == MagnetBombAbility.AbilityId || id == PierceBombAbility.AbilityId ||
                  id == ControlBombAbility.AbilityId || id == PowerBombAbility.AbilityId ||
                  id == RubberBombAbility.AbilityId)
+        {
             Disable(SearchBombAbility.AbilityId);
+            Disable(CherryBombAbility.AbilityId);
+        }
 
         bool wasEnabled = ability.IsEnabled;
         ability.Enable();

@@ -137,6 +137,21 @@ Sem medição online: som da troca de portas, elite faraó e textos da loja. O s
 
 O que não volta exato ao continuar: o ataque em andamento de um inimigo recomeça, os relógios dos mecanismos da arena e o fogo já aceso não são guardados. A partida online fica na máquina do dono da sala e pede o mesmo número de jogadores.
 
+## Ajustes de 28/12/2026, quinta rodada
+
+Protocolo 100: a sala abre o salão do modo para todos (`RogueRunAsked.kept`, `RogueRunAnswer` com dificuldade e oficina, `RogueFaceWanted`), estado com quem caiu (`fallen`).
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Offline | `-rogueMode bombs`: níveis das bombas, quicadas normais, chute da fundida deixa bombas novas, acionada só fica avermelhada; `slots`: interrogações | Atendido |
+| Online | Servidor dedicado e dois clientes desenhados, 7 salas: salão, continuar, nova partida, visual repetido trocado, jogador 1 fora das salas 3 a 6 e de volta depois do chefe, seta só no próprio jogador, tratores sem parada nem salto | Atendido em loopback |
+| Online | Modo infinito, 10 rodadas, salão e seleção de personagens | Atendido em loopback |
+| Online | `smoke_online.py --mode Endless --gimmicks`: trilha de pólvora acesa, vulcão com três sons, bloco no buraco, foguete e pinguim, com fotos dos clientes | Atendido em loopback |
+
+Causa dos mecanismos quebrados: o cliente recebia o desenho do servidor e também acordava a própria cópia, desligada, que ficava parada na tela.
+
+Sem execução nesta rodada: inimigo contra jogador sobre a bomba com atraso real de rede (a regra tem teste automático), caldeira e terremoto no online, WAN, Android, PortMaster, Linux e macOS.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

@@ -54,7 +54,7 @@ public sealed class CoopSceneCatalogBuilder : IPreprocessBuildWithReport
 
     // Every look and gimmick a drawn stage may use. Its enemies and songs come apart.
     static string[] CreatorParts() => AssetDatabase.FindAssets("", new[] { Creator + "Themes", Creator + "Frames", Creator + "Mechanics", "Assets/Resources/Roguelike" })
-        .Select(AssetDatabase.GUIDToAssetPath).Append(Creator + "Gimmick Art.asset").Distinct().ToArray();
+        .Select(AssetDatabase.GUIDToAssetPath).Append(Creator + "Gimmick Art.asset").Append("Assets/Resources/StageAssets/Worm.png").Append("Assets/Sounds/Enemy Dies.mp3").Distinct().ToArray();
 
     static void Write(string path, string[] dependencies, string[] soundPaths)
     {

@@ -226,6 +226,7 @@ namespace Assets.Scripts.Explosions
             if (preIgniteClip != null)
             {
                 ResolveSfxSourceIfNeeded();
+                if (arena) Assets.Scripts.Netcode.BombermanNetworkManager.CoopMachineSound(preIgniteClip, Mathf.Clamp01(preIgniteVolume));
                 if (arena && sfxSource != null)
                     sfxSource.PlayOneShot(preIgniteClip, GameAudioSettings.ApplySfxVolume(Mathf.Clamp01(preIgniteVolume)));
                 else if (sfxSource != null)
@@ -235,6 +236,8 @@ namespace Assets.Scripts.Explosions
             StartSteamForBoiler();
             StartScreenRedFlash();
         }
+
+        internal void Flash() => StartScreenRedFlash();
 
         private void StartScreenRedFlash()
         {

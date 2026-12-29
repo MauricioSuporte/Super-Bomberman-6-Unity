@@ -2,27 +2,30 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The six special bombs, their three levels and what happens when two of them become one.
+// The seven special bombs, their three levels and what happens when two of them become one.
 public static class RogueBombs
 {
-    public enum Kind { None, Power, Pierce, Control, Rubber, Magnet, Search }
+    public enum Kind { None, Power, Pierce, Control, Rubber, Magnet, Search, Cherry }
     public const int MaxLevel = 3, MaxKinds = 2;
-    public static readonly Kind[] All = { Kind.Power, Kind.Pierce, Kind.Control, Kind.Rubber, Kind.Magnet, Kind.Search };
+    public static readonly Kind[] All = { Kind.Power, Kind.Pierce, Kind.Control, Kind.Rubber, Kind.Magnet, Kind.Search, Kind.Cherry };
 
     static T Step<T>(int level, T one, T two, T three) => level <= 1 ? one : level == 2 ? two : three;
     public static int PowerReach(int level) => Step(level, 5, 10, 15);
     public static int PierceBlocks(int level) => Step(level, 1, 2, 3);
     public static float ControlDelay(int level) => Step(level, 1f, 0.75f, 0.5f);
-    public static int RubberBounces(int level) => Step(level, 1, 2, 3);
+    // The part of its explosion that every bounce takes from an enemy.
+    public static float RubberShare(int level) => Step(level, 0.5f, 0.75f, 1f);
     public static int MagnetReach(int level) => Step(level, 3, 5, 8);
     public static int SearchReach(int level) => Step(level, 2, 3, 4);
+    // How long the fire of a cherry bomb stays. The usual one is out after half a second.
+    public static float CherrySeconds(int level) => Step(level, 0.9f, 1.2f, 1.5f);
     // The part of its usual speed at which a search bomb hunts. Only a fused one is as fast as in the other modes.
     // In tiles per second. The prefab moves at ten and the bomb takes 0.3 of it.
     public const float SearchFullSpeed = 3f;
     public static float SearchTiles(int level, bool fused) => SearchFullSpeed * SearchSpeed(level, fused);
     public static float SearchSpeed(int level, bool fused) => fused ? 1f : Step(level, 0.25f, 0.5f, 0.75f);
     // These work for every bomb of the player, as in the other modes. The others are one bomb at a time.
-    public static bool FillsAll(Kind kind) => kind is Kind.Pierce or Kind.Control or Kind.Rubber;
+    public static bool FillsAll(Kind kind) => kind is Kind.Pierce or Kind.Control or Kind.Rubber or Kind.Cherry;
 
     // The powers of one bomb on the ground.
     public sealed class Charge
@@ -67,10 +70,6 @@ public static class RogueBombs
         }
         return charge;
     }
-
-    // How often a punched rubber bomb jumps on. A fused one jumps as in the other modes.
-    public static int Bounces(int player, uint seed) => RogueRun.Active && RogueRun.Player(player) is { } build && build.Bomb(Kind.Rubber) is { } owned && !build.fused
-        ? RubberBounces(owned.level) : RubberBombBounceSequence.MinimumBounces(seed);
 
     // What a bomb reward offers to this player.
     public static bool Wants(RoguePlayer build, Kind kind)
@@ -120,6 +119,19 @@ public static class RogueBombs
     public static bool Complete(RoguePlayer build, RogueTally tally) =>
         build.bombs.Count == MaxKinds && Weakest(build) == null && Evolve(build, tally);
 
+    // The sum that the cards show: the two bombs of this player, counting one that lies in front of them.
+    // A place without a bomb is None. The result is only known to who has fused this pair before.
+    public static (Kind one, Kind two, bool known) Sum(RoguePlayer build, Kind offered, Predicate<string> found)
+    {
+        if (build == null || build.fused) return default;
+        var kinds = new List<Kind>();
+        foreach (var owned in build.bombs) kinds.Add((Kind)owned.kind);
+        if (offered != Kind.None && kinds.Count < MaxKinds && !kinds.Contains(offered)) kinds.Add(offered);
+        if (kinds.Count == 0) return default;
+        var two = kinds.Count > 1 ? kinds[1] : Kind.None;
+        return (kinds[0], two, two != Kind.None && found("fusion/" + FusedRow(kinds[0], two)));
+    }
+
     // ----- Art -----
 
     static readonly Dictionary<int, Sprite[]> looks = new();
@@ -132,13 +144,16 @@ public static class RogueBombs
         return sprite;
     }
 
-    // The rows of the sheet follow the order of All, taken two by two.
+    // The rows of the sheet: the first six kinds two by two, and below them every later kind with the ones before it.
+    // The collection of a player keeps these numbers, so they never change.
+    const int FirstKinds = 6;
     public static int FusedRow(Kind a, Kind b)
     {
         int one = Array.IndexOf(All, a), two = Array.IndexOf(All, b), row = 0;
         if (one > two) (one, two) = (two, one);
-        for (int i = 0; i < All.Length; i++)
-        for (int j = i + 1; j < All.Length; j++, row++)
+        if (two >= FirstKinds) return two * (two - 1) / 2 + one;
+        for (int i = 0; i < FirstKinds; i++)
+        for (int j = i + 1; j < FirstKinds; j++, row++)
             if (i == one && j == two) return row;
         return 0;
     }
@@ -172,6 +187,8 @@ public static class RogueBombs
 
     static Sprite[] arming;
     public const int ArmingLook = 64, FusedLook = 128;
+    // The light red of the tank that has just fired.
+    public static readonly Color Blush = new(2.6f, 0.6f, 0.6f, 1f);
 
     // The control bomb between the button and the blast.
     public static Sprite[] Arming
@@ -187,8 +204,10 @@ public static class RogueBombs
     public static void Dress(Component bomb, int look)
     {
         if (!bomb || !bomb.TryGetComponent<AnimatedSpriteRenderer>(out var animation)) return;
-        bool armed = (look & ArmingLook) != 0;
-        var frames = armed ? Arming : Frames(look);
+        // A fused bomb keeps its own picture while it wakes up, and only blushes.
+        bool fused = (look & FusedLook) != 0, armed = (look & ArmingLook) != 0 && !fused;
+        if (fused && bomb.TryGetComponent<SpriteRenderer>(out var skin)) skin.color = (look & ArmingLook) != 0 ? Blush : Color.white;
+        var frames = armed ? Arming : Frames(look & ~ArmingLook);
         if (frames == null || animation.animationSprite == frames) return;
         animation.idleSprite = frames[0];
         animation.animationSprite = frames;

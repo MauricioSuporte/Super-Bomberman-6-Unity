@@ -425,7 +425,7 @@ public sealed partial class StageEditorController
         if (giant) return;
 
         y += 2f;
-        const int columns = 8;
+        const int columns = 9;
         float cell = width / columns;
         for (int i = 0; i < StageBoss.Items.Length; i++)
         {

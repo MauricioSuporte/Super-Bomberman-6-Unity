@@ -1678,7 +1678,7 @@
    "effects": "regen:1",
    "unlock": "",
    "tier": 1,
-   "boss": true
+   "boss": false
   },
   {
    "id": "nesting",

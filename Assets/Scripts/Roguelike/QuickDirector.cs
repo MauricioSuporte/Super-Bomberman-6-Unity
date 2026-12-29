@@ -27,6 +27,30 @@ public abstract class QuickDirector : MonoBehaviour
     // Where somebody stood in the kept run.
     public static Vector3? PlaceOf(int playerId) => current && current.back?.people.Find(person => person.id == playerId) is { } person ? person.place : null;
 
+    // Who does not take part in the next room. Somebody has to be there, and whoever stays out keeps a life to come back with.
+    public static List<int> WhoStaysOut(List<int> players, bool everybodyRises)
+    {
+        foreach (int id in players) PlayerPersistentStats.Get(id).Life = Mathf.Max(1, PlayerPersistentStats.Get(id).Life);
+        return WhoStaysOut(players, everybodyRises, id => RogueDirector.Body(id) is { } body && body && body.TryGetComponent<MovementController>(out var walk) && (!walk.isDead || walk.Rising));
+    }
+
+    public static List<int> WhoStaysOut(List<int> players, bool everybodyRises, System.Predicate<int> stands)
+    {
+        var down = everybodyRises ? new List<int>() : players.FindAll(id => !stands(id));
+        return down.Count == players.Count ? new List<int>() : down;
+    }
+
+    bool sentAway;
+
+    // The arena brings everybody in. The ones who have fallen leave it before anything happens.
+    protected void SendAway(List<int> fallen)
+    {
+        if (sentAway || game.IntroIsRunning || !BombermanNetworkManager.OnlineCoopPlayersReady) return;
+        sentAway = true;
+        foreach (int id in fallen)
+            if (RogueDirector.Body(id) is { } body && body && body.TryGetComponent<MovementController>(out var walk) && !walk.isDead) walk.RemoveForBattleRevengeSwap();
+    }
+
     protected abstract bool Playing { get; } // Between the first moment of a room and its end.
     protected abstract bool Leaving { get; }
     protected abstract int Revision { get; }

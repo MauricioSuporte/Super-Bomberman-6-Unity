@@ -114,6 +114,7 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
     [SerializeField] private Sprite rubberBombSprite;
     [SerializeField] private Sprite magnetBombSprite;
     [SerializeField] private Sprite searchBombSprite;
+    [SerializeField] private Sprite cherryBombSprite;
 
     [Header("Number Sprites 0-9")]
     [SerializeField] private Sprite[] digitSprites = new Sprite[10];
@@ -381,6 +382,9 @@ public sealed class HudStatIconsInGridLayout : MonoBehaviour
 
         if (state.HasSearchBomb)
             return searchBombSprite;
+
+        if (state.HasCherryBomb)
+            return cherryBombSprite;
 
         if (state.HasMagnetBomb)
             return magnetBombSprite;
