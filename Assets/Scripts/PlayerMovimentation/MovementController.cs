@@ -58,8 +58,6 @@ public partial class MovementController : MonoBehaviour, IKillable
     // How far from the middle of an open lane a turn still works, in tiles. What is left, about a fifth of a tile to
     // each side of the middle of a block, is where the player stays against the block instead of sliding around it.
     const float TurnAssistNear = 0.75f;
-    // Steps the player stays in place while still pressing towards the bomb just kicked, the kick step included.
-    const byte KickHoldSteps = 3;
     // Extra speed used only to finish the lateral alignment while the requested movement keeps its normal speed.
     const float TurnAssistLateralSpeed = 1.75f;
 
@@ -191,7 +189,25 @@ public partial class MovementController : MonoBehaviour, IKillable
     [Header("Bomb Early Kick")]
     [Tooltip("Minimum axis distance from the bomb center before a non-solid bomb can kick or hard-block reentry.")]
     [SerializeField, Range(0.05f, 1f)] private float bombKickMinCenterOffset = 0.625f;
-    public float BombKickMinCenterOffset => bombKickMinCenterOffset;
+    // Whoever can kick does it from the first whole pixel outside of the bomb's tile, instead of walking back into it.
+    const float KickTouchOffset = 0.5625f;
+    public float BombKickMinCenterOffset => CanKickBombs ? KickTouchOffset : bombKickMinCenterOffset;
+
+    bool CanKickBombs
+    {
+        get
+        {
+            if (movementAbilities == null) return false;
+            foreach (var ability in movementAbilities)
+                if (ability is BombKickAbility && ability.IsEnabled) return true;
+            return false;
+        }
+    }
+
+    // How far a kick reaches along its axis. A step that would run into the bomb kicks it at once, so the player
+    // is never cut short in front of it.
+    float kickStep;
+    public float KickReach => Mathf.Max(tileSize * 1.05f, tileSize + kickStep);
 
     private struct BombPlantTraversalState
     {
@@ -260,7 +276,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         public NetworkEnemyForceState enemyForce;
         public bool taggedPass;
         public string passTag;
-        public byte axis, alignAxis, movementCapabilities, kickHold;
+        public byte axis, alignAxis, movementCapabilities;
         public MountedType mount;
         public int animationSpeed;
         public bool hasInput, alignTarget, reentryActive, canPredict, continuousPresentation;
@@ -328,7 +344,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         pendingSingle = pendingSingleTurnDirection, lastMove = lastMoveDirCardinal,
         axis = (byte)currentAxis, alignAxis = (byte)turnAssistTargetAxis,
         alignTarget = hasTurnAssistAlignmentTarget, alignCoordinate = turnAssistAlignmentCoordinate,
-        hasInput = hasInput, accX = accPixelsX, accY = accPixelsY, kickHold = kickHoldSteps,
+        hasInput = hasInput, accX = accPixelsX, accY = accPixelsY,
         reentryActive = bombReentryCenteringActive, reentryStart = bombReentryCenterStart,
         reentryTarget = bombReentryCenterTarget, reentryElapsed = bombReentryCenterElapsed,
         worldSpeed = SnapshotBaseWorldSpeed * SnapshotSpeedMultiplier,
@@ -375,8 +391,6 @@ public partial class MovementController : MonoBehaviour, IKillable
         RestoreConveyorState(state.conveyor);
         RestorePusherState(state.pusher, state.serverTime);
         RestoreEnemyForceState(state.enemyForce, state.serverTime);
-        // A hold that survived its step always points where the player is pressing.
-        kickHoldSteps = state.kickHold; kickHoldDirection = NormalizeCardinal(state.direction);
         // Object references and traversal ownership are authoritative, never replayed.
         _lastAdjKickedBomb = null;
         _ownedBombPlantTraversal.Clear();
@@ -2112,42 +2126,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         InvalidateObstacleProbes();
         bool handled = ability.TryHandleBlockedHit(hit, dir, tileSize, obstacleMask);
         InvalidateObstacleProbes();
-        if (handled && ability is BombKickAbility)
-        {
-            StartKickHold(dir);
-            // The replay of this step must hold too, whichever check found the bomb.
-            if (predictLocally && hit.TryGetComponent<Bomb>(out var kicked) &&
-                TryGetComponent<Assets.Scripts.Netcode.NetworkBombFx>(out var fx))
-                fx.MarkInitialMotorHold(kicked);
-        }
         return handled;
-    }
-
-    private byte kickHoldSteps;
-    private Vector2 kickHoldDirection;
-
-    private void StartKickHold(Vector2 dir)
-    {
-        kickHoldDirection = NormalizeCardinal(dir);
-        kickHoldSteps = KickHoldSteps;
-    }
-
-    // After a kick the player keeps the place for a moment while still pressing towards the bomb. Any other
-    // direction, or releasing the button, ends it at once.
-    private void EndKickHoldOnOtherDirection()
-    {
-        if (kickHoldSteps > 0 && NormalizeCardinal(direction) != kickHoldDirection)
-            kickHoldSteps = 0;
-    }
-
-    private bool TryHoldAfterKick()
-    {
-        if (kickHoldSteps == 0)
-            return false;
-
-        kickHoldSteps--;
-        MovePositionPixelPerfect(QuantizeToPixelGrid(Rigidbody.position));
-        return true;
     }
 
     private int GetObstacleHitCount(Vector2 worldPosition, Vector2 size)
@@ -2262,15 +2241,10 @@ public partial class MovementController : MonoBehaviour, IKillable
         using var performanceSample = BattleModePerformanceMarkers.PlayerFixedUpdate.Auto();
         using var timing = GameplayPerformanceCapture.Measure(GameplayPerformancePhase.PlayerPhysicsStep);
 
-        EndKickHoldOnOtherDirection();
-
         if (UpdateBombReentryCentering())
             return;
 
         if (ShouldSkipFixedUpdate())
-            return;
-
-        if (TryHoldAfterKick())
             return;
 
         if (_lastAdjKickedBomb != null && !IsKickMovingForMotor(_lastAdjKickedBomb))
@@ -2325,12 +2299,10 @@ public partial class MovementController : MonoBehaviour, IKillable
                 $"accX:{accPixelsX:F4} accY:{accPixelsY:F4}");
         }
 
-        if (TryKickAdjacentBombFromCurrentTile(position, direction))
-        {
-            LogCurve($"FixedUpdate TryKickAdjacentBombFromCurrentTile -> hold:{position}");
-            if (!TryHoldAfterKick()) MovePositionPixelPerfect(position);
-            return;
-        }
+        // The bomb leaves at the touch and the player keeps walking in the same step. There is no pause for a kick.
+        kickStep = moveWorld;
+        TryKickAdjacentBombFromCurrentTile(position, direction);
+        kickStep = 0f;
 
         if (ShouldHardBlockForwardFromTileCenter(position))
         {
@@ -3046,6 +3018,11 @@ public partial class MovementController : MonoBehaviour, IKillable
             if (canPassDestructibles && hit.CompareTag("Destructibles"))
                 continue;
 
+            // The bomb just kicked is on its way. With a wall behind the player it would close the corridor and stop them.
+            if (_lastAdjKickedBomb != null && IsKickMovingForMotor(_lastAdjKickedBomb)
+                && hit.transform.IsChildOf(_lastAdjKickedBomb.transform))
+                continue;
+
             if (CanMoveAwayFromSuddenDeathTile(hit, worldPosition))
                 continue;
 
@@ -3270,7 +3247,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                     LogBombEscape(
                         $"ALLOW reentry trigger bomb traversal below kick threshold bomb:{bomb.name} " +
                         $"myPos:{myPos} target:{targetPosition} bombPos:{bombPos} " +
-                        $"minCenterOffset:{bombKickMinCenterOffset:F3}",
+                        $"minCenterOffset:{BombKickMinCenterOffset:F3}",
                         verbose: false);
 
                     continue;
@@ -5002,7 +4979,22 @@ public partial class MovementController : MonoBehaviour, IKillable
         float halfStep = tileSize * 0.5f;
         Vector2 probe = pos + dir * halfStep;
 
-        return IsBlockedAtPosition(probe, dir, true);
+        return IsBlockedAtPosition(probe, dir, true) && !WalksUpToKick(pos, probe, dir);
+    }
+
+    // A bomb that waits for a kick is no wall. The player walks up to it from where they stand, at full speed.
+    private bool WalksUpToKick(Vector2 pos, Vector2 probe, Vector2 dir)
+    {
+        if (!CanKickBombs) return false;
+        foreach (var bomb in Bomb.ActiveBombs)
+        {
+            if (bomb == null || !bomb.CanBeKicked) continue;
+            Vector2 way = bomb.GetLogicalPosition() - pos;
+            float ahead = Vector2.Dot(way, dir), aside = Mathf.Abs(dir.x) > 0.01f ? Mathf.Abs(way.y) : Mathf.Abs(way.x);
+            if (ahead > KickReach && ahead < tileSize * 1.5f && aside <= alignEpsilon)
+                return !IsBlockedAtPositionIgnoringBomb(probe, dir, bomb);
+        }
+        return false;
     }
 
     protected bool IsMoveOpen(Vector2 dir) => !IsMoveBlocked(dir);
@@ -5810,13 +5802,13 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (Mathf.Abs(moveDir.x) > 0.01f)
         {
             float signedOffsetX = delta.x * Mathf.Sign(moveDir.x);
-            return signedOffsetX >= bombKickMinCenterOffset;
+            return signedOffsetX >= BombKickMinCenterOffset;
         }
 
         if (Mathf.Abs(moveDir.y) > 0.01f)
         {
             float signedOffsetY = delta.y * Mathf.Sign(moveDir.y);
-            return signedOffsetY >= bombKickMinCenterOffset;
+            return signedOffsetY >= BombKickMinCenterOffset;
         }
 
         return false;
@@ -5833,13 +5825,13 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (Mathf.Abs(moveDir.x) > 0.01f)
         {
             float signedOffsetX = -delta.x * Mathf.Sign(moveDir.x);
-            return signedOffsetX >= bombKickMinCenterOffset;
+            return signedOffsetX >= BombKickMinCenterOffset;
         }
 
         if (Mathf.Abs(moveDir.y) > 0.01f)
         {
             float signedOffsetY = -delta.y * Mathf.Sign(moveDir.y);
-            return signedOffsetY >= bombKickMinCenterOffset;
+            return signedOffsetY >= BombKickMinCenterOffset;
         }
 
         return false;
@@ -5847,16 +5839,10 @@ public partial class MovementController : MonoBehaviour, IKillable
 
     private bool TryKickAdjacentBombFromCurrentTile(Vector2 position, Vector2 moveDir)
     {
-        // Replay reproduces the one motor hold at the original predicted contact;
-        // it never creates a new prediction, command, sound or gameplay effect.
+        // A replay never creates a new prediction, command, sound or gameplay effect. The bomb kicked in this
+        // step is already the one of RestorePredictedKickReference, so the player walks after it again.
         if (predictLocally && replayingNetworkTick)
-        {
-            if (!TryGetComponent<Assets.Scripts.Netcode.NetworkBombFx>(out var replayFx) ||
-                !TryGetComponent<Assets.Scripts.Netcode.NetworkPlayerInput>(out var replayInput) ||
-                !replayFx.ReplayInitialKick(replayInput.CurrentMovementTick, moveDir)) return false;
-            StartKickHold(moveDir);
-            return true;
-        }
+            return false;
         if (moveDir == Vector2.zero)
         {
             LogBombEscape($"[KickAdj] skip moveDir zero pos:{position}", verbose: true);
@@ -5982,8 +5968,8 @@ public partial class MovementController : MonoBehaviour, IKillable
 
                 if (predictLocally)
                 {
-                    if (ability is BombKickAbility && playerToBombDist <= tileSize * 1.1f &&
-                        signedAxisOffset < 0 && perpendicularOffset <= tileSize * 0.25f)
+                    if (ability is BombKickAbility && signedAxisOffset < 0 && -signedAxisOffset <= KickReach &&
+                        perpendicularOffset <= tileSize * 0.25f)
                     {
                         MotionDiagnosticProbe.KickContact(this, bomb, dir, playerToBombDist);
                         if (HandleBlockedHit(ability, bombCollider, dir))

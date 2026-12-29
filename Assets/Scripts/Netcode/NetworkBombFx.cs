@@ -55,7 +55,7 @@ namespace Assets.Scripts.Netcode
             readonly Queue<uint> ticks = new();
             public readonly uint startTick;
             public readonly Vector2 origin;
-            public bool predictedSoundPlayed, holdPlayer;
+            public bool predictedSoundPlayed;
             public float presentationLead;
             public KickInputHistory(uint tick, Vector2 start) { startTick = tick; origin = start; }
             public void Remember(uint tick, Vector2 position)
@@ -203,23 +203,6 @@ namespace Assets.Scripts.Netcode
                 { latest = pair.Key; latestTick = start; }
             }
             return latest;
-        }
-
-        public void MarkInitialMotorHold(Bomb movingBomb)
-        {
-            if (kickPlayback.TryGetValue(movingBomb, out var playback) && playback.unconfirmed)
-            {
-                playback.history.holdPlayer = true;
-                playback.history.Remember(playback.history.startTick, playback.history.origin);
-            }
-        }
-
-        public bool ReplayInitialKick(uint tick, Vector2 direction)
-        {
-            foreach (var pair in kickPlayback)
-                if (pair.Key != null && pair.Value.history != null && pair.Value.history.holdPlayer && pair.Value.history.startTick == tick &&
-                    Vector2.Dot(pair.Value.motion.end - pair.Value.motion.start, direction) > 0) return true;
-            return false;
         }
 
         public void ReconcilePredictedKicks(uint acknowledgedTick)

@@ -1979,9 +1979,11 @@ O modo infinito segue o mesmo contrato: `EndlessRun.State` viaja em `CoopSession
 
 O menu de debug (L+R) só existe no Editor e em builds com o canal de atualização de homologação. Online, o cliente envia `DebugItemRequest` e o servidor altera apenas o jogador daquela conexão, se o próprio servidor também for de homologação; a resposta `DebugItemView` traz os valores atuais. Offline o jogo para enquanto o menu está aberto; online ele segue e só as teclas de quem abriu deixam de chegar à arena.
 
-## Curvas e parada depois do chute (protocolo 100)
+## Curvas e chute (protocolo 101)
 
 - O assistente de curva vale até 0,75 tile da faixa livre. O resto, 3 pixels para cada lado do meio de um bloco, é a zona em que o jogador fica parado contra ele. Não voltar a ampliar esse alcance para 1 tile: o jogador passa a escorregar do bloco.
 - Com duas direções, `CanCutCorner` começa a curva na mesma distância e com a mesma velocidade lateral de uma direção só. `IsFinishingTurnInto` segura a direção até o alinhamento. As duas consultas não acionam habilidades, para uma bomba depois da quina não ser chutada de longe.
-- Depois de um chute, o motor segura o jogador por 3 passos fixos (contando o do chute) enquanto ele aperta para a bomba. Outra direção ou soltar o botão termina a espera. `NetworkMovementState.kickHold` leva os passos restantes ao dono e `ReplayInitialKick` refaz a espera no replay, também quando o contato foi achado no Update.
+- Um chute não custa nenhum passo ao jogador: `FixedUpdate` chuta e continua o mesmo passo, com a bomba em `_lastAdjKickedBomb` fora da colisão. `KickReach` cobre o passo que bateria na bomba. O replay do contato também anda, pela referência de `RestorePredictedKickReference`; `holdPlayer` e `ReplayInitialKick` não existem mais. Não recolocar uma parada: no PB o boneco não para para chutar.
+- `WalksUpToKick`: parado ou recém-virado perto de uma bomba que pode ser chutada, o jogador anda até ela em vez de tratá-la como parede. `IsSolidAt` também ignora a bomba em chute; com uma parede atrás ela fechava o corredor e zerava a direção.
+- Quem tem o chute alcança uma bomba recém-plantada desde o primeiro pixel fora do tile dela (0,5625 tile). Quem não tem mantém 0,625.
 - Regressões em `MovementCornerEditModeTests.cs`, todas pelo tick usado pelo servidor e pela predição.

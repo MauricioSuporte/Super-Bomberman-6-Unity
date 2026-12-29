@@ -5,7 +5,7 @@ using Mirror;
 using NUnit.Framework;
 using UnityEngine;
 
-// How the player stands against a block, rounds a corner and stays in place after a kick. Every case runs through
+// How the player stands against a block, rounds a corner and walks on after a kick. Every case runs through
 // the tick that the server and the owner's prediction use, which calls the same Update and FixedUpdate as offline.
 public sealed partial class OnlineRoomEditModeTests
 {
@@ -90,46 +90,67 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.LessOrEqual(two, one + 1);
     }
 
+    // In Edit Mode the bomb of these tests only makes its first step. The motor ignores it anyway, because it is on its way.
     [Test]
-    public void MovementKick_PlayerHoldsThePlaceForThreeStepsWhilePressingTowardsTheBomb()
+    public void MovementKick_ThePlayerNeverStopsForIt([Values(0, 3, 5, 6)] int pixelsBefore, [Values(2f, 4f, 6f, 9f)] float speed)
     {
-        using var world = new ProbeWorld(new Vector2(1, 1));
-        world.AddKickableBomb(new Vector2(2, 1));
-        var path = Hold(world, HoldRight, 1);
+        Vector2 start = new(2 - pixelsBefore / 16f, 1);
+        List<Vector2> expected;
+        using (var free = new ProbeWorld(start))
+        {
+            free.movement.speed = speed;
+            expected = Hold(free, HoldRight, 12);
+        }
+        Assert.Greater(expected[^1].x, start.x + 0.4f);
+        using var world = new ProbeWorld(start);
+        world.movement.speed = speed;
+        world.AddKickableBomb(new Vector2(3, 1));
+        var path = Hold(world, HoldRight, 12);
         Assert.IsTrue(world.bomb.IsBeingKicked);
-        // Its coroutine does not run in Edit Mode: take the bomb out of the way as the kick would.
-        world.bomb.transform.position = new Vector3(6, 5); Physics2D.SyncTransforms();
-        path.AddRange(Hold(world, HoldRight, 12).GetRange(1, 12));
-        for (int i = 1; i <= 3; i++) Assert.AreEqual(path[0], path[i], "step " + i);
-        Assert.Greater(path[^1].x, 1.3f, "the hold must end");
+        Assert.AreEqual(expected, path, "a kick costs no step");
     }
 
     [Test]
-    public void MovementKick_AnotherDirectionEndsTheHold()
+    public void MovementKick_AWallBehindDoesNotStopThePlayer()
+    {
+        var path = new List<Vector2>();
+        foreach (bool bomb in new[] { false, true })
+        {
+            using var world = new ProbeWorld(new Vector2(1, 1)); // The border of the arena is at 0.
+            if (bomb) world.AddKickableBomb(new Vector2(2, 1));
+            var steps = Hold(world, HoldRight, 8);
+            if (bomb) Assert.AreEqual(path, steps); else path = steps;
+        }
+    }
+
+    [Test]
+    public void MovementKick_OneTouchFromTheNextTileIsEnough()
     {
         using var world = new ProbeWorld(new Vector2(1, 1));
         world.AddKickableBomb(new Vector2(2, 1));
         Hold(world, HoldRight, 1);
         Assert.IsTrue(world.bomb.IsBeingKicked);
-        Assert.Greater(Hold(world, HoldUp, 2)[^1].y, 1);
-        Assert.AreEqual(0, world.movement.CaptureNetworkMovementState().kickHold);
     }
 
     [Test]
-    public void MovementKick_HoldSurvivesTheSnapshotOfTheOwner()
+    public void MovementKick_TurningBackOutsideOfTheTileOfAFreshBombKicksIt([Values(9, 10, 12, 15)] int pixels)
     {
-        using var world = new ProbeWorld(new Vector2(1, 1));
-        typeof(MovementController).GetMethod("StartKickHold", ProbeFlags).Invoke(world.movement, new object[] { Vector2.right });
-        Hold(world, HoldRight, 1); // the direction of the previous step is not the kick's yet when the hold starts here
-        var state = world.movement.CaptureNetworkMovementState();
-        Assert.AreEqual(2, state.kickHold);
-        using (var writer = NetworkWriterPool.Get())
-        { writer.Write(state); state = new NetworkReader(writer.ToArray()).Read<MovementController.NetworkMovementState>(); }
-        Hold(world, HoldRight, 6);
-        world.movement.RestoreNetworkMovementState(state);
-        var replay = Hold(world, HoldRight, 6);
-        Assert.AreEqual(replay[0], replay[2], "the two steps that were left are held again");
-        Assert.Greater(replay[^1].x, replay[0].x);
+        // A bomb just planted is not solid yet. The player left its tile and turns back.
+        using var world = new ProbeWorld(new Vector2(3 - pixels / 16f, 1));
+        world.AddKickableBomb(new Vector2(3, 1));
+        world.bomb.GetComponent<Collider2D>().isTrigger = true;
+        Hold(world, HoldRight, 1);
+        Assert.IsTrue(world.bomb.IsBeingKicked);
+    }
+
+    [Test]
+    public void MovementKick_InsideOfTheTileOfAFreshBombNothingHappens([Values(0, 4, 7)] int pixels)
+    {
+        using var world = new ProbeWorld(new Vector2(3 - pixels / 16f, 1));
+        world.AddKickableBomb(new Vector2(3, 1));
+        world.bomb.GetComponent<Collider2D>().isTrigger = true;
+        Hold(world, HoldRight, 1);
+        Assert.IsFalse(world.bomb.IsBeingKicked);
     }
 
     sealed partial class ProbeWorld
@@ -147,6 +168,8 @@ public sealed partial class OnlineRoomEditModeTests
             bombBody.bodyType = RigidbodyType2D.Kinematic; bombBody.position = cell;
             typeof(Bomb).GetField("bombCollider", ProbeFlags).SetValue(bomb, shape);
             typeof(Bomb).GetField("rb", ProbeFlags).SetValue(bomb, bombBody);
+            typeof(Bomb).GetField("lastPos", ProbeFlags).SetValue(bomb, cell);
+            Bomb.ActiveBombs.Add(bomb); // Its OnEnable does not run in Edit Mode.
 
             var kick = actor.AddComponent<BombKickAbility>();
             foreach (var behaviour in actor.GetComponents<MonoBehaviour>()) behaviour.enabled = false;

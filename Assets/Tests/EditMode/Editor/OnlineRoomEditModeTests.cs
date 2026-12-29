@@ -3834,16 +3834,8 @@ public sealed partial class OnlineRoomEditModeTests
             Assert.IsTrue((bool)typeof(MovementController).GetMethod("IsKickMovingForMotor", System.Reflection.BindingFlags.NonPublic |
                 System.Reflection.BindingFlags.Instance).Invoke(motor, new object[] { movingBomb }));
             Assert.IsFalse(fx.TryPredictKick(movingBomb, Vector2.right, 1), "Repeated contacts must not restart a prediction.");
-            fx.MarkInitialMotorHold(movingBomb);
-            Assert.IsTrue(fx.ReplayInitialKick(25, Vector2.right));
-            typeof(MovementController).GetField("replayingNetworkTick", ProbeFlags).SetValue(motor, true);
-            Assert.IsTrue((bool)typeof(MovementController).GetMethod("TryKickAdjacentBombFromCurrentTile", ProbeFlags)
-                .Invoke(motor, new object[] { origin + Vector2.left, Vector2.right }));
-            typeof(MovementController).GetField("replayingNetworkTick", ProbeFlags).SetValue(motor, false);
-            Assert.AreEqual(3, typeof(MovementController).GetField("kickHoldSteps", ProbeFlags).GetValue(motor),
-                "Replaying the contact holds the owner for the same steps as the server.");
             fx.PrepareClientMovementTick(25, true, 8);
-            Assert.AreEqual(origin, (Vector2)bombObject.transform.position, "Replay sees the original contact position.");
+            Assert.Greater(bombObject.transform.position.x, origin.x, "The replay of the contact sees the bomb already leaving, so it never stops the player.");
             fx.RestoreClientKickPositions();
             fx.ReconcilePredictedKicks(24);
             Assert.Greater(bombObject.transform.position.x, origin.x);

@@ -382,6 +382,31 @@ public sealed class StageEditorEditModeTests
     }
 
     [Test]
+    public void ASnowballAlwaysHangsOverTheFirstRowOnABlockOfTheSecond()
+    {
+        var draft = new StageDraft(CustomStage.Blank("snow"));
+        foreach (int x in new[] { 3, 6 }) // One column with a pillar in the second row and one without.
+            Assert.That(draft.Paint(StageBrush.Of(StageGimmick.SnowBall), x, 5), Is.EqualTo(StageEdit.Changed));
+        foreach (int x in new[] { 3, 6 })
+        {
+            Assert.That(draft.Stage.gimmicks[x], Is.EqualTo(StageGimmick.SnowBall));
+            Assert.That(draft.Layout.IsWall(x, 0) || draft.Layout.IsWall(x, 1), Is.False, "players walk below it");
+            Assert.That(draft.Layout.IsFixedBlock(CustomStage.Index(x, 1)), Is.True);
+        }
+        Assert.That(draft.Stage.gimmicks.Count(symbol => symbol == StageGimmick.SnowBall), Is.EqualTo(2));
+        draft.Erase(6, 1);
+        Assert.That(draft.Layout.IsFixedBlock(CustomStage.Index(6, 1)), Is.True, "the block stays as long as the ball");
+        draft.Paint(StageBrush.Of(StageLayer.Wall), 6, 1);
+        Assert.That(draft.Stage.gimmicks[6], Is.EqualTo(CustomStage.Empty), "a wall there takes the ball away");
+
+        var old = CustomStage.Blank("old");
+        old.gimmicks = CustomStage.Set(old.gimmicks, CustomStage.Index(5, 3), StageGimmick.SnowBall);
+        old.Normalize();
+        Assert.That(old.gimmicks.IndexOf(StageGimmick.SnowBall), Is.EqualTo(5), "older stages follow the rule too");
+        Assert.That(new CustomLayout(old).Gimmick(5, 0), Is.EqualTo(StageGimmick.SnowBall));
+    }
+
+    [Test]
     public void OneEditDoesNotShuffleTheRandomBlocks()
     {
         var draft = new StageDraft(StageTemplates.Open());

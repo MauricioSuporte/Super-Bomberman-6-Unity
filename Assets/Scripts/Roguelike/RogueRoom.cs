@@ -247,9 +247,9 @@ public static class RogueRooms
         TakeCorners(stage, drawing, dice, players);
         if (calm) return stage;
         Hidden(stage, drawing, dice, look.air == CustomStage.Effect.Snow);
-        if (look.air == CustomStage.Effect.Snow) SnowBalls(stage, drawing, dice);
         // The layout keeps the closest shelter of every start free, as in the stage creator.
         Scatter(stage, drawing, dice);
+        if (look.air == CustomStage.Effect.Snow) SnowBalls(stage, drawing, dice);
         return stage;
     }
 
@@ -380,29 +380,24 @@ public static class RogueRooms
         return true;
     }
 
-    // One or two snowballs rest where a pillar of the upper half was, and wait for a flame.
+    // One or two snowballs hang over the first row. The block that holds each one takes the place of a pillar, so it closes no way.
     static void SnowBalls(CustomStage stage, RogueRoom drawing, System.Random dice)
     {
         if (dice.Next(2) == 0) return;
-        var walls = stage.wallCells.ToCharArray();
-        var pieces = stage.gimmicks.ToCharArray();
+        var layout = new CustomLayout(stage);
         var places = new List<int>();
-        for (int i = W; i < W * 5; i++)
-        {
-            int x = i % W;
-            if (x < 1 || x > W - 2 || walls[i] == CustomStage.Empty || pieces[i] != CustomStage.Empty || walls[i + W] != CustomStage.Empty || pieces[i + W] != CustomStage.Empty) continue;
-            if (FarFromStarts(stage, i, 0, 0)) places.Add(i);
-        }
+        for (int x = 1; x < W - 1; x++)
+            if (drawing.map[x] == '.' && !layout.IsWall(x, 0) && !layout.HasFootprint(x, 0) && layout.Gimmick(x, 0) == CustomStage.Empty &&
+                stage.wallCells[x + W] != CustomStage.Empty && !layout.HasFootprint(x, 1) && FarFromStarts(stage, x + W, 0, 0)) places.Add(x);
         Shuffle(dice, places);
         for (int i = 0, left = 1 + dice.Next(2); i < places.Count && left > 0; i++)
         {
-            if (i > 0 && Mathf.Abs(places[i] % W - places[0] % W) < 3) continue;
-            walls[places[i]] = CustomStage.Empty;
-            pieces[places[i]] = StageGimmick.SnowBall;
+            if (i > 0 && Mathf.Abs(places[i] - places[0]) < 3) continue;
+            stage.gimmicks = CustomStage.Set(stage.gimmicks, places[i], StageGimmick.SnowBall);
+            stage.blockCells = CustomStage.Set(stage.blockCells, places[i], CustomStage.Empty);
             left--;
         }
-        stage.wallCells = new string(walls);
-        stage.gimmicks = new string(pieces);
+        stage.SettleSnowBalls();
     }
 
     // Half of the blocks of a battle arena. Both sides receive the same ones, so the room still looks drawn and not spilled.

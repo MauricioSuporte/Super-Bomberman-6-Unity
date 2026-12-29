@@ -103,6 +103,28 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void SnowballsOfARunHangOverTheFirstRow()
+    {
+        int found = 0;
+        for (int seed = 1; seed <= 12; seed++)
+        for (int room = 0; room < RogueRun.Rooms; room++)
+        {
+            var plan = RogueRooms.Build(seed, room, false, 1, 0, false, new List<string>());
+            var layout = new CustomLayout(plan.stage);
+            for (int cell = 0; cell < CustomStage.Cells; cell++)
+            {
+                if (plan.stage.gimmicks[cell] != StageGimmick.SnowBall) continue;
+                found++;
+                Assert.That(cell, Is.LessThan(CustomStage.Width), plan.room);
+                Assert.That(layout.Gimmick(cell, 0), Is.EqualTo(StageGimmick.SnowBall), plan.room);
+                Assert.That(layout.IsFixedBlock(cell + CustomStage.Width), Is.True, plan.room);
+                Assert.That(System.Array.IndexOf(plan.doors, cell), Is.LessThan(0), plan.room);
+            }
+        }
+        Assert.That(found, Is.GreaterThan(0));
+    }
+
+    [Test]
     public void TheRoomBeforeARivalIsCalmAndHasPlaceForEverybody()
     {
         foreach (var stop in new[] { RogueStop.Shop, RogueStop.Gift })

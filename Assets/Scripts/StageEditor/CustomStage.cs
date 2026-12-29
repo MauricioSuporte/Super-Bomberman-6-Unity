@@ -253,8 +253,28 @@ public sealed class CustomStage
             for (int step = 0; Array.IndexOf(spawns, cell) >= 0 && step < Cells; step++) cell = (cell + 1) % Cells;
             spawns[i] = cell;
         }
+        SettleSnowBalls();
         version = Version;
         return this;
+    }
+
+    // Snowballs always hang over the first row, on a block of the second one. Losing that block lets them go.
+    // Stages of older versions had them anywhere: those go up in their column.
+    public void SettleSnowBalls()
+    {
+        for (int cell = gimmicks.IndexOf(StageGimmick.SnowBall, Width); cell >= 0; cell = gimmicks.IndexOf(StageGimmick.SnowBall, Width))
+            gimmicks = Set(Set(gimmicks, cell, Empty), cell % Width, StageGimmick.SnowBall);
+        for (int x = 0; x < Width; x++)
+        {
+            if (gimmicks[x] != StageGimmick.SnowBall) continue;
+            int below = Index(x, 1);
+            if (Array.IndexOf(spawns, below, 0, Starts) >= 0) { gimmicks = Set(gimmicks, x, Empty); continue; }
+            wallCells = Set(Set(wallCells, x, Empty), below, Empty);
+            wallTurns = Set(Set(wallTurns, x, '0'), below, '0');
+            if (gimmicks[below] is not (StageGimmick.BushOpen or StageGimmick.BushClosed)) gimmicks = Set(gimmicks, below, Empty);
+            if (blockCells[below] is Empty or Clear) blockCells = Set(blockCells, below, Always);
+            SetFoe(below, null);
+        }
     }
 
     void NormalizeAdventure()

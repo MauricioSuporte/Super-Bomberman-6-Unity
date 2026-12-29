@@ -169,6 +169,10 @@ public sealed class CustomLayout
                     if (In(x + 2 * step.x, y + 2 * step.y)) reserved[At(x + 2 * step.x, y + 2 * step.y)] = true;
         }
 
+        // A snowball needs its block. A large piece of an older stage may stand there.
+        for (int x = 0; x < W; x++)
+            if (map[x] == StageGimmick.SnowBall && !IsFixedBlock(At(x, 1))) map[x] = CustomStage.Empty;
+
         // A lone portal has nowhere to go.
         foreach (char portal in new[] { StageGimmick.PortalBlue, StageGimmick.PortalRed, StageGimmick.PortalGreen })
             if (counts.TryGetValue(portal, out int count) && count == 1)

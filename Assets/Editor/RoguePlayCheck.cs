@@ -1979,12 +1979,13 @@ public static class RoguePlayCheck
             pieces[At(4, 0)] = StageGimmick.Push;
             pieces[At(5, 0)] = StageGimmick.Hole;
             pieces[At(12, 5)] = StageGimmick.Penguin;
-            pieces[At(9, 2)] = StageGimmick.SnowBall;
+            pieces[At(9, 0)] = StageGimmick.SnowBall;
             pieces[At(3, 6)] = StageGimmick.Igloo;
             pieces[At(10, 8)] = StageGimmick.HiddenFragile;
             pieces[At(11, 8)] = StageGimmick.Fragile;
             stage.gimmicks = new string(pieces);
             stage.blockCells = stage.wallCells = new string(CustomStage.Empty, CustomStage.Cells);
+            stage.SettleSnowBalls();
             stage.effects = 0;
             var foes = new string(CustomStage.Empty, CustomStage.Cells).ToCharArray();
             char piece = Array.Find(stage.enemies.ToCharArray(), one => one != CustomStage.Empty);
@@ -2040,7 +2041,7 @@ public static class RoguePlayCheck
             var ball = Array.Find(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(), one => one.name == "Snowball");
             var started = ball.transform.position;
             int alive = UnityEngine.Object.FindObjectsByType<EnemyMovementController>().Length;
-            Drop(8, 2);
+            Drop(9, 2);
             yield return Until(() => !ball || Vector2.Distance(ball.transform.position, started) > 0.5f, 6f, "snowball");
             yield return 0.25f;
             Shot("lab-" + name + "-snow");

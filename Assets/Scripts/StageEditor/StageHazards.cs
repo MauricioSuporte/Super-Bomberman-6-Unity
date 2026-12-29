@@ -17,6 +17,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     internal const int ExplosiveRadius = 5;
     // Penguins and igloo roofs stand half a cell higher, as in stage 3-5.
     internal const float TallLift = 0.5f;
+    // A snowball hangs over the upper wall. Only its lower 6 pixels reach the first row, where they show below the clock.
+    internal const float SnowLift = 1.125f;
     const float ExplosiveDelay = 0.1f, SlideSeconds = 0.5f, HoleSeconds = 15f, FillFrame = 0.07f;
     const float ShockWarning = 1f, ShockSeconds = 2f;
     const float RocketRise = 1f, RocketImpact = 6f, PenguinPreparation = 1f, RocketNotice = 3f, MarkFlash = 1.25f;
@@ -117,8 +119,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                     penguins.Add(new Penguin { cell = cell, readyAt = Random.Range(5f, 10f), body = Draw("Penguin", Center(cell) + Vector3.up * TallLift, penguinStand[0], 5) });
                     break;
                 case StageGimmick.SnowBall:
-                    walls.SetTile(cell, blocker);
-                    balls.Add(new Ball { cell = cell, body = Draw("Snowball", Center(cell), snow[0], 5) });
+                    balls.Add(new Ball { cell = cell, body = Draw("Snowball", Center(cell) + Vector3.up * SnowLift, snow[0], 5) });
                     break;
                 case StageGimmick.Springboard: AddSpring(cell); break;
                 case StageGimmick.Barrel:
@@ -319,7 +320,6 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         if (tile == push) { TryPush(cell, hitWorldPos); return true; }
         if (tile == blocker)
         {
-            foreach (var ball in balls) if (ball.cell == cell && !ball.rolling) { Raise(Act.Snow, cell); return true; }
             // A penguin that feels the fire shoots at once.
             foreach (var penguin in penguins)
                 if (penguin.cell == cell && Time.time > penguin.start + 5f) { penguin.readyAt = 0f; nextPenguin = 0f; }
@@ -439,7 +439,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         foreach (var ball in balls)
         {
             if (ball.rolling || game.IntroIsRunning) continue;
-            // It rests on the block below, as in stage 3-5.
+            // Only the loss of the block in the second row lets it go, as in stage 3-5.
             bool held = blocks.HasTile(ball.cell + Vector3Int.down);
             if (ball.held && !held) Raise(Act.Snow, ball.cell);
             ball.held = held;
@@ -809,18 +809,16 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     {
         ball.rolling = true;
         ball.start = Time.time;
-        if (walls.GetTile(ball.cell) == blocker) walls.SetTile(ball.cell, null);
         ball.body.sortingOrder = 13;
         Play(snowSfx, 1.6f);
         if (!Server || game.ArenaWarnings == null) return;
         for (int y = ball.cell.y; y > LastRow; y--)
-            game.ArenaWarnings.Announce(Vector2Int.RoundToInt((Vector2)Center(new Vector3Int(ball.cell.x, y, 0))), Time.time, Mathf.Max(0f, (ball.cell.y - y - 1) / SnowSpeed), 0.5f);
+            game.ArenaWarnings.Announce(Vector2Int.RoundToInt((Vector2)Center(new Vector3Int(ball.cell.x, y, 0))), Time.time, Mathf.Max(0f, (ball.cell.y + SnowLift - y - 1) / SnowSpeed), 0.5f);
     }
 
     void LoseBall(Ball ball)
     {
         ball.rolling = true;
-        if (walls.GetTile(ball.cell) == blocker) walls.SetTile(ball.cell, null);
         if (ball.body) Destroy(ball.body.gameObject);
         ball.body = null;
     }
@@ -828,7 +826,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     void RollDown(Ball ball, float now)
     {
         var before = ball.body.transform.position;
-        var place = Center(ball.cell) + Vector3.down * ((now - ball.start) * SnowSpeed);
+        var place = Center(ball.cell) + Vector3.up * (SnowLift - (now - ball.start) * SnowSpeed);
         ball.body.transform.position = place;
         ball.body.sprite = Frame(snow, now - ball.start);
         if (Server) SnowBallTrap.Sweep(before, place, snowReach);

@@ -51,7 +51,7 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
   - Contra abuso: há um só momento guardado. Ele é regravado a cada 3 s, na pausa e no instante em que alguém perde vida, e some quando ninguém está de pé. Sair várias vezes não paga duas vezes (`RogueProfile.counted`).
   - Online quem guarda é a máquina do dono da sala. A sala online abre o mesmo salão do offline para todos: cada um troca de personagem e usa a oficina e a coleção, e o dono começa ou continua (`ServerOpenRogueLobby`). A nova sala precisa do mesmo número de jogadores.
   - Não voltam: o passo e o golpe que um inimigo estava dando (ele recomeça na casa em que estava), chamas já acesas, bombas de um chefe que acabou de cair e o tempo interno de alguns mecanismos da arena.
-- Chão frágil: o visível quebra na segunda passagem e volta; o escondido (`z`) quebra uma vez e fica quebrado. Salas de gelo podem ter bolas de neve (`o`), que rolam com uma explosão e esmagam o que houver embaixo.
+- Chão frágil: o visível quebra na segunda passagem e volta; o escondido (`z`) quebra uma vez e fica quebrado. Salas de gelo podem ter bolas de neve (`o`), que ficam acima da primeira linha, só com a ponta à vista, e rolam quando o bloco da segunda linha abaixo delas é destruído.
 
 | Bomba | Nv 1 | Nv 2 | Nv 3 |
 |---|---|---|---|

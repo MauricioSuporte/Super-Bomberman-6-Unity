@@ -99,7 +99,7 @@ public static class StagePainter
             case StageGimmick.Explosive: part(Layer.Block, 0, 0, art.explosive, '0'); break;
             case StageGimmick.Rocket: part(Layer.Block, 0, 0, art.rocketBlock, '0'); break;
             case StageGimmick.Torch: part(Layer.Wall, 0, 0, Wrap(art.torch), '0'); break;
-            case StageGimmick.SnowBall: part(Layer.Wall, 0, 0, Wrap(art.snowball), '0'); break;
+            case StageGimmick.SnowBall: part(Layer.Roof, 0, 0, Wrap(art.snowball, StageHazards.SnowLift), '0'); break;
             case StageGimmick.Penguin: part(Layer.Wall, 0, 0, Wrap(art.penguin, StageHazards.TallLift), '0'); break;
             case StageGimmick.ShockAcross or StageGimmick.ShockUpright:
                 bool across = symbol == StageGimmick.ShockAcross;

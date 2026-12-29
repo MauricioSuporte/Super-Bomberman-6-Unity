@@ -94,7 +94,7 @@ public sealed class StageGimmick
         for (int i = 0; i < 2; i++) list.Add(new StageGimmick(shocks[i], "Shock", Hazards, Group.Hazard, shocks, i, limit: 8));
         list.Add(new StageGimmick(Penguin, "Penguin", Hazards, Group.Hazard, solid: true, limit: 4));
         list.Add(new StageGimmick(Barrel, "Barrel", Hazards, Group.Hazard, solid: true, large: true, limit: 3));
-        list.Add(new StageGimmick(SnowBall, "SnowBall", Hazards, Group.Hazard, solid: true, limit: 8));
+        list.Add(new StageGimmick(SnowBall, "SnowBall", Hazards, Group.Hazard, limit: 8));
         list.Add(new StageGimmick(Boiler, "Boiler", 18, Group.Hazard, solid: true, large: true, limit: 2));
         list.Add(new StageGimmick(Fuse, "Fuse", 18, Group.Hazard, path: true, limit: 26));
         list.Add(new StageGimmick(Volcano, "Volcano", 19, Group.Hazard, solid: true, large: true, limit: 2));

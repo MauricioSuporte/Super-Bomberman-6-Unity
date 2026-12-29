@@ -203,6 +203,7 @@ public sealed partial class OnlineRoomEditModeTests
 
         public void Dispose()
         {
+            if (bomb) Bomb.ActiveBombs.Remove(bomb);
             UnityEngine.Object.DestroyImmediate(actor);
             foreach (var wall in walls) UnityEngine.Object.DestroyImmediate(wall);
             NetSync.Mode = oldMode; PusherFixture.Paused.SetValue(null, oldPaused);

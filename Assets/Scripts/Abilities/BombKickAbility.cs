@@ -198,8 +198,9 @@ public class BombKickAbility : MonoBehaviour, IMovementAbility
 
         direction = normalizedDir;
 
-        float maxKickAxisDistance =
-            tileSize > 0.0001f
+        float maxKickAxisDistance = movement != null
+            ? movement.KickReach
+            : tileSize > 0.0001f
                 ? tileSize * (MaxKickAxisReachTiles + MaxKickAxisReachToleranceTiles)
                 : MaxKickAxisReachTiles + MaxKickAxisReachToleranceTiles;
 
