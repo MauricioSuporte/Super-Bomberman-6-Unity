@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: Stage_3-2
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: 2AE5F16960D9F702A86EB4818D6CCBDCBA328BFED561BD567F3A6DE17764CDE3
+  contentHash: 6CCA515E80C6C249DBECDC00CA032E4901F07DA91D89C61725992EF0725489E6
   sprites:
   - {fileID: 21300000, guid: 0071492598ef6b242b83c5d0e2f81927, type: 3}
   - {fileID: 21300000, guid: 0470aa82b7190214ca2b349c8eaee9ec, type: 3}
@@ -2456,6 +2456,16 @@ MonoBehaviour:
   - Sounds/Explosions/BombExplosion/Explosion8
   - Sounds/Explosions/BombExplosion/Explosion9
   - Sounds/Explosions/BombExplosion/Exposion1
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion1
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion10
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion2
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion3
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion4
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion5
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion6
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion7
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion8
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion9
   - Sounds/Explosions/Dynamite
   - Sounds/Explosions/PierceBombExplosion/PierceExposion1
   - Sounds/Explosions/PierceBombExplosion/PierceExposion10

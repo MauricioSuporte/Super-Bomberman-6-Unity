@@ -16,6 +16,7 @@ public enum RogueStop { None, Shop, Gift } // The quiet room between room 5 and 
 public sealed class RoguePlayer
 {
     public int id, damage, shield, revives, rerolls, healSteps;
+    public int feed; // Enemies that fell since the last heart they paid.
     public float gold; // A coin counts for everybody, but each one pays from their own purse.
     public string character = "Bomberman";
     public bool passive, fused, picked, ready;
@@ -45,6 +46,7 @@ public sealed class RogueOffer
 public sealed class RogueState
 {
     public int seed, room, phase, prize, sparks, revision, more, stop;
+    public int reroll = -1; // Where the two arrows for other doors lie.
     public bool danger, extraPick, leaving; // Leaving: somebody already went through a door.
     public float seconds, doorTimer;
     public string plan = "", boss = "", owner = "";
@@ -85,10 +87,13 @@ public static class RogueRun
     public static RogueProfile Own => SaveSystem.PersonalProfile.rogue ??= new RogueProfile();
     static RogueProfile Host => SaveSystem.Data.rogue ??= new RogueProfile();
 
+    internal const string EverythingMark = ",*";
+
     // What the owner of a room bought while everybody waited in the menu of the mode.
     internal static void Lend(string upgrades)
     {
         if (upgrades == null || ReferenceEquals(Host, Own)) return;
+        if (upgrades.EndsWith(EverythingMark, StringComparison.Ordinal)) Host.everything = true; // The owner is a tester who opened all of it.
         Host.upgrades = new List<string>(upgrades.Split(',', StringSplitOptions.RemoveEmptyEntries)).FindAll(id => RogueContent.Find(RogueContent.Upgrades, id) != null);
     }
 
@@ -168,7 +173,7 @@ public static class RogueRun
             build.gold = stats[RogueStat.startGold];
             Equip(build, saved);
             for (int i = 0; i < stats.Whole(RogueStat.startRelic); i++) if (DrawRelics(dice, 1, 0) is { Count: > 0 } found) Take(build, found[0], null); // The bodies of the last run are still around.
-            if (stats.Has(RogueStat.startBomb)) RogueBombs.Give(build, RogueBombs.All[dice.Next(RogueBombs.All.Length)]);
+            if (stats.Has(RogueStat.startBomb)) { var kinds = Array.FindAll(RogueBombs.All, OpensBomb); RogueBombs.Give(build, kinds[dice.Next(kinds.Length)]); }
             if (stats.Has(RogueStat.startEgg)) saved.MountedLouie = StageBoss.Mounts[1 + dice.Next(7)];
         }
         SceneManager.sceneLoaded -= SceneLoaded;
@@ -225,6 +230,7 @@ public static class RogueRun
         State.phase = (int)(calm ? RoguePhase.Prize : RoguePhase.Fight);
         State.prizes.Clear();
         State.doors.Clear();
+        State.reroll = -1;
         State.doorTimer = 0f;
         State.modifiers.Clear();
         if (IsElite || IsBoss) DrawModifiers();
@@ -336,7 +342,8 @@ public static class RogueRun
         {
             if (world != null) return world;
             world = new RogueStats();
-            foreach (RogueStat stat in new[] { RogueStat.enemyHp, RogueStat.enemySpeed, RogueStat.enemyCount, RogueStat.enemyArmor, RogueStat.hiddenDoors, RogueStat.noHearts, RogueStat.dark, RogueStat.discount })
+            foreach (RogueStat stat in new[] { RogueStat.enemyHp, RogueStat.enemySpeed, RogueStat.enemyCount, RogueStat.enemyArmor, RogueStat.hiddenDoors, RogueStat.noHearts, RogueStat.dark, RogueStat.discount,
+                RogueStat.grudge, RogueStat.skyfall, RogueStat.vendetta, RogueStat.undying })
             {
                 float most = 0f, least = 0f;
                 foreach (var build in State.players)
@@ -362,6 +369,10 @@ public static class RogueRun
         sum.Add(State.tally);
         return RogueProfile.Opens(item.unlock, sum);
     }
+
+    // Two kinds are open from the start, so there is always something to fuse.
+    static bool OpensBomb(RogueBombs.Kind kind) => Opens(RogueContent.Bomb(kind));
+    static List<RogueBombs.Kind> OfferedBombs() => RogueBombs.Offered(State.players, OpensBomb);
 
     public static List<string> DrawRelics(System.Random dice, int count, float luck)
     {
@@ -468,8 +479,8 @@ public static class RogueRun
         }
         int extra = State.players.Count - 1;
         foreach (string relic in DrawRelics(dice, 2 + (extra + 1) / 2, Luck())) Sell(RoguePrize.Relic, relic);
-        var kinds = Array.FindAll(RogueBombs.All, kind => State.players.Exists(build => !build.fused && RogueBombs.Wants(build, kind)));
-        if (kinds.Length > 0) Sell(RoguePrize.Special, "", (int)kinds[dice.Next(kinds.Length)]);
+        var kinds = OfferedBombs();
+        if (kinds.Count > 0) Sell(RoguePrize.Special, "", (int)kinds[dice.Next(kinds.Count)]);
         Sell(RoguePrize.Damage);
         bool hearts = !WorldStats.Has(RogueStat.noHearts);
         if (hearts) Sell(RoguePrize.Heart);
@@ -541,7 +552,7 @@ public static class RogueRun
                 if (relics.Count == 0) Offer(RoguePrize.Damage, rare: rare);
                 break;
             case RoguePrize.Special:
-                var kinds = new List<RogueBombs.Kind>(Array.FindAll(RogueBombs.All, kind => State.players.Exists(build => !build.fused && RogueBombs.Wants(build, kind))));
+                var kinds = OfferedBombs();
                 while (kinds.Count > 3) kinds.RemoveAt(dice.Next(kinds.Count));
                 foreach (var kind in kinds) Offer(prize, "", (int)kind, rare);
                 if (kinds.Count == 0) Offer(RoguePrize.Damage, rare: true);
@@ -618,8 +629,10 @@ public static class RogueRun
         for (int i = 0; i < list.Count; i++) list[i].cell = RogueDirector.OpenCell(middle, shifts[Mathf.Min(i, shifts.Length - 1)], used, apart: true);
     }
 
-    static void OpenDoors(System.Random dice)
+    // The arrows for other doors find their place once the doors have theirs, see RogueDirector. Whoever just used them keeps them there.
+    static void OpenDoors(System.Random dice, bool again = false)
     {
+        if (!again) State.reroll = -1;
         State.doors.Clear();
         var sum = WorldStats;
         // Before the rival there is a quiet room: the shop, or one free item. Its doors lead to the rival.
@@ -631,7 +644,7 @@ public static class RogueRun
         };
         if (!sum.Has(RogueStat.noHearts)) pool.Add((RoguePrize.Heart, 7 + State.room / 6 * 2));
         if (DrawRelics(new System.Random(1), 1, 0f).Count > 0) pool.Add((RoguePrize.Relic, 17));
-        bool wantsBomb = State.players.Exists(build => !build.fused && (build.bombs.Count < RogueBombs.MaxKinds || RogueBombs.Weakest(build) != null));
+        bool wantsBomb = OfferedBombs().Count > 0;
         if (wantsBomb) pool.Add((RoguePrize.Special, 28));
         // Whoever finished every number has no use for more of it.
         pool.RemoveAll(entry => State.players.TrueForAll(build => Full(build.id, entry.prize)));
@@ -662,6 +675,7 @@ public static class RogueRun
         }
         var used = new HashSet<int>();
         foreach (var offer in State.prizes) used.Add(offer.cell);
+        if (State.reroll >= 0) used.Add(State.reroll);
         RogueDirector.PlaceDoors(State.doors, Plan?.doors ?? Array.Empty<int>(), used);
         // Curtains for who bargained their sight away.
         if (sum.Has(RogueStat.hiddenDoors)) foreach (var door in State.doors) door.rare = true;
@@ -799,7 +813,7 @@ public static class RogueRun
         var build = Player(playerId);
         if (build == null || build.rerolls <= 0 || State.Phase != RoguePhase.Prize || State.doors.Count == 0) return false;
         build.rerolls--;
-        OpenDoors(RogueRooms.Dice(State.seed, State.room, 50 + State.revision));
+        OpenDoors(RogueRooms.Dice(State.seed, State.room, 50 + State.revision), true);
         Changed();
         return true;
     }
@@ -839,7 +853,12 @@ public static class RogueRun
             if (build.fused && build.bombs.Count > 1) Own.Discover("fusion", RogueBombs.FusedRow((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind).ToString());
         }
         SaveSystem.SavePersonalProfile();
-        // A character that this run opened can be chosen in the same room.
+        TellRoster();
+    }
+
+    // A character that opens while somebody is in a room can be chosen there at once.
+    internal static void TellRoster()
+    {
         if (NetSync.IsOnline && Mirror.NetworkClient.isConnected && Mirror.NetworkClient.connection.isAuthenticated)
             Mirror.NetworkClient.Send(new PersonalRosterChanged { mask = SaveSystem.PersonalCharacterUnlockMask, rogue = Own.CharacterMask() });
     }

@@ -885,6 +885,8 @@ Detalhes: [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-20
 
 28/12/2026, quinta rodada: protocolo 100. Salão do modo na sala online, quem cai espera o chefe do mundo, seta sobre o próprio jogador e mecanismos da arena só do servidor nas salas cooperativas. Servidor dedicado e dois clientes Windows na mesma máquina: 7 salas do Roguelike, 10 rodadas do infinito e uma volta pelos mecanismos com fotos. Sem execução: Android, PortMaster, Linux, macOS, WAN e três ou quatro clientes.
 
+29/12/2026: protocolo 102. O estado da partida leva o lugar das setas de troca (`reroll`) e a conta do Fantasma Faminto (`feed`). Servidor dedicado e dois clientes Windows na mesma máquina: 7 salas do Roguelike e 10 rodadas do infinito. EditMode 1922/1922. Pendente online: efeitos novos um a um, bombas bloqueadas com perfis diferentes, L+R em build de HML, três ou quatro clientes, WAN, Android, PortMaster, Linux e macOS.
+
 28/12/2026, segunda rodada: reviver com animação de morte provado com servidor dedicado e dois clientes; busca da Search bomb e elite Mageko provados só offline.
 
 | Cenário | Evidência | Estado |

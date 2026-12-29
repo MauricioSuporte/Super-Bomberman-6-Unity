@@ -132,6 +132,19 @@ public static class UnlockProgress
         return SaveSystem.Data.battleModeStage15Unlocked;
     }
 
+    // For the testers: every achievement and what it opens, without the notices of each one.
+    internal static void EarnEverything(PersonalAchievementData profile)
+    {
+        profile.earnedAchievementIds ??= new();
+        foreach (var entry in AchievementCatalog.All)
+            if (!profile.earnedAchievementIds.Contains(entry.Id)) profile.earnedAchievementIds.Add(entry.Id);
+        foreach (string name in characterRewards)
+            if (!profile.unlockedCharacters.Contains(name)) profile.unlockedCharacters.Add(name);
+        profile.bossRushUnlocked = profile.nightmareUnlocked = profile.hardcoreUnlocked = true;
+        profile.battleModeStage11Unlocked = profile.battleModeStage12Unlocked = profile.battleModeStage13Unlocked =
+            profile.battleModeStage14Unlocked = profile.battleModeStage15Unlocked = true;
+    }
+
     public static bool UnlockCharacter(string name)
     {
         if (SaveSystem.Data.unlockedCharacters.Contains(name))

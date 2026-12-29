@@ -95,6 +95,21 @@ namespace Assets.Scripts.Netcode
                 }
                 yield return Until(() => RogueRun.State.doors.Count > 0, 5f, "doors " + room);
                 yield return new WaitForSecondsRealtime(1.5f);
+                if (room == 2)
+                {
+                    // The two arrows, placed by the server only.
+                    RogueRun.State.players[0].rerolls = 1;
+                    RogueRun.Changed();
+                    yield return new WaitForSecondsRealtime(1f);
+                    float gap = float.MaxValue;
+                    int star = RogueRun.State.reroll;
+                    foreach (var build in RogueRun.State.players)
+                        if (star >= 0 && RogueDirector.Body(build.id) is { } body && body)
+                            gap = Mathf.Min(gap, Vector2.Distance(body.transform.position, BattleArenaLayout.CellCenter(star % CustomStage.Width, star / CustomStage.Width)));
+                    RogueRun.Reroll(RogueRun.State.players[0].id);
+                    yield return new WaitForSecondsRealtime(1f);
+                    Say($"server star room={room} cell={star}/{RogueRun.State.reroll} gap={gap.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} doors={string.Join("/", RogueRun.State.doors.ConvertAll(door => door.cell))}");
+                }
                 if (room == rooms - 1) break;
                 // One of them goes first, so the countdown for the other shows up.
                 // Before the first rival to the shop, before the second one to the free item.
@@ -552,10 +567,23 @@ namespace Assets.Scripts.Netcode
             Say($"client kept={RogueSave.Load(true, endless).Length > 0}");
         }
 
+        IEnumerator ReportStar()
+        {
+            string told = "";
+            while (true)
+            {
+                yield return new WaitForSecondsRealtime(0.1f);
+                if (!RogueRun.Active || RogueRun.State.reroll < 0 || RogueRun.State.doors.Count == 0) continue;
+                string now = $"client star room={RogueRun.State.room} cell={RogueRun.State.reroll} doors={string.Join("/", RogueRun.State.doors.ConvertAll(door => door.cell))}";
+                if (now != told) Say(told = now);
+            }
+        }
+
         IEnumerator Report()
         {
             StartCoroutine(ReportRise());
             StartCoroutine(ReportReturn());
+            StartCoroutine(ReportStar());
             int runs = 0;
             bool answered = false;
             while (true)

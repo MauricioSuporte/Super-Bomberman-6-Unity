@@ -190,7 +190,7 @@ public sealed class RoguelikeEditModeTests
     public void ContentIsCompleteInFourLanguages()
     {
         var ids = new HashSet<string>();
-        foreach (var list in new[] { RogueContent.Characters, RogueContent.Relics, RogueContent.Curses, RogueContent.Upgrades, RogueContent.Modifiers })
+        foreach (var list in new[] { RogueContent.Characters, RogueContent.Relics, RogueContent.Curses, RogueContent.Upgrades, RogueContent.Modifiers, RogueContent.Bombs })
         foreach (var item in list)
         {
             Assert.That(ids.Add(item.id), item.id);
@@ -408,7 +408,7 @@ public sealed class RoguelikeEditModeTests
     public void OnlyEnglishSaysRun()
     {
         var word = new System.Text.RegularExpressions.Regex(@"\b[Rr][Uu][Nn]s?\b");
-        foreach (var list in new[] { RogueContent.Characters, RogueContent.Relics, RogueContent.Curses, RogueContent.Upgrades, RogueContent.Modifiers })
+        foreach (var list in new[] { RogueContent.Characters, RogueContent.Relics, RogueContent.Curses, RogueContent.Upgrades, RogueContent.Modifiers, RogueContent.Bombs })
             foreach (var item in list)
                 for (int language = 1; language < 4; language++)
                 {
@@ -445,6 +445,102 @@ public sealed class RoguelikeEditModeTests
         Assert.That(rival.difficulty, Is.EqualTo(BattleModeComputerLevel.Easy));
         rival.ResetFor(BattleModeComputerLevel.Easy);
         Assert.That(rival.hunts, Is.False);
+    }
+
+    [Test]
+    public void OnlyTwoBombsAreOpenFromTheStartAndTheRestGetsHarder()
+    {
+        Assert.That(RogueContent.Bombs, Has.Length.EqualTo(RogueBombs.All.Length));
+        foreach (var kind in RogueBombs.All) Assert.That(RogueContent.Bomb(kind), Is.Not.Null, kind.ToString());
+        var profile = new RogueProfile();
+        Assert.That(Array.FindAll(RogueBombs.All, kind => profile.Has(RogueContent.Bomb(kind))), Is.EquivalentTo(new[] { RogueBombs.Kind.Power, RogueBombs.Kind.Rubber }));
+        float last = 0f;
+        foreach (var kind in new[] { RogueBombs.Kind.Pierce, RogueBombs.Kind.Control, RogueBombs.Kind.Magnet, RogueBombs.Kind.Search, RogueBombs.Kind.Cherry })
+        {
+            float effort = RogueProfile.Effort(RogueContent.Bomb(kind).unlock);
+            Assert.That(effort, Is.GreaterThan(last), kind.ToString());
+            last = effort;
+        }
+        // Each one has a condition of its own, so no order is forced.
+        profile.tally.wins = 2;
+        Assert.That(profile.Has(RogueContent.Bomb(RogueBombs.Kind.Cherry)), Is.True);
+        Assert.That(profile.Has(RogueContent.Bomb(RogueBombs.Kind.Control)), Is.False);
+        Assert.That(new RogueProfile().Finish(new RogueTally { kills = 20 }, 0, 1f).Exists(one => one.kind == "bomb" && one.item.id == "Pierce"), Is.True, "it is announced");
+    }
+
+    [Test]
+    public void OnlyOpenBombsAreOfferedButNobodyIsLeftWithAHalfFinishedOne()
+    {
+        bool Open(RogueBombs.Kind kind) => kind is RogueBombs.Kind.Power or RogueBombs.Kind.Rubber;
+        var fresh = new RoguePlayer { id = 1 };
+        Assert.That(RogueBombs.Offered(new List<RoguePlayer> { fresh }, Open), Is.EquivalentTo(new[] { RogueBombs.Kind.Power, RogueBombs.Kind.Rubber }));
+        var other = Carrying(false, (RogueBombs.Kind.Cherry, 1), (RogueBombs.Kind.Power, 3));
+        Assert.That(RogueBombs.Offered(new List<RoguePlayer> { other }, Open), Is.EqualTo(new[] { RogueBombs.Kind.Cherry }), "what they carry goes on");
+        Assert.That(RogueBombs.Offered(new List<RoguePlayer> { Carrying(false, (RogueBombs.Kind.Rubber, 3), (RogueBombs.Kind.Power, 3)) }, Open), Is.Empty);
+    }
+
+    [Test]
+    public void TheWorkshopHasMoreLevelsAndTheThreeBasicsHaveTwo()
+    {
+        foreach (var upgrade in RogueContent.Upgrades)
+        {
+            var stat = Read(upgrade.effects);
+            Assert.That(upgrade.costs, Is.Ordered, upgrade.id);
+            if (stat is RogueStat.bombs or RogueStat.fire or RogueStat.speed) Assert.That(upgrade.costs, Has.Length.EqualTo(2), upgrade.id);
+            else Assert.That(upgrade.costs.Length, Is.GreaterThanOrEqualTo(2), upgrade.id);
+            Assert.That(upgrade.costs.Length, Is.LessThanOrEqualTo(6), upgrade.id + ": the marks have to fit beside the price");
+        }
+        Assert.That(new RogueStats().Add(RogueContent.Find(RogueContent.Upgrades, "spark_jar").effects)[RogueStat.sparks], Is.EqualTo(20f));
+
+        static RogueStat Read(string effects)
+        {
+            foreach (var (stat, _) in RogueStats.Read(effects)) return stat;
+            throw new ArgumentException(effects);
+        }
+    }
+
+    [Test]
+    public void TheShortcutOfTheTestersOpensEverythingAndKeepsTheRecords()
+    {
+        var save = new SaveData { rogue = new RogueProfile { wallet = 7 } };
+        save.rogue.tally.kills = 3;
+        DebugMenu.Earn(save);
+        foreach (var entry in AchievementCatalog.All)
+        {
+            Assert.That(entry.IsUnlocked(save), Is.True, entry.Id);
+            Assert.That(entry.MeetsRequirement(save), Is.True, entry.Id + ": what it opens is open too");
+        }
+        foreach (var (_, item) in RogueProfile.Openable()) Assert.That(save.rogue.Has(item), Is.True, item.id);
+        Assert.That((save.rogue.tally.kills, save.rogue.wallet), Is.EqualTo((3, 7)));
+        Assert.That(save.rogue.Finish(new RogueTally { kills = 500 }, 0, 1f), Is.Empty, "nothing is left to announce");
+        Assert.That(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save)).rogue.everything, Is.True);
+    }
+
+    [Test]
+    public void TheArrowsForOtherDoorsLieBesideTheWay()
+    {
+        Assert.That(RogueDirector.Detour(new Vector2(5f, 0f), Vector2.zero, new Vector2(10f, 0f)), Is.Zero.Within(0.001f), "right on the way");
+        Assert.That(RogueDirector.Detour(new Vector2(5f, 5f), Vector2.zero, new Vector2(10f, 0f)), Is.GreaterThan(3f));
+        Assert.That(RogueDirector.RerollGap, Is.GreaterThanOrEqualTo(5f));
+        var old = JsonUtility.FromJson<RogueState>("{\"room\":3}");
+        Assert.That(old.reroll, Is.EqualTo(-1), "a run from before has no place for them yet");
+    }
+
+    [Test]
+    public void WhatARunHasSeenRaisesTheDamageOfTheBuildsThatCount()
+    {
+        var before = RogueRun.State.tally;
+        try
+        {
+            RogueRun.State.tally = new RogueTally { elites = 2, bosses = 1, kills = 23, flawless = 4 };
+            var build = new RoguePlayer { id = 1, gold = 80f };
+            float Points(string effects) => RogueCombat.Points(build, new RogueStats().Add(effects), new RogueBlast { player = 1 }, null);
+            Assert.That(Points("trophy:8"), Is.EqualTo(12.4f).Within(0.01f));
+            Assert.That(Points("harvest:2"), Is.EqualTo(10.8f).Within(0.01f));
+            Assert.That(Points("poise:6"), Is.EqualTo(12.4f).Within(0.01f));
+            Assert.That(Points("wealth:1"), Is.EqualTo(15f).Within(0.01f), "a full purse has a limit");
+        }
+        finally { RogueRun.State.tally = before; }
     }
 
     [Test]
@@ -692,7 +788,7 @@ public sealed class RoguelikeEditModeTests
             {
                 var plan = RogueRooms.Build(seed, room, false, players, 0, false, null);
                 CheckCorners(plan.stage, players, $"seed {seed} {plan.room} x{players}");
-                Assert.That(plan.doors, Has.No.Member(plan.stage.spawns[0]), plan.room + ": the star needs its place");
+                Assert.That(plan.doors, Has.No.Member(plan.stage.spawns[0]), plan.room + ": nobody starts on a door");
             }
             for (int round = 0; round < 20; round++)
                 CheckCorners(EndlessRooms.Build(seed, round, players, new List<string>(), out string id), players, $"endless {seed} {id} x{players}");

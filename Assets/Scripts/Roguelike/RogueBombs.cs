@@ -71,6 +71,15 @@ public static class RogueBombs
         return charge;
     }
 
+    // The kinds that may lie in front of this group: the ones that the owner of the run opened, and what somebody already carries.
+    public static List<Kind> Offered(List<RoguePlayer> players, Predicate<Kind> open)
+    {
+        var kinds = new List<Kind>();
+        foreach (var kind in All)
+            if (players.Exists(build => !build.fused && Wants(build, kind)) && (open(kind) || players.Exists(build => build.Bomb(kind) != null))) kinds.Add(kind);
+        return kinds;
+    }
+
     // What a bomb reward offers to this player.
     public static bool Wants(RoguePlayer build, Kind kind)
     {

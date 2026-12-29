@@ -23,6 +23,8 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 - Barra de vida: acima do sprite mais alto do dono, sem arredondar a posição; uma camada = 40 pontos. Com menos de 40 de vida total a barra é mais curta na mesma proporção, então o mesmo comprimento é sempre a mesma vida. Camadas da última à primeira: vermelho, laranja, verde-limão, verde-água, azul, anil, violeta.
 - Bombas: 2 tipos no máximo, 3 níveis cada. Antes da fusão cada bomba tem um poder só. O tipo que vale para uma bomba por vez (Power, Magnet, Search) vai sempre primeiro, e todas as outras são do tipo que vale para todas (Control, Pierce, Rubber, Cherry: `FillsAll`). Dois tipos de uma bomba só seguem a ordem em que foram achados, e as demais são comuns. O visual é sempre o do poder que a bomba tem. Com as duas no nível 3, vencer elite ou chefe funde: toda bomba passa a ter os dois poderes. Vencer elite ou chefe também sobe um nível da bomba mais fraca. O ícone da bomba com "LEVEL UP!" ou "BOMBAS FUNDIDAS!" sobe do jogador até sumir, como um 1UP; não há texto explicativo. Search e Magnet perseguem o bomber chefe. A Search refaz a cada casa o caminho mais curto até onde o inimigo está agora, escolhe o mais perto a pé e só dá meia-volta se seguir em frente for mais longo; teias e tiros não são alvo nem obstáculo. No modo batalha ela continua seguindo os passos do alvo. Porta de bomba especial com elite ou rival: quem chega com uma bomba no nível 3 e outra no 2 funde as duas ao vencer, e a bomba prometida é gasta ali, sem item no chão (`RogueBombs.Complete`).
 - Espaços das bombas, na barra e na pausa: enquanto um espaço está livre, mostra só uma bomba com interrogação (`RogueArt.Mystery`), sem dica nem texto. Depois da fusão fica só a bomba fundida.
+- Bombas bloqueadas: Power e Rubber começam livres, então sempre há um par para fundir. As outras abrem por metas em `content.json` (`bombs`), cada uma com a sua, sem ordem obrigatória; só a dificuldade cresce: Pierce, Control, Magnet, Search e Cherry. Prêmio, loja, porta e bomba inicial só sorteiam as abertas (`RogueBombs.Offered`). No cooperativo valem as do dono da sala, somadas ao que a partida já rendeu. Quem já carrega uma bomba continua a melhorá-la.
+- Lista de fusões (coleção): tabela de entrada dupla, bombas na primeira linha e na primeira coluna, a fundida no cruzamento e cadeado na mesma bomba. O que ainda não foi achado aparece na sombra, e o foco acende as duas bombas do par.
 - Soma das bombas: na barra de baixo da pausa, junto do personagem e dos itens, e no cartão de uma bomba no chão, `A + B = C`. O resultado é uma bomba com interrogação até o jogador fundir esse par uma vez (`RogueBombs.Sum`). A coleção guarda a linha da fusão, então fusões de tipos novos entram no fim da folha.
 - Prêmios surgem a pelo menos 5 casas dos jogadores quando há lugar (`RogueDirector.ItemGap`), e no primeiro segundo ninguém os pega por passar em cima.
 - Bomba fundida com Control: ao ser acionada mantém o próprio desenho e fica avermelhada até explodir (`RogueBombs.Blush`), como o Tank ao usar a habilidade.
@@ -44,6 +46,8 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 - Dicas: a imagem fala primeiro. Só artefato, maldição, bomba especial e habilidade abrem cartão; portas, itens básicos e moedas não. Na loja tudo abre cartão, porque quem paga quer saber o que leva; a pólvora diz o dano de agora e o novo. A explicação completa fica na pausa, onde o dano da explosão aparece sobre o ícone da pólvora.
 - Barra de cima: no lugar do tipo da bomba aparece o ícone da pólvora com o dano de uma explosão (`RogueCombat.Power`), o mesmo número da pausa.
 - Trocar portas: o desenho no chão são duas setas em círculo, no sentido horário (`RogueArt.Mark.Renew`), e a troca tem som próprio (`Reroll`), ouvido por todos.
+- As setas têm lugar próprio em `RogueState.reroll`, escolhido por quem decide a partida (`RogueDirector.PlaceStar`): a 5 casas ou mais de todos os jogadores, longe do caminho até portas e prêmios quando a sala permite. Só perto de tudo fechado a distância cai. Trocar as portas não muda o lugar das setas.
+- Versões de HML e Editor: L+R fora da arena libera tudo o que se conquista, em todos os modos (`DebugMenu.OpenAll`), e avisa na tela. Os contadores e recordes ficam como estão. Dentro da arena L+R segue abrindo o menu de itens.
 - Prêmios: nenhum fica encostado em outro nem no caminho do outro (`RogueDirector.OpenCell` com `apart`), porque encostar já é escolher.
 - Personagens: abrem só pelas metas deste modo (`RogueProfile.Has`), sem relação com as conquistas. A escolha de cada lugar fica em `RogueProfile` e não muda a dos outros modos (`PlayerPersistentStats.RestoreSelections`). Online vai uma máscara própria, `rogueUnlocks`. Lady Bomber não tem posição nela, então fica livre nas salas online, como nos outros modos. L e R trocam a roupa, e a tela mostra os itens iniciais com ícones.
 - Pausa: esquerda e direita percorrem tudo o que o jogador carrega, com a descrição de cada item, o nível atual da bomba e o seguinte. É local em cada peer.
@@ -72,7 +76,7 @@ Toda morte mostra: sala alcançada, recorde, faíscas ganhas, o que foi desbloqu
 ## Contrato: `content.json`
 
 ```json
-{ "characters":[...], "relics":[...], "curses":[...], "upgrades":[...], "modifiers":[...] }
+{ "characters":[...], "bombs":[...], "relics":[...], "curses":[...], "upgrades":[...], "modifiers":[...] }
 ```
 
 Todo item: `id`, `name` e `desc` com 4 textos na ordem **en, pt, es, ja**; `effects` (string); `unlock` (string, vazia = livre desde o início).
@@ -80,10 +84,11 @@ Textos curtos: nome até 18 caracteres, descrição até 80 (japonês até 40).
 
 - characters: `id` = nome da pasta (Bomberman, BigBomber, BonsaberBomber, Bookworm, CossackBomber, GrampaBomber, KamikazeBomber,
   LadyBomber, MechaBomber, MinerBomber, TinyBomber). Bomberman: sem efeitos e único livre no começo.
+- bombs: `id` = nome em `RogueBombs.Kind`. Só `unlock` conta; os efeitos estão no código. Exatamente Power e Rubber têm `unlock` vazio.
 - relics: também `rarity` 1..3. Artefatos e maldições têm `icon` "coluna,linha", preenchido por `make_art.py`, que exige um desenho próprio para cada um. O fundo diz a raridade ou o lado da maldição. A raridade também aparece em 1 a 3 estrelas sobre o artefato, na cor do nome e na palavra Comum, Raro ou Lendário. Nenhuma livre no começo.
 - curses: também `drawback` (string de efeitos ruins, sorteada em separado). O jogo junta um `effects` e um `drawback`:
   então `curses` é uma lista com `kind` "boon" ou "bane", cada uma com um só lado.
-- upgrades (oficina, compradas com faíscas): também `costs` (lista de inteiros, um por nível). `effects` vale por nível.
+- upgrades (oficina, compradas com faíscas): também `costs` (lista de inteiros, um por nível, no máximo 6). `effects` vale por nível. Bomba, fogo e velocidade têm só 2 níveis.
 - modifiers (elites e chefes): também `boss` true/false (pode em chefe), `tier` 1..3 (mundo mínimo).
 
 ### Efeitos: `"chave:valor;chave:valor"`, somados
@@ -98,10 +103,18 @@ Jogador:
 `luck` % de prêmio raro · `rerolls` por run · `choices` opções a mais em relíquias · `sparks` % de faíscas ·
 `gold` % de moedas · `startGold` moedas no começo · `interest` moedas por sala vencida · `discount` % na loja (negativo = mais caro) ·
 `thorns` dano em quem encosta em você · `startBomb` 1 = começa com uma bomba especial sorteada · `startRelic` · `startEgg` ·
+`pop` dano nos vizinhos (1,6 casa) quando o inimigo cai · `wealth` % por moeda na bolsa (até 50) · `rush` % nos primeiros 15 s da sala ·
+`streak` % por inimigo derrubado em até 4 s do anterior (até 5) · `feast` 1 coração a cada N inimigos · `coinPull` casas de alcance do ímã de moedas ·
+`cull` % de vida abaixo da qual o inimigo cai na hora (não vale para rivais) · `lumber` % por bloco quebrado na sala (até 15) · `shatter` % em atordoados ·
+`wail` segundos em que todos os inimigos ficam atordoados quando você é atingido (metade nos rivais) · `trophy` % por elite ou chefe vencido na run ·
+`bulwark` 1 = quebrar armadura dá 1 escudo a quem não tem · `payback` % por 6 s depois de ser atingido · `harvest` % a cada 5 inimigos da run ·
+`poise` % por sala da run sem dano · `plague` 1 = o fogo de `burn` passa aos vizinhos de quem cai · `spill` moedas que caem da bolsa a cada golpe ·
 `kick` `punch` `glove` `line` `blockPass` `bombPass` `fullFire` = 1 liga a habilidade.
 
 Mundo (maldições/oficina): `enemyHp` % · `enemySpeed` % · `enemyCount` a mais por sala · `enemyArmor` pontos de armadura em todos ·
-`hiddenDoors` 1 = portas sem ícone · `noHearts` 1 = corações não aparecem · `dark` 1 = salas escuras.
+`hiddenDoors` 1 = portas sem ícone · `noHearts` 1 = corações não aparecem · `dark` 1 = salas escuras ·
+`grudge` % de inimigos que deixam uma bomba acesa ao cair · `skyfall` 1 = foguetes avisados a cada 10 s depois de 40 s de luta ·
+`vendetta` % de velocidade para os que sobram a cada queda (até 4) · `undying` % de inimigos comuns que se levantam uma vez com metade da vida.
 
 Modificadores (elite/chefe): `hp` % · `armor` pontos · `speed` % · `regen` pontos/s (só elites, nunca chefes) · `split` N menores ao morrer ·
 `bombTrail` 1 = solta bombas periodicamente · `summon` segundos entre reforços · `shieldPhase` segundos entre escudos de 2 s ·

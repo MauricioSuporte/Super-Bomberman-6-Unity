@@ -6293,3 +6293,7 @@ Protocolo 92, sem mudança de predição ou rollback. A fase criada carrega iten
 ### Chute sem parada e bola de neve na primeira linha (29/12/2026)
 
 Protocolo 101. O chute não custa mais nenhum passo ao jogador, na simulação e no replay, e a bola de neve das fases criadas e do Roguelike fica pendurada na primeira linha, sobre o bloco da segunda. Execução em uma cópia do projeto, Development build Windows. EditMode: `OnlineRoomEditModeTests` 1197/1197 e as demais classes 889/890; a falha é `CodesPublishedInTheFirstVersionStillOpenTheSame`, anterior a esta mudança. Python: RoomDirectory e Ci sem falhas. Servidor e dois clientes: remote-walk (60 s) e bomb-abilities (90 s) sem erros. O chute previsto pelo dono foi confirmado pelo servidor com erro de predição zero, e o jogador andou já no tick do contato. As demais correções do segundo ensaio são os reposicionamentos do próprio roteiro. No Editor, `RoguePlayCheck` no modo lab passou com a bola em gelo e floresta. Limites: só Windows, na mesma máquina, sem perda de pacotes; não houve ensaio com clientes da bola de neve nem teste em aparelhos.
+
+### Desbloqueios e builds do Roguelike (29/12/2026)
+
+Protocolo 102, sem mudança de predição ou rollback. O estado da partida leva o lugar das setas e o contador de um artefato; o servidor decide todos os efeitos novos. Execuções, papéis e limites estão em [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-2026-12-27.md).

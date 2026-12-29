@@ -147,6 +147,9 @@ public sealed class AchievementsMenu : MonoBehaviour
     private static readonly int UnderlayOffsetXId = Shader.PropertyToID("_UnderlayOffsetX");
     private static readonly int UnderlayOffsetYId = Shader.PropertyToID("_UnderlayOffsetY");
 
+    private void OnEnable() => DebugMenu.Opened += Refresh;
+    private void OnDisable() => DebugMenu.Opened -= Refresh;
+
     private void Awake()
     {
         if (root != null)

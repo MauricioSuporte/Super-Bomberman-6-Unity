@@ -38,6 +38,7 @@ public static class RogueCombat
     {
         if (RogueRun.State.Phase != RoguePhase.Fight || RogueDirector.Instance is { Clearing: true }) return 0; // The fight is over. Nobody dies choosing a prize.
         if (RogueDirector.Instance) RogueDirector.Instance.Harmed = true;
+        if (RogueDirector.Instance) RogueDirector.Instance.Struck(target, build);
         float thorns = RogueRun.Stats(build.id)[RogueStat.thorns];
         if (thorns > 0f)
             foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All))
@@ -73,18 +74,28 @@ public static class RogueCombat
         var blast = Nearest(target.transform.position, out bool onlyHostile);
         if (onlyHostile) return 0;
         float points, armorBreak = 0f;
+        RogueStats carried = null;
         if (blast == null || blast.player == 0)
             points = RogueRun.BasePoints * Mathf.Max(1, amount) * RogueRun.HpScale; // Barrels and carts stay useful in every world.
         else
         {
             var build = RogueRun.Player(blast.player);
-            var stats = RogueRun.Stats(blast.player);
+            var stats = carried = RogueRun.Stats(blast.player);
+            foe.LastBy = blast.player;
             points = Points(build, stats, blast, foe);
             armorBreak = stats[RogueStat.armorBreak];
             if (stats.Has(RogueStat.burn)) foe.Burn(stats[RogueStat.burn]);
             if (stats.Has(RogueStat.chill) && Random.value * 100f < stats[RogueStat.chill]) foe.TryStun(foe.Boss ? 0.5f : 1f);
         }
+        bool armored = foe.Armor > 0;
         int left = foe.Absorb(points, armorBreak);
+        if (armored && foe.Armor <= 0 && carried != null && carried.Has(RogueStat.bulwark) && RogueRun.Player(blast.player) is { shield: <= 0 } bare)
+        {
+            bare.shield = 1;
+            RogueRun.Changed();
+        }
+        // Who is almost down goes down. The rivals fight to the last point.
+        if (left > 0 && !foe.Boss && carried != null && (target.life - left) * 100f < carried[RogueStat.cull] * foe.FullLife) left = target.life;
         if (left <= 0)
         {
             target.StartTemporaryInvulnerability(Mathf.Clamp(target.hitInvulnerableDuration, 0.3f, 1f));
@@ -92,6 +103,7 @@ public static class RogueCombat
         }
         if (left >= target.life)
         {
+            if (foe.Cheats()) return 0;
             var tally = RogueRun.State.tally;
             tally.kills++;
             if (blast is { moved: true }) tally.movedKills++;
@@ -119,11 +131,22 @@ public static class RogueCombat
     // Everything that adds, adds together. Only a critical hit multiplies.
     // What one explosion takes from anybody, before luck and what depends on the target. The number of the bar and of the pause.
     public static int Power(RoguePlayer build, int more = 0) =>
-        Mathf.RoundToInt(RogueRun.BasePoints * Mathf.Max(0.2f, 1f + ((build.damage + more) * RogueContent.Balance.damageStep + RogueRun.Stats(build.id)[RogueStat.damage]) / 100f));
+        Mathf.RoundToInt(RogueRun.BasePoints * Mathf.Max(0.2f, 1f + (more * RogueContent.Balance.damageStep + Steady(build, RogueRun.Stats(build.id))) / 100f));
+
+    // What a build always adds, whoever it hits: gunpowder, coins in the purse and what the run has seen so far.
+    public const int MostCoins = 50, MostTiles = 15, MostStreak = 5, KillsPerHarvest = 5;
+    static float Steady(RoguePlayer build, RogueStats stats)
+    {
+        var tally = RogueRun.State.tally;
+        return build.damage * RogueContent.Balance.damageStep + stats[RogueStat.damage] + stats[RogueStat.wealth] * Mathf.Min(MostCoins, build.Coins)
+            + stats[RogueStat.trophy] * (tally.elites + tally.bosses) + stats[RogueStat.harvest] * (tally.kills / KillsPerHarvest) + stats[RogueStat.poise] * tally.flawless;
+    }
 
     public static float Points(RoguePlayer build, RogueStats stats, RogueBlast blast, RogueFoeBody foe)
     {
-        float more = build.damage * RogueContent.Balance.damageStep + stats[RogueStat.damage] + stats[RogueStat.chain] * blast.chain;
+        float more = Steady(build, stats) + stats[RogueStat.chain] * blast.chain;
+        if (RogueDirector.Instance is { } room && room)
+            more += (room.Early ? stats[RogueStat.rush] : 0f) + stats[RogueStat.streak] * room.Streak + stats[RogueStat.lumber] * room.Tiles + (room.StruckLately(blast.player) ? stats[RogueStat.payback] : 0f);
         if (foe)
         {
             if (foe.Elite) more += stats[RogueStat.eliteDamage];
@@ -133,6 +156,7 @@ public static class RogueCombat
             int tiles = Mathf.RoundToInt(Mathf.Max(Mathf.Abs(way.x), Mathf.Abs(way.y)));
             if (tiles <= 1) more += stats[RogueStat.close];
             more += stats[RogueStat.far] * tiles;
+            if (stats.Has(RogueStat.shatter) && foe.Stunned) more += stats[RogueStat.shatter];
         }
         if (blast.moved) more += stats[RogueStat.moved];
         if (blast.solo) more += stats[RogueStat.solo];

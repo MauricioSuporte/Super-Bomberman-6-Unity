@@ -84,6 +84,7 @@ public static class RogueText
         ["Unlocked"] = ("UNLOCKED", "DESBLOQUEADO", "DESBLOQUEADO", "かいほう"),
         ["Next"] = ("ALMOST THERE", "QUASE LÁ", "CASI LISTO", "もうすこし"),
         ["Locked"] = ("LOCKED", "BLOQUEADO", "BLOQUEADO", "ロック"),
+        ["AboutFusions"] = ("Two bombs at level 3 fuse after an elite or a boss.", "Duas bombas no nível 3 se fundem após um elite ou chefe.", "Dos bombas de nivel 3 se fusionan tras un élite o jefe.", "レベル3の ボム2つは エリートか ボスの あとで ごうせい。"),
         ["Unknown"] = ("Not found yet.", "Ainda não encontrado.", "Aún no encontrado.", "まだ みつけていない。"),
         ["Free"] = ("Yours from the start.", "Seu desde o início.", "Tuyo desde el inicio.", "さいしょから つかえる。"),
         ["Waiting"] = ("Waiting for the room owner...", "Esperando o dono da sala...", "Esperando al dueño de la sala...", "ホストを まっています..."),

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
   m_Name: Stage_Custom
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
-  contentHash: D34048AAD79E772449A5C2B4DDBF2D71C935F271AAB482453DF30AF0EF3799AB
+  contentHash: C686A79897ED0F3E8B7C139AE17EC023A767918613B50008C507A5E31D56495B
   sprites:
   - {fileID: -1193057614541404633, guid: 0021718ccdeee4d4c87729f336a88a9f, type: 3}
   - {fileID: -1230031914, guid: 0021718ccdeee4d4c87729f336a88a9f, type: 3}
@@ -478,6 +478,26 @@ MonoBehaviour:
   - {fileID: 2130207, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
   - {fileID: 2130208, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
   - {fileID: 2130209, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130210, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130211, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130212, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130213, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130214, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130215, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130216, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130217, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130218, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130219, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130220, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130221, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130222, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130223, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130224, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130225, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130226, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130227, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130228, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
+  - {fileID: 2130229, guid: 187781fe2559b6c2a478057100e355f2, type: 3}
   - {fileID: 21300000, guid: 188051b4677616c44ae185ef749bc63e, type: 3}
   - {fileID: -8553596595128423742, guid: 191a082d8d2bd4a469770238e4ce1991, type: 3}
   - {fileID: 330400763883709057, guid: 191a082d8d2bd4a469770238e4ce1991, type: 3}
@@ -7493,6 +7513,16 @@ MonoBehaviour:
   - Sounds/Explosions/BombExplosion/Explosion8
   - Sounds/Explosions/BombExplosion/Explosion9
   - Sounds/Explosions/BombExplosion/Exposion1
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion1
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion10
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion2
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion3
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion4
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion5
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion6
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion7
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion8
+  - Sounds/Explosions/CherryBombExplosion/CherryExplosion9
   - Sounds/Explosions/Dynamite
   - Sounds/Explosions/PierceBombExplosion/PierceExposion1
   - Sounds/Explosions/PierceBombExplosion/PierceExposion10

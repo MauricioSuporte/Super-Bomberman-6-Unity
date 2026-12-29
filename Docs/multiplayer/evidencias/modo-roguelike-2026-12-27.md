@@ -152,6 +152,23 @@ Causa dos mecanismos quebrados: o cliente recebia o desenho do servidor e també
 
 Sem execução nesta rodada: inimigo contra jogador sobre a bomba com atraso real de rede (a regra tem teste automático), caldeira e terremoto no online, WAN, Android, PortMaster, Linux e macOS.
 
+## Desbloqueios e builds novas de 29/12/2026
+
+Protocolo 102: `RogueState.reroll` e `RoguePlayer.feed` entram no estado da partida. Bombas por metas, oficina com mais níveis, 12 artefatos, 10 lados de maldição, setas longe dos jogadores, tabela de fusões e L+R que libera tudo em HML.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Regras | EditMode, cinco classes do contrato | 1922/1922 |
+| Python | `Tools/RoomDirectory` 39, `Tools/Ci` 254, `check_rooms.py`, `simulate.py --check` | Sem falhas |
+| Offline | `-rogueMode builds`: tabela, L+R, atordoar ao ser atingido, moedas que caem e voltam, estouro, fogo que passa, inimigo que se levanta, foguetes com aviso, setas a 5 casas ou mais em 13 posições de uma sala | Atendido |
+| Online | Servidor dedicado e dois clientes sem imagem, 7 salas: setas a 6 casas dos dois jogadores, mesma célula e mesmas portas nos dois clientes antes e depois da troca | Atendido em loopback |
+| Online | Modo infinito, 10 rodadas, mesmo ensaio | Atendido em loopback |
+| Offline | `extras`, `sums` e `polish -rogueRooms forest_springs` | Atendido. `polish` achou uma porta encostada em prêmio; corrigida e repetida. `extras` depende de sorte: em três voltas, uma ficou sem item no duelo e outra sem a Search alcançar o rival |
+
+A correção das portas (`RogueDirector.Place`) é posterior ao ensaio online, que não foi repetido com ela.
+
+Sem execução online: cada artefato e maldição novos (rodam só no servidor e usam os desenhos já enviados), bombas bloqueadas pelo dono da sala com perfis diferentes, L+R numa build de HML real, sala com três ou quatro clientes, WAN, Android, PortMaster, Linux e macOS. O atalho foi provado no Editor. A curva das bombas vem da simulação, não de pessoas.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

@@ -61,11 +61,11 @@ REFUSE = 0.10                        # chance to refuse a prize (goals on screen
 # (start skill, ceiling, rooms of practice to close 63% of the gap)
 PROFILES = {"weak": (0.60, 1.9, 75), "average": (1.00, 3.2, 60), "expert": (1.80, 5.0, 45)}
 
-SPECIALS = ["power", "pierce", "control", "rubber", "magnet", "search"]
 PLAYER_KEYS = set("""damage fire bombs speed hearts fuse armorBreak eliteDamage bossDamage chain crit opener lastStand
 close far burn chill moved solo mounted shield revive healRooms luck rerolls choices sparks thorns startBomb startRelic
-startEgg gold startGold interest discount kick punch glove line blockPass bombPass fullFire""".split())
-WORLD_KEYS = set("enemyHp enemySpeed enemyCount enemyArmor hiddenDoors noHearts dark".split())
+startEgg gold startGold interest discount kick punch glove line blockPass bombPass fullFire
+pop wealth rush streak feast coinPull cull lumber shatter wail trophy bulwark payback harvest poise plague spill""".split())
+WORLD_KEYS = set("enemyHp enemySpeed enemyCount enemyArmor hiddenDoors noHearts dark grudge skyfall vendetta undying".split())
 FOE_KEYS = set("hp armor speed regen split bombTrail summon shieldPhase rage blink meteor frost".split())
 COUNTERS = set("""runs deaths wins rooms best kills elites bosses armorBreaks fusions maxLevel chain flawless curses
 relics hearts refused sparks movedKills critKills coopRooms""".split())
@@ -109,6 +109,12 @@ def check(content):
                     continue
                 errors += [f"{where}: {abs(value):g} ({key}) missing in {t}" for t in item["desc"]
                            if f"{abs(value):g}" not in t.replace(",", ".")]
+    if [b["id"] for b in content["bombs"] if not b["need"]] != ["Power", "Rubber"]:
+        errors.append("a new player needs exactly the Power Bomb and the Rubber Bomb, so there is always a pair to fuse")
+    for upgrade in content["upgrades"]:
+        costs, short = upgrade["costs"], {"fire", "bombs", "speed"} & set(upgrade["fx"])
+        if costs != sorted(costs) or len(costs) < 2 or short and len(costs) != 2:
+            errors.append(f"upgrades/{upgrade['id']}: levels {costs}")
     relics = content["relics"]
     plain = [r["id"] for r in relics if set(r["fx"]) <= PLAIN]
     if len(plain) * 3 > len(relics):
@@ -139,6 +145,7 @@ class Player:
         self.visits = [0] * 19
         self.purse, self.levels = 0.0, {}
         self.open = {(g, i["id"]) for g in content for i in content[g] if not i["need"]}
+        self.when = {}      # the run in which each thing opened
         self.fresh = 0      # characters and relics unlocked in the current run
 
     def skill(self):
@@ -146,11 +153,16 @@ class Player:
         return self.low + (self.high - self.low) * (1 - math.exp(-practice / self.tau))
 
     def unlock(self):
-        for group in ("characters", "relics", "curses", "upgrades", "modifiers"):
+        for group in ("characters", "bombs", "relics", "curses", "upgrades", "modifiers"):
             for item in self.content[group]:
                 if (group, item["id"]) not in self.open and all(self.count[k] >= v for k, v in item["need"].items()):
                     self.open.add((group, item["id"]))
                     self.fresh += group in ("characters", "relics")
+                    self.when.setdefault(item["id"], self.count["runs"])
+
+    def bombs(self):
+        """The special bombs that may appear: the open ones."""
+        return [b["id"] for b in self.content["bombs"] if ("bombs", b["id"]) in self.open]
 
     def near(self):
         """Locked characters and relics that show 60% or more of their bar."""
@@ -172,6 +184,7 @@ class Player:
         rng, c = self.rng, self.count
         self.fresh, self.fx, self.owned = 0, {}, set()
         self.special, self.fused, self.egg, self.revived = {}, False, False, 0
+        self.guards = self.fallen = self.clean = self.feed = 0
         c["runs"] += 1
         if self.meta:
             chosen = rng.choice([i for i in self.content["characters"] if ("characters", i["id"]) in self.open])
@@ -183,7 +196,7 @@ class Player:
         self.coins, self.spent = self.get("startGold"), 0.0
         self.hearts = int(self.get("hearts"))
         if self.get("startBomb"):
-            self.special[rng.choice(SPECIALS)] = 1
+            self.special[rng.choice(self.bombs())] = 1
         if self.get("startRelic"):
             self.relic()
         earned, room = 0.0, 1
@@ -254,6 +267,10 @@ class Player:
         if self.egg:
             percent += self.get("mounted")
         percent += self.get(foe + "Damage") if foe else 0
+        # What grows with the run, and the share of the time in which the rest counts.
+        percent += self.get("wealth") * min(50, self.coins) + self.get("trophy") * (self.guards) + self.get("harvest") * (self.fallen // 5) + self.get("poise") * self.clean
+        percent += self.get("rush") * (0.25 if foe else 0.5) + self.get("streak") * (0.3 if foe else 1.0) + self.get("lumber") * 7 + self.get("payback") * 0.12
+        percent += self.get("shatter") * min(1, self.get("chill") / 100 * 1.5 + 0.1 * (self.get("wail") > 0))
         hit = 10 * max(0.3, 1 + percent / 100) * (1 + min(100, self.get("crit")) / 100) + 3 * self.get("burn")
         levels = sum(self.special.values()) + (3 if self.fused else 0)
         accuracy = min(0.9, 0.30 + 0.05 * fire + 0.015 * self.get("speed") + 0.02 * levels) * min(1.25, 0.85 + self.skill() / 10)
@@ -282,6 +299,8 @@ class Player:
         for hp, plate in foes:
             plate = (plate + self.get("enemyArmor")) * math.sqrt(scale)
             armored += plate > 0
+            hp *= 1 + 0.5 * self.get("undying") / 100
+            hp -= min(hp * 0.6, (self.get("pop") * scale * 0.4 if len(foes) > 2 else 0) + hp * self.get("cull") / 100 * 0.6)
             hits += 1 + max(0, math.ceil((hp + plate / breaker - first) / hit))
         # several enemies share explosions
         seconds = WALK + hits / rate * (0.75 if len(foes) > 2 else 1)
@@ -301,6 +320,7 @@ class Player:
         danger = THREAT[world] * {"elite": ELITE_THREAT, "boss": BOSS_THREAT}.get(kind, 1.0)
         danger *= 1 + NOVELTY * 0.5 ** self.visits[room]
         danger *= 1 + self.get("enemySpeed") / 100 + 0.15 * self.get("dark")
+        danger *= 1 + 0.4 * self.get("vendetta") / 25 + 0.25 * self.get("grudge") / 100 + (0.15 * self.get("skyfall") if seconds > 40 else 0) - 0.04 * (self.get("wail") > 0)
         danger *= 1 - min(0.5, self.get("chill") / 100 * 0.6) - min(0.1, self.get("thorns") / 200)
         danger /= self.skill() * max(0.7, 1 + 0.05 * min(6, self.get("speed")))
         if self.get("bombPass") or self.get("blockPass"):
@@ -312,7 +332,10 @@ class Player:
             taken += 1
             chance *= expected / taken
         c["flawless"] += taken == 0
-        taken -= min(taken, int(self.get("shield")))
+        self.clean += taken == 0
+        self.guards += kind != ""
+        self.coins -= min(self.coins, 0.4 * self.get("spill") * taken)
+        taken -= min(taken, int(self.get("shield") + (self.get("bulwark") and armored > 0)))
         while taken:
             taken -= 1
             if self.egg:
@@ -328,9 +351,14 @@ class Player:
         self.earn(found)
         kills = len(foes) + (kind != "")
         c["kills"] += kills
+        self.fallen += kills
+        if self.get("feast"):
+            self.feed += kills
+            self.hearts += self.feed // int(self.get("feast"))
+            self.feed %= int(self.get("feast"))
         c["armorBreaks"] += armored
         c["critKills"] += sum(rng.random() * 100 < self.get("crit") for _ in range(kills))
-        if self.get("kick") or self.get("punch") or self.get("glove") or "rubber" in self.special:
+        if self.get("kick") or self.get("punch") or self.get("glove") or "Rubber" in self.special:
             c["movedKills"] += sum(rng.random() < 0.45 for _ in range(kills))
         if bombs > 1:
             c["chain"] = max(c["chain"], min(bombs, 2 + int(rng.expovariate(0.9))))
@@ -406,7 +434,7 @@ class Player:
         if pick == "special":
             options = [s for s in self.special if self.special[s] < 3]
             if len(self.special) < 2:
-                options = options + [rng.choice([s for s in SPECIALS if s not in self.special])]
+                options = options + [rng.choice([s for s in self.bombs() if s not in self.special])]
             if not options:
                 return False
             chosen = rng.choice(options)
@@ -431,13 +459,15 @@ class Player:
 
 
 def report(content, profile, players, runs, seed, meta=True):
-    table, first, dry = [], [], 0
+    table, first, dry, bombs = [], [], 0, {}
     for p in range(players):
         player = Player(random.Random(f"{seed}/{profile}/{p}"), content, profile, meta)
         rows = []
         for _ in range(runs):
             rows.append((*player.run(), player.near(), len([1 for g, _ in player.open if g in ("characters", "relics")])))
         table.append(rows)
+        for bomb in content["bombs"]:
+            bombs.setdefault(bomb["id"], []).append(0 if not bomb["need"] else player.when.get(bomb["id"], runs + 1))
         first.append(next((i + 1 for i, r in enumerate(rows) if r[1]), runs + 1))
         dry += any(rows[i][2] == 0 and rows[i + 1][2] == 0 for i in range(9))
     print(f"\n== {profile}{'' if meta else ' (no unlocks, no workshop)'}: {players} players, {runs} runs")
@@ -454,6 +484,8 @@ def report(content, profile, players, runs, seed, meta=True):
     q = st.quantiles(first, n=20, method="inclusive")
     show = lambda x: f"{x:.0f}" if x <= runs else f">{runs}"
     print(f"first win: p10 {show(q[1])}  p25 {show(q[4])}  MED {show(st.median(first))}  p75 {show(q[14])}  p90 {show(q[17])}")
+    if meta:
+        print("bombs open in run: " + "  ".join(f"{name} {show(st.median(when))}" for name, when in bombs.items()))
     ok = not any(news[i] == 0 and news[i + 1] == 0 for i in range(9))
     if meta:
         print(f"unlock check, runs 1-10: median player {'PASS' if ok else 'FAIL'}; "
@@ -491,6 +523,7 @@ def main():
     parser.add_argument("--write-balance", action="store_true")
     parser.add_argument("--ablate", action="store_true")
     parser.add_argument("--characters", action="store_true", help="compare the characters")
+    parser.add_argument("--profile", choices=list(PROFILES), help="only this player, to run the three of them side by side")
     args = parser.parse_args()
     if args.runs < 10:
         parser.error("--runs must be 10 or more")
@@ -501,7 +534,7 @@ def main():
     if args.characters:
         characters(content, args.players, args.seed)
     elif not args.check:
-        for profile in PROFILES:
+        for profile in [args.profile] if args.profile else PROFILES:
             passed = report(content, profile, args.players, args.runs, args.seed)
             ok &= passed or profile != "average"
         if args.ablate:

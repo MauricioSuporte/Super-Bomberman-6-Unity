@@ -65,7 +65,37 @@ public sealed class DebugMenu : RoguePages
             else Run();
         }
         else if (combo && !GamePauseController.IsPaused && DebugItems.Body(Me) && !(StageIntroTransition.Instance && StageIntroTransition.Instance.IntroRunning)) Show();
+        else if (combo && !DebugItems.Body(Me)) OpenAll();
+        if (told && Time.unscaledTime >= toldUntil) { Destroy(told.gameObject); told = null; }
         reading = false;
+    }
+
+    // Outside the arena the same two buttons open everything that has to be earned, in every mode of this machine.
+    public static event Action Opened;
+    RectTransform told;
+    float toldUntil;
+
+    void OpenAll()
+    {
+        Earn(SaveSystem.PersonalProfile);
+        // In a room the settings of the match are a copy, and the owner chooses from it.
+        if (SaveSystem.HasOnlineCoopSettings && BombermanNetworkManager.IsRoomAdmin) Earn(SaveSystem.Data);
+        SaveSystem.SavePersonalProfile();
+        RogueRun.TellRoster();
+        Opened?.Invoke();
+        ui.Fit();
+        if (told) Destroy(told.gameObject);
+        told = ui.Group("Told", ui.root, new Rect(48f, 98f, 160f, 24f));
+        ui.Window(told, new Rect(0f, 0f, 160f, 24f), StageUi.Dark);
+        ui.Label(told, new Rect(4f, 0f, 152f, 24f), "DEBUG: ALL UNLOCKED", 8f, TextAlignmentOptions.Center, StageUi.Focus);
+        toldUntil = Time.unscaledTime + 2f;
+        Play(Sound.Prize);
+    }
+
+    public static void Earn(SaveData profile)
+    {
+        UnlockProgress.EarnEverything(profile);
+        (profile.rogue ??= new RogueProfile()).OpenEverything();
     }
 
     // The keyboard or controller of any seat may ask for it.

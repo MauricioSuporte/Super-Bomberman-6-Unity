@@ -66,7 +66,7 @@ public sealed class RogueDirector : QuickDirector
     {
         LayItems();
         foreach (var coin in back.coins)
-            coins.Add(new Coin { from = coin.place, place = coin.place, value = coin.value, age = CoinRises, picture = RogueArt.Draw("Coin", floor, coin.place, RogueArt.Money(coin.value, 0), Mathf.Max(6, MarkOrder + 1)) });
+            coins.Add(new Coin { from = coin.place, place = coin.place, value = coin.value, owner = coin.type, age = CoinRises, picture = RogueArt.Draw("Coin", floor, coin.place, RogueArt.Money(coin.value, 0), Mathf.Max(6, MarkOrder + 1)) });
         if (RogueRun.State.Phase == RoguePhase.Prize && StageBlackout.Instance) StageBlackout.Instance.SetBlackoutActive(false);
     }
 
@@ -106,7 +106,7 @@ public sealed class RogueDirector : QuickDirector
         }
 
         PortrayRoom(moment, fight);
-        foreach (var coin in coins) moment.coins.Add(new RogueSnapshot.Thing { value = coin.value, place = coin.place });
+        foreach (var coin in coins) moment.coins.Add(new RogueSnapshot.Thing { type = coin.owner, value = coin.value, place = coin.place });
         if (fight) { moment.traps.AddRange(traps); moment.strikes.AddRange(strikes); }
         return moment;
     }
@@ -261,7 +261,7 @@ public sealed class RogueDirector : QuickDirector
 
     // ----- Coins -----
 
-    sealed class Coin { public SpriteRenderer picture; public Vector3 from, place; public float value, age; }
+    sealed class Coin { public SpriteRenderer picture; public Vector3 from, place; public float value, age; public int owner; } // The owner: whose purse it fell out of.
     readonly List<Coin> coins = new();
     const float CoinRises = 0.35f;
 
@@ -274,8 +274,109 @@ public sealed class RogueDirector : QuickDirector
         coins.Add(new Coin { from = from, place = place, value = value, picture = RogueArt.Draw("Coin", floor, from, RogueArt.Money(value, 0), Mathf.Max(6, MarkOrder + 1)) });
     }
 
+    // ----- Relics and curses that live in the room -----
+
+    // Only the one who decides the game knows these. They begin again in every room.
+    public const float RushSeconds = 15f, StreakSeconds = 4f, PaybackSeconds = 6f, PopReach = 1.6f, PlagueReach = 2.6f, SkyAfter = 40f, SkyEvery = 10f;
+    float fightSeconds, nextSky = SkyAfter, lastFall = -99f;
+    int streak, tiles;
+    readonly Dictionary<int, float> struckAt = new();
+
+    public bool Early => fightSeconds < RushSeconds;
+    public int Streak => fightSeconds - lastFall < StreakSeconds ? Mathf.Min(streak, RogueCombat.MostStreak) : 0;
+    public int Tiles => Mathf.Min(tiles, RogueCombat.MostTiles);
+    public bool StruckLately(int player) => struckAt.TryGetValue(player, out float at) && fightSeconds - at < PaybackSeconds;
+
+    void Watch()
+    {
+        if (!Fighting || clearing || GamePauseController.IsPaused) return;
+        fightSeconds += Time.deltaTime;
+        if (fightSeconds < nextSky || !RogueRun.WorldStats.Has(RogueStat.skyfall)) return;
+        nextSky = fightSeconds + SkyEvery;
+        Meteor();
+    }
+
+    // Somebody was hit, with or without a shield.
+    public void Struck(CharacterHealth target, RoguePlayer build)
+    {
+        struckAt[build.id] = fightSeconds;
+        var stats = RogueRun.Stats(build.id);
+        if (stats.Has(RogueStat.wail))
+        {
+            foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) foe.TryStun(stats[RogueStat.wail] * (foe.Boss ? 0.5f : 1f));
+            Ring(target.transform.position, new Color(0.6f, 0.9f, 1f), RogueSounds.All ? RogueSounds.All.ice : null, 9f);
+        }
+        int lost = Mathf.Min(build.Coins, stats.Whole(RogueStat.spill));
+        if (lost <= 0) return;
+        build.gold -= lost;
+        // They roll away, but they still belong to whoever lost them.
+        foreach (int part in lost > 2 ? new[] { lost - lost / 2, lost / 2 } : new[] { lost })
+            if (FreeCell(target.transform.position + new Vector3(Random.Range(-2f, 2f), Random.Range(-2f, 2f), 0f), 1.8f, false) is >= 0 and var cell)
+                coins.Add(new Coin { from = target.transform.position, place = Center(cell), value = part, owner = build.id, picture = RogueArt.Draw("Coin", floor, target.transform.position, RogueArt.Money(part, 0), Mathf.Max(6, MarkOrder + 1)) });
+        RogueRun.Changed();
+    }
+
+    public void Fallen(RogueFoeBody foe, bool free)
+    {
+        if (RogueRun.State.Phase != RoguePhase.Fight) return;
+        streak = fightSeconds - lastFall < StreakSeconds ? streak + 1 : 1;
+        lastFall = fightSeconds;
+        if (foe.Boss) return;
+        var place = foe.transform.position;
+        if (RogueRun.Player(foe.LastBy) is { } build)
+        {
+            var stats = RogueRun.Stats(build.id);
+            if (stats.Has(RogueStat.pop)) StartCoroutine(Pop(place, Mathf.RoundToInt(stats[RogueStat.pop] * RogueRun.HpScale), build.id));
+            if (stats.Has(RogueStat.plague) && foe.Burning)
+            {
+                Ring(place, new Color(1f, 0.55f, 0.15f), null, PlagueReach);
+                foreach (var other in RogueFoeBody.All) if (other != foe && Vector2.Distance(other.transform.position, place) <= PlagueReach) other.CatchFire(foe);
+            }
+            int meal = stats.Whole(RogueStat.feast);
+            if (meal > 0 && !free && ++build.feed >= meal)
+            {
+                build.feed = 0;
+                Give(Body(build.id), ItemType.Heart);
+            }
+        }
+        var world = RogueRun.WorldStats;
+        if (world.Has(RogueStat.vendetta))
+            foreach (var other in RogueFoeBody.All) if (other != foe && other.Health && !other.Health.IsDead) other.Anger(world[RogueStat.vendetta]);
+        if (!free && Random.value * 100f < world[RogueStat.grudge]) LayBomb(place, 2);
+    }
+
+    // Whoever falls bursts, a moment later, and takes the neighbours along. It hurts no player.
+    IEnumerator Pop(Vector3 place, int points, int by)
+    {
+        yield return new WaitForSeconds(0.2f);
+        Ring(place, new Color(1f, 0.85f, 0.35f), Rockets ? Rockets.boomSfx : null, PopReach);
+        foreach (var other in new List<RogueFoeBody>(RogueFoeBody.All))
+            if (other && Vector2.Distance(other.transform.position, place) <= PopReach) other.Hurt(points, by);
+    }
+
+    // A ring that runs over the floor as far as something reaches.
+    public void Ring(Vector3 place, Color color, AudioClip clip, float reach = 1.5f)
+    {
+        if (clip) Hear(clip, 0.8f);
+        StartCoroutine(Grow());
+
+        IEnumerator Grow()
+        {
+            var ring = RogueArt.Draw("Ring", floor, place, RogueArt.Get(RogueArt.Mark.Bubble), 121);
+            for (float age = 0f; age < 0.35f; age += Time.deltaTime)
+            {
+                float part = age / 0.35f;
+                ring.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, reach * 2f, part);
+                ring.color = new Color(color.r, color.g, color.b, 1f - part * part);
+                yield return null;
+            }
+            Destroy(ring.gameObject);
+        }
+    }
+
     void Broke(Vector3Int cell)
     {
+        if (RogueRun.State.Phase == RoguePhase.Fight) tiles++;
         if (giftCell == cell)
         {
             StartCoroutine(ShowGift(cell));
@@ -299,6 +400,7 @@ public sealed class RogueDirector : QuickDirector
         if (coins.Count == 0) return;
         var players = Standing();
         float earned = 0f;
+        bool picked = false;
         for (int i = coins.Count - 1; i >= 0; i--)
         {
             var coin = coins[i];
@@ -310,27 +412,37 @@ public sealed class RogueDirector : QuickDirector
             float best = float.MaxValue;
             foreach (var player in players)
                 if (((Vector2)(player.transform.position - coin.place)).sqrMagnitude is var far && far < best) (near, best) = (player, far);
-            if (near && RogueRun.State.Phase == RoguePhase.Prize)
+            if (near && (RogueRun.State.Phase == RoguePhase.Prize || RogueRun.Stats(near.PlayerId)[RogueStat.coinPull] is > 0f and var pull && best <= pull * pull))
             {
                 coin.place = Vector3.MoveTowards(coin.place, near.transform.position, Time.deltaTime * (6f + coin.age * 4f));
                 best = ((Vector2)(near.transform.position - coin.place)).sqrMagnitude;
             }
             coin.picture.transform.position = coin.place;
             if (best > 0.4f) continue;
-            earned += coin.value;
+            if (Owned(coin)) picked = true;
+            else earned += coin.value;
             Destroy(coin.picture.gameObject);
             coins.RemoveAt(i);
         }
-        if (earned <= 0f) return;
+        if (earned <= 0f && !picked) return;
         if (RogueSounds.All) Hear(RogueSounds.All.coin, 0.8f);
-        RogueRun.AddGold(earned);
+        if (earned > 0f) RogueRun.AddGold(earned);
+        else RogueRun.Changed();
+    }
+
+    // What fell out of a purse goes back into it, whoever picks it up. It is not a new find.
+    static bool Owned(Coin coin)
+    {
+        if (coin.owner == 0 || RogueRun.Player(coin.owner) is not { } build) return false;
+        build.gold += coin.value;
+        return true;
     }
 
     // Nobody loses what is still in the air when the door closes.
     void KeepCoins()
     {
         float earned = 0f;
-        foreach (var coin in coins) { earned += coin.value; Destroy(coin.picture.gameObject); }
+        foreach (var coin in coins) { if (!Owned(coin)) earned += coin.value; Destroy(coin.picture.gameObject); }
         coins.Clear();
         if (earned > 0f) RogueRun.AddGold(earned);
     }
@@ -741,9 +853,9 @@ public sealed class RogueDirector : QuickDirector
         var players = Standing();
         var starts = players.ConvertAll(player => CellOf(player.transform.position));
         var lying = Lying();
-        int star = AdventureSession.Stage?.spawns[0] ?? -1, next = 0;
+        int next = 0;
         bool Walks(int x, int y) => Open(x, y) && !map.HasFootprint(x, y);
-        bool Fits(int cell, float gap) => cell != star && !used.Contains(cell) && !lying.Contains(cell) && !Covered(cell) &&
+        bool Fits(int cell, float gap) => !used.Contains(cell) && !lying.Contains(cell) && !Covered(cell) &&
             Walks(cell % CustomStage.Width, cell / CustomStage.Width) && map.Reaches(cell % CustomStage.Width, cell / CustomStage.Width) &&
             players.TrueForAll(player => Vector2.Distance(player.transform.position, Center(cell)) >= gap);
         // Its own signs and those of the others stay in sight, and it covers nothing to take.
@@ -751,7 +863,7 @@ public sealed class RogueDirector : QuickDirector
         {
             for (int i = 0; i < next; i++) if (Beside(doors[i].cell, cell)) return false;
             foreach (int item in used) if (Hides(cell, item)) return false;
-            return !Hides(cell, star);
+            return true;
         }
         void Take(int cell) { doors[next++].cell = cell; used.Add(cell); }
 
@@ -761,7 +873,8 @@ public sealed class RogueDirector : QuickDirector
         {
             int best = -1;
             // Rather a bit closer than out of reach or on top of another door. The last try takes any open place.
-            foreach (var (gap, strict, shows) in new[] { (DoorGap, true, true), (DoorGap - 1f, true, true), (DoorGap - 1f, false, true), (DoorGap - 2f, false, true), (DoorGap - 1f, false, false), (DoorGap - 2f, false, false), (0f, false, false) })
+            foreach (var (gap, reach, apart, shows) in new[] { (DoorGap, true, true, true), (DoorGap - 1f, true, true, true), (DoorGap - 1f, false, true, true), (DoorGap - 2f, false, true, true),
+                (DoorGap - 1f, false, false, true), (DoorGap - 2f, false, false, true), (DoorGap - 1f, false, false, false), (DoorGap - 2f, false, false, false), (0f, false, false, false) })
             {
                 float bestScore = float.MaxValue;
                 for (int cell = 0; cell < CustomStage.Cells; cell++)
@@ -770,7 +883,7 @@ public sealed class RogueDirector : QuickDirector
                     float score = 0f;
                     foreach (int place in drawn) score = Mathf.Max(score, 0.001f / (0.01f + ((Vector2)(Center(place) - Center(cell))).sqrMagnitude));
                     score = -score;
-                    if (score >= bestScore || shows && !Shows(cell) || strict && (Touches(cell, used) || !StaysReachable(cell, used, starts, Walks))) continue;
+                    if (score >= bestScore || shows && !Shows(cell) || apart && Touches(cell, used) || reach && !StaysReachable(cell, used, starts, Walks)) continue;
                     bestScore = score;
                     best = cell;
                 }
@@ -871,10 +984,12 @@ public sealed class RogueDirector : QuickDirector
         if (!GamePauseController.IsPaused && !game.IntroIsRunning && RogueRun.State.Phase is RoguePhase.Fight or RoguePhase.Prize) RogueRun.State.seconds += Time.deltaTime;
         if (shownRevision != RogueRun.State.revision)
         {
+            PlaceStar();
             shownRevision = RogueRun.State.revision;
             Show();
             BombermanNetworkManager.ServerSendCoopSession();
         }
+        Watch();
         MoveCoins();
         if (RogueRun.State.Phase == RoguePhase.Fight) CallBack();
         if (RogueRun.State.Phase != RoguePhase.Prize) return;
@@ -1042,9 +1157,51 @@ public sealed class RogueDirector : QuickDirector
         }
     }
 
-    // Where the first player came in. The two arrows give other doors.
+    // The two arrows give other doors. Whoever uses them has to want to: they lie away from everybody
+    // and beside the ways to the doors and the prizes, never on them.
+    public const float RerollGap = 5f;
+
+    // How many tiles longer the way gets for whoever passes over this place.
+    public static float Detour(Vector2 place, Vector2 from, Vector2 to) => Vector2.Distance(from, place) + Vector2.Distance(place, to) - Vector2.Distance(from, to);
+
+    void PlaceStar()
+    {
+        var state = RogueRun.State;
+        if (state.reroll >= 0 || state.doors.Count == 0 || !state.players.Exists(build => build.rerolls > 0)) return;
+        var people = Standing().ConvertAll(player => (Vector2)player.transform.position);
+        if (people.Count == 0) return;
+        var used = new HashSet<int>(state.doors.ConvertAll(door => door.cell));
+        foreach (var prize in state.prizes) used.Add(prize.cell);
+        var starts = people.ConvertAll(place => CellOf(place));
+        var lying = Lying();
+        bool Walks(int x, int y) => Open(x, y) && !map.HasFootprint(x, y);
+        // The distance is the last thing to give up. Behind closed blocks no place keeps every way free, so that goes first.
+        foreach (var (gap, detour, reach) in new[] { (RerollGap, 3f, true), (RerollGap, 1.5f, true), (RerollGap, 3f, false), (RerollGap, 1.5f, false), (RerollGap, -1f, false), (RerollGap - 1f, -1f, false), (RerollGap - 2f, -1f, false) })
+        {
+            float best = float.MaxValue;
+            for (int cell = 0; cell < CustomStage.Cells; cell++)
+            {
+                int x = cell % CustomStage.Width, y = cell / CustomStage.Width;
+                if (!Walks(x, y) || !map.Reaches(x, y) || used.Contains(cell) || lying.Contains(cell) || Covered(cell) || Touches(cell, used)) continue;
+                Vector2 place = Center(cell);
+                float near = float.MaxValue, aside = float.MaxValue;
+                foreach (var person in people)
+                {
+                    near = Mathf.Min(near, Vector2.Distance(person, place));
+                    foreach (int goal in used) aside = Mathf.Min(aside, Detour(place, person, Center(goal)));
+                }
+                if (near < gap || aside < detour || near >= best || state.doors.Exists(door => Hides(door.cell, cell)) || reach && !StaysReachable(cell, used, starts, Walks)) continue;
+                best = near;
+                state.reroll = cell;
+            }
+            if (state.reroll < 0) continue;
+            RogueRun.Changed();
+            return;
+        }
+    }
+
     public static int RerollCell => RogueRun.State.doors.Count > 0 && RogueRun.State.players.Exists(build => build.rerolls > 0)
-        ? AdventureSession.Stage?.spawns[0] ?? -1 : -1;
+        ? RogueRun.State.reroll : -1;
 
     readonly HashSet<int> onStar = new();
     readonly Dictionary<int, int> refused = new(); // Who stands on something they can not pay.

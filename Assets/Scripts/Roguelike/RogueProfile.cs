@@ -57,6 +57,7 @@ public sealed class RogueProfile
     public List<string> found = new();      // Relics, curses and fusions met in a run.
     public List<int> characters = new(), skins = new(); // The choice of every seat. The other modes keep their own.
     public float bestTime;
+    public bool everything; // Only the shortcut of the test builds sets it. The counters stay as they are.
     public List<RogueCounted> counted = new(); // What each of the last runs has already brought. A run may be left and go on many times.
 
     public static bool Opens(string unlock, RogueTally tally) => Progress(unlock, tally) >= 1f;
@@ -103,7 +104,7 @@ public sealed class RogueProfile
     // The characters that this book opened, in the order that the rooms use for the ones of the achievements.
     public ushort CharacterMask() => UnlockProgress.MaskOf(folder => Has(RogueContent.Find(RogueContent.Characters, folder)));
 
-    public bool Has(RogueItem item) => item != null && Opens(item.unlock, tally);
+    public bool Has(RogueItem item) => item != null && (everything || Opens(item.unlock, tally));
     public int Level(RogueItem upgrade) => upgrades.FindAll(id => id == upgrade.id).Count;
     public int Price(RogueItem upgrade) => Level(upgrade) is var level && level < upgrade.costs.Length ? upgrade.costs[level] : -1;
 
@@ -122,9 +123,18 @@ public sealed class RogueProfile
     public static IEnumerable<(string kind, RogueItem item)> Openable()
     {
         foreach (var item in RogueContent.Characters) if (item.unlock.Length > 0) yield return ("character", item);
+        foreach (var item in RogueContent.Bombs) if (item.unlock.Length > 0) yield return ("bomb", item);
         foreach (var item in RogueContent.Relics) if (item.unlock.Length > 0) yield return ("relic", item);
         foreach (var item in RogueContent.Curses) if (item.unlock.Length > 0) yield return ("curse", item);
         foreach (var item in RogueContent.Upgrades) if (item.unlock.Length > 0) yield return ("upgrade", item);
+    }
+
+    // For the testers: nothing is locked any more, and the next run does not announce all of it.
+    public void OpenEverything()
+    {
+        everything = true;
+        foreach (var (kind, item) in Openable())
+            if (Key(item, kind) is var key && !seen.Contains(key)) seen.Add(key);
     }
 
     // Adds a finished run. Returns what it opened.

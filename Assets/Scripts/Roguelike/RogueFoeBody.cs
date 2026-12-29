@@ -26,10 +26,14 @@ public sealed class RogueFoeBody : MonoBehaviour
     public int Armor { get; private set; }
     public int FullLife { get; private set; }
     public float Astray { get; set; } // Seconds outside the arena.
+    public int LastBy { get; set; } // The player who hurt it last.
+    public bool Stunned => TryGetComponent<StunReceiver>(out var stun) && stun.IsStunned;
+    public bool Burning => burnLeft > 0f;
     int fullArmor;
     RogueStats tricks;
     float barHeight, baseSpeed, burnLeft, burnPerSecond, burnTick;
-    bool small, raging, shielded, called, paid;
+    bool small, raging, shielded, called, paid, cheated;
+    int anger;
     int cost;
     float[] nextTrick;
     float shieldUntil;
@@ -69,7 +73,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         return new RogueSnapshot.Foe
         {
             kind = gameObject.name.Replace("(Clone)", ""), place = transform.position, life = Mathf.Max(1, Health.life), full = FullLife, armor = Armor, fullArmor = fullArmor,
-            speed = Boss && TryGetComponent<MovementController>(out var walk) ? walk.SpeedInternal : 0, boss = Boss, elite = Elite, small = small, called = called || gone, raging = raging,
+            speed = Boss && TryGetComponent<MovementController>(out var walk) ? walk.SpeedInternal : 0, boss = Boss, elite = Elite, small = small, called = called || gone, raging = raging, cheated = cheated,
             safe = Health.SafeSeconds, shield = shielded ? Mathf.Max(0f, shieldUntil - Time.time) : 0f, tricks = nextTrick ?? System.Array.Empty<float>()
         };
     }
@@ -86,6 +90,7 @@ public sealed class RogueFoeBody : MonoBehaviour
             saved.Life = Health.life;
             if (kept.speed > 0 && TryGetComponent<MovementController>(out var walk)) { walk.ApplySpeedInternal(kept.speed); saved.SpeedInternal = walk.SpeedInternal; }
         }
+        cheated = kept.cheated;
         if (kept.raging) Rage(false);
         if (kept.safe > 0f) Health.StartTemporaryInvulnerability(Mathf.Min(kept.safe, 3f));
     }
@@ -205,6 +210,40 @@ public sealed class RogueFoeBody : MonoBehaviour
         burnLeft = 3f;
     }
 
+    // Fire that jumps over from a neighbour burns as it did there.
+    public void CatchFire(RogueFoeBody from)
+    {
+        burnPerSecond = Mathf.Max(burnPerSecond, from.burnPerSecond);
+        burnLeft = 3f;
+        LastBy = from.LastBy;
+    }
+
+    // Every friend that falls makes the rest hurry, up to a point where they can still be read.
+    public const int MostAnger = 4;
+    public void Anger(float percent)
+    {
+        if (Boss || !Movement || percent <= 0f || anger >= MostAnger) return;
+        anger++;
+        Movement.speed += baseSpeed * percent / 100f;
+        baseSpeed *= 1f + percent / 100f;
+    }
+
+    // Some of them get up again, once, with half of their life. Asked at the moment of the last blow.
+    public bool Cheats()
+    {
+        if (cheated || Boss || Elite || small || called || Movement && Movement.SplitsOnDeath) return false;
+        cheated = true;
+        float chance = RogueRun.WorldStats[RogueStat.undying];
+        if (chance <= 0f || Random.value * 100f >= chance) return false;
+        Health.life = Mathf.Max(1, FullLife / 2);
+        burnLeft = 0f;
+        Health.StopInvulnerability();
+        Health.StartTemporaryInvulnerability(1.2f);
+        Health.SetPersistentTint(new Color(0.55f, 1f, 0.45f), 0.4f);
+        if (RogueDirector.Instance) RogueDirector.Instance.Ring(transform.position, new Color(0.6f, 1f, 0.5f), RogueSounds.All ? RogueSounds.All.revive : null);
+        return true;
+    }
+
     public void TryStun(float seconds)
     {
         if (TryGetComponent<StunReceiver>(out var stun)) stun.Stun(seconds);
@@ -219,20 +258,23 @@ public sealed class RogueFoeBody : MonoBehaviour
     {
         if (!Health || Health.IsDead || shielded || Health.IsInvulnerable || Time.time < bouncedAt + (Boss ? BossBounceGap : BounceGap)) return;
         bouncedAt = Time.time;
+        LastBy = blast.player;
         int points = Absorb(RogueCombat.Points(build, stats, blast, this) * share, stats[RogueStat.armorBreak]);
-        if (points >= Health.life && points > 0) { RogueRun.State.tally.movedKills++; RogueCombat.Kill(Health); return; }
+        if (points >= Health.life && points > 0) { if (Cheats()) return; RogueRun.State.tally.movedKills++; RogueCombat.Kill(Health); return; }
         Health.life -= points;
         // Only a blink. A longer one would swallow the explosion that follows.
         Health.StartTemporaryInvulnerability(0.2f);
     }
 
     // Harm that does not come from an explosion: fire that keeps burning, thorns.
-    public void Hurt(int points)
+    public void Hurt(int points, int by = 0)
     {
         if (!Health || Health.IsDead || shielded || points <= 0) return;
+        if (by > 0) LastBy = by;
         points = Absorb(points, 0f);
         if (points <= 0) return;
         if (Health.life > points) { Health.life -= points; return; }
+        if (Cheats()) return;
         Health.StopInvulnerability();
         RogueCombat.Kill(Health);
     }
@@ -417,5 +459,6 @@ public sealed class RogueFoeBody : MonoBehaviour
         }
         int pieces = tricks != null && Elite ? tricks.Whole(RogueStat.split) : 0;
         if (pieces > 0 && RogueDirector.Instance) RogueDirector.Instance.Summon(transform.position, pieces, true);
+        if (RogueDirector.Instance) RogueDirector.Instance.Fallen(this, small || called);
     }
 }

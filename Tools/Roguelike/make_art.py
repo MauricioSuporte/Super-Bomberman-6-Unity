@@ -188,6 +188,18 @@ RELICS = {
     'steam_core': lambda i: _half(i.el(2, 3, 13, 13, 'r')),
     'loyalty_card': lambda i: i.po('b', (2, 5), (12, 3), (13, 10), (3, 12)).ln('w', 3, 7, 12, 5).ln('y', 5, 10, 8, 9).heart(9, 7, 'r', 1).hi((4, 9)),
     'piggy_bank': lambda i: i.el(2, 4, 12, 12, 'i').bx(4, 11, 5, 13, 'i').bx(9, 11, 10, 13, 'i').el(10, 6, 13, 9, 'i').po('i', (8, 3), (10, 2), (10, 5)).ink((9, 6), (12, 8), (5, 5), (6, 5), (7, 5)).el(4, 2, 7, 4, 'y'),
+    'popcorn_bag': lambda i: i.po('r', (3, 7), (12, 7), (11, 13), (4, 13)).po('w', (6, 7), (7, 7), (7, 13), (6, 13)).po('w', (9, 7), (10, 7), (9, 13), (9, 13)).el(2, 4, 6, 7, 'y').el(5, 2, 9, 6, 'w').el(9, 4, 13, 7, 'y').dot('o', (4, 6), (11, 6), (7, 4)),
+    'greedy_gem': lambda i: i.po('p', (4, 3), (11, 3), (13, 6), (8, 13), (7, 13), (2, 6)).ln('v3', 2, 6, 13, 6).ln('v3', 5, 6, 7, 12).ln('v3', 10, 6, 8, 12).hi((5, 4), (6, 4), (4, 7)).ink((6, 8), (9, 8)).el(10, 9, 13, 12, 'y'),
+    'alarm_clock': lambda i: i.el(2, 2, 6, 5, 'y').el(9, 2, 13, 5, 'y').el(3, 4, 12, 13, 'r').el(5, 6, 10, 11, 'w').ln('k', 7, 7, 7, 9).ln('k', 7, 9, 9, 9).hi((4, 7)).ink((3, 13), (12, 13)),
+    'drum_roll': lambda i: i.bx(3, 7, 12, 12, 'b').el(3, 5, 12, 8, 'w').ln('y', 4, 9, 6, 12).ln('y', 8, 9, 6, 12).ln('y', 8, 9, 10, 12).ln('y', 12, 9, 10, 12).bar('n', 3, 2, 7, 6, w=1).bar('n', 12, 2, 8, 6, w=1).el(2, 2, 3, 3, 't').el(12, 2, 13, 3, 't'),
+    'hungry_ghost': lambda i: i.po('w', (3, 13), (3, 5), (6, 2), (9, 2), (12, 5), (12, 13), (10, 11), (8, 13), (6, 11)).ink((5, 5), (10, 5), (5, 6), (10, 6)).el(5, 7, 10, 11, 'm2').heart(6, 8, 'r', 1),
+    'coin_magnet': lambda i: i.el(2, 2, 13, 13, 'r').bx(2, 2, 5, 4, 'w').bx(10, 2, 13, 4, 'w').cut(*[(x, y) for x in range(6, 10) for y in range(2, 9)], *[(x, 2) for x in (2, 13)]).el(6, 3, 9, 6, 'y').hi((3, 6), (4, 10)),
+    'guillotine': lambda i: i.bx(3, 2, 4, 13, 'n').bx(11, 2, 12, 13, 'n').bx(3, 2, 12, 3, 'n').po('g', (5, 5), (10, 5), (10, 8), (5, 10)).hi((6, 6), (7, 6)).bx(2, 12, 13, 13, 'n').dot('r', (6, 11), (9, 11)),
+    'demolition_hat': lambda i: i.el(3, 3, 12, 14, 'y').cut(*[(x, y) for x in range(2, 14) for y in (11, 12, 13, 14)]).bx(7, 2, 8, 9, 'o').bx(2, 10, 13, 11, 'y').hi((5, 5), (4, 7)).el(6, 5, 9, 8, 'a'),
+    'ice_pick': lambda i: i.bar('n', 9, 9, 12, 12, w=3).po('g', (8, 10), (10, 8), (2, 2)).hi((4, 4), (5, 5)).el(9, 2, 13, 6, 'a').lit('a', (3, 11), (5, 12), (2, 9)).dot('b', (11, 4)),
+    'air_horn': lambda i: i.po('r', (2, 6), (8, 5), (12, 2), (12, 10), (8, 8), (2, 8)).bx(3, 9, 6, 13, 'b').hi((9, 5), (4, 10)).ln('y', 13, 4, 13, 8),
+    'trophy_shelf': lambda i: i.po('y', (4, 2), (11, 2), (10, 7), (8, 9), (7, 9), (5, 7)).ln('y', 2, 3, 3, 6).ln('y', 13, 3, 12, 6).bx(7, 9, 8, 10, 'o').bx(2, 11, 13, 13, 'n').hi((6, 3), (6, 4)).dot('r', (8, 5), (7, 5), (7, 4), (8, 4)),
+    'scrap_armor': lambda i: i.po('g', (3, 2), (6, 4), (9, 4), (12, 2), (12, 9), (8, 13), (7, 13), (3, 9)).bx(3, 6, 7, 9, 'o').ln('k', 9, 5, 10, 8).ink((4, 7), (6, 7), (10, 10)).hi((4, 4), (11, 4)),
 }
 
 CURSES = {
@@ -215,8 +227,20 @@ CURSES = {
     'spark_tax': lambda i: i.el(2, 5, 8, 11, 'y').el(7, 7, 13, 13, 'y').bar('g', 4, 2, 11, 9, w=2).bar('g', 11, 2, 5, 9, w=2).el(8, 2, 9, 3, 'r').hi((3, 7)),
     'wild_hunt': lambda i: i.po('p', (2, 2), (5, 5), (10, 5), (13, 2), (13, 9), (8, 13), (7, 13), (2, 9)).dot('y', (4, 7), (5, 8), (11, 7), (10, 8)).hi((5, 11), (7, 11), (8, 11), (10, 11)).ink((6, 10), (9, 10), (7, 10), (8, 10)),
     'inflation': lambda i: i.bx(2, 9, 6, 13, 'y').bx(6, 6, 9, 13, 'y').bx(10, 9, 13, 13, 'y').po('r', (8, 1), (12, 5), (9, 5), (9, 8), (7, 8), (7, 5), (4, 5)).ink((4, 11), (8, 11), (12, 11)),
+    'blood_debt': lambda i: i.po('t', (3, 2), (11, 2), (12, 4), (12, 13), (3, 13)).ln('n', 5, 4, 10, 4).ln('n', 5, 6, 10, 6).ln('n', 5, 8, 7, 8).po('r', (10, 7), (12, 10), (11, 12), (9, 12), (8, 10)).hi((9, 10)),
+    'soul_jar': lambda i: i.el(3, 4, 12, 13, 'a').bx(5, 2, 10, 4, 'n').po('l', (7, 6), (10, 9), (9, 12), (6, 12), (5, 9)).ink((7, 9), (9, 9), (8, 11)).hi((4, 7), (4, 8)),
+    'saint_mask': lambda i: i.ring(3, 1, 12, 5, 'y').po('w', (3, 5), (12, 5), (12, 9), (9, 13), (6, 13), (3, 9)).ln('k', 5, 8, 6, 8).ln('k', 9, 8, 10, 8).ln('r', 7, 11, 8, 11).dot('b', (5, 9), (5, 10)),
+    'wildfire': lambda i: i.flame(5, 9, 2, 'r').flame(10, 7, 2, 'o').flat(2, 12, 13, 13, 'n').lit('y', (3, 3), (7, 3), (12, 2)),
+    'powder_souls': lambda i: i.po('o', (8, 1), (10, 5), (14, 5), (11, 8), (13, 13), (8, 11), (3, 13), (5, 8), (2, 5), (6, 5)).el(5, 5, 10, 10, 'w').ink((6, 7), (9, 7), (7, 9), (8, 9)),
+    'last_gift': lambda i: i.bx(2, 7, 12, 13, 'p').bx(6, 7, 8, 13, 'y').bomb(4, 2, 9, 7, 'd').flame(12, 4),
+    'torn_pocket': lambda i: i.po('b', (3, 2), (12, 2), (12, 9), (9, 8), (7, 10), (3, 8)).ln('w', 4, 4, 11, 4).ink((6, 7), (8, 6)).el(3, 10, 6, 13, 'y').el(9, 10, 12, 13, 'y'),
+    'angry_sky': lambda i: i.el(2, 3, 7, 8, 'd').el(5, 2, 11, 8, 'd').el(8, 4, 13, 8, 'd').ink((5, 5), (6, 6), (10, 5), (9, 6)).po('y', (5, 9), (7, 9), (5, 13)).po('r', (10, 9), (12, 9), (11, 13)).hi((7, 3)),
+    'blood_feud': lambda i: i.bar('g', 3, 3, 11, 11, w=2).bar('g', 12, 3, 4, 11, w=2).bar('n', 10, 12, 12, 10, w=1).bar('n', 3, 10, 5, 12, w=1).dot('r', (3, 3), (12, 3), (4, 4), (11, 4)).el(12, 12, 13, 13, 'y').el(2, 12, 3, 13, 'y'),
+    'nine_lives': lambda i: i.po('d', (3, 2), (6, 5), (9, 5), (12, 2), (13, 9), (9, 13), (6, 13), (2, 9)).dot('l', (5, 8), (4, 8), (10, 8), (11, 8)).ink((5, 7), (10, 7), (7, 11), (8, 11)).dot('i', (7, 10), (8, 10)).hi((4, 5)),
 }
 RAMPS['v2'] = ((200, 112, 88), (152, 56, 56), (96, 28, 44))
+RAMPS['v3'] = ((120, 40, 184), (96, 24, 152), (72, 16, 120))
+RAMPS['m2'] = ((96, 24, 48), (72, 16, 40), (48, 8, 32))
 
 
 def _half(i):
@@ -494,8 +518,13 @@ def stall():
     return result
 
 
+# The cells of the relics and of the curses. The first ones have neighbours that came later, so the rest goes on below.
+ROWS = 23
+PLACES = {'relics': [*range(140, 179), *range(210, 220)], 'curses': [*range(180, 210), *range(220, 230)]}
+
+
 def main():
-    sheet = Image.new('RGBA', (160, 336))
+    sheet = Image.new('RGBA', (160, 16 * ROWS))
     def put(index, picture): sheet.alpha_composite(picture, (index % 10 * 16, index // 10 * 16))
     for row in range(7):
         for column in range(10):
@@ -504,12 +533,13 @@ def main():
     for index, picture in signs().items(): put(index, picture)
     content = json.loads((OUT / 'content.json').read_text(encoding='utf8'))
     # Every relic and every curse has a drawing of its own. A new one has to be drawn before it can be used.
-    for group, first, room, drawings, ground in (('relics', 140, 39, RELICS, lambda item: item['rarity']), ('curses', 180, 30, CURSES, lambda item: item['kind'])):
+    for group, drawings, ground in (('relics', RELICS, lambda item: item['rarity']), ('curses', CURSES, lambda item: item['kind'])):
+        places = PLACES[group]
         missing = [item['id'] for item in content[group] if item['id'] not in drawings]
-        if missing or len(content[group]) > room: raise SystemExit(f'{group}: no drawing for {missing}, {len(content[group])} of {room} places')
-        for n, item in enumerate(content[group]):
-            put(first + n, drawings[item['id']](Item()).done(GROUNDS[ground(item)]))
-            item['icon'] = f'{(first + n) % 10},{(first + n) // 10}'
+        if missing or len(content[group]) > len(places): raise SystemExit(f'{group}: no drawing for {missing}, {len(content[group])} of {len(places)} places')
+        for place, item in zip(places, content[group]):
+            put(place, drawings[item['id']](Item()).done(GROUNDS[ground(item)]))
+            item['icon'] = f'{place % 10},{place // 10}'
     (OUT / 'content.json').write_text(json.dumps(content, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
     for n, (column, row) in enumerate(((32, 0), (33, 0), (34, 0), (33, 1))): put(133 + n, bare(column, row, row == 1))
     put(69, renew())
@@ -523,7 +553,7 @@ def main():
         for size in range(3): bombs.alpha_composite(fused(KINDS[a], KINDS[b], size), (size * 16, row * 16))
     bombs.save(OUT / 'FusedBombs.png')
     if len(sys.argv) > 1:
-        view = Image.new('RGBA', (160 + 8 + 96, 336), (72, 128, 80, 255))
+        view = Image.new('RGBA', (160 + 8 + 96, sheet.height), (72, 128, 80, 255))
         view.alpha_composite(sheet, (0, 0)); view.alpha_composite(bombs, (168, 0)); view.alpha_composite(shop, (168, 250))
         view.resize((view.width * 4, view.height * 4), 0).save(sys.argv[1])
 

@@ -60,7 +60,7 @@ Barril e porta da caldeira não funcionam espelhados na vertical. Inimigos com m
 
 1. `python Tools/Roguelike/check_rooms.py` e `python Tools/Roguelike/simulate.py --check`. Depois de mexer em números, rode `simulate.py` e compare as medianas com o alvo do estudo.
 2. `RoguelikeEditModeTests` junto com a suíte completa do contrato, e as duas suítes Python.
-3. `RoguePlayCheck` (menu Tools > Super Bomberman 6 > Roguelike) atravessa uma run no Play Mode, mede o dano real de uma bomba e salva fotos. `-rogueMode bombs` testa cada bomba de verdade, `title` vai do título ao modo e `play` deixa robôs lutarem. Use `SB6_SAVE_DIRECTORY` para não tocar no save do jogador.
+3. `RoguePlayCheck` (menu Tools > Super Bomberman 6 > Roguelike) atravessa uma run no Play Mode, mede o dano real de uma bomba e salva fotos. `-rogueMode bombs` testa cada bomba de verdade, `builds` testa a tabela de fusões, o L+R de HML e os efeitos que vivem na sala, `title` vai do título ao modo e `play` deixa robôs lutarem. Use `SB6_SAVE_DIRECTORY` para não tocar no save do jogador.
 4. Servidor dedicado com dois clientes: prêmio, voto da porta, queda de um jogador, chefe, fim da run, "jogar de novo" pelo dono e saída.
 5. Peça a nota do agente `rogue-judge` e corrija o que ele apontar antes de entregar.
 

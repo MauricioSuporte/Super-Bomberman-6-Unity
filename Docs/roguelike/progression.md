@@ -53,9 +53,9 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 
 - Sala vencida: 5. Elite: +10. Chefe: +25. Run completa: 90 + 30 + 75 = 195, antes de bônus.
 - Vencer duas salas rende 10, o preço exato de Fósforo Longo. A mediana da run 1 compra algo.
-- A oficina inteira custa 1685 (25 níveis). O jogador médio termina por volta da run 11.
-- Teto da oficina: +1 fogo, +1 bomba, +1 velocidade, +20% de dano, +2 corações, 2 trocas, +30% de sorte,
-  +30% em chefes, 1 artefato inicial, +20% de faíscas. Depois disso só jogar melhor ajuda.
+- A oficina inteira custa 5775 (45 níveis, 29/12/2026). O começo continua barato; os níveis altos são para quem já vence.
+- Teto da oficina: +2 de fogo, bomba e velocidade (2 níveis cada, de propósito), 6 níveis de dano, 3 de coração, 4 de troca, 5 de sorte,
+  5 contra chefes, 2 artefatos iniciais, +100% de faíscas (20% por nível). Depois disso só jogar melhor ajuda.
 - Preço cresce mais rápido que o ganho por nível: comprar largo é melhor que comprar fundo.
 
 ### Moedas (dentro da partida)
@@ -80,6 +80,23 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 - `coopHp` 45% e `coopBudget` 35% por jogador extra **não foram simulados**. São ponto de partida.
 
 ## 5. Resultado da simulação
+
+### Bombas por metas (29/12/2026)
+
+600 jogadores por perfil, 20 runs. Run em que metade dos jogadores já abriu cada bomba:
+
+| Bomba | Meta | Fraco | Médio | Ótimo |
+|---|---|---|---|---|
+| Power, Rubber | livres | 0 | 0 | 0 |
+| Pierce | 20 inimigos | 4 | 2 | 2 |
+| Control | 12 salas | 5 | 3 | 2 |
+| Magnet | 4 elites | 7 | 5 | 3 |
+| Search | 4 chefes | 9 | 6 | 3 |
+| Cherry | 2 vitórias | 16 | 9 | 5 |
+
+Com 47 artefatos, 34 maldições e a oficina maior, a primeira vitória não saiu do lugar: médio na run 7, ótimo na 4, fraco na 14.
+Os efeitos que dependem do momento (`streak`, `payback`, `rush`, `pop`, `grudge`, `skyfall`) entram no modelo como uma parte estimada do tempo.
+O jogador ótimo ainda tem duas runs seguidas sem novidade em 51% dos casos (53% antes).
 
 Medianas do jogador médio com moedas e loja (27/12/2026, 300 jogadores): runs 1 a 8 terminam nas salas 3, 5, 7, 8, 9, 12, 15 e 18.
 Primeira vitória, mediana: médio na run 7, ótimo na 4, fraco na 14. `--characters` compara os personagens: todos ficam perto da média, com Bomberman um pouco abaixo de propósito. O texto abaixo é da calibração inicial e explica o método.
@@ -112,7 +129,7 @@ o tempo por sala e os golpes recebidos, e trocar `THREAT` e `PROFILES` pelos val
 
 ## 6. Crítica do próprio conteúdo
 
-- Só 9 de 33 artefatos são número puro, e a maioria deles aponta para um alvo (armadura, elite, chefe) ou tem custo.
+- Só 11 de 47 artefatos são número puro, e a maioria deles aponta para um alvo (armadura, elite, chefe) ou tem custo.
 - Famílias com três ou mais peças: bomba única (Voto, Pino, Grampa), corpo a corpo (Urso, Toupeira, Tiny),
   bomba movida (Bota, Punho, Luvas, Cossack, Rubber), cadeia (Dominó, Linha, Ninhada, Coro Insano, Miner),
   beira da morte (Vela, Espelho, Valsa, Kamikaze), longe (Adeus, Dragão, Cerco, Power), dano extra (Dado, Pino, Bonsaber).

@@ -10,7 +10,10 @@ public enum RogueStat
     close, far, burn, chill, moved, solo, mounted, shield, revive, healRooms, luck, rerolls, choices, sparks, thorns, gold, startGold, interest, discount,
     startBomb, startRelic, startEgg, kick, punch, glove, line, blockPass, bombPass, fullFire,
     enemyHp, enemySpeed, enemyCount, enemyArmor, hiddenDoors, noHearts, dark,
-    hp, armor, regen, split, bombTrail, summon, shieldPhase, rage, blink, meteor, frost
+    hp, armor, regen, split, bombTrail, summon, shieldPhase, rage, blink, meteor, frost,
+    // Relics and curses that change how a room is played.
+    pop, wealth, rush, streak, feast, coinPull, cull, lumber, shatter, wail, trophy, bulwark, payback, harvest, poise, plague,
+    grudge, spill, skyfall, vendetta, undying
 }
 
 // A sum of effects. Reading a value never allocates.
@@ -105,7 +108,7 @@ public static class RogueContent
     sealed class Book
     {
         public RogueItem[] characters = Array.Empty<RogueItem>(), relics = Array.Empty<RogueItem>(), curses = Array.Empty<RogueItem>(),
-            upgrades = Array.Empty<RogueItem>(), modifiers = Array.Empty<RogueItem>();
+            upgrades = Array.Empty<RogueItem>(), modifiers = Array.Empty<RogueItem>(), bombs = Array.Empty<RogueItem>();
     }
 
     [Serializable]
@@ -136,6 +139,8 @@ public static class RogueContent
     public static RogueItem[] Curses => Content.curses;
     public static RogueItem[] Upgrades => Content.upgrades;
     public static RogueItem[] Modifiers => Content.modifiers;
+    public static RogueItem[] Bombs => Content.bombs;
+    public static RogueItem Bomb(RogueBombs.Kind kind) => Find(Bombs, kind.ToString()); // Their ids are the names of the kinds.
     public static RogueFoe[] Enemies => Foes.enemies;
     public static RogueFoe[] Elites => Foes.elites;
     public static RogueLook[] Looks => Foes.looks;

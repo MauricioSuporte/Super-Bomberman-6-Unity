@@ -888,6 +888,234 @@
    "rarity": 1,
    "icon": "4,17",
    "art": "pink piggy bank with a coin"
+  },
+  {
+   "id": "popcorn_bag",
+   "name": [
+    "Popcorn Bag",
+    "Saco de Pipoca",
+    "Bolsa de Palomitas",
+    "ポップコーン"
+   ],
+   "desc": [
+    "Enemies burst as they fall: 12 damage to those beside them.",
+    "Inimigos estouram ao cair: 12 de dano em quem está ao lado.",
+    "Los enemigos revientan al caer: 12 de daño a los de al lado.",
+    "倒した敵がはじけ、となりの敵に12ダメージ。"
+   ],
+   "effects": "pop:12",
+   "unlock": "kills:60",
+   "rarity": 2,
+   "icon": "5,17"
+  },
+  {
+   "id": "greedy_gem",
+   "name": [
+    "Greedy Gem",
+    "Gema Gananciosa",
+    "Gema Codiciosa",
+    "欲ばりジェム"
+   ],
+   "desc": [
+    "+1% damage for each coin you carry, up to 50.",
+    "+1% de dano por moeda que você carrega, até 50.",
+    "+1% de daño por moneda que llevas, hasta 50.",
+    "持っているコイン1枚ごとにダメージ+1%(50まで)。"
+   ],
+   "effects": "wealth:1",
+   "unlock": "rooms:16",
+   "rarity": 2,
+   "icon": "6,17"
+  },
+  {
+   "id": "alarm_clock",
+   "name": [
+    "Alarm Clock",
+    "Despertador",
+    "Despertador",
+    "目ざまし時計"
+   ],
+   "desc": [
+    "+50% damage in the first 15 seconds of each room.",
+    "+50% de dano nos primeiros 15 segundos da sala.",
+    "+50% de daño en los primeros 15 segundos de la sala.",
+    "各部屋の最初の15秒、ダメージ+50%。"
+   ],
+   "effects": "rush:50",
+   "unlock": "rooms:4",
+   "rarity": 1,
+   "icon": "7,17"
+  },
+  {
+   "id": "drum_roll",
+   "name": [
+    "Drum Roll",
+    "Rufar do Tambor",
+    "Redoble",
+    "ドラムロール"
+   ],
+   "desc": [
+    "Kills within 4 s of each other: +12% damage each, up to 5.",
+    "Derrotas em até 4 s uma da outra: +12% de dano cada, até 5.",
+    "Derrotas a menos de 4 s entre sí: +12% de daño cada una, hasta 5.",
+    "4秒以内に続けて倒すたびダメージ+12%(5回まで)。"
+   ],
+   "effects": "streak:12",
+   "unlock": "kills:30",
+   "rarity": 1,
+   "icon": "8,17"
+  },
+  {
+   "id": "hungry_ghost",
+   "name": [
+    "Hungry Ghost",
+    "Fantasma Faminto",
+    "Fantasma Glotón",
+    "腹ペコおばけ"
+   ],
+   "desc": [
+    "Every 18 enemies you beat give 1 heart.",
+    "A cada 18 inimigos que você derrota, ganha 1 coração.",
+    "Cada 18 enemigos que derrotas dan 1 corazón.",
+    "敵を18体倒すたびハート+1。"
+   ],
+   "effects": "feast:18",
+   "unlock": "kills:260",
+   "rarity": 3,
+   "icon": "0,21"
+  },
+  {
+   "id": "coin_magnet",
+   "name": [
+    "Coin Magnet",
+    "Ímã de Moedas",
+    "Imán de Monedas",
+    "コイン磁石"
+   ],
+   "desc": [
+    "Coins fly to you from 4 tiles away. +15% coins.",
+    "Moedas a até 4 casas voam até você. +15% de moedas.",
+    "Las monedas a 4 casillas vuelan hacia ti. +15% de monedas.",
+    "4マス以内のコインが飛んでくる。コイン+15%。"
+   ],
+   "effects": "coinPull:4;gold:15",
+   "unlock": "sparks:35",
+   "rarity": 1,
+   "icon": "1,21"
+  },
+  {
+   "id": "guillotine",
+   "name": [
+    "Paper Guillotine",
+    "Guilhotina",
+    "Guillotina",
+    "裁断機"
+   ],
+   "desc": [
+    "Enemies left under 20% life fall at once. Not bosses.",
+    "Inimigos com menos de 20% da vida caem na hora. Chefes não.",
+    "Enemigos con menos del 20% de vida caen al instante. Jefes no.",
+    "残り体力20%未満の敵は即ダウン。ボス以外。"
+   ],
+   "effects": "cull:20",
+   "unlock": "elites:2",
+   "rarity": 2,
+   "icon": "2,21"
+  },
+  {
+   "id": "demolition_hat",
+   "name": [
+    "Demolition Hat",
+    "Capacete de Obra",
+    "Casco de Obra",
+    "解体ヘルメット"
+   ],
+   "desc": [
+    "+3% damage for each block broken in the room, up to 15.",
+    "+3% de dano por bloco quebrado na sala, até 15.",
+    "+3% de daño por bloque roto en la sala, hasta 15.",
+    "部屋で壊したブロック1つごとにダメージ+3%(15まで)。"
+   ],
+   "effects": "lumber:3",
+   "unlock": "rooms:3",
+   "rarity": 1,
+   "icon": "3,21"
+  },
+  {
+   "id": "ice_pick",
+   "name": [
+    "Ice Pick",
+    "Picador de Gelo",
+    "Picahielos",
+    "アイスピック"
+   ],
+   "desc": [
+    "+45% damage to stunned enemies. 10% chance to stun for 1 s.",
+    "+45% de dano em atordoados. 10% de chance de atordoar por 1 s.",
+    "+45% de daño a aturdidos. 10% de aturdir 1 s.",
+    "気絶中の敵にダメージ+45%。10%で1秒気絶。"
+   ],
+   "effects": "shatter:45;chill:10",
+   "unlock": "best:12",
+   "rarity": 2,
+   "icon": "4,21"
+  },
+  {
+   "id": "air_horn",
+   "name": [
+    "Air Horn",
+    "Buzina",
+    "Bocina",
+    "エアホーン"
+   ],
+   "desc": [
+    "When you are hit, all enemies are stunned for 2 s.",
+    "Ao levar um golpe, atordoa todos os inimigos por 2 s.",
+    "Al recibir un golpe, aturde a todos los enemigos 2 s.",
+    "攻撃を受けると、敵全員が2秒気絶。"
+   ],
+   "effects": "wail:2",
+   "unlock": "hearts:6",
+   "rarity": 2,
+   "icon": "5,21"
+  },
+  {
+   "id": "trophy_shelf",
+   "name": [
+    "Trophy Shelf",
+    "Estante de Troféus",
+    "Vitrina de Trofeos",
+    "トロフィー棚"
+   ],
+   "desc": [
+    "+8% damage for each elite and boss beaten in this run.",
+    "+8% de dano por elite e chefe vencido nesta partida.",
+    "+8% de daño por élite y jefe vencido en esta partida.",
+    "この冒険で倒したエリートとボス1体ごとにダメージ+8%。"
+   ],
+   "effects": "trophy:8",
+   "unlock": "bosses:3",
+   "rarity": 3,
+   "icon": "6,21"
+  },
+  {
+   "id": "scrap_armor",
+   "name": [
+    "Scrap Armor",
+    "Armadura de Sucata",
+    "Armadura Chatarra",
+    "スクラップよろい"
+   ],
+   "desc": [
+    "+20% to armor. Breaking an armor gives you a shield.",
+    "+20% em armadura. Quebrar uma armadura dá um escudo.",
+    "+20% a la armadura. Romper una te da un escudo.",
+    "よろいにダメージ+20%。壊すとシールドを得る。"
+   ],
+   "effects": "bulwark:1;armorBreak:20",
+   "unlock": "armorBreaks:12",
+   "rarity": 2,
+   "icon": "7,21"
   }
  ],
  "curses": [
@@ -1346,6 +1574,196 @@
    "unlock": "",
    "kind": "bane",
    "icon": "3,20"
+  },
+  {
+   "id": "blood_debt",
+   "name": [
+    "Blood Debt",
+    "Dívida de Sangue",
+    "Deuda de Sangre",
+    "血の借り"
+   ],
+   "desc": [
+    "+90% damage for 6 s after a hit on you.",
+    "+90% de dano por 6 s depois de levar um golpe.",
+    "+90% de daño durante 6 s tras recibir un golpe.",
+    "攻撃を受けてから6秒間、ダメージ+90%。"
+   ],
+   "effects": "payback:90",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "4,20"
+  },
+  {
+   "id": "soul_jar",
+   "name": [
+    "Soul Jar",
+    "Pote de Almas",
+    "Frasco de Almas",
+    "たましいの瓶"
+   ],
+   "desc": [
+    "+2% damage for every 5 enemies beaten in this run.",
+    "+2% de dano a cada 5 inimigos derrotados nesta partida.",
+    "+2% de daño por cada 5 enemigos vencidos en esta partida.",
+    "この冒険で敵を5体倒すごとにダメージ+2%。"
+   ],
+   "effects": "harvest:2",
+   "unlock": "curses:3",
+   "kind": "boon",
+   "icon": "5,20"
+  },
+  {
+   "id": "saint_mask",
+   "name": [
+    "Saint Mask",
+    "Máscara de Santo",
+    "Máscara de Santo",
+    "聖者の仮面"
+   ],
+   "desc": [
+    "+6% damage for every room without a hit in this run.",
+    "+6% de dano por sala sem levar dano nesta partida.",
+    "+6% de daño por sala sin recibir daño en esta partida.",
+    "この冒険のノーダメージの部屋1つごとにダメージ+6%。"
+   ],
+   "effects": "poise:6",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "6,20"
+  },
+  {
+   "id": "wildfire",
+   "name": [
+    "Wildfire",
+    "Fogo Selvagem",
+    "Fuego Salvaje",
+    "野火"
+   ],
+   "desc": [
+    "Blasts burn: 3 damage/s for 3 s. The fire jumps when one falls.",
+    "Queima: 3 de dano/s por 3 s. O fogo pula quando um cai.",
+    "Quema: 3 de daño/s por 3 s. El fuego salta cuando uno cae.",
+    "3秒間、毎秒3ダメージ。倒れた敵から火が燃え移る。"
+   ],
+   "effects": "plague:1;burn:3",
+   "unlock": "curses:2",
+   "kind": "boon",
+   "icon": "7,20"
+  },
+  {
+   "id": "powder_souls",
+   "name": [
+    "Powder Souls",
+    "Almas de Pólvora",
+    "Almas de Pólvora",
+    "火薬のたましい"
+   ],
+   "desc": [
+    "Enemies burst as they fall: 20 damage to those beside them.",
+    "Inimigos estouram ao cair: 20 de dano em quem está ao lado.",
+    "Los enemigos revientan al caer: 20 de daño a los de al lado.",
+    "倒した敵がはじけ、となりの敵に20ダメージ。"
+   ],
+   "effects": "pop:20",
+   "unlock": "",
+   "kind": "boon",
+   "icon": "8,20"
+  },
+  {
+   "id": "last_gift",
+   "name": [
+    "Last Gift",
+    "Presente Final",
+    "Último Regalo",
+    "最後の贈り物"
+   ],
+   "desc": [
+    "30% of the enemies leave a lit bomb when they fall.",
+    "30% dos inimigos deixam uma bomba acesa ao cair.",
+    "El 30% de los enemigos deja una bomba encendida al caer.",
+    "30%の敵が倒れるとき火のついたボムを残す。"
+   ],
+   "effects": "grudge:30",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "9,20"
+  },
+  {
+   "id": "torn_pocket",
+   "name": [
+    "Torn Pocket",
+    "Bolso Furado",
+    "Bolsillo Roto",
+    "やぶれたポケット"
+   ],
+   "desc": [
+    "Every hit on you knocks 6 coins out of your purse.",
+    "Cada golpe que você leva derruba 6 moedas suas.",
+    "Cada golpe que recibes te tira 6 monedas.",
+    "攻撃を受けるたびコインを6枚落とす。"
+   ],
+   "effects": "spill:6",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "0,22"
+  },
+  {
+   "id": "angry_sky",
+   "name": [
+    "Angry Sky",
+    "Céu Furioso",
+    "Cielo Furioso",
+    "怒れる空"
+   ],
+   "desc": [
+    "After 40 s in a room, rockets fall every 10 s.",
+    "Após 40 s na sala, caem foguetes a cada 10 s.",
+    "Tras 40 s en la sala, caen cohetes cada 10 s.",
+    "部屋で40秒たつと、10秒ごとにロケットが降る。"
+   ],
+   "effects": "skyfall:1",
+   "unlock": "curses:2",
+   "kind": "bane",
+   "icon": "1,22"
+  },
+  {
+   "id": "blood_feud",
+   "name": [
+    "Blood Feud",
+    "Vingança",
+    "Venganza",
+    "かたき討ち"
+   ],
+   "desc": [
+    "Each enemy that falls makes the others 6% faster, up to 4 times.",
+    "Cada inimigo que cai deixa os outros 6% mais rápidos, até 4 vezes.",
+    "Cada enemigo que cae acelera a los demás un 6%, hasta 4 veces.",
+    "敵が倒れるたび残りの敵が6%速くなる(4回まで)。"
+   ],
+   "effects": "vendetta:6",
+   "unlock": "",
+   "kind": "bane",
+   "icon": "2,22"
+  },
+  {
+   "id": "nine_lives",
+   "name": [
+    "Nine Lives",
+    "Sete Vidas",
+    "Siete Vidas",
+    "九つの命"
+   ],
+   "desc": [
+    "25% of the enemies get up once more with half their life.",
+    "25% dos inimigos se levantam uma vez com metade da vida.",
+    "El 25% de los enemigos se levanta una vez con media vida.",
+    "25%の敵が体力半分で一度だけ起き上がる。"
+   ],
+   "effects": "undying:25",
+   "unlock": "curses:3",
+   "kind": "bane",
+   "icon": "3,22"
   }
  ],
  "upgrades": [
@@ -1358,15 +1776,16 @@
     "長いマッチ"
    ],
    "desc": [
-    "Start with +1 fire.",
-    "Começa com +1 de fogo.",
-    "Empieza con +1 de fuego.",
-    "火力+1で開始。"
+    "Start with +1 fire per level.",
+    "Começa com +1 de fogo por nível.",
+    "Empieza con +1 de fuego por nivel.",
+    "レベルごとに火力+1で開始。"
    ],
    "effects": "fire:1",
    "unlock": "",
    "costs": [
-    10
+    10,
+    60
    ]
   },
   {
@@ -1378,15 +1797,16 @@
     "深いポケット"
    ],
    "desc": [
-    "Start with +1 bomb.",
-    "Começa com +1 bomba.",
-    "Empieza con +1 bomba.",
-    "ボム+1で開始。"
+    "Start with +1 bomb per level.",
+    "Começa com +1 bomba por nível.",
+    "Empieza con +1 bomba por nivel.",
+    "レベルごとにボム+1で開始。"
    ],
    "effects": "bombs:1",
    "unlock": "",
    "costs": [
-    30
+    30,
+    120
    ]
   },
   {
@@ -1398,15 +1818,16 @@
     "良い靴底"
    ],
    "desc": [
-    "Start with +1 speed.",
-    "Começa com +1 de velocidade.",
-    "Empieza con +1 de velocidad.",
-    "スピード+1で開始。"
+    "Start with +1 speed per level.",
+    "Começa com +1 de velocidade por nível.",
+    "Empieza con +1 de velocidad por nivel.",
+    "レベルごとにスピード+1で開始。"
    ],
    "effects": "speed:1",
    "unlock": "",
    "costs": [
-    25
+    25,
+    90
    ]
   },
   {
@@ -1429,7 +1850,9 @@
     20,
     45,
     80,
-    130
+    130,
+    190,
+    260
    ]
   },
   {
@@ -1450,7 +1873,8 @@
    "unlock": "",
    "costs": [
     50,
-    150
+    150,
+    320
    ]
   },
   {
@@ -1471,7 +1895,9 @@
    "unlock": "relics:3",
    "costs": [
     30,
-    80
+    80,
+    150,
+    240
    ]
   },
   {
@@ -1493,7 +1919,9 @@
    "costs": [
     35,
     70,
-    120
+    120,
+    180,
+    250
    ]
   },
   {
@@ -1515,7 +1943,9 @@
    "costs": [
     40,
     90,
-    150
+    150,
+    220,
+    300
    ]
   },
   {
@@ -1527,15 +1957,16 @@
     "家宝"
    ],
    "desc": [
-    "Start each run with a random relic.",
-    "Começa cada partida com um artefato sorteado.",
-    "Empieza cada partida con una reliquia al azar.",
-    "ランダムなレリックを1つ持って開始。"
+    "Start each run with 1 random relic per level.",
+    "Começa cada partida com 1 artefato sorteado por nível.",
+    "Empieza cada partida con 1 reliquia al azar por nivel.",
+    "レベルごとにランダムなレリックを1つ持って開始。"
    ],
    "effects": "startRelic:1",
    "unlock": "relics:10",
    "costs": [
-    140
+    140,
+    320
    ]
   },
   {
@@ -1547,16 +1978,19 @@
     "スパークの瓶"
    ],
    "desc": [
-    "+10% sparks per level.",
-    "+10% de faíscas por nível.",
-    "+10% de chispas por nivel.",
-    "レベルごとにスパーク+10%。"
+    "+20% sparks per level.",
+    "+20% de faíscas por nível.",
+    "+20% de chispas por nivel.",
+    "レベルごとにスパーク+20%。"
    ],
-   "effects": "sparks:10",
+   "effects": "sparks:20",
    "unlock": "",
    "costs": [
     25,
-    60
+    60,
+    120,
+    200,
+    300
    ]
   },
   {
@@ -1578,7 +2012,9 @@
    "costs": [
     20,
     50,
-    90
+    90,
+    140,
+    200
    ]
   },
   {
@@ -1599,7 +2035,9 @@
    "unlock": "rooms:12",
    "costs": [
     45,
-    100
+    100,
+    170,
+    260
    ]
   }
  ],
@@ -1888,6 +2326,127 @@
    "unlock": "wins:1",
    "tier": 3,
    "boss": false
+  }
+ ],
+ "bombs": [
+  {
+   "id": "Power",
+   "name": [
+    "Power Bomb",
+    "Power Bomb",
+    "Power Bomb",
+    "パワーボム"
+   ],
+   "desc": [
+    "One bomb with a far longer blast.",
+    "Uma bomba com explosão muito maior.",
+    "Una bomba con una explosión mucho mayor.",
+    "ばくふうが とても長いボム。"
+   ],
+   "effects": "",
+   "unlock": ""
+  },
+  {
+   "id": "Rubber",
+   "name": [
+    "Rubber Bomb",
+    "Rubber Bomb",
+    "Rubber Bomb",
+    "ゴムボム"
+   ],
+   "desc": [
+    "Bounces when kicked or thrown, and hurts where it lands.",
+    "Quica quando chutada ou lançada, e fere onde cai.",
+    "Rebota al patearla o lanzarla, y hiere donde cae.",
+    "けると はずみ、落ちた場所の敵も きずつける。"
+   ],
+   "effects": "",
+   "unlock": ""
+  },
+  {
+   "id": "Pierce",
+   "name": [
+    "Pierce Bomb",
+    "Pierce Bomb",
+    "Pierce Bomb",
+    "かんつうボム"
+   ],
+   "desc": [
+    "Its blast goes through blocks.",
+    "A explosão atravessa blocos.",
+    "La explosión atraviesa bloques.",
+    "ばくふうが ブロックを つらぬく。"
+   ],
+   "effects": "",
+   "unlock": "kills:20"
+  },
+  {
+   "id": "Control",
+   "name": [
+    "Control Bomb",
+    "Control Bomb",
+    "Control Bomb",
+    "リモコンボム"
+   ],
+   "desc": [
+    "Goes off when you say so.",
+    "Explode quando você mandar.",
+    "Explota cuando tú quieras.",
+    "すきな ときに ばくはつ。"
+   ],
+   "effects": "",
+   "unlock": "rooms:12"
+  },
+  {
+   "id": "Magnet",
+   "name": [
+    "Magnet Bomb",
+    "Magnet Bomb",
+    "Magnet Bomb",
+    "じしゃくボム"
+   ],
+   "desc": [
+    "Slides towards enemies in its line.",
+    "Desliza até inimigos na mesma linha.",
+    "Se desliza hacia enemigos en su línea.",
+    "まっすぐ先の 敵に すいよせられる。"
+   ],
+   "effects": "",
+   "unlock": "elites:4"
+  },
+  {
+   "id": "Search",
+   "name": [
+    "Search Bomb",
+    "Search Bomb",
+    "Search Bomb",
+    "サーチボム"
+   ],
+   "desc": [
+    "Hunts the enemies that come near.",
+    "Persegue os inimigos que chegam perto.",
+    "Persigue a los enemigos cercanos.",
+    "近くの 敵を おいかける。"
+   ],
+   "effects": "",
+   "unlock": "bosses:4"
+  },
+  {
+   "id": "Cherry",
+   "name": [
+    "Cherry Bomb",
+    "Cherry Bomb",
+    "Cherry Bomb",
+    "チェリーボム"
+   ],
+   "desc": [
+    "Its fire stays on the floor for longer.",
+    "O fogo fica mais tempo no chão.",
+    "Su fuego permanece más tiempo en el suelo.",
+    "火が ゆかに 長く のこる。"
+   ],
+   "effects": "",
+   "unlock": "wins:2"
   }
  ]
 }

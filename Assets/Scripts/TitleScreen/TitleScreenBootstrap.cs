@@ -51,6 +51,9 @@ public class TitleScreenBootstrap : MonoBehaviour
         SetHudsonBackgroundVisible(false);
     }
 
+    void OnEnable() => DebugMenu.Opened += RefreshBossRushUnlockState;
+    void OnDisable() => DebugMenu.Opened -= RefreshBossRushUnlockState;
+
     void Start()
     {
         PlayerPersistentStats.EnsureSessionBooted();

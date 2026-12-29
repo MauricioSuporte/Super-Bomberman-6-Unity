@@ -19,6 +19,17 @@ def check_return(logs, problems):
     if owners != 1: problems.append(f"{owners} owners saw the question")
 
 
+def check_star(logs, problems):
+    """The two arrows lie away from both players, stay in place after they were used, and both peers see the same doors."""
+    server = re.search(r"server star room=(\d+) cell=(-?\d+)/(-?\d+) gap=([\d.]+) doors=(\S*)", logs["server"])
+    if not server: problems.append("the server never laid the arrows"); return
+    room, cell, after, gap, doors = server.groups()
+    if int(cell) < 0 or cell != after or float(gap) < 3: problems.append(f"the arrows: {server[0]}")
+    for name in ("client-1", "client-2"):
+        views = re.findall(rf"client star room={room} cell=(\d+) doors=(\S*)", logs[name])
+        if not views or views[-1] != (cell, doors): problems.append(f"{name} saw the arrows as {views[-1:]}, server {cell} {doors}")
+
+
 def check_lobby(args, logs, problems):
     """The room opens the menu of the mode for everybody, and each room begins with the arrow over the own player."""
     for name in ("client-1", "client-2"):
@@ -61,6 +72,7 @@ def check_rogue(args, logs, problems, seen):
                 if (room, phase) not in seen[name]: problems.append(f"{name} never saw room {room} {phase}")
         if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
     check_return(logs, problems)
+    if args.rooms > 2: check_star(logs, problems)
     check_lobby(args, logs, problems)
     check_fallen(logs, problems)
     for name in ("client-1", "client-2"):  # The tractors of the first rival: never stopped for long, never in leaps.

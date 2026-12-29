@@ -47,7 +47,7 @@ public sealed class RogueSnapshot
         public string kind = "";
         public Vector2 place;
         public int life, full, armor, fullArmor, speed;
-        public bool boss, elite, small, called, raging;
+        public bool boss, elite, small, called, raging, cheated;
         public float safe, shield;
         public float[] tricks = Array.Empty<float>();
     }
@@ -260,6 +260,7 @@ public static class RogueSave
         if (IsEndless(moment)) moment.endless.players = moment.endless.players.ConvertAll(Of);
         foreach (var person in moment.people) person.id = Of(person.id);
         foreach (var bomb in moment.bombs) bomb.owner = Of(bomb.owner);
+        foreach (var coin in moment.coins) coin.type = Of(coin.type); // Who dropped it, when it belongs to somebody.
         return true;
     }
 

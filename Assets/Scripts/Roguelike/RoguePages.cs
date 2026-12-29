@@ -39,7 +39,7 @@ public abstract class RoguePages : MonoBehaviour
     // ----- The menu of the mode in an online room -----
 
     // Everybody sees it. Each one changes their own things, and the owner of the room starts.
-    StagePage lobby;
+    protected StagePage lobby;
     bool lobbyOwned;
     float lobbyClock;
     string lobbyFaces = "";
@@ -206,6 +206,7 @@ public abstract class RoguePages : MonoBehaviour
     {
         "character" => Portrait(item.id),
         "relic" or "curse" => RogueArt.Icon(item.icon),
+        "bomb" => Enum.TryParse(item.id, out RogueBombs.Kind bomb) ? RogueArt.Bomb(bomb) : null,
         _ => RogueArt.Get(RogueArt.Mark.Hammer)
     };
 
