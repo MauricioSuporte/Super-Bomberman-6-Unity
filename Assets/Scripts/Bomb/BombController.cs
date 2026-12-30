@@ -2058,6 +2058,21 @@ public partial class BombController : MonoBehaviour
         else
             Destroy(bomb, destroyDelay);
         if (bombComp == null || !bombComp.IsExtra) bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
+        ExplodeLineOf(bombComp);
+    }
+
+    // Line Bomb and Purple Louie: the whole line in the same moment, also when somebody presses the button of a control bomb.
+    void ExplodeLineOf(Bomb first)
+    {
+        if (first == null || first.Line is not { } line) return;
+        first.LeaveLine();
+        foreach (var bomb in line.ToArray())
+        {
+            if (!bomb || bomb.HasExploded) continue;
+            if (!bomb.GoesOffWithLine) { bomb.LeaveLine(); continue; }
+            if (bomb.IsBeingKicked) bomb.ForceStopExternalMovementAndSnap(bomb.GetLogicalPosition());
+            ExplodeBomb(bomb.gameObject);
+        }
     }
 
     /// <summary>
@@ -2163,7 +2178,7 @@ public partial class BombController : MonoBehaviour
             Explosions = new List<(Vector2 position, BombExplosion.ExplosionPart part)>(length)
         };
         // How many blocks the fire still goes through.
-        int through = !pierce ? 0 : sourceBomb != null && sourceBomb.Rogue != null ? RogueBombs.PierceBlocks(sourceBomb.Rogue.Level(RogueBombs.Kind.Pierce)) : int.MaxValue;
+        int through = !pierce ? 0 : sourceBomb != null && sourceBomb.Rogue != null ? RogueBombs.PierceBlocks(sourceBomb.Rogue.Level(RogueBombs.Kind.Pierce), sourceBomb.Rogue.Fused) : int.MaxValue;
 
         if (length <= 0)
             return result;

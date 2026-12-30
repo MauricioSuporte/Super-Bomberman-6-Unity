@@ -502,6 +502,7 @@ namespace Assets.Scripts.Netcode
                     UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
                     pressed |= 1 << (int)PlayerAction.Start;
 #endif
+                if (RogueHud.Reading) held = pressed = 0; // This screen reads the collection, and the pause behind it stays as it is.
                 if (credits)
                 {
                     held = 0;

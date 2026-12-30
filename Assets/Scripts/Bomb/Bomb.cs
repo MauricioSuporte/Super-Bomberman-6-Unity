@@ -155,6 +155,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
     public bool IsCherryBomb { get; set; }
     public bool IsRevengeBomb { get; set; }
     public RogueBombs.Charge Rogue { get; set; } // Its powers and levels in the roguelike mode.
+    public List<Bomb> Line { get; private set; } // The bombs of the same cast. All of them go off with the first one.
     public bool IsExtra { get; set; }            // Never came out of the stock of its owner.
     public int ExplosionRadiusOverride { get; set; }
 
@@ -538,7 +539,8 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         return TileHasCharacter(pos, charMask);
     }
 
-    private void StunMovementControllersAtTile(Vector2 tileCenter, float seconds)
+    // The common enemies and the rivals of a run take foeSeconds. Without it the enemies are left alone.
+    private void StunMovementControllersAtTile(Vector2 tileCenter, float seconds, float foeSeconds = 0f)
     {
         int charMask = LayerMask.GetMask("Player", "Enemy");
 
@@ -555,7 +557,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 continue;
 
             var mc = h.GetComponentInParent<MovementController>();
-            if (mc == null)
+            if (mc == null && (foeSeconds <= 0f || h.GetComponentInParent<EnemyMovementController>() == null))
                 continue;
 
             var sr = h.GetComponentInParent<StunReceiver>();
@@ -564,6 +566,12 @@ public class Bomb : MonoBehaviour, IMagnetPullable
 
             if (!sr.CanReceiveStun)
                 continue;
+
+            if (mc == null)
+            {
+                sr.Stun(foeSeconds);
+                continue;
+            }
 
             if (mc.CompareTag("Player") && IsPlayerProtectedFromAirborneBombImpact(mc))
                 continue;
@@ -579,7 +587,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             if (mc.CompareTag("Player") && sr.IsStunned)
                 continue;
 
-            sr.Stun(seconds);
+            sr.Stun(foeSeconds > 0f && AdventureSession.IsBoss(mc.PlayerId) ? foeSeconds : seconds);
 
             if (mc.CompareTag("Player") &&
                 CanLoseItemFromStunInCurrentScene() &&
@@ -592,6 +600,36 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 SpawnExpelledPersistentItem(mc, expelledType);
             }
         }
+    }
+
+    // A second line that begins on a bomb of the first one makes one line of both.
+    public static void JoinLine(List<Bomb> bombs)
+    {
+        if (bombs.Count < 2) return;
+        foreach (var bomb in bombs.ToArray())
+            if (bomb.Line != null)
+                foreach (var other in bomb.Line)
+                    if (other && !other.HasExploded && !bombs.Contains(other)) bombs.Add(other);
+        foreach (var bomb in bombs) bomb.Line = bombs;
+    }
+
+    // In the air or in the hands of somebody a bomb leaves its line for good.
+    public bool GoesOffWithLine => !HasExploded && !isPunched && !IsBeingHeldByPowerGlove;
+
+    public void LeaveLine()
+    {
+        Line?.Remove(this);
+        Line = null;
+    }
+
+    // In a run the enemies and the rivals stand still for a shorter moment than a player.
+    public const float PowerKickStun = 0.5f, PowerKickFoeStun = 0.25f;
+
+    // A Power Bomb parada por um personagem o atordoa, no chute comum e no da Yellow Louie.
+    public void StunByPowerKick(Vector2 place)
+    {
+        if (IsPowerBomb && !IsRubberBomb && !HasExploded && !isPunched && !IsBeingHeldByPowerGlove)
+            StunMovementControllersAtTile(place, PowerKickStun, RogueRun.Active ? PowerKickFoeStun : 0f);
     }
 
     private static bool CanLoseItemFromStunInCurrentScene()
@@ -1575,9 +1613,27 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         lastPos = worldPos;
 
         if (rb != null)
+        {
             rb.position = worldPos;
+            // A MovePosition da frame anterior ainda pode estar pendente e levaria o corpo para fora do tile.
+            rb.MovePosition(worldPos);
+        }
 
         transform.position = worldPos;
+    }
+
+    // O chute da Yellow Louie pode parar no meio de um tile (ActionR, morte). A bomba assenta no tile mais
+    // próximo, que passa a ser também a posição lógica: é dela que a explosão sai.
+    public void StopYellowLouieKick()
+    {
+        if (isBeingMovedByYellowLouie && !HasExploded && !isPunched && !IsBeingHeldByPowerGlove)
+        {
+            ForceSetLogicalPosition(SnapToGrid(transform.position, kickTileSize));
+            currentTileCenter = lastPos;
+        }
+
+        EndNetworkBombMotion(transform.position);
+        SetYellowLouieKickMovement(false);
     }
 
     public bool TryRedirectKick(Vector2 direction)
@@ -1745,8 +1801,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                     continue;
                 }
 
-                if (IsPowerBomb)
-                    StunMovementControllersAtTile(next, 0.5f);
+                StunByPowerKick(next);
                 break;
             }
 
@@ -1889,8 +1944,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                     continue;
                 }
 
-                if (IsPowerBomb && TileHasCharacter(next, LayerMask.GetMask("Player", "Enemy")))
-                    StunMovementControllersAtTile(next, 0.5f);
+                if (TileHasCharacter(next, LayerMask.GetMask("Player", "Enemy"))) StunByPowerKick(next);
 
                 break;
             }
@@ -1913,8 +1967,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                     continue;
                 }
 
-                if (IsPowerBomb && TileHasCharacter(next, LayerMask.GetMask("Player", "Enemy")))
-                    StunMovementControllersAtTile(next, 0.5f);
+                if (TileHasCharacter(next, LayerMask.GetMask("Player", "Enemy"))) StunByPowerKick(next);
 
                 break;
             }

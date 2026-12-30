@@ -169,6 +169,42 @@ A correção das portas (`RogueDirector.Place`) é posterior ao ensaio online, q
 
 Sem execução online: cada artefato e maldição novos (rodam só no servidor e usam os desenhos já enviados), bombas bloqueadas pelo dono da sala com perfis diferentes, L+R numa build de HML real, sala com três ou quatro clientes, WAN, Android, PortMaster, Linux e macOS. O atalho foi provado no Editor. A curva das bombas vem da simulação, não de pessoas.
 
+## Ajustes de 29/12/2026, protocolo 103
+
+48 artefatos e 44 maldições, caveira com dois itens, terremoto com bombas que piscam, indicador de posição no início, bomba do elite no nível 2, Pierce fundida sem limite, coleção e oficina na pausa, oficina gravada no começo da partida, fumaça no Modo Infinito, molduras espelhadas e bloco do deserto da 3-4.
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Regras | EditMode, oito classes, com as molduras | 2113/2113 |
+| Regras | EditMode, três classes, depois da troca do bloco do deserto | 225/225 |
+| Python | `Tools/Ci` 254, `Tools/RoomDirectory` 39, `simulate.py --check` | Sem falhas |
+| Offline | `-rogueMode shelves`: abrir, folhear e fechar a coleção na pausa, nada à venda, faíscas gastas depois sem efeito na partida, rival, maldição e portas | Atendido |
+| Offline | `-rogueMode endless`: 9 rodadas, com a fumaça dos inimigos | Atendido |
+| Online | Modo infinito, servidor e dois clientes sem imagem, 10 rodadas, 50 fumaças vistas em cada cliente | Atendido em loopback |
+| Online | Roguelike, servidor e dois clientes desenhados, 7 salas: terremoto, caveira, bomba do elite, portas depois do rival, coleção na pausa em cada tela | Atendido em loopback |
+
+O ensaio online achou as portas fechadas depois do rival quando todos já tinham escolhido a maldição (`RogueRun.Settle`). Corrigido e repetido.
+
+As nove molduras (5, 6, 9, 11, 12, 14, 15, 17 e 18) e o bloco do deserto foram conferidos em imagem montada dos arquivos, não em uma partida.
+
+Sem execução online: Pierce fundida, chute mais fácil, Yellow Louie com R, com a Rubber e com a Power, e cada artefato e maldição novos. WAN, três ou quatro clientes, Android, PortMaster, Linux e macOS também não.
+
+## Ajustes de 30/12/2026, protocolo 103
+
+Linha de bombas que explode junta, Power Bomb chutada que atordoa inimigos por 0,25 s no Roguelike, montaria antes do coração, parada antes do disparo, bola de neve sobre a primeira linha, iglu em peças, Modo Infinito debaixo da água, chutes que não saem sozinhos. As arenas 22 e 24 e os desbloqueios estão em [../../fases-de-batalha.md](../../fases-de-batalha.md) e [arenas-22-24-2026-12-30.md](arenas-22-24-2026-12-30.md).
+
+| Papel | O que foi feito | Resultado |
+| --- | --- | --- |
+| Regras | EditMode, onze classes; repetido depois das últimas correções | 2194/2195. A falha (`CodesPublishedInTheFirstVersionStillOpenTheSame`) é anterior |
+| Python | `Tools/Ci` 254, `Tools/RoomDirectory` 39, `simulate.py --check` | Sem falhas |
+| Offline | `-rogueMode warnings`: quatro bombas em linha explodem no mesmo quadro, também com o botão da Control; atordoar por 0,25 s; Heli, Icicle, IceTower, JellyFish, PoyoTank, Grein, Pygmin e FishMan param cerca de 0,5 s antes do disparo; rodada debaixo da água | Atendido |
+| Offline | `-rogueMode lab`: bola de neve, iglu, pinguim e pisos em gelo e floresta | Atendido |
+| Online | Roguelike 7 salas e Modo Infinito 10 rodadas, servidor e dois clientes | Atendido em loopback |
+
+O modo `warnings` achou a Power Bomb chutada sem efeito nos inimigos comuns. Corrigido e repetido. Faroh, Electro e JellyFishSB3 não dispararam no ensaio: a parada deles foi conferida só no código.
+
+Sem execução online: linha de bombas, atordoamento, parada antes do disparo e chutes corrigidos. Eles rodam no servidor; os chutes também na simulação do dono, coberta por EditMode.
+
 ## Limites
 
 - A saída de um jogador online leva a sala de volta ao lobby, como nos outros modos cooperativos. O que a run rendeu fica gravado.

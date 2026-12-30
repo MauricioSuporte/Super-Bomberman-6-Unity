@@ -50,7 +50,7 @@ MonoBehaviour:
   groups:
   - id: BoilerTrigger
     tiles:
-    - {fileID: 1987305879584752529, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+    - {fileID: 5661316600841184180, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
     handler: {fileID: 6127179425325617872}
 --- !u!114 &6127179425325617872
 MonoBehaviour:
@@ -72,10 +72,10 @@ MonoBehaviour:
   bombMoveClip: {fileID: 8300000, guid: 8638e4275dffdce44a7d45406064cca9, type: 3}
   bombMoveVolume: 1
   doorTilemapOverride: {fileID: 0}
-  closedDoorTile: {fileID: 885169708537487420, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  openDoorAnimationTile: {fileID: -4220991560776817646, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  closedDoorTile: {fileID: 7295833069245253088, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  openDoorAnimationTile: {fileID: 8788185989098294401, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   openDoorAnimationSeconds: 0.5
-  openedDoorTile: {fileID: 2709795651625129523, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  openedDoorTile: {fileID: 3701420083637156500, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   powderIgniter: {fileID: 7079021637786726073}
 --- !u!114 &7079021637786726073
 MonoBehaviour:
@@ -129,20 +129,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleMode18BoilerController
   body:
-  - {fileID: -7051963230037693041, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 6106648028093517185, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -4084376698434831772, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5036759733565859900, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 1180786863598038020, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 9032051485227719592, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5822614520742891341, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 885169708537487420, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5267071048851449900, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6120256549844570427, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2310269342657349267, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7368241777115442077, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -1106977045634733504, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -5409155301216961570, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 1319648931663086596, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -8411108371095297876, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 7295833069245253088, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6818571210111044796, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   rails:
-  - {fileID: 7427110727289080984, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 6148784249821189110, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -3537964781436596141, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -5451126484584853046, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -8414314747410992126, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -75507035079834243, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  socket: {fileID: 1987305879584752529, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6164916009697396870, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7997325276939477744, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 2796015166641537924, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -4292715514990895357, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6531005861733728088, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2488308519603504109, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  socket: {fileID: 5661316600841184180, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}

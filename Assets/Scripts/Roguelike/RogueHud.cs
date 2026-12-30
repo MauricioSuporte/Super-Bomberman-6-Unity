@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // What a run says on the screen: where the players are, what a prize does, and how it ended. Every peer draws its own.
-public sealed class RogueHud : RoguePages
+public sealed class RogueHud : RogueShelves
 {
     static RogueHud current;
     const float ResultDelay = 1.6f, NoticeSeconds = 2.2f;
@@ -48,10 +48,15 @@ public sealed class RogueHud : RoguePages
         card = new Card(ui, ui.root, new Rect(16f, 176f, 224f, 34f));
         card.root.gameObject.SetActive(false);
         hint = ui.Label(strip, new Rect(5f, 1f, 246f, 12f), "", 6.5f, TextAlignmentOptions.Center, StageUi.Text);
-        QuickMarker.Show(gameObject, ui, RogueRun.State.players.ConvertAll(build => build.id).FindAll(id => !RogueRun.State.fallen.Contains(id)));
+        QuickMarker.Show(gameObject, ui, RogueDirector.SafeSeconds, RogueRun.State.players.ConvertAll(build => build.id).FindAll(id => !RogueRun.State.fallen.Contains(id)));
     }
 
-    void OnDestroy() { if (current == this) current = null; }
+    void OnDestroy()
+    {
+        if (current != this) return;
+        current = null;
+        reading = false;
+    }
 
     // Online each screen follows its own player. Around one sofa, the first one.
     static int Me()
@@ -74,7 +79,7 @@ public sealed class RogueHud : RoguePages
         ShowNotice();
         Float();
         ShowBuilds(state);
-        Run();
+        if (!TurnToShelves(state)) Run();
     }
 
     bool wasFight, wasLeaving;
@@ -128,7 +133,6 @@ public sealed class RogueHud : RoguePages
             foreach (string id in state.modifiers)
                 if (RogueContent.Find(RogueContent.Modifiers, id) is { } trick) notices.Enqueue(trick.Name);
         }
-        if (entered && state.Stop == RogueStop.Shop) notices.Enqueue(RogueText.Get("Shop"));
         foreach (var player in state.players) Compare(player, entered);
     }
 
@@ -330,10 +334,52 @@ public sealed class RogueHud : RoguePages
     Card about;
     int chosen;
 
+    // ----- The collection in the middle of a run -----
+
+    static bool reading;
+    static int readUntil = -1;
+
+    // While somebody reads, the buttons of this screen belong to the pages and not to the menu of the pause behind them.
+    // The press that closes them does not reach it either.
+    public static bool Reading => current && (reading || Time.frameCount <= readUntil);
+
+    protected override string[] Shelves => runShelves;
+
+    protected override void Lift(StagePage page)
+    {
+        var above = page.root.gameObject.AddComponent<Canvas>();
+        above.overrideSorting = true;
+        above.sortingOrder = 90;
+    }
+
+    static bool CanRead(RogueState state) => GamePauseController.IsPaused && !DebugMenu.IsOpen && state.Phase is not (RoguePhase.Lost or RoguePhase.Won);
+
+    // Every screen reads on its own. True in the frame in which the pages open, so that one press does not also turn them.
+    bool TurnToShelves(RogueState state)
+    {
+        if (reading)
+        {
+            // Another player may end the pause at any moment.
+            if (!CanRead(state)) while (pages.Count > 0) Close();
+            if (pages.Count > 0) return false;
+            reading = false;
+            readUntil = Time.frameCount + 1;
+            return true;
+        }
+        var input = PlayerInputManager.Instance;
+        if (!CanRead(state) || input == null || !input.AnyGetDown(PlayerAction.ActionR)) return false;
+        reading = true;
+        Swallow();
+        OpenCollection(0);
+        Play(Sound.Select);
+        return true;
+    }
+
     // The pause is the quiet moment to look at the build: left and right go through everything and say what it does.
     void ShowBuilds(RogueState state)
     {
-        bool show = GamePauseController.IsPaused && !DebugMenu.IsOpen && state.Phase is not (RoguePhase.Lost or RoguePhase.Won);
+        bool show = CanRead(state);
+        if (show && Reading && backpack) return;
         if (show && backpack && backpackRevision == state.revision)
         {
             var input = PlayerInputManager.Instance;
@@ -455,8 +501,9 @@ public sealed class RogueHud : RoguePages
         // What a picture already says needs no words: doors, basic items and coins have no card. Whoever pays wants to know, so all goods have one.
         bool open = star || near != null && near.Prize is RoguePrize.Relic or RoguePrize.Curse or RoguePrize.Special or RoguePrize.Skill || near is { price: > 0 };
         if (card.root.gameObject.activeSelf != open) card.root.gameObject.SetActive(open);
-        guide = !choosing ? "" : state.doorTimer > 0f ? RogueText.Get("Leaving", state.doorTimer.ToString("0"))
-            : state.prizes.Count > 0 && state.prizes[0].Prize == RoguePrize.Curse ? RogueText.Get("ChooseCurse") : "";
+        guide = CanRead(state) ? RogueText.Get("LookShelves") : !choosing ? "" : state.doorTimer > 0f ? RogueText.Get("Leaving", state.doorTimer.ToString("0"))
+            : state.prizes.Count > 0 && state.prizes[0].Prize == RoguePrize.Curse ? RogueText.Get("ChooseCurse")
+            : state.prizes.Count > 1 && RogueRun.PrizesEach > 1 ? RogueText.Get("TakeTwo") : "";
         if (!open) return;
         StageUi.Place(card.root, new Rect(16f, low ? 28f : 175f, 224f, 34f));
         if (star) card.Say(RogueText.Get("Reroll"), "");
@@ -487,7 +534,7 @@ public sealed class RogueHud : RoguePages
                     grows = RogueBombs.Weakest(build);
                     if (grows == null) { card.Say(RogueText.Bomb(kind), RogueText.Get("Full")); break; }
                 }
-                if (grows == null) { card.Say(RogueText.Bomb(kind), RogueText.BombDetail(kind, offer.rare ? 2 : 1)); break; }
+                if (grows == null) { card.Say(RogueText.Bomb(kind), RogueText.BombDetail(kind, RogueBombs.Levels(build, kind, offer.rare))); break; }
                 // What the bomb will do with its next level.
                 card.Say(RogueText.Bomb((RogueBombs.Kind)grows.kind), RogueText.BombDetail((RogueBombs.Kind)grows.kind, Mathf.Min(grows.level + (offer.rare ? 2 : 1), RogueBombs.MaxLevel)));
                 break;
@@ -579,7 +626,7 @@ public sealed class RogueHud : RoguePages
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetCurrent() => current = null;
+    static void ResetCurrent() => (current, reading, readUntil) = (null, false, -1);
 }
 
 namespace Assets.Scripts.Netcode

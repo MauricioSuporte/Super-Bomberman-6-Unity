@@ -79,24 +79,24 @@ MonoBehaviour:
   - {x: -5, y: -4, z: 0}
   directedSegments: []
   conveyorGroundTiles:
-  - {fileID: 7913300339396509216, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 2976749191643920650, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 8495543550133117866, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -7725129341563588363, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -1769038354050795670, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 6827261111932069672, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 4970084590254298689, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 8237611939617012228, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2133405198508212652, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -1946213376437567192, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6432508895043926747, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 9113414629785554871, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -7474936877253225576, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -668940622989537237, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 6104198584029467841, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -4302985228303462797, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   upConveyorTile: {fileID: 0}
   downConveyorTile: {fileID: 0}
   leftConveyorTile: {fileID: 0}
   rightConveyorTile: {fileID: 0}
   reverseDirectionTiles:
-  - {fileID: 217317770995978095, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: 3139463253781805233, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 7809468429615994008, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 8651082817317876786, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   speedToggleTiles:
-  - {fileID: -299108760548952729, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  - {fileID: -215550924434493362, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: 4764651533437708892, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  - {fileID: -2504478517436827063, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   slowSpeedTilesPerSecond: 1.25
   fastSpeedTilesPerSecond: 3
   startFast: 0

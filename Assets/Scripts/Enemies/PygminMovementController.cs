@@ -109,6 +109,7 @@ public sealed class PygminMovementController : JunctionTurningEnemyMovementContr
         targetTile = rb.position;
         direction = attackDirection;
         BeginAttackVisuals(attackDirection);
+        yield return new WaitForSeconds(AimSeconds);
 
         int deployedLinks = 0;
         int stopLength = Mathf.Clamp(maximumChainLength, 1, 3);

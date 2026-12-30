@@ -173,6 +173,9 @@ public partial class GamePauseController : MonoBehaviour
             return;
         }
 
+        if (RogueHud.Reading)
+            return;
+
         if (IsPauseBlockedByGameplayState())
             return;
 

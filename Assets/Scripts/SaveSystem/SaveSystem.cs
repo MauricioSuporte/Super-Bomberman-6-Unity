@@ -599,7 +599,8 @@ public static partial class SaveSystem
         if (BattleData.battleModeStageIndex == BattleArenaLayout.CustomStage && !string.IsNullOrEmpty(BattleData.battleCustomStage))
             return BattleArenaLayout.CustomStage;
         int stageIndex = Mathf.Clamp(BattleData.battleModeStageIndex, 1, BattleModeStageCount);
-        if (!IsBattleModeStageUnlocked(stageIndex))
+        // In a room the owner's progress decides, not the one of this machine or of the dedicated server.
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline && !IsBattleModeStageUnlocked(stageIndex))
             stageIndex = 1;
 
         return stageIndex;
@@ -629,15 +630,7 @@ public static partial class SaveSystem
 
         if (stageIndex == BattleArenaLayout.CustomStage) return true;
         int normalized = Mathf.Clamp(stageIndex, 1, BattleModeStageCount);
-        return normalized switch
-        {
-            11 => data.battleModeStage11Unlocked,
-            12 => data.battleModeStage12Unlocked,
-            13 => data.battleModeStage13Unlocked,
-            14 => data.battleModeStage14Unlocked,
-            15 => data.battleModeStage15Unlocked,
-            _ => true
-        };
+        return BattleStageUnlocks.IsOpen(data, normalized);
     }
 
     public static bool HasBattleModeManStageWin(int stageIndex)
@@ -1114,7 +1107,7 @@ public static partial class SaveSystem
         NormalizeAdventures(d);
         NormalizePicks(d);
         // The stages of the player were number 22 and then 24 before they moved to the front.
-        if (d.battleModeStageIndex == 24 || d.battleModeManStageWins is { Length: 21 } && d.battleModeStageIndex == 22) d.battleModeStageIndex = BattleArenaLayout.CustomStage;
+        if (d.battleModeManStageWins is { Length: < 24 } && d.battleModeStageIndex == 24 || d.battleModeManStageWins is { Length: 21 } && d.battleModeStageIndex == 22) d.battleModeStageIndex = BattleArenaLayout.CustomStage;
         bool custom = d.battleModeStageIndex == BattleArenaLayout.CustomStage && (d.customStages.Count > 0 || d.communityPicks.Exists(pick => pick.kind == CommunityStage.Battle));
         if (!custom) d.battleModeStageIndex = Mathf.Clamp(d.battleModeStageIndex, 1, BattleModeStageCount);
         d.battleModeMusicSelectionMask = NormalizeBattleModeMusicSelectionMask(d.battleModeMusicSelectionMask);
@@ -1304,35 +1297,15 @@ public static partial class SaveSystem
         if (d.battleModeStage11Unlocked)
             d.battleModeManStageWins[9] = true;
 
-        if (d.battleModeManStageWins[9])
-            d.battleModeStage11Unlocked = true;
-
-        if (d.battleModeManStageWins[6] && d.battleModeManStageWins[8])
-            d.battleModeStage12Unlocked = true;
-
-        if (CountBattleModeManStageWins(d, BattleModeStageCount) >= 1)
-            d.battleModeStage13Unlocked = true;
-
-        if (CountBattleModeManStageWins(d, BattleModeStageCount) >= 7)
-            d.battleModeStage14Unlocked = true;
-
-        if (CountBattleModeManStageWins(d, 14) >= 14)
-            d.battleModeStage15Unlocked = true;
-    }
-
-    private static int CountBattleModeManStageWins(SaveData d, int maxStageIndex)
-    {
-        EnsureBattleModeManStageWins(d);
-
-        int max = Mathf.Clamp(maxStageIndex, 1, BattleModeStageCount);
-        int count = 0;
-        for (int i = 0; i < max; i++)
-        {
-            if (d.battleModeManStageWins[i])
-                count++;
-        }
-
-        return count;
+        BattleStageUnlocks.Won(d);
+        // The stages after 15 were open to everybody before. Whoever already won one keeps it.
+        for (int stage = 16; stage <= BattleModeStageCount; stage++)
+            if (d.battleModeManStageWins[stage - 1]) BattleStageUnlocks.Open(d, stage);
+        // What the campaigns of this save already reached counts too.
+        if (d.slots == null) return;
+        foreach (var slot in d.slots)
+            foreach (var cleared in new[] { slot?.clearedStages, slot?.normalClearedStages, slot?.hardClearedStages, slot?.hardcoreClearedStages })
+                if (cleared != null) foreach (string stage in cleared) BattleStageUnlocks.Cleared(d, stage);
     }
 
     private static void EnsureBattleModeManStageWins(SaveData d)

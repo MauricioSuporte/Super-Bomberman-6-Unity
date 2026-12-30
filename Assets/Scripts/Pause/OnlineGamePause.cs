@@ -84,7 +84,7 @@ namespace Assets.Scripts.Netcode
         internal static void TickParticipantPauseInput()
         {
             if (!IsOnlinePauseGameplay || IsRoomAdmin || LocalRoomPlayerId <= 0 ||
-                OnlineVersionAuthenticator.RequestSpectator || OnlineChatOverlay.BlocksLocalInput ||
+                OnlineVersionAuthenticator.RequestSpectator || OnlineChatOverlay.BlocksLocalInput || RogueHud.Reading ||
                 !Mirror.NetworkClient.ready || Mirror.NetworkClient.localPlayer == null) return;
 
             bool pressed = PlayerInputManager.Instance != null &&

@@ -96,13 +96,21 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
         if (isDead || state == IceTowerState.EnteringSubmerge || state == IceTowerState.Submerged || state == IceTowerState.ExitingSubmerge)
             return;
 
-        if (Time.time < nextScanTime || Time.time < nextShotTime)
+        if (AimIsOver(out Vector2 aim))
+            Shoot(aim);
+
+        if (TakesAim || Time.time < nextScanTime || Time.time < nextShotTime)
             return;
 
         nextScanTime = Time.time + scanIntervalSeconds;
         if (!TryGetPlayerDirection(out Vector2 shotDirection))
             return;
 
+        TakeAim(shotDirection);
+    }
+
+    private void Shoot(Vector2 shotDirection)
+    {
         Vector2 spawnPosition = (Vector2)transform.position + shotDirection * tileSize;
         IcicleIceProjectile.Create(
             spawnPosition,
@@ -126,6 +134,9 @@ public sealed class IceTowerMovementController : JunctionTurningEnemyMovementCon
         if (state == IceTowerState.Surface || state == IceTowerState.Submerged)
         {
             base.FixedUpdate();
+            if (TakesAim) // It goes down only after the shot.
+                return;
+
             stateTimer -= Time.fixedDeltaTime;
             if (stateTimer <= 0f)
             {

@@ -65,6 +65,25 @@ def announce_build(output, previous, commit):
             stream.write(f"previous_sha={previous}\nnew_build=true\n")
 
 
+def publish_download_links(ssh, commit, names):
+    """Fixed names for people to click. A link in an old message keeps working and gives the newest version.
+    A failure here never undoes the release: the announcement leaves out links that do not answer."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("invalid release commit")
+    steps = ["cd /srv/sb6-hml"]
+    for name in names:
+        match = re.fullmatch(r"(SB6-(?:Windows|Linux|Android|PortMaster))-[0-9a-f_-]+([.](?:zip|apk))", name)
+        if not match:
+            raise ValueError("invalid package name")
+        alias = match[1] + match[2]
+        steps.append(f"ln -sfn {commit}/{name} .{alias} && mv -Tf .{alias} {alias}")
+    try:
+        release.retry_ssh([*ssh, " && ".join(steps)], timeout=40)
+        print("Download links point to the new HML packages")
+    except (release.subprocess.SubprocessError, OSError, RuntimeError) as error:
+        print(f"::warning::HML download links could not be updated: {type(error).__name__}")
+
+
 def remove_old_packages(ssh, commit):
     """Only the version just published stays on the server; a failed cleanup never undoes the release."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
@@ -206,6 +225,7 @@ def main():
     release.retry_ssh([*ssh, f"ln -sfn {commit}/release.json /srv/sb6-hml/.release-{commit} && mv -Tf /srv/sb6-hml/.release-{commit} /srv/sb6-hml/release.json"], timeout=40)
     if fetch_json(channel + "release.json") != json.loads(manifest.read_text(encoding="utf-8")):
         raise RuntimeError("HTTPS update manifest does not match the published release")
+    publish_download_links(ssh, commit, [file.name for file in artifacts])
     remove_old_packages(ssh, commit)
     announce_build(output, previous, commit)
     print(f"Private HML release published for {commit} (protocol {deploy['protocol']})")

@@ -13,8 +13,12 @@ namespace Assets.Scripts.Netcode
 {
     // Development only: "-rogue-smoke" walks a room through a roguelike run and writes what every peer sees.
     // The server decides, the clients only report. Tools/Roguelike/smoke_online.py compares the reports.
+    [DefaultExecutionOrder(-190)] // Its keys count for the frame that starts, right after the real ones are read.
     sealed class LocalRogueSmoke : MonoBehaviour
     {
+        readonly Queue<PlayerAction> keys = new();
+        void Update() { if (keys.Count > 0 && PlayerInputManager.Instance) PlayerInputManager.Instance.TapSynthetic(1, keys.Dequeue()); }
+
         string pictures, last = "";
         int rooms;
         bool gimmicks;
@@ -40,7 +44,7 @@ namespace Assets.Scripts.Netcode
         {
             while (!NetSync.IsOnline) yield return null;
             bool endless = BombermanNetworkManager.RoomMode == OnlineRoomMode.Endless;
-            if (!NetSync.IsServer) { StartCoroutine(ReportLobby()); StartCoroutine(ReportMarker()); StartCoroutine(ReportGimmicks()); }
+            if (!NetSync.IsServer) { StartCoroutine(ReportLobby()); StartCoroutine(ReportMarker()); StartCoroutine(ReportQuake()); StartCoroutine(ReportSmoke()); StartCoroutine(ReportGimmicks()); }
             if (gimmicks) { if (NetSync.IsServer) yield return DecideGimmicks(); yield break; }
             if (!NetSync.IsServer) StartCoroutine(ReportEndless());
             yield return NetSync.IsServer ? endless ? DecideEndless() : Decide() : Report();
@@ -72,6 +76,21 @@ namespace Assets.Scripts.Netcode
                 if (room == 1) { yield return LeaveAndGoOn(); yield return FallOnce(); yield return StayDown(); }
                 Say($"server standing room={room} players={Standing()}");
                 foreach (var build in RogueRun.State.players) if (RogueDirector.Body(build.id) is { } safe && safe) safe.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+                if (room == 0)
+                {
+                    // The bombs on the floor blink before a quake.
+                    foreach (var build in RogueRun.State.players)
+                        if (RogueDirector.Body(build.id) is { } planter && planter) Say("server quake bomb=" + planter.GetComponent<BombController>().TryPlaceBombAtIgnoringInputLock(planter.transform.position));
+                    QuakeAlarm.Ring(StageHazards.QuakeWarning);
+                    yield return new WaitForSecondsRealtime(StageHazards.QuakeWarning + 2f);
+                }
+                if (room == 2)
+                {
+                    // An elite whose door promised a special bomb, and players without any.
+                    RogueRun.State.prize = (int)RoguePrize.Special;
+                    foreach (var build in RogueRun.State.players) { build.bombs.Clear(); build.fused = false; build.stats = null; }
+                }
+                if (room is 3 or 6) RogueRun.State.danger = true; // As if its door had a skull.
                 if (RogueRun.IsBoss) yield return new WaitForSecondsRealtime(12f); // The tractors of the first rival drive by.
                 float end = Time.realtimeSinceStartup + 25f;
                 while (RogueRun.State.Phase == RoguePhase.Fight && Time.realtimeSinceStartup < end)
@@ -92,6 +111,19 @@ namespace Assets.Scripts.Netcode
                         // Nobody takes a relic twice, so the next one may be the first that fits.
                         for (int i = 0, count = prizes.Count; i < count && !RogueRun.Pick(build.id, prizes[(build.id + i) % count], RogueDirector.Body(build.id)); i++) { }
                     }
+                }
+                if (room == 2) Say($"server elite bombs={string.Join("/", RogueRun.State.players.ConvertAll(build => string.Join("+", build.bombs.ConvertAll(bomb => bomb.level))))}");
+                if (RogueRun.State.danger)
+                {
+                    // Behind a skull everybody has a second thing to take, and never a third one.
+                    var each = RogueRun.State.players.FindAll(build => RogueDirector.Alive(build.id));
+                    string first = string.Join("/", each.ConvertAll(build => build.taken.Count));
+                    for (int more = 0; more < 2; more++)
+                        foreach (var build in each)
+                            foreach (var prize in new List<RogueOffer>(RogueRun.State.prizes))
+                                if (!build.picked) RogueRun.Pick(build.id, prize, RogueDirector.Body(build.id));
+                    Say($"server danger room={room} first={first} taken={string.Join("/", each.ConvertAll(build => build.taken.Count))} left={RogueRun.State.prizes.Count}");
+                    RogueRun.Changed();
                 }
                 yield return Until(() => RogueRun.State.doors.Count > 0, 5f, "doors " + room);
                 yield return new WaitForSecondsRealtime(1.5f);
@@ -188,7 +220,7 @@ namespace Assets.Scripts.Netcode
             string now = Brief(Picture());
             Say($"server return same={now == was} seed={(endless ? EndlessRun.State.seed : RogueRun.State.seed) == seed}");
             if (now != was) Say($"before {was}\nafter {now}");
-            yield return new WaitForSecondsRealtime(2f);
+            yield return new WaitForSecondsRealtime(4f);
             GamePauseController.ForceUnpause();
             yield return new WaitForSecondsRealtime(1f);
         }
@@ -198,6 +230,8 @@ namespace Assets.Scripts.Netcode
         // The first of them falls for good, and comes back only after the rival of the act.
         IEnumerator StayDown()
         {
+            // Whoever stays up has one heart left. An enemy must not end the run here.
+            foreach (var other in RogueRun.State.players.Skip(1)) if (RogueDirector.Body(other.id) is { } stands && stands) stands.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
             var body = RogueDirector.Body(RogueRun.State.players[0].id);
             var health = body.GetComponent<CharacterHealth>();
             for (float end = Time.realtimeSinceStartup + 6f; body && !body.GetComponent<MovementController>().isDead && Time.realtimeSinceStartup < end;)
@@ -464,6 +498,45 @@ namespace Assets.Scripts.Netcode
             }
         }
 
+        // The smoke of the enemies that fall, as this screen draws it.
+        IEnumerator ReportSmoke()
+        {
+            var model = StageFoe.Load("Springer").prefab.GetComponent<EnemyMovementController>().spriteDeath;
+            var pictures = new HashSet<Sprite>(model.animationSprite);
+            var clouds = new HashSet<int>();
+            for (int told = 0;;)
+            {
+                yield return null;
+                foreach (var sprite in FindObjectsByType<SpriteRenderer>())
+                    if (sprite.enabled && sprite.sprite && pictures.Contains(sprite.sprite)) clouds.Add(sprite.GetEntityId().GetHashCode());
+                if (clouds.Count > told) Say("client smoke clouds=" + (told = clouds.Count));
+            }
+        }
+
+        // How often the bombs of this screen change between their colour and the red of the alarm.
+        IEnumerator ReportQuake()
+        {
+            var red = new Dictionary<Bomb, bool>();
+            int turns = 0;
+            while (true)
+            {
+                yield return null;
+                bool any = false;
+                foreach (var bomb in Bomb.ActiveBombs)
+                {
+                    if (!bomb || bomb.HasExploded || !bomb.TryGetComponent<SpriteRenderer>(out var body)) continue;
+                    bool now = body.color.r > 1.5f;
+                    if (red.TryGetValue(bomb, out bool before) && before != now) turns++;
+                    red[bomb] = now;
+                    any = true;
+                }
+                if (any || turns == 0) continue;
+                Say($"client quake bombs={red.Count} turns={turns}");
+                red.Clear();
+                turns = 0;
+            }
+        }
+
         // Every room begins with the arrow over the own player, and only over that one.
         IEnumerator ReportMarker()
         {
@@ -562,6 +635,23 @@ namespace Assets.Scripts.Netcode
             bool endless = EndlessRun.Active;
             Say($"client back room={(endless ? EndlessRun.State.round : RogueRun.State.room)} paused={GamePauseController.IsPaused} question={BombermanNetworkManager.RogueAsked.open}");
             Shoot("back");
+            if (!endless)
+            {
+                // Each screen reads the collection by itself, and the pause of the room stays as it is.
+                keys.Enqueue(PlayerAction.ActionR);
+                yield return new WaitForSecondsRealtime(0.4f);
+                bool opened = RogueHud.Reading;
+                keys.Enqueue(PlayerAction.ActionB);
+                yield return new WaitForSecondsRealtime(0.4f);
+                bool closed = !RogueHud.Reading;
+                keys.Enqueue(PlayerAction.ActionR);
+                yield return new WaitForSecondsRealtime(0.4f);
+                bool still = RogueHud.Reading && GamePauseController.IsPaused;
+                Shoot("shelves");
+                while (GamePauseController.IsPaused) yield return null;
+                yield return new WaitForSecondsRealtime(0.3f);
+                Say($"client shelves opened={opened} closed={closed} paused={still} after={RogueHud.Reading}");
+            }
             while (endless ? EndlessRun.Active && EndlessRun.State.Phase != EndlessPhase.Lost : RogueRun.Active && RogueRun.State.Phase != RoguePhase.Lost) yield return null;
             yield return new WaitForSecondsRealtime(2f);
             Say($"client kept={RogueSave.Load(true, endless).Length > 0}");
@@ -613,7 +703,7 @@ namespace Assets.Scripts.Netcode
                     Shoot($"stop{RogueRun.World}-{state.Stop}-{state.prizes.Count}");
                     continue;
                 }
-                Say($"client room={state.room} phase={state.Phase} hash={Hash(RogueRun.Capture())} stage={Hash(AdventureSession.Stage.ToJson())} hud={FindAnyObjectByType<RogueHud>() != null} rogueSprites={foes} barPieces={bars} build={JsonUtility.ToJson(state.players)}");
+                Say($"client room={state.room} phase={state.Phase} hash={Hash(RogueRun.Capture())} stage={Hash(AdventureSession.Stage.ToJson())} hud={FindAnyObjectByType<RogueHud>() != null} rogueSprites={foes} barPieces={bars} levels={string.Join("/", state.players.ConvertAll(build => string.Join("+", build.bombs.ConvertAll(bomb => bomb.level))))}");
                 Shoot($"room{state.room + 1:00}-{state.Phase}-{state.doors.Count}");
                 if (state.Phase is not (RoguePhase.Lost or RoguePhase.Won) || answered && runs > 1) continue;
                 runs++;

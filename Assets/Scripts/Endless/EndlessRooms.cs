@@ -19,7 +19,7 @@ public static class EndlessRooms
         (new("16", "16", "16", "16"), 1), (new("17", "17", "17", "17"), 1), (new("8", "8", "8", "8"), 1), (new("14", "14", "14", "14"), 1),
         (new("19", "19", "19", "19", CustomStage.Effect.Heat), 2), (new("18", "18", "18", "18", CustomStage.Effect.Heat), 2), (new("21", "21", "21", "21", CustomStage.Effect.Heat), 2),
         (new("22", "22", "22", "22", CustomStage.Effect.Snow), 3), (new("22", "6", "22", "22", CustomStage.Effect.Snow), 3),
-        (new("20", "20", "20", "20"), 3), (new("4", "4", "4", "4"), 3), (new("6", "6", "6", "6"), 3), (new("23", "23", "23", "23"), 3),
+        (new("20", "20", "20", "20", CustomStage.Effect.Underwater | CustomStage.Effect.Fish), 3), (new("4", "4", "4", "4"), 3), (new("6", "6", "6", "6"), 3), (new("23", "23", "23", "23"), 3),
         (new("5", "5", "5", "5"), 1), (new("3", "3", "3", "3"), 2), (new("7", "7", "7", "7"), 2)
     };
     public static int Biomes => biomes.Length;

@@ -713,6 +713,10 @@ public sealed class PoyoTankEnemyMovementController : JunctionTurningEnemyMoveme
         _isShooting = true;
         StopMotionNow();
 
+        // It turns to the player and waits before the picture of the shot.
+        base.UpdateSpriteDirection(dir);
+        yield return new WaitForSeconds(AimSeconds);
+
         _activeShotSprite = ResolveShotSprite(dir);
 
         DisableAllMovementSprites();

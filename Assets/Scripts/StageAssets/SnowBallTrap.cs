@@ -166,6 +166,15 @@ namespace StageAssets
         private AudioClip GetRollingClip()
         {
             if (boostedRollingSfx != null) return boostedRollingSfx;
+            boostedRollingSfx = Louder(rollingSfx, rollingSfxGain);
+            return boostedRollingSfx != null ? boostedRollingSfx : rollingSfx;
+        }
+
+        // A louder copy that belongs to whoever asks, or nothing when the recording has to do.
+        internal static AudioClip Louder(AudioClip rollingSfx, float rollingSfxGain) => Boost(rollingSfx, rollingSfxGain) is { } clip && clip != rollingSfx ? clip : null;
+
+        private static AudioClip Boost(AudioClip rollingSfx, float rollingSfxGain)
+        {
             if (rollingSfx == null || rollingSfxGain <= 1f) return rollingSfx;
 
             // The source is imported as preloaded PCM. Boost samples instead of
@@ -181,7 +190,7 @@ namespace StageAssets
             if (gain <= 1f) return rollingSfx;
             for (int i = 0; i < samples.Length; i++) samples[i] *= gain;
 
-            boostedRollingSfx = AudioClip.Create("SnowBall_Boosted", rollingSfx.samples,
+            var boostedRollingSfx = AudioClip.Create("SnowBall_Boosted", rollingSfx.samples,
                 rollingSfx.channels, rollingSfx.frequency, false);
             boostedRollingSfx.SetData(samples, 0);
             return boostedRollingSfx;

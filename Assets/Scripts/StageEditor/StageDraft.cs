@@ -209,7 +209,6 @@ public sealed class StageDraft
                 if (StartAt(cell) >= 0) return StageEdit.StartInTheWay;
                 RemovePieces(x, y, OnFloor);
                 Vacate(cell);
-                DropSnowBall(x, y);
                 Stage.blockCells = CustomStage.Set(Stage.blockCells, cell, CustomStage.Empty);
                 Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, Override(brush.tile, Stage.wall, CustomStage.Default));
                 Stage.wallTurns = CustomStage.Set(Stage.wallTurns, cell, brush.turn);
@@ -278,7 +277,7 @@ public sealed class StageDraft
         if (item == null) return StageEdit.Unchanged;
         bool snow = symbol == StageGimmick.SnowBall;
         if (snow) y = 0; // See CustomStage.SettleSnowBalls.
-        if (snow && StartAt(CustomStage.Index(x, 1)) >= 0) return StageEdit.StartInTheWay;
+        if (snow && StartAt(x) >= 0) return StageEdit.StartInTheWay;
         if (!CustomLayout.Fits(symbol, x, y)) return StageEdit.NoRoom;
         int cell = CustomStage.Index(x, y);
         if (Stage.gimmicks[cell] == symbol && Stage.wallCells[cell] == CustomStage.Empty) return StageEdit.Unchanged;
@@ -308,21 +307,13 @@ public sealed class StageDraft
             // Two currents may share a wheel.
             bool isWheel = item.HasEnds && part != new Vector2Int(x, y);
             RemovePieces(part.x, part.y, (other, center) => OnFloor(other, center) && !(isWheel && !center && other.key == item.key));
-            if (item.solid || item.large || isWheel) DropSnowBall(part.x, part.y);
             int index = CustomStage.Index(part.x, part.y);
             Stage.wallCells = CustomStage.Set(Stage.wallCells, index, CustomStage.Empty);
             Stage.blockCells = CustomStage.Set(Stage.blockCells, index, CustomStage.Empty);
             if (item.solid || isWheel || StageGimmick.IsBlock(symbol) || IsCorner(symbol, part - new Vector2Int(x, y))) Vacate(index);
         }
-        if (snow) RemovePieces(x, 1, OnFloor);
         Stage.gimmicks = CustomStage.Set(Stage.gimmicks, cell, symbol);
         return StageEdit.Changed;
-    }
-
-    // Something solid takes the place of the block that holds a snowball.
-    void DropSnowBall(int x, int y)
-    {
-        if (y == 1 && Stage.gimmicks[x] == StageGimmick.SnowBall) Stage.gimmicks = CustomStage.Set(Stage.gimmicks, x, CustomStage.Empty);
     }
 
     static bool IsRoof(StageGimmick item) => item.symbol is StageGimmick.BushOpen or StageGimmick.BushClosed;

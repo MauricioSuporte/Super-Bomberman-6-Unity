@@ -117,7 +117,7 @@ public sealed class RoguelikeEditModeTests
                 found++;
                 Assert.That(cell, Is.LessThan(CustomStage.Width), plan.room);
                 Assert.That(layout.Gimmick(cell, 0), Is.EqualTo(StageGimmick.SnowBall), plan.room);
-                Assert.That(layout.IsFixedBlock(cell + CustomStage.Width), Is.True, plan.room);
+                Assert.That(layout.IsFixedBlock(cell), Is.True, plan.room);
                 Assert.That(System.Array.IndexOf(plan.doors, cell), Is.LessThan(0), plan.room);
             }
         }
@@ -314,6 +314,61 @@ public sealed class RoguelikeEditModeTests
         }
     }
 
+    [Test]
+    public void TheCollectionFillsFourRowsAndKeepsTheGoodSidesOfTheCursesFirst()
+    {
+        Assert.That(RogueContent.Relics.Length, Is.EqualTo(4 * 12));
+        Assert.That(RogueContent.Curses.Length, Is.EqualTo(4 * 11));
+        var sorted = RogueProfile.BySide(RogueContent.Curses);
+        Assert.That(sorted, Is.EquivalentTo(RogueContent.Curses));
+        for (int i = 0; i < sorted.Length; i++)
+        {
+            Assert.That(sorted[i].kind, Is.EqualTo(i < 22 ? "boon" : "bane"), sorted[i].id);
+            if (i % 22 > 0) Assert.That(RogueProfile.Effort(sorted[i].unlock), Is.GreaterThanOrEqualTo(RogueProfile.Effort(sorted[i - 1].unlock)), sorted[i].id);
+        }
+    }
+
+    [Test]
+    public void ABombOfAnEliteRoomComesWithTheLevelThatHadNoBombToGoTo()
+    {
+        var bare = Carrying(false);
+        Assert.That(RogueBombs.NothingToRaise(bare), Is.True);
+        Assert.That(RogueBombs.Levels(bare, RogueBombs.Kind.Power, false), Is.EqualTo(1), "anywhere else");
+        bare.spare = true;
+        Assert.That(RogueBombs.Levels(bare, RogueBombs.Kind.Power, false), Is.EqualTo(2));
+        for (int i = 0; i < 2; i++) RogueBombs.Give(bare, RogueBombs.Kind.Power);
+        Assert.That(bare.Bomb(RogueBombs.Kind.Power).level, Is.EqualTo(2));
+        Assert.That(RogueBombs.Levels(bare, RogueBombs.Kind.Power, false), Is.EqualTo(1), "only a new one");
+        Assert.That(RogueBombs.NothingToRaise(Carrying(false, (RogueBombs.Kind.Power, 1))), Is.False, "this one grew already");
+        Assert.That(RogueBombs.NothingToRaise(Carrying(false, (RogueBombs.Kind.Power, 3))), Is.True);
+        Assert.That(RogueBombs.NothingToRaise(Carrying(false, (RogueBombs.Kind.Power, 3), (RogueBombs.Kind.Rubber, 3))), Is.False, "these two fuse");
+        Assert.That(JsonUtility.FromJson<RoguePlayer>(JsonUtility.ToJson(bare)).spare, Is.True, "friends online and a kept run know it");
+    }
+
+    [Test]
+    public void TheWorkshopIsWrittenDownWhenARunBegins()
+    {
+        var bought = new List<string> { "a", "a", "b" };
+        string kept = RogueRun.Freeze(bought);
+        bought.Add("c");
+        Assert.That(kept, Is.EqualTo("a,a,b"));
+        // A run without any level is not one that still waits for the workshop.
+        Assert.That(RogueRun.Freeze(new List<string>()), Is.Not.Empty);
+        Assert.That(RogueRun.Freeze(new List<string>()).Split(',', StringSplitOptions.RemoveEmptyEntries), Is.Empty);
+    }
+
+    [Test]
+    public void AFusedPierceBombHasNoLimitOfBlocks()
+    {
+        Assert.That(RogueBombs.PierceBlocks(3, true), Is.EqualTo(int.MaxValue));
+        Assert.That(RogueBombs.PierceBlocks(3), Is.EqualTo(3), "alone it keeps its levels");
+        Assert.That(RogueText.BombDetail(RogueBombs.Kind.Pierce, 3, true), Is.EqualTo(RogueText.Get("DetailPierceFused")));
+    }
+
+    [Test]
+    public void TwoMealsDoNotAddUp() =>
+        Assert.That(new RogueStats().Add("feast:18").Add("feast:14")[RogueStat.feast], Is.EqualTo(14f));
+
     static RoguePlayer Carrying(bool fused, params (RogueBombs.Kind kind, int level)[] bombs)
     {
         var build = new RoguePlayer { id = 1, fused = fused };
@@ -448,6 +503,47 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void TheSecondRivalIsADuelistThatDecidesSlower()
+    {
+        var balance = RogueContent.Balance;
+        Assert.That(balance.bossLevel, Is.EqualTo(new[] { 0, 0, 2 }));
+        Assert.That(RogueBalance.At(balance.duelPause, 0), Is.EqualTo(0.2f).Within(0.001f));
+        var rival = BattleModeComDifficultySettings.For((BattleModeComputerLevel)balance.bossLevel[1]);
+        rival.MakeDuelist(RogueBalance.At(balance.duelPause, 1));
+        Assert.That(rival.hunts, Is.True);
+        Assert.That(rival.decisionInterval, Is.EqualTo(0.36f).Within(0.001f));
+    }
+
+    [Test]
+    public void ASkullRoomGivesTwoThingsInsteadOfOneWorthTwo()
+    {
+        var alone = new List<RogueOffer> { new() { prize = (int)RoguePrize.Heart } };
+        RogueRun.Pair(alone);
+        Assert.That(alone.ConvertAll(offer => (offer.Prize, offer.rare)), Is.EqualTo(new[] { (RoguePrize.Heart, false), (RoguePrize.Heart, false) }));
+        var relic = new List<RogueOffer> { new() { prize = (int)RoguePrize.Relic, item = "bear_hug" } };
+        RogueRun.Pair(relic);
+        Assert.That(relic[1].Prize, Is.EqualTo(RoguePrize.Damage), "nobody has a relic twice");
+
+        var state = new RogueState { prizes = alone, players = new List<RoguePlayer> { new() { id = 1 }, new() { id = 2 } } };
+        var (first, second) = (alone[0], alone[1]);
+        (first.cell, second.cell) = (10, 12);
+        RogueRun.Mark(state, state.players[0], first, RogueRun.DangerPrizes, id => true);
+        Assert.That(state.players[0].picked, Is.False, "one more to take");
+        Assert.That(state.prizes, Has.Count.EqualTo(2), "the friend still wants it");
+        RogueRun.Mark(state, state.players[1], first, RogueRun.DangerPrizes, id => true);
+        Assert.That(state.prizes, Is.EqualTo(new[] { second }));
+        var copy = JsonUtility.FromJson<RogueState>(JsonUtility.ToJson(state));
+        Assert.That(copy.players[0].taken, Is.EqualTo(new[] { 10 }), "a kept run and the friends online know it");
+        RogueRun.Mark(state, state.players[0], second, RogueRun.DangerPrizes, id => true);
+        RogueRun.Mark(state, state.players[1], second, RogueRun.DangerPrizes, id => true);
+        Assert.That(state.players.TrueForAll(build => build.picked) && state.prizes.Count == 0, Is.True);
+
+        var usual = new RogueState { prizes = new List<RogueOffer> { new() { cell = 1 }, new() { cell = 2 } }, players = new List<RoguePlayer> { new() { id = 1 } } };
+        RogueRun.Mark(usual, usual.players[0], usual.prizes[0], 1, id => true);
+        Assert.That(usual.players[0].picked, Is.True, "a common room gives one");
+    }
+
+    [Test]
     public void OnlyTwoBombsAreOpenFromTheStartAndTheRestGetsHarder()
     {
         Assert.That(RogueContent.Bombs, Has.Length.EqualTo(RogueBombs.All.Length));
@@ -462,9 +558,13 @@ public sealed class RoguelikeEditModeTests
             last = effort;
         }
         // Each one has a condition of its own, so no order is forced.
-        profile.tally.wins = 2;
+        profile.tally.kills = 250;
         Assert.That(profile.Has(RogueContent.Bomb(RogueBombs.Kind.Cherry)), Is.True);
         Assert.That(profile.Has(RogueContent.Bomb(RogueBombs.Kind.Control)), Is.False);
+        foreach (var kind in RogueBombs.All) Assert.That(RogueContent.Bomb(kind).unlock, Does.Not.StartWith("wins"), "no bomb asks for a won run");
+        var order = RogueProfile.BombsByEffort();
+        Assert.That(order, Is.EquivalentTo(RogueBombs.All));
+        Assert.That(Array.ConvertAll(order, kind => RogueProfile.Effort(RogueContent.Bomb(kind).unlock)), Is.Ordered);
         Assert.That(new RogueProfile().Finish(new RogueTally { kills = 20 }, 0, 1f).Exists(one => one.kind == "bomb" && one.item.id == "Pierce"), Is.True, "it is announced");
     }
 
@@ -616,13 +716,26 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void BombsBlinkFasterUntilTheQuakeSetsThemOff()
+    {
+        int Turns(float from, float to)
+        {
+            int turns = 0;
+            for (float left = from; left > to; left -= 0.005f) if (QuakeAlarm.Red(left, 2.5f) != QuakeAlarm.Red(left - 0.005f, 2.5f)) turns++;
+            return turns;
+        }
+        Assert.That(QuakeAlarm.Red(0f, 2.5f), Is.True);
+        Assert.That(Turns(1.25f, 0.01f), Is.GreaterThan(Turns(2.5f, 1.26f)));
+    }
+
+    [Test]
     public void TheArrowShowsOnlyTheOwnPlayerOnline()
     {
         var team = new List<int> { 1, 2 };
         Assert.That(QuickMarker.Whose(team, true, 2), Is.EqualTo(new[] { 2 }));
         Assert.That(QuickMarker.Whose(team, true, 5), Is.Empty);
         Assert.That(QuickMarker.Whose(team, false, 1), Is.EqualTo(team));
-        Assert.That(QuickMarker.Whose(new List<int> { 1 }, false, 1), Is.Empty);
+        Assert.That(QuickMarker.Whose(new List<int> { 1 }, false, 1), Is.EqualTo(new[] { 1 }), "alone as well");
     }
 
     [Test]

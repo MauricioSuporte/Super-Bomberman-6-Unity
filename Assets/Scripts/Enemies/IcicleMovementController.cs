@@ -21,16 +21,20 @@ public sealed class IcicleMovementController : JunctionTurningEnemyMovementContr
     private void Update()
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
-        if (isDead || Time.time < nextScanTime || Time.time < nextShotTime)
+        if (AimIsOver(out Vector2 aim))
+        {
+            Vector2 spawnPosition = (Vector2)transform.position + aim * tileSize;
+            IcicleIceProjectile.Create(spawnPosition, aim, gameObject, projectileSprite, particleSpriteOne, particleSpriteTwo);
+            nextShotTime = Time.time + shotCooldownSeconds;
+        }
+        if (isDead || TakesAim || Time.time < nextScanTime || Time.time < nextShotTime)
             return;
 
         nextScanTime = Time.time + scanIntervalSeconds;
         if (!TryGetPlayerDirection(out Vector2 shotDirection))
             return;
 
-        Vector2 spawnPosition = (Vector2)transform.position + shotDirection * tileSize;
-        IcicleIceProjectile.Create(spawnPosition, shotDirection, gameObject, projectileSprite, particleSpriteOne, particleSpriteTwo);
-        nextShotTime = Time.time + shotCooldownSeconds;
+        TakeAim(shotDirection);
     }
 
     private bool TryGetPlayerDirection(out Vector2 targetDirection)

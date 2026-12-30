@@ -49,6 +49,21 @@ class HmlChannelTests(unittest.TestCase):
                     release.publish_client()
                 network.assert_not_called()
 
+    def test_download_links_have_fixed_names(self):
+        commit = "a" * 40
+        names = ["SB6-Windows-2026-12-29_09-06-17.zip", f"SB6-Android-{commit}.apk", f"SB6-PortMaster-{commit}.zip"]
+        with patch.object(release, "retry_ssh") as ssh:
+            publish_hml.publish_download_links(["ssh"], commit, names)
+            line = ssh.call_args.args[0][-1]
+            for name, alias in zip(names, ("SB6-Windows.zip", "SB6-Android.apk", "SB6-PortMaster.zip")):
+                self.assertIn(f"ln -sfn {commit}/{name} .{alias} && mv -Tf .{alias} {alias}", line)
+            ssh.side_effect = release.subprocess.CalledProcessError(1, "ssh")
+            publish_hml.publish_download_links(["ssh"], commit, names)
+            ssh.reset_mock()
+            with self.assertRaises(ValueError):
+                publish_hml.publish_download_links(["ssh"], commit, ["SB6-Windows-1.zip; rm x.zip"])
+            ssh.assert_not_called()
+
     def test_only_the_published_version_stays_on_the_server(self):
         commit = "a" * 40
         with patch.object(release, "retry_ssh") as ssh:

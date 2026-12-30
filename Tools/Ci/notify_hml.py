@@ -1,4 +1,4 @@
-"""Post English build notes without exposing private update URLs."""
+"""Post English build notes with direct downloads. The update address goes to Discord, never to the log."""
 import http.client
 import json
 import os
@@ -6,6 +6,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.request import Request, urlopen
+
+import release
 
 
 # Paths identify scope only. Never infer a fix or performance gain from a filename.
@@ -109,7 +112,25 @@ def topics(data, previous):
     return "\n".join(bullets) or summary(f["filename"] for f in data.get("files", []))
 
 
-def message(repo, sha, previous):
+def downloads(channel):
+    """Direct links from the game server. The release repository is private, so its links give 404 to everybody else."""
+    links = []
+    for label, name in (("Windows", "SB6-Windows.zip"), ("Android", "SB6-Android.apk"),
+                        ("PortMaster (Linux handhelds)", "SB6-PortMaster.zip")):
+        request = Request(channel + name, headers={"User-Agent": "SB6-HML-Publisher"}, method="HEAD")
+        try:
+            with urlopen(request, timeout=10) as response:
+                size = int(response.headers.get("Content-Length") or 0)
+        except (OSError, ValueError):
+            size = 0
+        if size:
+            links.append(f"[{label}](<{channel}{name}>) ({size / 1024**2:.0f} MB)")
+        else:
+            print(f"::warning::The {label} download link did not answer and was left out.")
+    return "**Download:** " + " · ".join(links) if links else ""
+
+
+def message(repo, sha, previous, channel=""):
     revision = f"compare/{previous}...{sha}" if previous else f"commits/{sha}"
     link = revision if previous else f"commit/{sha}"
     try:
@@ -124,7 +145,15 @@ def message(repo, sha, previous):
         print(changes, flush=True)
     title = f"**HML {sha[:7]}** is live"
     details = f"[Details](<https://github.com/{repo}/{link}>)"
-    return f"{title} · {details}" + (f"\n{changes}" if changes else "")
+    head = f"{title} · {details}"
+    # The channel address is never printed: the log of this repository is public.
+    links = downloads(channel) if channel else ""
+    if links:
+        head += "\n" + links
+    lines = changes.splitlines()
+    while len("\n".join([head, *lines])) > 2000:  # Limit of a Discord message.
+        lines.pop()
+    return "\n".join([head, *lines])
 
 
 def send(webhook, content):
@@ -149,7 +178,7 @@ if __name__ == "__main__":
     try:
         webhook = os.environ.pop("HML_DISCORD_WEBHOOK", "")
         send(webhook, message(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"],
-                              os.environ.get("PREVIOUS_HML_SHA", "")))
+                              os.environ.get("PREVIOUS_HML_SHA", ""), release.hml_channel()))
     except Exception as exc:
         # Never print request URLs, response bodies or exception details containing credentials.
         print(f"::warning::HML published but the Discord notification failed ({type(exc).__name__}).")

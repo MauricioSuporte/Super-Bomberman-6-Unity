@@ -251,6 +251,7 @@ public sealed partial class StageHazards
                 quakeAt = now + QuakeWarning;
                 quakeDone = false;
                 Play(quakeSfx);
+                QuakeAlarm.Ring(QuakeWarning);
                 break;
             case Act.Fire:
                 glowAt = now;

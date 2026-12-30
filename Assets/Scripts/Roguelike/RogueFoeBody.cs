@@ -98,12 +98,12 @@ public sealed class RogueFoeBody : MonoBehaviour
     public static bool Hunts(EnemyMovementController enemy) =>
         RogueRun.Active && enemy.TryGetComponent<RogueFoeBody>(out var body) && body.Elite && RogueDirector.Instance && RogueDirector.Instance.Fighting;
 
-    // In a run everybody but the rivals and the ones that split dies like the enemies of the first two worlds of the Normal Game: the same smoke, the same sound.
+    // In a run and in the endless mode everybody but the rivals and the ones that split dies like the enemies of the first two worlds of the Normal Game: the same smoke, the same sound.
     public const float SmokeSeconds = 0.7f;
     static EnemyMovementController smokeModel;
 
     public static bool DiesInSmoke(EnemyMovementController enemy) =>
-        RogueRun.Active && !enemy.SplitsOnDeath && enemy.TryGetComponent<RogueFoeBody>(out var body) && !body.Boss;
+        !enemy.SplitsOnDeath && (EndlessRun.Active || RogueRun.Active && enemy.TryGetComponent<RogueFoeBody>(out var body) && !body.Boss);
 
     public static bool GoUpInSmoke(EnemyMovementController enemy, AudioSource speaker)
     {

@@ -93,6 +93,13 @@ public sealed class RogueProfile
     public static RogueItem[] ByRarity(RogueItem[] items) =>
         items.OrderBy(item => item.rarity).ThenBy(item => Effort(item.unlock)).ToArray();
 
+    // The good sides fill the first rows and the bad ones the last, each with the ones that open first at the beginning.
+    public static RogueItem[] BySide(RogueItem[] items) =>
+        items.OrderBy(item => item.kind == "boon" ? 0 : 1).ThenBy(item => Effort(item.unlock)).ToArray();
+
+    // The bombs in the order in which they usually open. RogueBombs.All keeps its own, because the fusions are counted by it.
+    public static RogueBombs.Kind[] BombsByEffort() => RogueBombs.All.OrderBy(kind => Effort(RogueContent.Bomb(kind)?.unlock)).ToArray();
+
     public bool Remembers(int seat) => seat > 0 && seat <= characters.Count && seat <= skins.Count;
     public void Remember(int seat, BomberCharacter character, BomberSkin skin)
     {

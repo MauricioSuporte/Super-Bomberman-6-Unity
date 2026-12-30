@@ -124,6 +124,8 @@ public static partial class StageEditorAssetBuilder
             int world = int.Parse(Regex.Match(places[order].path, @"Stage_(\d)")!.Groups[1].Value);
             entries.Add((new StageFoes.Entry { id = id, world = world }, picture, order));
         }
+        // The big balloon breaks into these. The balloon arena has them from the start.
+        Asset<StageFoe>($"{Output}/Enemies/MiniBaloon.asset").prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/MiniBaloon.prefab");
         entries = entries.OrderBy(item => item.order).ThenBy(item => item.entry.id, StringComparer.Ordinal).ToList();
         // Some enemies came back redrawn in another game. Number them instead of naming the game.
         var names = new Dictionary<string, int>();

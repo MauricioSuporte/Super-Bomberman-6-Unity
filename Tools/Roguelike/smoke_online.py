@@ -19,6 +19,30 @@ def check_return(logs, problems):
     if owners != 1: problems.append(f"{owners} owners saw the question")
 
 
+def check_alarm(logs, problems):
+    """The bombs blink on both clients before a quake, and behind a skull each player takes two things."""
+    for name in ("client-1", "client-2"):
+        turns = re.findall(r"client quake bombs=(\d+) turns=(\d+)", logs[name])
+        if not turns or int(turns[0][1]) < 10: problems.append(f"{name} saw the bombs blink as {turns}")
+        else: print(name, "quake", turns[0])
+    # Without a bomb to raise, the one of an elite room comes with level 2, on the server and on both clients. Player 1 is down.
+    elite = re.search(r"server elite bombs=(\S*)", logs["server"])
+    if not elite or elite[1].split("/")[-1] != "2": problems.append(f"the bomb of the elite came as {elite and elite[1]}")
+    for name in ("client-1", "client-2"):
+        if not re.search(r'client room=2 phase=\w+ .* levels=\S*2', logs[name]): problems.append(f"{name} never saw the bomb of the elite with level 2")
+    rooms = re.findall(r"server danger room=(\d+) first=(\S+) taken=(\S+) left=(\d+)", logs["server"])
+    if not rooms: problems.append("no room with a skull")
+    for room, first, taken, left in rooms:
+        print("skull room", room, first, taken, left)
+        if set(first.split("/")) != {"1"} or set(taken.split("/")) != {"2"}: problems.append(f"room {room}: first {first}, then {taken}")
+
+
+def check_shelves(logs, problems):
+    """In the pause every client can read the collection, and it closes when the pause ends."""
+    for name in ("client-1", "client-2"):
+        if "client shelves opened=True closed=True paused=True after=False" not in logs[name]: problems.append(f"{name}: shelves {re.findall('client shelves.*', logs[name])}")
+
+
 def check_star(logs, problems):
     """The two arrows lie away from both players, stay in place after they were used, and both peers see the same doors."""
     server = re.search(r"server star room=(\d+) cell=(-?\d+)/(-?\d+) gap=([\d.]+) doors=(\S*)", logs["server"])
@@ -61,6 +85,7 @@ def check_gimmicks(logs, problems):
 
 
 def check_rogue(args, logs, problems, seen):
+    check_shelves(logs, problems)
     for name in ("client-1", "client-2"):
         seen[name] = {}
         for room, phase, state, stage, hud, sprites in re.findall(r"\[RogueSmoke\] client room=(\d+) phase=(\w+) hash=(\w+) stage=(\w+) hud=(\w+) rogueSprites=(\d+)", logs[name]):
@@ -73,6 +98,7 @@ def check_rogue(args, logs, problems, seen):
         if len(re.findall(r"client result counted=True", logs[name])) < 2: problems.append(f"{name} did not count both runs")
     check_return(logs, problems)
     if args.rooms > 2: check_star(logs, problems)
+    if args.rooms > 3: check_alarm(logs, problems)
     check_lobby(args, logs, problems)
     check_fallen(logs, problems)
     for name in ("client-1", "client-2"):  # The tractors of the first rival: never stopped for long, never in leaps.
@@ -103,6 +129,10 @@ def check_rogue(args, logs, problems, seen):
 
 
 def check_endless(args, logs, problems):
+    for name in ("client-1", "client-2"):
+        clouds = re.findall(r"client smoke clouds=(\d+)", logs[name])
+        if not clouds or int(clouds[-1]) < args.rooms: problems.append(f"{name} saw the smoke of {clouds[-1:]} enemies")
+        else: print(name, "smoke", clouds[-1])
     check_return(logs, problems)
     check_lobby(args, logs, problems)
     drawings = {}

@@ -189,8 +189,10 @@ public partial class MovementController : MonoBehaviour, IKillable
     [Header("Bomb Early Kick")]
     [Tooltip("Minimum axis distance from the bomb center before a non-solid bomb can kick or hard-block reentry.")]
     [SerializeField, Range(0.05f, 1f)] private float bombKickMinCenterOffset = 0.625f;
-    // Whoever can kick does it from the first whole pixel outside of the bomb's tile, instead of walking back into it.
-    const float KickTouchOffset = 0.5625f;
+    // Whoever can kick does it on the way back already 6 pixels away from the middle of the bomb, still inside of its
+    // tile. A bomb that cannot leave only holds the player back outside of the tile, from the ninth pixel on.
+    internal const float KickTouchOffset = 0.375f;
+    const float KickBlockOffset = 0.5625f;
     public float BombKickMinCenterOffset => CanKickBombs ? KickTouchOffset : bombKickMinCenterOffset;
 
     bool CanKickBombs
@@ -904,6 +906,8 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (holdLeft && !holdRight) horizDir = Vector2.left;
         if (holdRight && !holdLeft) horizDir = Vector2.right;
 
+        heldVertical = vertDir;
+        heldHorizontal = horizDir;
         int axisCount = (vertDir != Vector2.zero ? 1 : 0) + (horizDir != Vector2.zero ? 1 : 0);
 
         LogCurve(
@@ -2122,11 +2126,51 @@ public partial class MovementController : MonoBehaviour, IKillable
 
     bool HandleBlockedHit(IMovementAbility ability, Collider2D hit, Vector2 dir)
     {
+        if (hit != null && hit.TryGetComponent<Bomb>(out var fresh) && !fresh.IsSolid && !CameBackTo(fresh, dir)) return false;
         // A kick or push moves bombs and syncs transforms: the stored boxes are stale either way.
         InvalidateObstacleProbes();
         bool handled = ability.TryHandleBlockedHit(hit, dir, tileSize, obstacleMask);
         InvalidateObstacleProbes();
         return handled;
+    }
+
+    // A bomb just planted is still open, and the player stands somewhere over it. Where that was, and how far they
+    // have been from its middle on each side since then.
+    private struct FreshBombTrail { public Vector2 start, least, most; }
+    private readonly Dictionary<Bomb, FreshBombTrail> freshBombTrails = new();
+    private readonly List<Bomb> endedBombTrails = new();
+    private Vector2 heldVertical, heldHorizontal;
+
+    private void FollowFreshBombs(Vector2 position)
+    {
+        if (predictLocally && replayingNetworkTick) return;
+        foreach (var bomb in Bomb.ActiveBombs)
+        {
+            if (!bomb || bomb.HasExploded || bomb.IsSolid || bomb.IsBeingPunched || bomb.IsBeingHeldByPowerGlove) continue;
+            Vector2 away = position - bomb.GetLogicalPosition();
+            if (!freshBombTrails.TryGetValue(bomb, out var trail)) trail = new FreshBombTrail { start = away, least = away, most = away };
+            trail.least = Vector2.Min(trail.least, away);
+            trail.most = Vector2.Max(trail.most, away);
+            freshBombTrails[bomb] = trail;
+        }
+        endedBombTrails.Clear();
+        foreach (var bomb in freshBombTrails.Keys) if (!bomb || bomb.HasExploded || bomb.IsSolid) endedBombTrails.Add(bomb);
+        foreach (var bomb in endedBombTrails) freshBombTrails.Remove(bomb);
+    }
+
+    // An open bomb is kicked only by a direction the player holds, never by the sideways help of a corner. Inside of
+    // its tile the player must have gone away from it first: whoever still walks to its middle only passes over it.
+    private bool CameBackTo(Bomb bomb, Vector2 dir)
+    {
+        dir = NormalizeCardinal(dir);
+        if (IsPlayer() && dir != heldVertical && dir != heldHorizontal) return false;
+        Vector2 position = Rigidbody != null ? Rigidbody.position : (Vector2)transform.position;
+        float behind = -Vector2.Dot(position - bomb.GetLogicalPosition(), dir);
+        if (behind >= KickBlockOffset * tileSize - 0.001f) return true;
+        if (!freshBombTrails.TryGetValue(bomb, out var trail)) return false;
+        bool positive = dir.x + dir.y > 0f;
+        float began = -Vector2.Dot(trail.start, dir), farthest = -Vector2.Dot(positive ? trail.least : trail.most, new Vector2(Mathf.Abs(dir.x), Mathf.Abs(dir.y)) * (positive ? 1f : -1f));
+        return farthest > began + PixelWorldStep * 0.5f && behind < farthest + 0.001f;
     }
 
     private int GetObstacleHitCount(Vector2 worldPosition, Vector2 size)
@@ -2289,6 +2333,7 @@ public partial class MovementController : MonoBehaviour, IKillable
 
         UpdateCurrentAxis(movingHorizontal, movingVertical);
         UpdateOwnedBombPlantTraversal(direction);
+        FollowFreshBombs(position);
 
         if (_debugLastFixedFrameLogged != Time.frameCount)
         {
@@ -3232,7 +3277,7 @@ public partial class MovementController : MonoBehaviour, IKillable
                     continue;
                 }
 
-                bool nearReentryKickEdge = IsNearBombReentryKickEdge(myPos, bombPos, dirForSize);
+                bool nearReentryKickEdge = IsNearBombReentryKickEdge(myPos, bombPos, dirForSize, BombKickMinCenterOffset);
 
                 LogBombEscape(
                     $"REENTRY CHECK bomb:{bomb.name} " +
@@ -3280,6 +3325,10 @@ public partial class MovementController : MonoBehaviour, IKillable
                         }
                     }
                 }
+
+                // Nothing left: the player is still inside of the tile and walks on as before.
+                if (!IsNearBombReentryKickEdge(myPos, bombPos, dirForSize, Mathf.Max(BombKickMinCenterOffset, KickBlockOffset)))
+                    continue;
 
                 if (bombReentryCenteringActive)
                     bombReentryCenteringActive = false;
@@ -5814,7 +5863,7 @@ public partial class MovementController : MonoBehaviour, IKillable
         return false;
     }
 
-    private bool IsNearBombReentryKickEdge(Vector2 playerPos, Vector2 bombPos, Vector2 moveDir)
+    private bool IsNearBombReentryKickEdge(Vector2 playerPos, Vector2 bombPos, Vector2 moveDir, float minOffset)
     {
         moveDir = moveDir.normalized;
         if (moveDir == Vector2.zero)
@@ -5825,13 +5874,13 @@ public partial class MovementController : MonoBehaviour, IKillable
         if (Mathf.Abs(moveDir.x) > 0.01f)
         {
             float signedOffsetX = -delta.x * Mathf.Sign(moveDir.x);
-            return signedOffsetX >= BombKickMinCenterOffset;
+            return signedOffsetX >= minOffset;
         }
 
         if (Mathf.Abs(moveDir.y) > 0.01f)
         {
             float signedOffsetY = -delta.y * Mathf.Sign(moveDir.y);
-            return signedOffsetY >= BombKickMinCenterOffset;
+            return signedOffsetY >= minOffset;
         }
 
         return false;

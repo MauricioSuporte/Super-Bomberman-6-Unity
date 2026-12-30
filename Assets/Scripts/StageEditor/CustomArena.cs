@@ -121,6 +121,7 @@ public static class CustomArena
         PlaceEffects(game, map);
         StageDecor.Place(stage, seed, game.transform.parent);
         if (AdventureSession.Active) AdventureStage.Create(game, map);
+        else BattleFoes.Create(game, BuiltInArenas.Foes(BattleArenaLayout.Stage(game.gameObject.scene.name), SaveSystem.BattleConfigurationData.battleVariant));
         // The blocks that fall in the end look like the walls of the stage.
         if (Object.FindAnyObjectByType<BattleSuddenDeathController>() is { } ending) ending.UseTile(StageTiles.Wall(stage.wall));
         return null;

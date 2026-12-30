@@ -49,6 +49,11 @@ public static class RogueArt
         ".....kkkkkkk....",
     };
 
+    static Sprite lowMystery;
+
+    // The same without its spark, for a place that is lower than a tile.
+    public static Sprite LowMystery() => lowMystery ? lowMystery : lowMystery = Sprite.Create(Mystery().texture, new Rect(0f, 0f, 16f, 14f), Vector2.one * 0.5f, 16f);
+
     public static Sprite Mystery()
     {
         if (mystery) return mystery;

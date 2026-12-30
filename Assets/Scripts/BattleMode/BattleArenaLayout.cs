@@ -12,7 +12,7 @@ public static class BattleArenaLayout
     // stage file instead of the tables below.
     public const int CustomStage = 0;
     public const int None = -1;                    // A scene that is no battle arena.
-    public const int Last = BuiltInArenas.Electric; // The highest official number.
+    public const int Last = BuiltInArenas.Castle; // The highest official number.
     internal const int Custom = 100;
 
     // Arenas described by a CustomStage: the last official ones and those made by the player.
@@ -1809,6 +1809,7 @@ public static class BattleArenaLayout
         "BattleMode_21" => 21,
         "BattleMode_22" => BuiltInArenas.Ice,
         "BattleMode_23" => BuiltInArenas.Electric,
+        "BattleMode_24" => BuiltInArenas.Castle,
         "BattleMode_0" or AdventureSession.SceneName => CustomStage,
         _ => None
     };
@@ -1829,7 +1830,7 @@ public static class BattleArenaLayout
     // The rows of one arena, or null for those that are described by a rule.
     internal static string[] Map(int stage, int variant) => stage switch
     {
-        BuiltInArenas.Ice or BuiltInArenas.Electric => BuiltInArenas.Map(stage, variant),
+        BuiltInArenas.Ice or BuiltInArenas.Electric or BuiltInArenas.Castle => BuiltInArenas.Map(stage, variant),
         21 => PyramidField[variant],
         20 => ReefField[variant],
         19 => VolcanoField[variant],

@@ -3,13 +3,11 @@ using Assets.Scripts.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
-// At the beginning of every room it jumps over the player of this screen, as in the countdown of Battle Mode.
-// Around one sofa everybody has one, and alone nobody needs it.
+// While nothing can hurt at the beginning of a room it jumps over the player of this screen, as in the countdown
+// of Battle Mode. Around one sofa everybody has one.
 public sealed class QuickMarker : MonoBehaviour
 {
-    public const float Seconds = 3f;
-
-    sealed class Cursor { public int id; public Image image; public float left = Seconds; }
+    sealed class Cursor { public int id; public Image image; public float left; }
     readonly List<Cursor> cursors = new();
     RectTransform frame;
 
@@ -19,11 +17,11 @@ public sealed class QuickMarker : MonoBehaviour
     public static List<int> Whose(IReadOnlyList<int> players, bool online, int local)
     {
         var result = new List<int>();
-        foreach (int id in players) if (online ? id == local : players.Count > 1) result.Add(id);
+        foreach (int id in players) if (!online || id == local) result.Add(id);
         return result;
     }
 
-    public static void Show(GameObject hud, StageUi ui, IReadOnlyList<int> players)
+    public static void Show(GameObject hud, StageUi ui, float seconds, IReadOnlyList<int> players)
     {
         var marker = hud.AddComponent<QuickMarker>();
         marker.frame = ui.root;
@@ -31,7 +29,7 @@ public sealed class QuickMarker : MonoBehaviour
         {
             var image = StageIntroTransition.CreateBattlePlayerCursor(ui.root, id);
             image.gameObject.SetActive(false);
-            marker.cursors.Add(new Cursor { id = id, image = image });
+            marker.cursors.Add(new Cursor { id = id, image = image, left = seconds });
         }
     }
 

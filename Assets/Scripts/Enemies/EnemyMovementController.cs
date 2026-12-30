@@ -222,6 +222,15 @@ public class EnemyMovementController : MonoBehaviour, IKillable
             return;
         }
 
+        // Not even a wall at its side makes it turn while it takes aim.
+        if (TakesAim)
+        {
+            if (rb != null)
+                rb.linearVelocity = Vector2.zero;
+
+            return;
+        }
+
         if (isStuck)
         {
             HandleStuck();
@@ -239,6 +248,42 @@ public class EnemyMovementController : MonoBehaviour, IKillable
             DecideNextTile();
             Hunt();
         }
+    }
+
+    // ----- Aim -----
+
+    // Whoever shoots stands still this long first, so that a player sees it coming.
+    public const float AimSeconds = 0.5f;
+    float aimUntil = -1f;
+    bool aimWaits;
+    Vector2 aimWay;
+
+    public bool TakesAim => Time.time < aimUntil;
+
+    public void TakeAim(Vector2 way)
+    {
+        aimWay = way;
+        aimWaits = true;
+        aimUntil = Time.time + AimSeconds;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        UpdateSpriteDirection(way);
+    }
+
+    // True once, at the moment of the shot. A blow or a stun before that spoils it.
+    public bool AimIsOver(out Vector2 way)
+    {
+        way = aimWay;
+        if (!aimWaits) return false;
+        if (isDead || isInDamagedLoop || (TryGetComponent<StunReceiver>(out var stun) && stun.IsStunned))
+        {
+            aimWaits = false;
+            aimUntil = -1f;
+            return false;
+        }
+        if (TakesAim) return false;
+        aimWaits = false;
+        UpdateSpriteDirection(direction);
+        return true;
     }
 
     static int tilesReadyAt = -1;

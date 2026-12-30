@@ -113,6 +113,10 @@ public class CharacterHealth : MonoBehaviour
         if (isDead || isInvulnerable || externalInvulnerability)
             return;
 
+        // Whoever rides something loses that first, whatever struck.
+        if (!RogueCombat.Final && amount < 9999 && TryGetComponent<PlayerMountCompanion>(out var companion) && companion.TakesHit(amount, fromExplosion))
+            return;
+
         lastDamageWasExplosion = fromExplosion;
 
         if (RogueRun.Active)

@@ -946,6 +946,9 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
                     continue;
                 }
 
+                if (front != null)
+                    front.StunByPowerKick(nextCell);
+
                 LogKickTrace(
                     $"bomb-queue-stop blocked segment:{segment} queue:{FormatBombQueue(queue)} " +
                     $"front:{FormatBomb(front)} next:{FormatVec(nextCell)} " +
@@ -997,15 +1000,20 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
             bool hitMovingBomb = false;
             bool hitPlayer = false;
 
+            Vector2 hitPlace = ends[ends.Length - 1];
+            Bomb hitBomb = frontBomb;
+
             if (TryFindPlayerOnBombQueuePath(
                     queue,
                     starts,
                     ends,
-                    out _,
-                    out _,
+                    out Collider2D firstBlocker,
+                    out Bomb firstBlockedBomb,
                     out _,
                     out _))
             {
+                hitPlace = firstBlocker.transform.position;
+                hitBomb = firstBlockedBomb;
                 hitPlayer = true;
             }
 
@@ -1039,11 +1047,13 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
                         queue,
                         starts,
                         ends,
-                        out _,
-                        out _,
+                        out Collider2D blocker,
+                        out Bomb blockedBomb,
                         out _,
                         out _))
                 {
+                    hitPlace = blocker.transform.position;
+                    hitBomb = blockedBomb;
                     hitPlayer = true;
                     break;
                 }
@@ -1094,6 +1104,9 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
                     yield return null;
                     continue;
                 }
+
+                if (hitPlayer && hitBomb != null)
+                    hitBomb.StunByPowerKick(hitPlace);
 
                 ClearYellowLouieBombMovement();
                 yield break;
@@ -1903,7 +1916,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
             for (int i = 0; i < hits.Length; i++)
             {
                 Collider2D hit = hits[i].collider;
-                if (!IsBlockingBombQueuePlayerCollider(hit, playerLayer, movingBomb))
+                if (!IsBlockingBombQueuePlayerCollider(hit, playerLayer, movingBomb, from, direction))
                     continue;
 
                 if (hits[i].distance < bestDistance)
@@ -1920,7 +1933,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
             for (int i = 0; i < overlaps.Length; i++)
             {
                 Collider2D hit = overlaps[i];
-                if (!IsBlockingBombQueuePlayerCollider(hit, playerLayer, movingBomb))
+                if (!IsBlockingBombQueuePlayerCollider(hit, playerLayer, movingBomb, from, direction))
                     continue;
 
                 best = hit;
@@ -1935,7 +1948,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
         return true;
     }
 
-    bool IsBlockingBombQueuePlayerCollider(Collider2D hit, int playerLayer, Bomb movingBomb)
+    bool IsBlockingBombQueuePlayerCollider(Collider2D hit, int playerLayer, Bomb movingBomb, Vector2 from, Vector2 direction)
     {
         if (hit == null || hit.isTrigger)
             return false;
@@ -1943,14 +1956,18 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
         if (movingBomb != null && hit.transform.IsChildOf(movingBomb.transform))
             return false;
 
-        // O cavaleiro fica imediatamente atrás da bomba. Ele nunca deve bloquear
-        // o próprio chute, inclusive quando BombPass torna essa sobreposição física
-        // possível durante o primeiro segmento.
-        if (hit.transform == transform || hit.transform.IsChildOf(transform))
+        // O cavaleiro fica atrás da bomba que chuta e não bloqueia o próprio chute,
+        // nem quando BombPass permite a sobreposição física no primeiro segmento.
+        // Quando a bomba volta (Rubber Bomb), ele está à frente e bloqueia como os outros.
+        if ((hit.transform == transform || hit.transform.IsChildOf(transform)) &&
+            !IsOwnerAhead(from, direction, transform.position, movement.tileSize))
             return false;
 
         return playerLayer >= 0 && hit.gameObject.layer == playerLayer;
     }
+
+    public static bool IsOwnerAhead(Vector2 from, Vector2 direction, Vector2 owner, float tileSize) =>
+        Vector2.Dot(owner - from, direction) > tileSize * 0.1f;
 
     bool HasEnemyAt(Vector3 center)
     {
@@ -2224,10 +2241,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
         foreach (Bomb bomb in yellowLouieMovingBombs)
         {
             if (bomb != null)
-            {
-                bomb.EndNetworkBombMotion(bomb.transform.position);
-                bomb.SetYellowLouieKickMovement(false);
-            }
+                bomb.StopYellowLouieKick();
         }
 
         yellowLouieMovingBombs.Clear();

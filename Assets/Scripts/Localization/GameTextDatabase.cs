@@ -891,7 +891,8 @@ public static partial class GameTextDatabase
         HardBosses = "Hard",
         Target = "TARGET {0}",
         NewRecord = "NEW RECORD!",
-        NightmareLocked = "UNLOCKED BY CLEARING HARD"
+        NightmareLocked = "UNLOCKED BY CLEARING HARD",
+        HardBossesLocked = "CLEAR THE NORMAL GAME ON HARD"
     };
 
     private static readonly BossRushMenuText JapaneseBossRushMenu = new()
@@ -902,7 +903,8 @@ public static partial class GameTextDatabase
         HardBosses = "ハード",
         Target = "目標 {0}",
         NewRecord = "新記録!",
-        NightmareLocked = "ハードクリアで解放"
+        NightmareLocked = "ハードクリアで解放",
+        HardBossesLocked = "ノーマルゲームをハードでクリアして解放"
     };
 
     private static readonly BossRushMenuText SpanishBossRushMenu = new()
@@ -913,7 +915,8 @@ public static partial class GameTextDatabase
         HardBosses = "Difícil",
         Target = "META {0}",
         NewRecord = "¡NUEVO RÉCORD!",
-        NightmareLocked = "SE DESBLOQUEA AL COMPLETAR DIFÍCIL"
+        NightmareLocked = "SE DESBLOQUEA AL COMPLETAR DIFÍCIL",
+        HardBossesLocked = "COMPLETA EL JUEGO NORMAL EN DIFÍCIL"
     };
 
     private static readonly BossRushMenuText PortugueseBrBossRushMenu = new()
@@ -924,7 +927,8 @@ public static partial class GameTextDatabase
         HardBosses = "Difícil",
         Target = "META {0}",
         NewRecord = "NOVO RECORDE!",
-        NightmareLocked = "LIBERADO AO COMPLETAR NO DIFÍCIL"
+        NightmareLocked = "LIBERADO AO COMPLETAR NO DIFÍCIL",
+        HardBossesLocked = "COMPLETE O JOGO NORMAL NO DIFÍCIL"
     };
 
     private static readonly BattleModeMenuText EnglishBattleModeMenu = new()
@@ -945,6 +949,7 @@ public static partial class GameTextDatabase
         ReefVariants = new[] { "ORIGINAL", "WHIRLPOOLS", "GEYSER FIELD", "CROSSCURRENTS", "CORAL REEF" },
         ElectricVariants = new[] { "ORIGINAL", "CIRCUIT", "DYNAMO", "MINEFIELD", "HIGH VOLTAGE" },
         IceVariants = new[] { "ORIGINAL", "THIN ICE", "IGLOO VILLAGE", "PENGUIN PATROL", "FROZEN LAKE" },
+        CastleVariants = new[] { "ORIGINAL", "BIG BALLOONS", "HAUNTED HALL", "ROYAL GUARD", "CIRCUS" },
         PyramidVariants = new[] { "ORIGINAL", "CAROUSEL", "TWIN TOMBS", "SAND RIVER", "SINKHOLE" },
         BoilerVariants = new[] { "ORIGINAL", "TWIN FLUES", "ZIGZAG", "COUNTERFLOW", "CRUCIBLE" },
         TractorVariants = new[] { "ORIGINAL", "FURROWS", "ORCHARD", "HEDGES", "VALLEY" },
@@ -1014,6 +1019,7 @@ public static partial class GameTextDatabase
         ReefVariants = new[] { "オリジナル", "うずしお", "間欠泉", "潮の道", "サンゴ礁" },
         ElectricVariants = new[] { "オリジナル", "回路", "発電機", "地雷原", "高電圧" },
         IceVariants = new[] { "オリジナル", "薄氷", "イグルー村", "ペンギン隊", "氷の湖" },
+        CastleVariants = new[] { "オリジナル", "ビッグバルーン", "幽霊の間", "王の衛兵", "サーカス" },
         PyramidVariants = new[] { "オリジナル", "回転木馬", "双子の墓", "砂の川", "流砂の穴" },
         BoilerVariants = new[] { "オリジナル", "双子の炉", "ジグザグ", "逆流", "るつぼ" },
         TractorVariants = new[] { "オリジナル", "うね", "果樹園", "生け垣", "谷" },
@@ -1083,6 +1089,7 @@ public static partial class GameTextDatabase
         ReefVariants = new[] { "ORIGINAL", "REMOLINOS", "GÉISERES", "CORRIENTES", "ARRECIFE" },
         ElectricVariants = new[] { "ORIGINAL", "CIRCUITO", "DÍNAMO", "CAMPO MINADO", "ALTA TENSIÓN" },
         IceVariants = new[] { "ORIGINAL", "HIELO FINO", "ALDEA DE IGLÚS", "PATRULLA PINGÜINO", "LAGO HELADO" },
+        CastleVariants = new[] { "ORIGINAL", "GLOBOS GIGANTES", "SALÓN EMBRUJADO", "GUARDIA REAL", "CIRCO" },
         PyramidVariants = new[] { "ORIGINAL", "CARRUSEL", "TUMBAS GEMELAS", "RIO DE ARENA", "SUMIDERO" },
         BoilerVariants = new[] { "ORIGINAL", "GEMELAS", "ZIGZAG", "CONTRAFLUJO", "CRISOL" },
         TractorVariants = new[] { "ORIGINAL", "SURCOS", "HUERTO", "SETOS", "VALLE" },
@@ -1152,6 +1159,7 @@ public static partial class GameTextDatabase
         ReefVariants = new[] { "ORIGINAL", "REDEMOINHOS", "GÊISERES", "CORRENTEZAS", "RECIFE DE CORAL" },
         ElectricVariants = new[] { "ORIGINAL", "CIRCUITO", "DÍNAMO", "CAMPO MINADO", "ALTA TENSÃO" },
         IceVariants = new[] { "ORIGINAL", "GELO FINO", "VILA DE IGLUS", "PATRULHA PINGUIM", "LAGO CONGELADO" },
+        CastleVariants = new[] { "ORIGINAL", "BALÕES GIGANTES", "SALÃO ASSOMBRADO", "GUARDA REAL", "CIRCO" },
         PyramidVariants = new[] { "ORIGINAL", "CARROSSEL", "TUMBAS GÊMEAS", "RIO DE AREIA", "SUMIDOURO" },
         BoilerVariants = new[] { "ORIGINAL", "GÊMEAS", "ZIGUE-ZAGUE", "CONTRAFLUXO", "CADINHO" },
         TractorVariants = new[] { "ORIGINAL", "SULCOS", "POMAR", "CERCAS", "VALE" },
@@ -1227,8 +1235,12 @@ public static partial class GameTextDatabase
         HintWinBattleStage10 = "WIN STAGE 10 IN BATTLE MODE",
         HintWinBattleStages7And9 = "WIN STAGES 7 AND 9 IN BATTLE MODE",
         HintWinAnyBattleStage = "WIN ANY STAGE IN BATTLE MODE",
-        HintWin7BattleStages = "WIN 7 DIFFERENT STAGES IN BATTLE MODE",
-        HintWinAllOtherBattleStages = "WIN ALL OTHER STAGES IN BATTLE MODE",
+        HintClearCampaignStage = "CLEAR STAGE {0} OF THE NORMAL GAME",
+        HintWinBattleStages = "WIN {0} DIFFERENT STAGES IN BATTLE MODE",
+        AchievementBossRushHard = "BOSS RUSH HARD BOSSES",
+        RewardBossRushHard = "Hard Bosses in the Boss Rush",
+        ToastBossRushHardTitle = "They Want a Rematch!",
+        ToastBossRushHardSubtitle = "Hard Bosses Unlocked in the Boss Rush",
         HintUnlockAllOtherAchievements = "UNLOCK ALL OTHER ACHIEVEMENTS",
         RewardBossRush = "Boss Rush Mode",
         RewardBossRushNightmare = "Boss Rush Nightmare Difficulty",
@@ -1271,8 +1283,12 @@ public static partial class GameTextDatabase
         HintWinBattleStage10 = "バトルモードのステージ10で勝利",
         HintWinBattleStages7And9 = "バトルモードのステージ7と9で勝利",
         HintWinAnyBattleStage = "バトルモードの任意のステージで勝利",
-        HintWin7BattleStages = "バトルモードで7種類のステージに勝利",
-        HintWinAllOtherBattleStages = "他の全バトルステージに勝利",
+        HintClearCampaignStage = "ノーマルゲームのステージ{0}をクリア",
+        HintWinBattleStages = "バトルモードで{0}種類のステージに勝利",
+        AchievementBossRushHard = "ボスラッシュ ハードボス",
+        RewardBossRushHard = "ボスラッシュのハードボス",
+        ToastBossRushHardTitle = "ボスたちのリベンジ!",
+        ToastBossRushHardSubtitle = "ボスラッシュのハードボス解放",
         HintUnlockAllOtherAchievements = "他の全実績を解放",
         RewardBossRush = "ボスラッシュモード",
         RewardBossRushNightmare = "ボスラッシュ ナイトメア難易度",
@@ -1315,8 +1331,12 @@ public static partial class GameTextDatabase
         HintWinBattleStage10 = "GANA EL ESCENARIO 10 EN MODO BATALLA",
         HintWinBattleStages7And9 = "GANA LOS ESCENARIOS 7 Y 9 EN MODO BATALLA",
         HintWinAnyBattleStage = "GANA CUALQUIER ESCENARIO EN MODO BATALLA",
-        HintWin7BattleStages = "GANA 7 ESCENARIOS DIFERENTES EN MODO BATALLA",
-        HintWinAllOtherBattleStages = "GANA TODOS LOS DEMÁS ESCENARIOS EN MODO BATALLA",
+        HintClearCampaignStage = "SUPERA LA FASE {0} DEL JUEGO NORMAL",
+        HintWinBattleStages = "GANA {0} ESCENARIOS DIFERENTES EN MODO BATALLA",
+        AchievementBossRushHard = "JEFE RUSH: JEFES DIFÍCILES",
+        RewardBossRushHard = "Jefes difíciles en Jefe Rush",
+        ToastBossRushHardTitle = "¡Quieren la revancha!",
+        ToastBossRushHardSubtitle = "Jefes difíciles liberados en Jefe Rush",
         HintUnlockAllOtherAchievements = "DESBLOQUEA TODOS LOS DEMÁS LOGROS",
         RewardBossRush = "Modo Jefe Rush",
         RewardBossRushNightmare = "Dificultad Pesadilla de Jefe Rush",
@@ -1359,8 +1379,12 @@ public static partial class GameTextDatabase
         HintWinBattleStage10 = "VENÇA O ESTÁGIO 10 NO MODO BATALHA",
         HintWinBattleStages7And9 = "VENÇA OS ESTÁGIOS 7 E 9 NO MODO BATALHA",
         HintWinAnyBattleStage = "VENÇA QUALQUER ESTÁGIO NO MODO BATALHA",
-        HintWin7BattleStages = "VENÇA 7 ESTÁGIOS DIFERENTES NO MODO BATALHA",
-        HintWinAllOtherBattleStages = "VENÇA TODOS OS OUTROS ESTÁGIOS NO MODO BATALHA",
+        HintClearCampaignStage = "PASSE DA FASE {0} DO JOGO NORMAL",
+        HintWinBattleStages = "VENÇA {0} ESTÁGIOS DIFERENTES NO MODO BATALHA",
+        AchievementBossRushHard = "CORRIDA DE CHEFES: DIFÍCEIS",
+        RewardBossRushHard = "Chefes do Difícil na Corrida de Chefes",
+        ToastBossRushHardTitle = "Eles querem revanche!",
+        ToastBossRushHardSubtitle = "Chefes do Difícil na Corrida de Chefes",
         HintUnlockAllOtherAchievements = "LIBERE TODAS AS OUTRAS CONQUISTAS",
         RewardBossRush = "Modo Corrida de Chefes",
         RewardBossRushNightmare = "Dificuldade Pesadelo da Corrida de Chefes",
@@ -1578,6 +1602,7 @@ public sealed class BossRushMenuText
     public string Target;
     public string NewRecord;
     public string NightmareLocked;
+    public string HardBossesLocked;
 }
 
 public sealed class BattleModeMenuText
@@ -1603,6 +1628,7 @@ public sealed class BattleModeMenuText
     public string[] ReefVariants;
     public string[] PyramidVariants;
     public string[] IceVariants;
+    public string[] CastleVariants;
     public string[] ElectricVariants;
     public string[] BoilerVariants;
     public string[] TractorVariants;
@@ -1673,8 +1699,12 @@ public sealed class UnlockText
     public string HintWinBattleStage10;
     public string HintWinBattleStages7And9;
     public string HintWinAnyBattleStage;
-    public string HintWin7BattleStages;
-    public string HintWinAllOtherBattleStages;
+    public string HintClearCampaignStage;
+    public string HintWinBattleStages;
+    public string AchievementBossRushHard;
+    public string RewardBossRushHard;
+    public string ToastBossRushHardTitle;
+    public string ToastBossRushHardSubtitle;
     public string HintUnlockAllOtherAchievements;
     public string RewardBossRush;
     public string RewardBossRushNightmare;

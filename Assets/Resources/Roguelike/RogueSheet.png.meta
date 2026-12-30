@@ -692,6 +692,36 @@ TextureImporter:
   - first:
       213: 2130229
     second: RogueSheet_229
+  - first:
+      213: 2130230
+    second: RogueSheet_230
+  - first:
+      213: 2130231
+    second: RogueSheet_231
+  - first:
+      213: 2130232
+    second: RogueSheet_232
+  - first:
+      213: 2130233
+    second: RogueSheet_233
+  - first:
+      213: 2130234
+    second: RogueSheet_234
+  - first:
+      213: 2130235
+    second: RogueSheet_235
+  - first:
+      213: 2130236
+    second: RogueSheet_236
+  - first:
+      213: 2130237
+    second: RogueSheet_237
+  - first:
+      213: 2130238
+    second: RogueSheet_238
+  - first:
+      213: 2130239
+    second: RogueSheet_239
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -806,7 +836,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -828,7 +858,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -850,7 +880,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -872,7 +902,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -894,7 +924,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -916,7 +946,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -938,7 +968,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -960,7 +990,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -982,7 +1012,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -1004,7 +1034,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 352
+        y: 368
         width: 16
         height: 16
       alignment: 0
@@ -1026,7 +1056,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1048,7 +1078,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1070,7 +1100,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1092,7 +1122,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1114,7 +1144,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1136,7 +1166,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1158,7 +1188,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1180,7 +1210,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1202,7 +1232,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1224,7 +1254,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 336
+        y: 352
         width: 16
         height: 16
       alignment: 0
@@ -1246,7 +1276,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1268,7 +1298,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1290,7 +1320,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1312,7 +1342,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1334,7 +1364,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1356,7 +1386,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1378,7 +1408,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1400,7 +1430,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1422,7 +1452,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1444,7 +1474,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 320
+        y: 336
         width: 16
         height: 16
       alignment: 0
@@ -1466,7 +1496,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1488,7 +1518,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1510,7 +1540,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1532,7 +1562,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1554,7 +1584,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1576,7 +1606,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1598,7 +1628,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1620,7 +1650,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1642,7 +1672,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1664,7 +1694,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 304
+        y: 320
         width: 16
         height: 16
       alignment: 0
@@ -1686,7 +1716,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1708,7 +1738,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1730,7 +1760,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1752,7 +1782,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1774,7 +1804,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1796,7 +1826,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1818,7 +1848,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1840,7 +1870,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1862,7 +1892,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1884,7 +1914,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 288
+        y: 304
         width: 16
         height: 16
       alignment: 0
@@ -1906,7 +1936,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -1928,7 +1958,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -1950,7 +1980,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -1972,7 +2002,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -1994,7 +2024,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -2016,7 +2046,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -2038,7 +2068,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -2060,7 +2090,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -2082,7 +2112,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -2104,7 +2134,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 272
+        y: 288
         width: 16
         height: 16
       alignment: 0
@@ -2126,7 +2156,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2148,7 +2178,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2170,7 +2200,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2192,7 +2222,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2214,7 +2244,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2236,7 +2266,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2258,7 +2288,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2280,7 +2310,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2302,7 +2332,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2324,7 +2354,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 256
+        y: 272
         width: 16
         height: 16
       alignment: 0
@@ -2346,7 +2376,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2368,7 +2398,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2390,7 +2420,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2412,7 +2442,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2434,7 +2464,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2456,7 +2486,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2478,7 +2508,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2500,7 +2530,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2522,7 +2552,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2544,7 +2574,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 240
+        y: 256
         width: 16
         height: 16
       alignment: 0
@@ -2566,7 +2596,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2588,7 +2618,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2610,7 +2640,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2632,7 +2662,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2654,7 +2684,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2676,7 +2706,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2698,7 +2728,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2720,7 +2750,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2742,7 +2772,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2764,7 +2794,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 224
+        y: 240
         width: 16
         height: 16
       alignment: 0
@@ -2786,7 +2816,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2808,7 +2838,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2830,7 +2860,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2852,7 +2882,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2874,7 +2904,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2896,7 +2926,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2918,7 +2948,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2940,7 +2970,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2962,7 +2992,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -2984,7 +3014,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 208
+        y: 224
         width: 16
         height: 16
       alignment: 0
@@ -3006,7 +3036,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3028,7 +3058,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3050,7 +3080,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3072,7 +3102,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3094,7 +3124,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3116,7 +3146,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3138,7 +3168,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3160,7 +3190,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3182,7 +3212,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3204,7 +3234,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 192
+        y: 208
         width: 16
         height: 16
       alignment: 0
@@ -3226,7 +3256,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3248,7 +3278,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3270,7 +3300,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3292,7 +3322,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3314,7 +3344,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3336,7 +3366,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3358,7 +3388,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3380,7 +3410,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3402,7 +3432,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3424,7 +3454,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 176
+        y: 192
         width: 16
         height: 16
       alignment: 0
@@ -3446,7 +3476,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3468,7 +3498,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3490,7 +3520,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3512,7 +3542,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3534,7 +3564,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3556,7 +3586,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3578,7 +3608,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3600,7 +3630,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3622,7 +3652,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3644,7 +3674,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 160
+        y: 176
         width: 16
         height: 16
       alignment: 0
@@ -3666,7 +3696,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3688,7 +3718,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3710,7 +3740,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3732,7 +3762,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3754,7 +3784,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3776,7 +3806,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3798,7 +3828,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3820,7 +3850,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3842,7 +3872,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3864,7 +3894,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 144
+        y: 160
         width: 16
         height: 16
       alignment: 0
@@ -3886,7 +3916,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -3908,7 +3938,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -3930,7 +3960,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -3952,7 +3982,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -3974,7 +4004,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -3996,7 +4026,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -4018,7 +4048,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -4040,7 +4070,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -4062,7 +4092,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -4084,7 +4114,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 128
+        y: 144
         width: 16
         height: 16
       alignment: 0
@@ -4106,7 +4136,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4128,7 +4158,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4150,7 +4180,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4172,7 +4202,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4194,7 +4224,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4216,7 +4246,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4238,7 +4268,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4260,7 +4290,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4282,7 +4312,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4304,7 +4334,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 112
+        y: 128
         width: 16
         height: 16
       alignment: 0
@@ -4326,7 +4356,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4348,7 +4378,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4370,7 +4400,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4392,7 +4422,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4414,7 +4444,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4436,7 +4466,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4458,7 +4488,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4480,7 +4510,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4502,7 +4532,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4524,7 +4554,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 96
+        y: 112
         width: 16
         height: 16
       alignment: 0
@@ -4546,7 +4576,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4568,7 +4598,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4590,7 +4620,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4612,7 +4642,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4634,7 +4664,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4656,7 +4686,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4678,7 +4708,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4700,7 +4730,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4722,7 +4752,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4744,7 +4774,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 80
+        y: 96
         width: 16
         height: 16
       alignment: 0
@@ -4766,7 +4796,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4788,7 +4818,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4810,7 +4840,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4832,7 +4862,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4854,7 +4884,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4876,7 +4906,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4898,7 +4928,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4920,7 +4950,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4942,7 +4972,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4964,7 +4994,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 64
+        y: 80
         width: 16
         height: 16
       alignment: 0
@@ -4986,7 +5016,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5008,7 +5038,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5030,7 +5060,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5052,7 +5082,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5074,7 +5104,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5096,7 +5126,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5118,7 +5148,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5140,7 +5170,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5162,7 +5192,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5184,7 +5214,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 48
+        y: 64
         width: 16
         height: 16
       alignment: 0
@@ -5206,7 +5236,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5228,7 +5258,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5250,7 +5280,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5272,7 +5302,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5294,7 +5324,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5316,7 +5346,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5338,7 +5368,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5360,7 +5390,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5382,7 +5412,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5404,7 +5434,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 32
+        y: 48
         width: 16
         height: 16
       alignment: 0
@@ -5426,7 +5456,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5448,7 +5478,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5470,7 +5500,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5492,7 +5522,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5514,7 +5544,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5536,7 +5566,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5558,7 +5588,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5580,7 +5610,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5602,7 +5632,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5624,7 +5654,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 16
+        y: 32
         width: 16
         height: 16
       alignment: 0
@@ -5646,7 +5676,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5668,7 +5698,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5690,7 +5720,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5712,7 +5742,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5734,7 +5764,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 64
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5756,7 +5786,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 80
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5778,7 +5808,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 96
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5800,7 +5830,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 112
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5822,7 +5852,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 128
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5844,7 +5874,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 144
-        y: 0
+        y: 16
         width: 16
         height: 16
       alignment: 0
@@ -5857,6 +5887,226 @@ TextureImporter:
       bones: []
       spriteID: 487dabea63304a858e9cb0813e71203e
       internalID: 2130229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_230
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9c826345e784375b50b9fa1b9ea38e6
+      internalID: 2130230
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_231
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ccc4d0f4d5174f809edbcac462941795
+      internalID: 2130231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_232
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8685ba8a5f64a5db63cab430a596f85
+      internalID: 2130232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_233
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9194f1d05bf149cd810543330803b657
+      internalID: 2130233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_234
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b08d69210fba4367bd133d7e83f4e994
+      internalID: 2130234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_235
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0b98708296a04b13afbeeff534229b1c
+      internalID: 2130235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_236
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d36d6cf242614dc7bb8e2a09e89703c0
+      internalID: 2130236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_237
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef0d862651284e6287df9b192bd3199c
+      internalID: 2130237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_238
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82612145529e4533ad95e567af369f45
+      internalID: 2130238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueSheet_239
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a73ab7fe52ef414e9de1921917f43eee
+      internalID: 2130239
       vertices: []
       indices: 
       edges: []
@@ -6022,6 +6272,16 @@ TextureImporter:
       RogueSheet_228: 2130228
       RogueSheet_229: 2130229
       RogueSheet_23: 2130023
+      RogueSheet_230: 2130230
+      RogueSheet_231: 2130231
+      RogueSheet_232: 2130232
+      RogueSheet_233: 2130233
+      RogueSheet_234: 2130234
+      RogueSheet_235: 2130235
+      RogueSheet_236: 2130236
+      RogueSheet_237: 2130237
+      RogueSheet_238: 2130238
+      RogueSheet_239: 2130239
       RogueSheet_24: 2130024
       RogueSheet_25: 2130025
       RogueSheet_26: 2130026

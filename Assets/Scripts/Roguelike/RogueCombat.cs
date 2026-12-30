@@ -8,6 +8,7 @@ public static class RogueCombat
     // Set while a hazard of the enemies strikes. Its fire belongs to them.
     public static bool Hostile { get; set; }
     static bool passing; // A decided amount on its way to the health.
+    public static bool Final => passing;
 
     public static void Kill(CharacterHealth health)
     {

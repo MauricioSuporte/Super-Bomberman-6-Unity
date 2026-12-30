@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Pyramid enemy that chases the closest player, briefly retreats when the
-/// player gets too close, and intermittently breathes a two-tile fire stream
-/// while continuing to walk.
+/// player gets too close, and intermittently stops for a moment and then
+/// breathes a two-tile fire stream while it walks on.
 /// </summary>
 public sealed class FarohMovementController : JunctionTurningEnemyMovementController
 {
@@ -176,8 +176,9 @@ public sealed class FarohMovementController : JunctionTurningEnemyMovementContro
 
     private void StartFire()
     {
-        fireRemaining = fireDurationSeconds;
-        nextFireBurstAt = Time.time;
+        TakeAim(direction);
+        fireRemaining = fireDurationSeconds + AimSeconds;
+        nextFireBurstAt = Time.time + AimSeconds;
     }
 
     private void EmitFireBurst()

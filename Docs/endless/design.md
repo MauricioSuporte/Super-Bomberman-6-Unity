@@ -48,6 +48,18 @@ Os desenhos vêm de `rooms.txt`, do Roguelike, com `RogueRooms.Raise`. A semente
 
 ## Pântano
 
+Inimigos comuns morrem com a mesma fumaça e o mesmo som do Roguelike (`RogueFoeBody.DiesInSmoke`). Os que se dividem mantêm a própria morte.
+
+No chão da fase 3-3 (tema 20) a rodada fica debaixo da água: azul que vai e volta, bolhas e cardume (`Effect.Underwater | Effect.Fish`).
+
+## Dano e montaria
+
+Todo dano tira primeiro a montaria e só depois um coração (`CharacterHealth.TakeDamage`, `PlayerMountCompanion.TakesHit`), venha de fogo, contato ou máquina.
+
+## Inimigos que atiram
+
+Param 0,5 s antes do disparo (`EnemyMovementController.TakeAim`, `AimSeconds`). Um golpe ou um atordoamento nesse tempo cancela o tiro. Vale em todos os modos.
+
 No chão da arena 8 (`QuickRooms.Swamp`), nos dois modos, jogadores, montarias, bombas e inimigos ficam com água até o joelho. É o mesmo efeito da fase 3-1; a altura está em `QuickRooms.Knees`.
 
 ## Recorde

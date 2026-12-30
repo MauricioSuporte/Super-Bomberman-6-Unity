@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 396f7964619a36c4a8876764f583fb18, type: 3}
   m_Name: Theme 22
   m_EditorClassIdentifier: Assembly-CSharp::StageTheme
-  ground: {fileID: 5604219182918542753, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  wall: {fileID: 8164267396166347621, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  block: {fileID: -5582118133495148933, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  otherWall: {fileID: -5776807224253592265, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  wallFoot: {fileID: 2616421404614600550, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
-  otherWallFoot: {fileID: -4350172157173050502, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  ground: {fileID: 1416874601641708249, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  wall: {fileID: -4385387998682212834, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  block: {fileID: -8855887809024108245, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  otherWall: {fileID: 5103301240320325266, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  wallFoot: {fileID: 4324634619393506580, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
+  otherWallFoot: {fileID: 459146824506029723, guid: d742a73c3a869b64485cbf4f81213ce2, type: 2}
   breakEffect: {fileID: 8188999083434104956, guid: f662b427f48345a4c80bc933a44fd08b, type: 3}

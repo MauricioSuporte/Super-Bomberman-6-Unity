@@ -77,6 +77,29 @@ class HmlNotifications(unittest.TestCase):
     def test_unavailable_comparison_keeps_the_build_link(self, api):
         self.assertIn("/commit/" + "a" * 40, notify_hml.message("owner/project", "a" * 40, ""))
 
+    @patch("notify_hml.subprocess.check_output")
+    @patch("notify_hml.urlopen")
+    def test_direct_downloads_fit_and_stay_out_of_the_log(self, urlopen, api):
+        channel = "https://sb6.kyvora.dev/updates/" + "c" * 64 + "/"
+        note = "HML-EN: {} " + "word " * 60
+        api.return_value = json.dumps({"commits": [{"commit": {"message": "A\n" + "\n".join(note.format(i) for i in range(8))}}]})
+        urlopen.return_value.__enter__.return_value.headers = {"Content-Length": str(235 * 1024**2)}
+        with patch("builtins.print") as logged:
+            lines = notify_hml.message("owner/project", "b" * 40, "a" * 40, channel).splitlines()
+            self.assertNotIn(channel, str(logged.call_args_list))
+        for name in ("SB6-Windows.zip", "SB6-Android.apk", "SB6-PortMaster.zip"):
+            self.assertIn(f"(<{channel}{name}>) (235 MB)", lines[1])
+        self.assertLessEqual(len("\n".join(lines)), 2000)
+        self.assertGreater(len(lines), 6)
+
+        def only_windows(request, timeout):
+            if "Windows" not in request.full_url: raise OSError()
+            return urlopen.return_value
+        urlopen.side_effect = only_windows
+        self.assertEqual(notify_hml.downloads(channel).count("](<"), 1)
+        urlopen.side_effect = OSError()
+        self.assertEqual(notify_hml.downloads(channel), "")
+
     @patch("notify_hml.http.client.HTTPSConnection")
     def test_webhook_is_bounded_and_does_not_follow_redirects_or_ping(self, connect):
         client = connect.return_value

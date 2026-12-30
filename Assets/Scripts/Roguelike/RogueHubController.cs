@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Assets.Scripts.MenuBackgrounds;
 using Assets.Scripts.Netcode;
 using TMPro;
 using UnityEngine;
@@ -9,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The home of the roguelike mode: who plays, the workshop, and everything there is to find.
-public sealed class RogueHubController : RoguePages
+public sealed class RogueHubController : RogueShelves
 {
     public static bool OpenWorkshopNext { get; set; }
 
@@ -18,7 +17,6 @@ public sealed class RogueHubController : RoguePages
     static int players = 1;
 
     Image curtain;
-    RogueProfile Mine => RogueRun.Own;
 
     void Start()
     {
@@ -193,36 +191,6 @@ public sealed class RogueHubController : RoguePages
     }
 
     // ----- Pages -----
-
-    StagePage OpenScreen(string title)
-    {
-        var page = Open(title);
-        var style = MenuBackgroundStyle.Roguelike;
-        var frames = MenuBackgroundGenerator.GetFrames(style, MenuBackgroundGenerator.RenderableTitle(RogueText.Get(title), RogueText.Get(title, GameLanguage.English)));
-        var picture = ui.Picture(page.root, page.window, frames[0]);
-        page.animate = time =>
-        {
-            var next = MenuBackgroundGenerator.FrameAt(frames, style, time);
-            if (picture.sprite != next) picture.sprite = next;
-        };
-        return page;
-    }
-
-    void Wallet(StagePage page)
-    {
-        ui.Picture(page.root, new Rect(196f, 30f, 16f, 16f), RogueArt.Get(RogueArt.Mark.Spark));
-        var label = ui.Label(page.root, new Rect(213f, 32f, 34f, 12f), "", 8f, TextAlignmentOptions.Left, StageUi.Focus);
-        // A page that waits below the workshop learns about what was spent there when it comes back.
-        int shown = -1;
-        void Follow()
-        {
-            if (shown == Mine.wallet) return;
-            shown = Mine.wallet;
-            label.text = shown.ToString();
-        }
-        page.animate += _ => Follow();
-        Follow();
-    }
 
     void OpenHome()
     {
@@ -415,195 +383,6 @@ public sealed class RogueHubController : RoguePages
         if (stats.Has(RogueStat.startGold)) Show(RogueArt.Get(RogueArt.Mark.Coin), stats.Whole(RogueStat.startGold).ToString());
         if (stats.Has(RogueStat.rerolls)) Show(RogueArt.Get(RogueArt.Mark.Star), stats.Whole(RogueStat.rerolls).ToString());
         if (stats.Has(RogueStat.revive)) Show(RogueArt.Get(RogueArt.Mark.FirstBare, 3), "+" + stats.Whole(RogueStat.revive));
-    }
-
-    void OpenWorkshop()
-    {
-        var page = OpenScreen("Workshop");
-        Wallet(page);
-        var card = new Card(ui, page.root, new Rect(12f, 168f, 232f, 34f));
-        var upgrades = RogueContent.Upgrades;
-        float step = 118f / Mathf.Ceil(upgrades.Length / 2f);
-        for (int i = 0; i < upgrades.Length; i++)
-        {
-            var item = upgrades[i];
-            var widget = page.Add(new Rect(12f + i % 2 * 118f, 48f + i / 2 * step, 114f, step - 1.5f), item.Name, null, null, StageUi.Panel, size: 6.5f, align: TextAlignmentOptions.TopLeft);
-            var pips = new Image[item.costs.Length];
-            for (int p = 0; p < pips.Length; p++) pips[p] = ui.Box(widget.rect, new Rect(4f + p * 8f, 12f, 6f, 4f), StageUi.Off, true);
-            var price = ui.Label(widget.rect, new Rect(50f, 8f, 60f, 10f), "", 6f, TextAlignmentOptions.Right, StageUi.Focus);
-            void Tell() => card.Say(item.Name, item.Description + "\n" + (!Mine.Has(item) ? RogueText.Unlock(item.unlock, Mine.tally)
-                : Mine.Price(item) is var cost && cost < 0 ? RogueText.Get("Maxed") : cost > Mine.wallet ? RogueText.Get("Poor") : RogueText.Get("Buy", cost)));
-            widget.focused = Tell;
-            widget.press = () =>
-            {
-                if (!Mine.Buy(item)) { Play(Sound.Denied); return; }
-                SaveSystem.SavePersonalProfile();
-                Play(Sound.Prize);
-                Tell();
-            };
-            widget.refresh = one =>
-            {
-                int level = Mine.Level(item), cost = Mine.Price(item);
-                for (int p = 0; p < pips.Length; p++) pips[p].color = p < level ? StageUi.Focus : StageUi.Off;
-                price.text = !Mine.Has(item) ? RogueText.Get("Locked") : cost < 0 ? RogueText.Get("Maxed") : cost.ToString();
-                price.color = cost >= 0 && cost <= Mine.wallet && Mine.Has(item) ? StageUi.Focus : StageUi.Soft;
-                one.back.color = cost >= 0 && cost <= Mine.wallet && Mine.Has(item) ? StageUi.Button : StageUi.Panel;
-            };
-            widget.refresh(widget);
-        }
-        page.FocusFirst();
-    }
-
-    const int FusionShelf = 2;
-    static readonly string[] shelves = { "Relics", "Curses", "Fusions", "Records" };
-
-    void OpenCollection(int shelf)
-    {
-        var page = OpenScreen("Collection");
-        // The table of the fusions needs every row it can get.
-        var card = new Card(ui, page.root, shelf == FusionShelf ? new Rect(12f, 170f, 232f, 35f) : new Rect(12f, 164f, 232f, 38f));
-        StageWidget tab = null;
-        for (int i = 0; i < shelves.Length; i++)
-        {
-            int target = i;
-            var widget = page.Add(new Rect(12f + i * 58.5f, 30f, 56f, 15f), RogueText.Get(shelves[i]), null, () => { if (target == shelf) return; Close(); OpenCollection(target); },
-                i == shelf ? StageUi.Selected : StageUi.Button, size: 6f);
-            widget.focused = () => card.Say(RogueText.Get(shelves[target]), Found(target));
-            if (i == shelf) tab = widget;
-        }
-        switch (shelf)
-        {
-            case 0: Shelf(page, card, RogueProfile.ByRarity(RogueContent.Relics), "relic"); break;
-            case 1: Shelf(page, card, RogueContent.Curses, "curse"); break;
-            case FusionShelf: Fusions(page, card); break;
-            default: Records(page); break;
-        }
-        page.SetFocus(tab);
-        // The shoulders turn the pages from anywhere.
-        page.animate += _ =>
-        {
-            var input = PlayerInputManager.Instance;
-            int step = input == null || Top != page ? 0 : (input.AnyGetDown(PlayerAction.ActionR) ? 1 : 0) - (input.AnyGetDown(PlayerAction.ActionL) ? 1 : 0);
-            if (step == 0) return;
-            Play(Sound.Move);
-            Close();
-            OpenCollection((shelf + step + shelves.Length) % shelves.Length);
-        };
-    }
-
-    string Found(int shelf)
-    {
-        int Open(RogueItem[] items) => Array.FindAll(items, Mine.Has).Length;
-        return shelf switch
-        {
-            0 => $"{Open(RogueContent.Relics)}/{RogueContent.Relics.Length}\n" + RogueText.Get("AboutRelics"),
-            1 => $"{Open(RogueContent.Curses)}/{RogueContent.Curses.Length}\n" + RogueText.Get("AboutCurses"),
-            2 => $"{Mine.found.FindAll(id => id.StartsWith("fusion/", StringComparison.Ordinal)).Count}/{RogueBombs.All.Length * (RogueBombs.All.Length - 1) / 2}\n" + RogueText.Get("AboutFusions"),
-            _ => ""
-        };
-    }
-
-    void Shelf(StagePage page, Card card, RogueItem[] items, string kind)
-    {
-        // Four rows fit above the card, so more things stand closer together.
-        int columns = Mathf.Max(11, Mathf.CeilToInt(items.Length / 4f));
-        float pitch = 233.2f / columns, wide = pitch - 1.7f, bar = wide - 4f;
-        for (int i = 0; i < items.Length; i++)
-        {
-            var item = items[i];
-            bool open = Mine.Has(item);
-            var widget = page.Add(new Rect(12f + i % columns * pitch, 50f + i / columns * 27f, wide, 24f), null, PictureOf(kind, item), () => { },
-                kind == "curse" ? item.kind == "boon" ? StageUi.Good : StageUi.Bad : item.rarity switch { 3 => new Color32(196, 104, 20, 255), 2 => StageUi.Button, _ => StageUi.Good });
-            if (!open)
-            {
-                widget.icon.color = new Color(0f, 0f, 0f, 0.8f);
-                ui.Box(widget.rect, new Rect(2f, 19f, bar, 3f), StageUi.Off, true);
-                ui.Box(widget.rect, new Rect(2f, 19f, Mathf.Max(1f, bar * RogueProfile.Progress(item.unlock, Mine.tally)), 3f), StageUi.Gold, true);
-            }
-            widget.focused = () => card.Say(open ? item.Title : item.Title + "   " + RogueText.Get("Locked"), open ? item.Description : item.Description + "\n" + RogueText.Unlock(item.unlock, Mine.tally));
-        }
-    }
-
-    // A table with every bomb twice: one along the top, the other one down the side, and what they make where they meet.
-    void Fusions(StagePage page, Card card)
-    {
-        const float Left = 12f, Top = 47f, Wide = 29f, High = 15.1f;
-        var all = RogueBombs.All;
-        var heads = new List<(StageWidget widget, int bomb, bool top)>();
-        Rect Place(int column, int row) => new(Left + column * Wide, Top + row * High, Wide - 1.2f, High - 1.1f);
-        bool Opened(RogueBombs.Kind kind) => Mine.Has(RogueContent.Bomb(kind));
-        string Way(RogueBombs.Kind kind) => RogueText.Bomb(kind) + ": " + RogueText.Unlock(RogueContent.Bomb(kind)?.unlock, Mine.tally);
-        // The bomb of the game in its own size, a little over the edge of the low place.
-        void Fit(StageWidget widget, bool known)
-        {
-            StageUi.Place(widget.icon.rectTransform, new Rect((widget.area.width - 16f) * 0.5f, (widget.area.height - 16f) * 0.5f, 16f, 16f));
-            if (!known) widget.icon.color = new Color(0.42f, 0.45f, 0.6f, 0.75f); // In the shade, but the table can still be read.
-        }
-        // The two bombs of a place light up at the ends of its row and its column.
-        void Light(int column, int row)
-        {
-            foreach (var (widget, bomb, top) in heads) widget.back.color = bomb == (top ? column : row) ? StageUi.Selected : StageUi.Button;
-        }
-
-        var corner = Place(0, 0);
-        ui.Box(page.root, corner, StageUi.Off);
-        ui.Label(page.root, corner, "+", 9f, TextAlignmentOptions.Center, StageUi.Gold);
-        for (int n = 0; n < all.Length; n++)
-            foreach (bool top in new[] { true, false })
-            {
-                int bomb = n;
-                var kind = all[n];
-                bool open = Opened(kind);
-                var head = page.Add(top ? Place(n + 1, 0) : Place(0, n + 1), null, RogueArt.Bomb(kind), () => { }, StageUi.Button);
-                Fit(head, open);
-                heads.Add((head, bomb, top));
-                head.focused = () =>
-                {
-                    Light(top ? bomb : -1, top ? -1 : bomb);
-                    card.Say(RogueText.Bomb(kind) + (open ? "" : "   " + RogueText.Get("Locked")), open ? RogueText.BombDetail(kind, 3) : RogueText.Unlock(RogueContent.Bomb(kind)?.unlock, Mine.tally));
-                };
-            }
-        for (int row = 0; row < all.Length; row++)
-        for (int column = 0; column < all.Length; column++)
-        {
-            int a = row, b = column;
-            RogueBombs.Kind one = all[a], two = all[b];
-            var place = Place(column + 1, row + 1);
-            if (a == b)
-            {
-                // Closed for good: no bomb fuses with itself.
-                ui.Box(page.root, place, StageUi.Dark);
-                ui.Picture(page.root, new Rect(place.center.x - 6f, place.center.y - 6f, 12f, 12f), RogueArt.Get(RogueArt.Mark.Lock)).color = new Color(1f, 1f, 1f, 0.35f);
-                continue;
-            }
-            bool found = Mine.found.Contains("fusion/" + RogueBombs.FusedRow(one, two));
-            var widget = page.Add(place, null, RogueBombs.Frames(RogueBombs.Encode(one, two) + RogueBombs.FusedLook)?[1], () => { }, found ? StageUi.Good : StageUi.Panel);
-            Fit(widget, found);
-            widget.focused = () =>
-            {
-                Light(b, a);
-                var closed = !Opened(one) ? one : !Opened(two) ? two : RogueBombs.Kind.None;
-                card.Say(RogueText.Fused(one, two) + (found ? "" : "   " + RogueText.Get("Unknown")),
-                    closed != RogueBombs.Kind.None ? Way(closed) : RogueText.BombDetail(one, 3, true) + " " + RogueText.BombDetail(two, 3, true));
-            };
-        }
-    }
-
-    void Records(StagePage page)
-    {
-        var tally = Mine.tally;
-        var rows = new (string key, string value)[]
-        {
-            ("Runs", tally.runs.ToString()), ("Wins", tally.wins.ToString()), ("Deepest", $"{tally.best}/{RogueRun.Rooms}"),
-            ("FastestWin", Mine.bestTime > 0f ? AdventureSession.FormatTime(Mine.bestTime) : "--:--"), ("Defeated", tally.kills.ToString()),
-            ("Elites", tally.elites.ToString()), ("Bosses", tally.bosses.ToString()), ("LongestChain", tally.chain.ToString()),
-            ("Fusions", tally.fusions.ToString()), ("Earned", tally.sparks.ToString())
-        };
-        for (int i = 0; i < rows.Length; i++)
-        {
-            ui.Label(page.root, new Rect(20f, 49f + i * 11.3f, 150f, 11f), RogueText.Get(rows[i].key), 7f);
-            ui.Label(page.root, new Rect(170f, 49f + i * 11.3f, 66f, 11f), rows[i].value, 7f, TextAlignmentOptions.Right, StageUi.Focus);
-        }
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

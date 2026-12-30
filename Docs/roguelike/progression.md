@@ -75,7 +75,7 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 - Salas de elite têm poucos ajudantes; salas de chefe têm zero, porque um duelo contra bomber já ocupa a tela.
 - `hpScale` cresce de 1,0 a 7,0. Dobrou no fim porque a loja, o item grátis e o prêmio do chefe dão até 9 itens a mais por partida. Sem isso a run ficava mais fácil da sala 7 em diante, pois o dano acumulado ganhava da vida.
 - `eliteHp` 65/175/340 e `bossHp` 85/190/320 (eram 120/270/460: o duelo ficava longo, porque o rival desvia). Passam das 7 camadas da barra (7 x 40): as camadas extras ficam todas violeta.
-- A dificuldade do chefe vem mais de `bossLevel` (0, 1, 2) que da vida. Chefe esponja é chato.
+- A dificuldade do chefe vem mais de `bossLevel` (0, 0, 2) que da vida. Chefe esponja é chato.
 - `damageStep` 15%: leva 10 a 20 com 7 prêmios de dano, então um artefato certo encurta o caminho.
 - `coopHp` 45% e `coopBudget` 35% por jogador extra **não foram simulados**. São ponto de partida.
 
@@ -92,9 +92,10 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 | Control | 12 salas | 5 | 3 | 2 |
 | Magnet | 4 elites | 7 | 5 | 3 |
 | Search | 4 chefes | 9 | 6 | 3 |
-| Cherry | 2 vitórias | 16 | 9 | 5 |
+| Cherry | 250 inimigos (era 2 vitórias) | 13 | 8 | 6 |
 
-Com 47 artefatos, 34 maldições e a oficina maior, a primeira vitória não saiu do lugar: médio na run 7, ótimo na 4, fraco na 14.
+Com 48 artefatos, 44 maldições e a oficina maior, a primeira vitória não saiu do lugar: médio na run 7, ótimo na 4, fraco na 14.
+Os 2 prêmios das salas de caveira não estão no simulador.
 Os efeitos que dependem do momento (`streak`, `payback`, `rush`, `pop`, `grudge`, `skyfall`) entram no modelo como uma parte estimada do tempo.
 O jogador ótimo ainda tem duas runs seguidas sem novidade em 51% dos casos (53% antes).
 
@@ -129,7 +130,7 @@ o tempo por sala e os golpes recebidos, e trocar `THREAT` e `PROFILES` pelos val
 
 ## 6. Crítica do próprio conteúdo
 
-- Só 11 de 47 artefatos são número puro, e a maioria deles aponta para um alvo (armadura, elite, chefe) ou tem custo.
+- Só 11 de 48 artefatos são número puro, e a maioria deles aponta para um alvo (armadura, elite, chefe) ou tem custo.
 - Famílias com três ou mais peças: bomba única (Voto, Pino, Grampa), corpo a corpo (Urso, Toupeira, Tiny),
   bomba movida (Bota, Punho, Luvas, Cossack, Rubber), cadeia (Dominó, Linha, Ninhada, Coro Insano, Miner),
   beira da morte (Vela, Espelho, Valsa, Kamikaze), longe (Adeus, Dragão, Cerco, Power), dano extra (Dado, Pino, Bonsaber).

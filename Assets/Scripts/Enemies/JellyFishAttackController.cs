@@ -16,10 +16,12 @@ public sealed class JellyFishAttackController : MonoBehaviour
     private float nextScanTime;
     private float nextShotTime;
     private CharacterHealth health;
+    private EnemyMovementController body;
 
     private void Awake()
     {
         health = GetComponent<CharacterHealth>();
+        body = GetComponent<EnemyMovementController>();
     }
 
     private void Update()
@@ -28,13 +30,24 @@ public sealed class JellyFishAttackController : MonoBehaviour
         if (projectilePrefab == null || (health != null && health.life <= 0))
             return;
 
-        if (Time.time < nextScanTime || Time.time < nextShotTime)
+        if (body != null && body.AimIsOver(out Vector2 aim))
+            Shoot(aim);
+
+        if ((body != null && body.TakesAim) || Time.time < nextScanTime || Time.time < nextShotTime)
             return;
 
         nextScanTime = Time.time + scanIntervalSeconds;
         if (!TryGetTargetDirection(out Vector2 direction))
             return;
 
+        if (body != null)
+            body.TakeAim(direction);
+        else
+            Shoot(direction);
+    }
+
+    private void Shoot(Vector2 direction)
+    {
         Vector2 spawnPosition = (Vector2)transform.position + direction * tileSize + projectileLocalOffset;
         GameObject projectile = Instantiate(projectilePrefab, spawnPosition, Quaternion.identity);
         if (projectile.TryGetComponent(out JellyFishShot shot))

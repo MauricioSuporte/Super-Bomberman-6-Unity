@@ -6297,3 +6297,11 @@ Protocolo 101. O chute não custa mais nenhum passo ao jogador, na simulação e
 ### Desbloqueios e builds do Roguelike (29/12/2026)
 
 Protocolo 102, sem mudança de predição ou rollback. O estado da partida leva o lugar das setas e o contador de um artefato; o servidor decide todos os efeitos novos. Execuções, papéis e limites estão em [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-2026-12-27.md).
+
+### Coleção na pausa e ajustes do Roguelike e do Modo Infinito (29/12/2026)
+
+Protocolo 103, sem mudança de rollback. O chute depois de virar sobre a própria bomba pede menos distância do centro (6 px), na simulação e no replay. A coleção abre em cada tela por si e a pausa continua do servidor. Execuções, papéis e limites estão em [evidencias/modo-roguelike-2026-12-27.md](evidencias/modo-roguelike-2026-12-27.md).
+
+### Arenas 22 e 24, desbloqueios e ajustes de combate (30/12/2026)
+
+Ainda no protocolo 103, que não foi publicado. Mensagem nova `BattleFoeView`: o servidor envia 20 retratos por segundo dos inimigos da arena 24 e os clientes só desenham. O chute do dono não prevê esses inimigos como obstáculo: o servidor corrige. Uma bomba deixada para trás só é chutada depois que o jogador se afasta e volta, na simulação e no replay. Execuções e limites: [evidencias/arenas-22-24-2026-12-30.md](evidencias/arenas-22-24-2026-12-30.md).

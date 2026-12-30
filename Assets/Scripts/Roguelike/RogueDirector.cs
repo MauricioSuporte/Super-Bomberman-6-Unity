@@ -1244,7 +1244,7 @@ public sealed class RogueDirector : QuickDirector
             // Close to the middle, so nobody takes what they only walk by.
             if (cell < 0 || ((Vector2)(player.transform.position - Center(cell))).sqrMagnitude > 0.16f) continue;
             var prize = state.prizes.Find(offer => offer.cell == cell);
-            if (prize != null && (prize.price > 0 || !build.picked))
+            if (prize != null && (prize.price > 0 || !build.picked && !build.taken.Contains(cell)))
             {
                 if (RogueRun.Pick(build.id, prize, player.gameObject)) return;
                 if (prize.price > 0 && (!refused.TryGetValue(build.id, out int last) || last != cell)) { refused[build.id] = cell; if (RogueSounds.All) Hear(RogueSounds.All.denied); }

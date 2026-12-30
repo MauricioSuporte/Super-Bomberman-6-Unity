@@ -326,6 +326,7 @@ public sealed partial class BattleModeMenu
         if (variantPreviews[variant]) return variantPreviews[variant];
         // A stable sample for the menu, independent of the authoritative round seed.
         var drawing = BuiltInArenas.Has(previewStage) ? BuiltInArenas.Map(previewStage, variant) : null;
+        var foes = BuiltInArenas.Foes(previewStage, variant);
         int mechanic = BattleArenaLayout.ArenaMechanic(previewStage, variant);
         var placements = BattleArenaLayout.PlacementCells(variant, 42, previewStage);
         const int width = 120, height = 104;
@@ -343,6 +344,7 @@ public sealed partial class BattleModeMenu
         {
             bool wall = x < 0 || x >= 13 || y < 0 || y >= 11 || BattleArenaLayout.IsWall(variant, x, y, previewStage);
             char piece = drawing != null && x is >= 0 and < 13 && y is >= 0 and < 11 ? drawing[y][x] : '.';
+            string foe = BuiltInArenas.IsFoe(piece) ? foes.Find(item => item.cell == new Vector2Int(x, y)).kind : null;
             char conveyor = previewStage == 5 && !wall ? BattleArenaLayout.ConveyorCell(variant, x, y)
                 : StageGimmick.Belts.IndexOf(piece) >= 0 ? piece : '.';
             char track = previewStage == 12 && !wall ? BattleArenaLayout.PortalTrack(variant, x, y) : '.';
@@ -542,7 +544,7 @@ public sealed partial class BattleModeMenu
                     else if ((v == 3 && u == 4) || (v == 5 && u == 2) || (v == 6 && u is >= 1 and <= 5))
                         color = new Color32(59, 193, 225, 255);
                 }
-                if (drawing != null) color = DrawPiece(drawing, piece, x, y, u, v, color);
+                if (drawing != null) color = DrawPiece(drawing, piece, foe, x, y, u, v, color);
                 if (crater && u is >= 1 and <= 6 && v is >= 1 and <= 6)
                     color = v > 3 && u is 3 or 4 ? new Color32(255, 227, 53, 255) : new Color32(237, 54, 12, 255);
                 if (furnace is 'O' or '!')
@@ -593,7 +595,13 @@ public sealed partial class BattleModeMenu
     // Pieces of the ice and electric arenas in the 8-pixel cells of the shared miniature.
     private static readonly Dictionary<char, string[]> pieceArt = new()
     {
-        [StageGimmick.Fragile] = new[] { "iiiiiii", "iIiiwii", "iiwiwii", "iiiwiii", "iiwiwii", "iwiiiIi", "iiiiiii" },
+        [StageGimmick.HiddenFragile] = new[] { "iiiiiii", "iIiiwii", "iiwiwii", "iiiwiii", "iiwiwii", "iwiiiIi", "iiiiiii" },
+        [StageGimmick.SnowBall] = new[] { "..www..", ".wwwwI.", "wwwwwwI", "wwwwwwI", "wwwwwII", ".wwwII.", "..III.." },
+        [StageGimmick.Torch] = new[] { "...y...", "..yo...", "..yoy..", "..oro..", "..rrr..", "...k...", "...k..." },
+        [StageGimmick.Push] = new[] { "RRRRRRR", "RooooyR", "RoRRRoR", "RoRyRoR", "RoRRRoR", "RyooooR", "RRRRRRR" },
+        [StageGimmick.PortalBlue] = new[] { "..bbb..", ".bIIIb.", "bIwwwIb", "bIwkwIb", "bIwwwIb", ".bIIIb.", "..bbb.." },
+        [StageGimmick.PortalRed] = new[] { "..RRR..", ".RrrrR.", "RrwwwrR", "RrwkwrR", "RrwwwrR", ".RrrrR.", "..RRR.." },
+        [StageGimmick.Spring] = new[] { ".rrrrr.", "rrrrrrr", "..I....", "...I...", "..I....", "...I...", ".bbbbb." },
         [StageGimmick.Penguin] = new[] { "...r...", "..rrr..", "..kkk..", ".kwkwk.", "kkoookk", ".kwwwk.", ".oo.oo." },
         [StageGimmick.Explosive] = new[] { "RRRRRRR", "RyRRRyR", "RRyRyRR", "RRRyRRR", "RRyRyRR", "RyRRRyR", "RRRRRRR" },
         [StageGimmick.Rocket] = new[] { "...r...", "..rrr..", "..www..", "..wbw..", "..www..", ".rwwwr.", ".r.o.r." },
@@ -601,9 +609,21 @@ public sealed partial class BattleModeMenu
         [StageGimmick.ShockUpright] = new[] { "...y...", "..yy...", "..yyy..", "...yy..", "..yy...", "..yyy..", "...y..." },
     };
 
-    private static Color32 DrawPiece(string[] rows, char piece, int x, int y, int u, int v, Color32 color)
+    // The enemies that wait in the castle.
+    private static readonly Dictionary<string, string[]> foeArt = new()
     {
-        if (u < 7 && v < 7 && pieceArt.TryGetValue(piece, out var art))
+        ["MiniBaloon"] = new[] { ".ooooo.", "oyyyyoo", "oykykoo", "oykykoo", "ooooooo", ".rooor.", "...k..." },
+        ["BigBaloon"] = new[] { ".ooooo.", "oyyyyoo", "oykyyko", "oykyyko", "ooooooo", "rooooor", ".rrrrr." },
+        ["Bakebake"] = new[] { "..www..", ".wwwww.", "wwkwkww", "wwkwkww", "wwwwwww", "wwwwwww", "w.w.w.w" },
+        ["Knight"] = new[] { "...r...", "..rrr..", ".IIIII.", ".IkIkI.", ".IIIII.", "yIIIIIb", ".I...I." },
+        ["Dogman"] = new[] { ".r...r.", ".rr.rr.", ".rrrrr.", ".rwrwr.", "..rrr..", ".rrRrr.", ".r...r." },
+        ["Bat"] = new[] { ".......", "k.....k", "kk.k.kk", "kkkkkkk", "kkrkrkk", ".k.k.k.", "......." },
+        ["Checker93"] = new[] { ".......", "..ooo..", ".yyoor.", "ywkyorr", "ywkyyor", ".yyyyyk", "..k..k." },
+    };
+
+    private static Color32 DrawPiece(string[] rows, char piece, string foe, int x, int y, int u, int v, Color32 color)
+    {
+        if (u < 7 && v < 7 && (pieceArt.TryGetValue(piece, out var art) || foe != null && foeArt.TryGetValue(foe, out art)))
             return art[v][u] switch
             {
                 'i' => new Color32(38, 118, 190, 255),
@@ -673,6 +693,7 @@ public sealed partial class BattleModeMenu
         return stage switch
         {
             10 or 11 => text.PowerZoneVariants,
+            24 => text.CastleVariants,
             23 => text.ElectricVariants,
             22 => text.IceVariants,
             21 => text.PyramidVariants,

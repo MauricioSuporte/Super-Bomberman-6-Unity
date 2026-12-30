@@ -163,6 +163,7 @@ public sealed class StageWidget
     public Action press;
     public Action<int> adjust;       // Left and right change a value instead of moving away.
     public Action focused;
+    public Func<Vector2Int, StageWidget> next; // Where a direction leads. Nothing leaves it to the page, itself stays.
     public Func<string> hint;
     public Action<StageWidget> refresh;
     public bool enabled = true, scrolls;
@@ -403,7 +404,16 @@ public sealed class StagePage
     }
 
     // Moves to the closest widget in a direction.
-    public bool Move(Vector2Int step) => Move(step, Focus != null ? Seen(Focus) : new Rect(window.center, Vector2.zero), Focus);
+    public bool Move(Vector2Int step)
+    {
+        var chosen = Focus?.next?.Invoke(step);
+        if (chosen == null) return Closest(step);
+        bool moves = chosen != Focus;
+        SetFocus(chosen);
+        return moves;
+    }
+
+    bool Closest(Vector2Int step) => Move(step, Focus != null ? Seen(Focus) : new Rect(window.center, Vector2.zero), Focus);
 
     public bool Move(Vector2Int step, Rect from, StageWidget source = null)
     {

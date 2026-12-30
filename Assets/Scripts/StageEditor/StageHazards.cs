@@ -32,6 +32,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     public Sprite[] lightning, rocketUp, rocketDown, rocketBoom, rocketTarget, penguinStand, penguinLaunch, penguinReload,
         dartSmoke, dartUp, dartDown, dartBoom, dartTarget, barrelRoll, torch, snow;
     public Sprite roof, windArrow;
+    public Sprite[] iglooFronts; // What the lower left and the lower right base show in the middle row.
     public SpringLauncher springboard; // The one of stage 2-3.
     public AudioClip crackSfx, shockSfx, launchSfx, descendSfx, boomSfx, barrelSfx, roofSfx, thunderSfx, quakeSfx, snowSfx;
 
@@ -39,8 +40,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     sealed class Shocker { public Vector3Int cell; public bool upright; public float nextAt, start = -10f; public SpriteRenderer spark; }
     sealed class Penguin { public Vector3Int cell; public float readyAt, start = -100f; public SpriteRenderer body; }
     sealed class Barrel { public Vector3Int cell; public bool left, right, falling; public float start; public SpriteRenderer body; public readonly HashSet<MovementController> crushed = new(); }
-    sealed class Igloo { public Vector3Int cell; public SpriteRenderer roof; public float start = -10f; }
-    sealed class Ball { public Vector3Int cell; public bool held, rolling; public float start; public SpriteRenderer body; }
+    sealed class Igloo { public Vector3Int cell; public SpriteRenderer roof; public SpriteRenderer[] fronts; public float start = -10f; }
+    sealed class Ball { public Vector3Int cell; public bool held, rolling; public float start; public SpriteRenderer body; public AudioSource voice; }
     sealed class Shot { public Vector3 from, to; public bool dart, noticed; public float start; public int phase; public SpriteRenderer body, mark; public Puff[] puffs; public float nextPuffAt; public int nextPuff; }
     sealed class Puff { public SpriteRenderer body; public Vector3 from; public float start; }
     sealed class Slider { public Vector3Int from, to; public float start; public SpriteRenderer body; }
@@ -128,7 +129,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
                     break;
                 case StageGimmick.Igloo:
                     for (int i = 0; i < 9; i++) (i is 0 or 2 or 6 or 8 ? walls : floor).SetTile(cell + Around(i), igloo[i]);
-                    igloos.Add(new Igloo { cell = cell, roof = Draw("Roof", Center(cell) + Vector3.up * TallLift, roof, 11) });
+                    igloos.Add(new Igloo { cell = cell, roof = Draw("Roof", Center(cell) + Vector3.up * TallLift, roof, 11),
+                        fronts = new[] { Draw("Front", Center(cell + Vector3Int.left), iglooFronts[0], FrontOrder), Draw("Front", Center(cell + Vector3Int.right), iglooFronts[1], FrontOrder) } });
                     break;
             }
         }
@@ -439,8 +441,8 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         foreach (var ball in balls)
         {
             if (ball.rolling || game.IntroIsRunning) continue;
-            // Only the loss of the block in the second row lets it go, as in stage 3-5.
-            bool held = blocks.HasTile(ball.cell + Vector3Int.down);
+            // Only the loss of the block right below lets it go, as in stage 3-5.
+            bool held = blocks.HasTile(ball.cell);
             if (ball.held && !held) Raise(Act.Snow, ball.cell);
             ball.held = held;
         }
@@ -804,13 +806,32 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     const float SnowSpeed = 4f;
     static readonly Vector2 snowReach = new(0.9f, 0.75f);
 
-    // It grows louder than its recording, like in stage 3-5.
+    const float SnowGain = 3f;
+
+    // The same roll as in stage 3-5: louder than its recording, over and over until the ball is gone.
+    void Rumble(Ball ball)
+    {
+        if (!snowSfx) return;
+        var item = new GameObject("Snowball roll");
+        item.transform.SetParent(transform, false);
+        var voice = ball.voice = item.AddComponent<AudioSource>();
+        voice.playOnAwake = false;
+        voice.spatialBlend = 0f;
+        voice.loop = true;
+        var louder = SnowBallTrap.Louder(snowSfx, SnowGain);
+        voice.clip = louder ? louder : snowSfx;
+        voice.volume = GameAudioSettings.ApplySfxVolume(1f);
+        BombermanNetworkManager.CoopStartEnvironmentLoop(voice, snowSfx, SnowGain);
+        if (!Application.isBatchMode) voice.Play();
+        item.AddComponent<SnowBallSfxTail>().Initialize(voice, louder, false);
+    }
+
     void Release(Ball ball)
     {
         ball.rolling = true;
         ball.start = Time.time;
         ball.body.sortingOrder = 13;
-        Play(snowSfx, 1.6f);
+        Rumble(ball);
         if (!Server || game.ArenaWarnings == null) return;
         for (int y = ball.cell.y; y > LastRow; y--)
             game.ArenaWarnings.Announce(Vector2Int.RoundToInt((Vector2)Center(new Vector3Int(ball.cell.x, y, 0))), Time.time, Mathf.Max(0f, (ball.cell.y + SnowLift - y - 1) / SnowSpeed), 0.5f);
@@ -821,6 +842,11 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
         ball.rolling = true;
         if (ball.body) Destroy(ball.body.gameObject);
         ball.body = null;
+        if (!ball.voice) return;
+        // The turn that has begun is heard until its end.
+        ball.voice.loop = false;
+        BombermanNetworkManager.CoopEndEnvironmentLoop(ball.voice, true);
+        ball.voice = null;
     }
 
     void RollDown(Ball ball, float now)
@@ -843,12 +869,35 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     {
         if (!item.roof) return;
         // Sudden Death buries the igloo.
-        if (walls.HasTile(item.cell)) { Destroy(item.roof.gameObject); return; }
+        if (walls.HasTile(item.cell))
+        {
+            Destroy(item.roof.gameObject);
+            foreach (var front in item.fronts) Destroy(front.gameObject);
+            return;
+        }
+        foreach (var front in item.fronts) Cover(front);
         float age = now - item.start, height = 0f;
         if (age < roofJumpSeconds) height = Arc(RoofJump, age / roofJumpSeconds);
         else if (age < RoofSeconds) height = Arc(RoofBounce, (age - roofJumpSeconds) / roofBounceSeconds);
         if (age - Time.deltaTime < roofJumpSeconds && age >= roofJumpSeconds) Play(roofSfx);
         item.roof.transform.position = Center(item.cell) + Vector3.up * (TallLift + height);
+    }
+
+    const int FrontOrder = 10, BehindOrder = 1;
+
+    // The lower bases cover whoever walks behind them, but not whoever stands beside or in front of them.
+    void Cover(SpriteRenderer front)
+    {
+        bool behind = false, before = false;
+        Vector2 place = front.transform.position;
+        foreach (var body in FrameObjectCache<MovementController>.Active())
+        {
+            if (!body || body.isDead) continue;
+            var away = (Vector2)body.transform.position - place;
+            if (Mathf.Abs(away.x) > 1.5f || Mathf.Abs(away.y) > 2f) continue;
+            if (away.y >= -0.5f) behind = true; else before = true;
+        }
+        front.sortingOrder = before && !behind ? BehindOrder : FrontOrder;
     }
 
     static float Arc(float height, float progress) => 4f * height * progress * (1f - progress);

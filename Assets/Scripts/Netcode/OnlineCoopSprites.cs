@@ -736,6 +736,8 @@ namespace Assets.Scripts.Netcode
                     identity.transform.position = frame.position; identity.transform.localScale = scale;
                     if (identity.TryGetComponent<SpriteRenderer>(out var sprite)) sprite.color = color;
                 }
+                // The server also tints bombs that rest, as in a quake. An armed one was dressed above.
+                else if (!frame.sinking && (frame.look & RogueBombs.ArmingLook) == 0 && identity.TryGetComponent<SpriteRenderer>(out var resting)) resting.color = frame.color;
             }
             foreach (uint id in expiredBombViews) bombVisualSamples.Remove(id);
         }

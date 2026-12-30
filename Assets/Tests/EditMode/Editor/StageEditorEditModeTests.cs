@@ -382,7 +382,7 @@ public sealed class StageEditorEditModeTests
     }
 
     [Test]
-    public void ASnowballAlwaysHangsOverTheFirstRowOnABlockOfTheSecond()
+    public void ASnowballAlwaysHangsOverABlockOfTheFirstRow()
     {
         var draft = new StageDraft(CustomStage.Blank("snow"));
         foreach (int x in new[] { 3, 6 }) // One column with a pillar in the second row and one without.
@@ -390,13 +390,13 @@ public sealed class StageEditorEditModeTests
         foreach (int x in new[] { 3, 6 })
         {
             Assert.That(draft.Stage.gimmicks[x], Is.EqualTo(StageGimmick.SnowBall));
-            Assert.That(draft.Layout.IsWall(x, 0) || draft.Layout.IsWall(x, 1), Is.False, "players walk below it");
-            Assert.That(draft.Layout.IsFixedBlock(CustomStage.Index(x, 1)), Is.True);
+            Assert.That(draft.Layout.IsWall(x, 0), Is.False);
+            Assert.That(draft.Layout.IsFixedBlock(x), Is.True, "the block that lets it go is right below");
         }
         Assert.That(draft.Stage.gimmicks.Count(symbol => symbol == StageGimmick.SnowBall), Is.EqualTo(2));
-        draft.Erase(6, 1);
-        Assert.That(draft.Layout.IsFixedBlock(CustomStage.Index(6, 1)), Is.True, "the block stays as long as the ball");
-        draft.Paint(StageBrush.Of(StageLayer.Wall), 6, 1);
+        draft.Erase(6, 0);
+        Assert.That(draft.Layout.IsFixedBlock(6), Is.EqualTo(draft.Stage.gimmicks[6] == StageGimmick.SnowBall), "the block stays as long as the ball");
+        draft.Paint(StageBrush.Of(StageLayer.Wall), 6, 0);
         Assert.That(draft.Stage.gimmicks[6], Is.EqualTo(CustomStage.Empty), "a wall there takes the ball away");
 
         var old = CustomStage.Blank("old");
@@ -715,5 +715,23 @@ public sealed class StageEditorEditModeTests
         var draft = new StageDraft(StageTemplates.Open());
         draft.Paint(StageBrush.Of(StageGimmick.Boiler), 6, 4);
         Assert.IsTrue(draft.Layout.IsBoilerDoor(6, 6));
+    }
+
+    // Both sides of these arenas are drawn with the same pieces, so one side has to be a reflection of the other.
+    [TestCase("5"), TestCase("6"), TestCase("9"), TestCase("11"), TestCase("15"), TestCase("18")]
+    public void TheRightSideOfABorderReflectsTheLeft(string id)
+    {
+        var turns = new Dictionary<Vector3Int, (TileBase tile, Matrix4x4 matrix)>();
+        foreach (var part in StageTiles.Frame(id).parts)
+            if (part.layer == 1) foreach (var cell in part.cells) turns[cell] = (part.tile, CustomArena.Turn(part.turn));
+        int same = 0;
+        for (int y = -5; y < 4; y++)
+            foreach (var (left, right) in new[] { (-9, 7), (-8, 6) })
+            {
+                if (!turns.TryGetValue(new Vector3Int(left, y, 0), out var one) || !turns.TryGetValue(new Vector3Int(right, y, 0), out var two) || one.tile != two.tile) continue;
+                same++;
+                Assert.Less(one.matrix.m00 * two.matrix.m00, 0f, $"{id}: {right},{y}");
+            }
+        Assert.Greater(same, 0);
     }
 }

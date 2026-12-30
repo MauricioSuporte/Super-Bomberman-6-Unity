@@ -51,8 +51,12 @@
  ],
  "bossLevel": [
   0,
-  1,
+  0,
   2
+ ],
+ "duelPause": [
+  0.2,
+  0.36
  ],
  "damageStep": 15,
  "sparkRoom": 5,

@@ -86,7 +86,7 @@ public static class BattleModeComStageAbilityLoader
     private static bool EnsureForCustomStage(GameObject player)
     {
         var map = CustomArena.Layout;
-        bool added = false;
+        bool added = BattleFoes.Current && EnsureAbility<BattleModeComFoesAbility>(player);
         if (map.Uses(2)) added |= EnsureAbility<BattleModeComStage2FallingBombAbility>(player);
         if (map.Uses(3)) added |= EnsureAbility<BattleModeComStage3PowderTrailAbility>(player);
         if (map.Uses(4)) added |= EnsureAbility<BattleModeComStage4SpringEscapeAbility>(player);

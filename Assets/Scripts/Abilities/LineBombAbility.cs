@@ -102,6 +102,10 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
         Vector2 origin = requestedOrigin ?? GetLineOrigin(movement);
         Vector2 pos = origin + dir * movement.tileSize;
         int placed = 0;
+        // Everything one cast lays down goes off together, and so does the bomb of the same player it began on.
+        var line = new System.Collections.Generic.List<Bomb>();
+        foreach (var seed in Bomb.ActiveBombs)
+            if (seed && !seed.HasExploded && seed.Owner == bomb && Vector2.Distance(seed.GetLogicalPosition(), origin) < movement.tileSize * 0.5f) line.Add(seed);
 
         for (int i = 0; i < count; i++)
         {
@@ -117,10 +121,12 @@ public sealed class LineBombAbility : MonoBehaviour, IPlayerAbility
             }
             if (Assets.Scripts.Netcode.NetSync.IsServer && movement.TryGetComponent<Assets.Scripts.Netcode.NetworkBombFx>(out var fx) && fx.isServer && fx.netId != 0)
                 fx.ServerConfirmPlacement(spawned, networkAction);
+            if (spawned && spawned.TryGetComponent<Bomb>(out var laid) && !laid.HasExploded) line.Add(laid);
             placed++;
             pos += dir * movement.tileSize;
             if (bomb.BombsRemaining <= 0) break;
         }
+        if (placed > 0) Bomb.JoinLine(line);
         if (placed > 0)
             GameplayPerformanceCapture.RecordPlacement(bomb.PlayerId, origin + dir * movement.tileSize,
                 networkAction == 2 ? "PurpleLouie" : "LineBomb", placed);

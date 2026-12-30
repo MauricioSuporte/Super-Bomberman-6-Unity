@@ -177,6 +177,10 @@ namespace Assets.Scripts.Netcode
             RegisterRemoteWorldHandler<CoopSound>(ApplyCoopSound);
             RegisterRemoteWorldHandler<CoopEnvironmentLoops>(ApplyCoopEnvironmentLoops);
             RegisterRemoteWorldHandler<BattleFeedback>(ApplyBattleFeedback);
+            RegisterRemoteWorldHandler<BattleFoeView>(message =>
+            {
+                if (BattleFoes.Current && message.scene == SceneManager.GetActiveScene().name) BattleFoes.Current.Receive(message);
+            });
             RegisterRemoteWorldHandler<SuddenDeathState>(message =>
             {
                 if (message.scene != SceneManager.GetActiveScene().name) return;
@@ -930,6 +934,8 @@ namespace Assets.Scripts.Netcode
 
         // The host already runs native presentation and does not register the pure-client
         // world handlers. Sending these messages to its local connection disconnects it.
+        internal static void SendBattleFoes(BattleFoeView view) => SendPresentationToRemoteReady(view);
+
         static void SendPresentationToRemoteReady<T>(T message) where T : struct, NetworkMessage
         {
             if (!NetworkServer.active) return;

@@ -159,6 +159,11 @@ namespace Assets.Scripts.Netcode
             roomInfo = LabelLeft(header.transform, "Info", -104, -5, 140, 10, 6);
             roomInfo.color = Muted;
             roomTimer = LabelRight(header.transform, "Timer", 104, -5, 66, 10, 6);
+            roomTimer.overflowMode = TextOverflowModes.Overflow; // The seconds count more than anything beside them.
+            roomTimer.textWrappingMode = TextWrappingModes.NoWrap;
+            roomInfo.enableAutoSizing = true;
+            roomInfo.fontSizeMin = 4;
+            roomInfo.fontSizeMax = 6;
 
             for (int i = 0; i < slotPanels.Length; i++)
             {
@@ -290,6 +295,10 @@ namespace Assets.Scripts.Netcode
                 string.Format(text.PlayersCount, count, BombermanNetworkManager.RoomCapacity);
             float remaining = BombermanNetworkManager.RoomTimeoutSeconds;
             roomTimer.text = string.Format(text.Closes, System.TimeSpan.FromSeconds(Mathf.CeilToInt(remaining)).ToString(@"mm\:ss"));
+            // The width follows the words, so the other label gets what is left in every language.
+            float timerWidth = Mathf.Ceil(roomTimer.GetPreferredValues(roomTimer.text).x) + 2;
+            Position(roomTimer.rectTransform, 104 - timerWidth / 2, -5, timerWidth, 10);
+            Position(roomInfo.rectTransform, -104 + (204 - timerWidth) / 2, -5, 204 - timerWidth, 10);
             roomTimer.color = remaining > 60 ? Muted : remaining > 30 || Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.4f ? Warn : Bad;
 
             bool notice = Time.unscaledTime < noticeUntil;

@@ -425,10 +425,11 @@ public static partial class StageEditorAssetBuilder
         pieces.windArrow = collecting ? null : Drawn("Wind arrow", chevrons).sprite;
         if (collecting) Drawn("Wind arrow", chevrons);
         pieces.roof = AssetDatabase.LoadAllAssetsAtPath(art + "World 3/3-5/IgluRoof.png").OfType<Sprite>().First();
+        pieces.iglooFronts = new[] { 0, 32 }.Select(x => Register("Igloo front", Read(Source(art + "World 3/3-5/TopIglu.png"), x, 16, 16, 16), 16)).ToArray();
 
         pieces.snow = AssetDatabase.LoadAllAssetsAtPath(art + "World 3/3-5/SnowBall.png").OfType<Sprite>().OrderBy(sprite => sprite.name).ToArray();
         pieces.springboard = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/StageAssets/Sprint.prefab").GetComponent<SpringLauncher>();
-        pieces.snowSfx = Sound("Assets/Sounds/SnowBall.mp3");
+        pieces.snowSfx = Sound("Assets/Sounds/SnowBall.wav"); // The one of stage 3-5, which the peers know too.
         pieces.crackSfx = Sound("Assets/Resources/Sounds/Fragile.mp3");
         pieces.shockSfx = Sound(sounds + "Stage_3-6/Shock.mp3");
         pieces.launchSfx = Sound(sounds + "RocketLaunch.wav");
@@ -520,7 +521,7 @@ public static partial class StageEditorAssetBuilder
     static void Frame(int stage, Dictionary<string, Tilemap> maps)
     {
         if (collecting) return;
-        var cells = new Dictionary<(byte, TileBase), List<Vector3Int>>();
+        var cells = new Dictionary<(byte, TileBase, byte), List<Vector3Int>>();
         foreach (var (name, layer) in new[] { ("Water", (byte)0), ("Ground", (byte)0), ("Indestructibles", (byte)1) })
         {
             if (!maps.TryGetValue(name, out var map)) continue;
@@ -530,12 +531,15 @@ public static partial class StageEditorAssetBuilder
                 int x = cell.x - Origin.x, y = Origin.y - cell.y;
                 var tile = map.GetTile(cell);
                 if (!tile || CustomStage.InBounds(x, y)) continue;
-                if (!cells.TryGetValue((layer, tile), out var list)) cells.Add((layer, tile), list = new List<Vector3Int>());
+                // The scenes reflect the pieces of one side to draw the other.
+                var matrix = map.GetTransformMatrix(cell);
+                byte turn = (byte)Mathf.Max(0, Enumerable.Range(0, 8).ToList().FindIndex(one => CustomArena.Turn(one) == matrix));
+                if (!cells.TryGetValue((layer, tile, turn), out var list)) cells.Add((layer, tile, turn), list = new List<Vector3Int>());
                 list.Add(cell);
             }
         }
         var frame = ScriptableObject.CreateInstance<StageFrame>();
-        frame.parts = cells.Select(pair => new StageFrame.Part { layer = pair.Key.Item1, tile = pair.Key.Item2, cells = pair.Value.ToArray() }).ToArray();
+        frame.parts = cells.Select(pair => new StageFrame.Part { layer = pair.Key.Item1, tile = pair.Key.Item2, turn = pair.Key.Item3, cells = pair.Value.ToArray() }).ToArray();
         Write(frame, $"{Output}/Frames/Frame {stage}.asset");
     }
 
@@ -1090,7 +1094,7 @@ public static partial class StageEditorAssetBuilder
     static void BuildScenes()
     {
         const string editor = "Assets/Scenes/StageEditor.unity";
-        var arenas = new[] { BattleArenaLayout.CustomStage, BuiltInArenas.Ice, BuiltInArenas.Electric }.ToDictionary(stage => stage, stage => $"Assets/Scenes/BattleMode_{stage}.unity");
+        var arenas = new[] { BattleArenaLayout.CustomStage, BuiltInArenas.Ice, BuiltInArenas.Electric, BuiltInArenas.Castle }.ToDictionary(stage => stage, stage => $"Assets/Scenes/BattleMode_{stage}.unity");
         foreach (var (stage, arena) in arenas) ArenaScene(stage, arena);
 
         if (!File.Exists(editor))

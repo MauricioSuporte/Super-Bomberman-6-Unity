@@ -211,8 +211,8 @@ public sealed partial class BattleModeMenu : MonoBehaviour
     [Header("Stage Select")]
     [SerializeField] private string battleStageScenePrefix = "BattleMode_";
     [SerializeField] private string battleStageThumbnailResourceFormat = "BattleMode/BM{0} Miniature";
-    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[23];
-    [SerializeField] private string[] battleStageNames = new string[23];
+    [SerializeField] private Sprite[] battleStageThumbnails = new Sprite[BattleArenaLayout.Last];
+    [SerializeField] private string[] battleStageNames = new string[BattleArenaLayout.Last];
     [SerializeField] private Vector2 stageSelectRootOffset = Vector2.zero;
     [SerializeField] private Vector2 stageTitleOffset = new(0f, 272f);
     [SerializeField] private Vector2 stageTitleSize = new(520f, 42f);
@@ -3346,12 +3346,7 @@ public sealed partial class BattleModeMenu : MonoBehaviour
         return stageIndex switch
         {
             CommunityEntry => StageText.Get("CommunityRoomHint"),
-            11 => GameTextDatabase.Unlocks.HintWinBattleStage10,
-            12 => GameTextDatabase.Unlocks.HintWinBattleStages7And9,
-            13 => GameTextDatabase.Unlocks.HintWinAnyBattleStage,
-            14 => GameTextDatabase.Unlocks.HintWin7BattleStages,
-            15 => GameTextDatabase.Unlocks.HintWinAllOtherBattleStages,
-            _ => GameTextDatabase.Unlocks.HintWinBattleStage10
+            _ => BattleStageUnlocks.Hint(stageIndex)
         };
     }
 

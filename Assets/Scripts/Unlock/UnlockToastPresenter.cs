@@ -169,6 +169,15 @@ public class UnlockToastPresenter : MonoBehaviour
         instanceInScene.Enqueue(info.Title, info.Subtitle, icon);
     }
 
+    public static void ShowHardBossesUnlocked()
+    {
+        if (!Application.isPlaying) return;
+        EnsureInScene();
+        if (instanceInScene == null) return;
+        var info = UnlockToastCatalog.GetHardBosses();
+        instanceInScene.Enqueue(info.Title, info.Subtitle, UnlockToastCatalog.LoadHardBossesIcon());
+    }
+
     public static void ShowBattleModeStageUnlocked(int stageIndex)
     {
         EnsureInScene();

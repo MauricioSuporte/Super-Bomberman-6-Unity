@@ -24,7 +24,8 @@ BALANCE = {
     "hpScale": [1.0, 1.0, 1.05, 1.2, 1.35, 1.5, 1.9, 2.2, 2.4, 2.8, 3.1, 3.4, 4.2, 4.7, 5.2, 5.8, 6.4, 7.0],
     "eliteHp": [65, 175, 340],
     "bossHp": [85, 190, 320],
-    "bossLevel": [0, 1, 2],
+    "bossLevel": [0, 0, 2],
+    "duelPause": [0.2, 0.36],
     "damageStep": 15,
     "sparkRoom": 5,
     "sparkElite": 10,
@@ -251,7 +252,8 @@ class Player:
 
     def add(self, fx):
         for k, v in fx.items():
-            self.fx[k] = self.fx.get(k, 0.0) + v
+            # The game keeps the best of two things that heal every so often.
+            self.fx[k] = min(self.fx[k], v) if k in ("healRooms", "feast") and self.fx.get(k) else self.fx.get(k, 0.0) + v
 
     def stats(self, foe):
         """Expected damage of one hit, plus its first-hit value, and hits per second."""

@@ -1116,6 +1116,25 @@
    "unlock": "armorBreaks:12",
    "rarity": 2,
    "icon": "7,21"
+  },
+  {
+   "id": "voodoo_doll",
+   "name": [
+    "Voodoo Doll",
+    "Boneco Vodu",
+    "Muñeco Vudú",
+    "ブードゥー人形"
+   ],
+   "desc": [
+    "+70% damage for 6 s after a hit on you. Those who touch you take 25.",
+    "+70% de dano por 6 s após levar um golpe. Quem encosta em você leva 25.",
+    "+70% de daño por 6 s tras recibir un golpe. Quien te toca recibe 25.",
+    "被弾後6秒間ダメージ+70%。触れた敵に25ダメージ。"
+   ],
+   "effects": "payback:70;thorns:25",
+   "unlock": "deaths:8",
+   "rarity": 3,
+   "icon": "8,21"
   }
  ],
  "curses": [
@@ -1764,6 +1783,196 @@
    "unlock": "curses:3",
    "kind": "bane",
    "icon": "3,22"
+  },
+  {
+   "id": "reaper_scythe",
+   "name": [
+    "Reaper's Scythe",
+    "Foice do Ceifador",
+    "Guadaña",
+    "死神の大鎌"
+   ],
+   "desc": [
+    "Enemies below 25% health fall at once. Not bosses.",
+    "Inimigos com menos de 25% da vida caem na hora. Chefes não.",
+    "Los enemigos con menos del 25% de vida caen al instante. Los jefes no.",
+    "体力25%未満の敵は即座に倒れる。ボスは除く。"
+   ],
+   "effects": "cull:25",
+   "unlock": "elites:3",
+   "kind": "boon",
+   "icon": "4,22"
+  },
+  {
+   "id": "frost_widow",
+   "name": [
+    "Frost Widow",
+    "Viúva do Gelo",
+    "Viuda de Hielo",
+    "氷の未亡人"
+   ],
+   "desc": [
+    "Blasts have a 25% chance to stun for 1 s. +50% damage to stunned enemies.",
+    "25% de chance de atordoar por 1 s. +50% de dano em atordoados.",
+    "25% de aturdir por 1 s. +50% de daño a aturdidos.",
+    "25%で1秒気絶させる。気絶中の敵にダメージ+50%。"
+   ],
+   "effects": "chill:25;shatter:50",
+   "unlock": "best:10",
+   "kind": "boon",
+   "icon": "5,22"
+  },
+  {
+   "id": "vampire_fang",
+   "name": [
+    "Vampire Fang",
+    "Presa de Vampiro",
+    "Colmillo Vampiro",
+    "吸血鬼の牙"
+   ],
+   "desc": [
+    "Every 14 enemies you beat give you 1 heart.",
+    "A cada 14 inimigos que você derrota, ganha 1 coração.",
+    "Cada 14 enemigos que derrotas te dan 1 corazón.",
+    "敵を14体倒すごとにハートを1つ得る。"
+   ],
+   "effects": "feast:14",
+   "unlock": "kills:140",
+   "kind": "boon",
+   "icon": "6,22"
+  },
+  {
+   "id": "phantom_cloak",
+   "name": [
+    "Phantom Cloak",
+    "Manto Fantasma",
+    "Manto Fantasma",
+    "亡霊のマント"
+   ],
+   "desc": [
+    "Walk through blocks and through bombs.",
+    "Atravessa blocos e bombas.",
+    "Atraviesas bloques y bombas.",
+    "ブロックとボムをすり抜ける。"
+   ],
+   "effects": "blockPass:1;bombPass:1",
+   "unlock": "flawless:12",
+   "kind": "boon",
+   "icon": "7,22"
+  },
+  {
+   "id": "blood_frenzy",
+   "name": [
+    "Blood Frenzy",
+    "Frenesi",
+    "Frenesí",
+    "血の狂乱"
+   ],
+   "desc": [
+    "Wins within 4 s of each other: +18% damage each, up to 5.",
+    "Derrotas em até 4 s uma da outra: +18% de dano cada, até 5.",
+    "Derrotas a menos de 4 s entre sí: +18% de daño cada una, hasta 5.",
+    "4秒以内に続けて倒すとダメージ+18%ずつ、5回まで。"
+   ],
+   "effects": "streak:18",
+   "unlock": "kills:70",
+   "kind": "boon",
+   "icon": "8,22"
+  },
+  {
+   "id": "cold_start",
+   "name": [
+    "Cold Start",
+    "Partida Fria",
+    "Arranque en Frío",
+    "寒い始まり"
+   ],
+   "desc": [
+    "-40% damage in the first 15 seconds of a room.",
+    "-40% de dano nos primeiros 15 segundos da sala.",
+    "-40% de daño en los primeros 15 segundos de la sala.",
+    "部屋の最初の15秒はダメージ-40%。"
+   ],
+   "effects": "rush:-40",
+   "unlock": "rooms:6",
+   "kind": "bane",
+   "icon": "9,22"
+  },
+  {
+   "id": "damp_powder",
+   "name": [
+    "Damp Powder",
+    "Pólvora Úmida",
+    "Pólvora Húmeda",
+    "湿った火薬"
+   ],
+   "desc": [
+    "-40% damage to armor.",
+    "-40% de dano em armadura.",
+    "-40% de daño a la armadura.",
+    "よろいへのダメージ-40%。"
+   ],
+   "effects": "armorBreak:-40",
+   "unlock": "armorBreaks:8",
+   "kind": "bane",
+   "icon": "0,23"
+  },
+  {
+   "id": "proud_foes",
+   "name": [
+    "Proud Foes",
+    "Orgulhosos",
+    "Orgullosos",
+    "誇り高き敵"
+   ],
+   "desc": [
+    "-30% damage to enemies with full health.",
+    "-30% de dano em inimigos com vida cheia.",
+    "-30% de daño a enemigos con la vida llena.",
+    "体力満タンの敵へのダメージ-30%。"
+   ],
+   "effects": "opener:-30",
+   "unlock": "rooms:14",
+   "kind": "bane",
+   "icon": "1,23"
+  },
+  {
+   "id": "royal_guard",
+   "name": [
+    "Royal Guard",
+    "Guarda Real",
+    "Guardia Real",
+    "王の近衛"
+   ],
+   "desc": [
+    "-25% damage to elites and bosses.",
+    "-25% de dano em elites e chefes.",
+    "-25% de daño a élites y jefes.",
+    "エリートとボスへのダメージ-25%。"
+   ],
+   "effects": "eliteDamage:-25;bossDamage:-25",
+   "unlock": "bosses:2",
+   "kind": "bane",
+   "icon": "2,23"
+  },
+  {
+   "id": "iron_swarm",
+   "name": [
+    "Iron Swarm",
+    "Enxame de Ferro",
+    "Enjambre Férreo",
+    "鉄の群れ"
+   ],
+   "desc": [
+    "1 more enemy per room, and all gain 6 armor.",
+    "1 inimigo a mais por sala, e todos ganham 6 de armadura.",
+    "1 enemigo más por sala, y todos ganan 6 de armadura.",
+    "部屋ごとに敵+1、全員がよろい6を得る。"
+   ],
+   "effects": "enemyCount:1;enemyArmor:6",
+   "unlock": "curses:4",
+   "kind": "bane",
+   "icon": "3,23"
   }
  ],
  "upgrades": [
@@ -2446,7 +2655,7 @@
     "火が ゆかに 長く のこる。"
    ],
    "effects": "",
-   "unlock": "wins:2"
+   "unlock": "kills:250"
   }
  ]
 }

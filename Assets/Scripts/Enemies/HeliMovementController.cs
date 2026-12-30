@@ -14,14 +14,18 @@ public sealed class HeliMovementController : FlyMovimentController
     private float nextShotTime;
     private void Update()
     {
-        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
-        if (isDead || GamePauseController.IsPaused || isInDamagedLoop ||
+        if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || GamePauseController.IsPaused) return;
+        if (AimIsOver(out Vector2 aim))
+        {
+            HeliProjectile.Create(rb.position + aim * tileSize, aim, gameObject, projectileSprite, projectileImpactSprite, projectileImpactEndSprite);
+            nextShotTime = Time.time + shotCooldownSeconds;
+        }
+        if (isDead || TakesAim || isInDamagedLoop ||
             (TryGetComponent<StunReceiver>(out var stun) && stun.IsStunned) ||
             Time.time < nextShotTime || !TryGetPlayerDirection(out Vector2 shotDirection))
             return;
 
-        HeliProjectile.Create(rb.position + shotDirection * tileSize, shotDirection, gameObject, projectileSprite, projectileImpactSprite, projectileImpactEndSprite);
-        nextShotTime = Time.time + shotCooldownSeconds;
+        TakeAim(shotDirection);
     }
 
     private bool TryGetPlayerDirection(out Vector2 targetDirection)

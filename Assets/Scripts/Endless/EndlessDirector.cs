@@ -7,7 +7,7 @@ public sealed class EndlessDirector : QuickDirector
     public static EndlessDirector Instance { get; private set; }
 
     // Late enemies are fast, so everybody gets time to look at the room.
-    const float SafeSeconds = 3f;
+    public const float SafeSeconds = 3f;
 
     int most, before; // The second one fell before the game was left.
     bool greeted;

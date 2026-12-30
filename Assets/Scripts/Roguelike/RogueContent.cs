@@ -31,8 +31,8 @@ public sealed class RogueStats
     public RogueStats Add(string effects, float times = 1f)
     {
         foreach (var (stat, value) in Read(effects))
-            // Healing every four rooms is better than every five. Two of them do not add up.
-            values[(int)stat] = stat == RogueStat.healRooms && values[(int)stat] > 0f ? Mathf.Min(values[(int)stat], value) : values[(int)stat] + value * times;
+            // Healing every four rooms is better than every five. Two of them do not add up, and neither do the meals.
+            values[(int)stat] = stat is RogueStat.healRooms or RogueStat.feast && values[(int)stat] > 0f ? Mathf.Min(values[(int)stat], value) : values[(int)stat] + value * times;
         return this;
     }
 
@@ -91,7 +91,8 @@ public sealed class RogueBalance
 {
     public int[] roomBudget = { 3, 4, 4, 5, 6, 0, 6, 7, 6, 8, 9, 0, 9, 10, 8, 11, 12, 0 };
     public float[] hpScale = { 1f, 1.1f, 1.2f, 1.4f, 1.6f, 1.8f, 2f, 2.3f, 2.6f, 3f, 3.4f, 3.8f, 4.3f, 4.8f, 5.4f, 6f, 6.7f, 7.5f };
-    public int[] eliteHp = { 90, 280, 700 }, bossHp = { 160, 480, 1200 }, bossLevel = { 0, 1, 2 };
+    public int[] eliteHp = { 90, 280, 700 }, bossHp = { 160, 480, 1200 }, bossLevel = { 0, 0, 2 };
+    public float[] duelPause = { 0.2f, 0.36f }; // Seconds between two decisions of a duelist, by world.
     public int damageStep = 20, sparkRoom = 3, sparkElite = 10, sparkBoss = 25, coopHp = 45, coopBudget = 30;
     // Coins: for every point of cost of an enemy, for the strong ones, for a purse, for a tile, and how many tiles in a hundred hide some.
     public int[] goldEnemy = { 1, 1, 1 }, goldElite = { 8, 12, 16 }, goldBoss = { 12, 18, 0 }, goldPurse = { 16, 24, 32 }, goldTile = { 1, 2, 2 };

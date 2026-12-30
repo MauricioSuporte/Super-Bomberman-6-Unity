@@ -87,7 +87,7 @@ public sealed class FishManMovementController : JunctionTurningEnemyMovementCont
             attackSprite.idle = false;
         }
 
-        yield return new WaitForSeconds(throwAnimationSeconds);
+        yield return new WaitForSeconds(Mathf.Max(AimSeconds, throwAnimationSeconds));
 
         if (!isDead && spearPrefab != null)
         {

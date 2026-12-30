@@ -11,7 +11,8 @@ public static class RogueBombs
 
     static T Step<T>(int level, T one, T two, T three) => level <= 1 ? one : level == 2 ? two : three;
     public static int PowerReach(int level) => Step(level, 5, 10, 15);
-    public static int PierceBlocks(int level) => Step(level, 1, 2, 3);
+    // A fusion goes through every block, like the Pierce Bomb of the other modes.
+    public static int PierceBlocks(int level, bool fused = false) => fused ? int.MaxValue : Step(level, 1, 2, 3);
     public static float ControlDelay(int level) => Step(level, 1f, 0.75f, 0.5f);
     // The part of its explosion that every bounce takes from an enemy.
     public static float RubberShare(int level) => Step(level, 0.5f, 0.75f, 1f);
@@ -123,6 +124,13 @@ public static class RogueBombs
         if (tally != null) tally.fusions++;
         return true;
     }
+
+    // No bomb yet, or only a finished one: the level of an elite would be lost.
+    public static bool NothingToRaise(RoguePlayer build) => !build.fused && build.bombs.Count < MaxKinds && Weakest(build) == null;
+
+    // How many levels a bomb on the floor brings to this player.
+    public static int Levels(RoguePlayer build, Kind kind, bool rare) =>
+        rare || build is { spare: true } && build.Bomb(kind) == null && build.bombs.Count < MaxKinds ? 2 : 1;
 
     // The special bomb of a door has nothing left to teach somebody whose two bombs are finished: it joins them at once.
     public static bool Complete(RoguePlayer build, RogueTally tally) =>

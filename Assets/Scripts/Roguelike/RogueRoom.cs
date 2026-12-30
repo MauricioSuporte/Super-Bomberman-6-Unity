@@ -380,24 +380,52 @@ public static class RogueRooms
         return true;
     }
 
-    // One or two snowballs hang over the first row. The block that holds each one takes the place of a pillar, so it closes no way.
+    // One or two snowballs hang over the first row, each one on a block of that row. Where the scenery has a block already is the best place.
     static void SnowBalls(CustomStage stage, RogueRoom drawing, System.Random dice)
     {
         if (dice.Next(2) == 0) return;
         var layout = new CustomLayout(stage);
         var places = new List<int>();
         for (int x = 1; x < W - 1; x++)
-            if (drawing.map[x] == '.' && !layout.IsWall(x, 0) && !layout.HasFootprint(x, 0) && layout.Gimmick(x, 0) == CustomStage.Empty &&
-                stage.wallCells[x + W] != CustomStage.Empty && !layout.HasFootprint(x, 1) && FarFromStarts(stage, x + W, 0, 0)) places.Add(x);
+            if (drawing.map[x] is '.' or 'x' && !layout.IsWall(x, 0) && !layout.HasFootprint(x, 0) && layout.Gimmick(x, 0) == CustomStage.Empty && FarFromStarts(stage, x, 0, 0) &&
+                (stage.blockCells[x] == CustomStage.Always || !Closes(stage, drawing, x))) places.Add(x);
         Shuffle(dice, places);
+        places.Sort((one, two) => (stage.blockCells[one] == CustomStage.Always ? 0 : 1).CompareTo(stage.blockCells[two] == CustomStage.Always ? 0 : 1));
         for (int i = 0, left = 1 + dice.Next(2); i < places.Count && left > 0; i++)
         {
             if (i > 0 && Mathf.Abs(places[i] - places[0]) < 3) continue;
             stage.gimmicks = CustomStage.Set(stage.gimmicks, places[i], StageGimmick.SnowBall);
-            stage.blockCells = CustomStage.Set(stage.blockCells, places[i], CustomStage.Empty);
             left--;
         }
         stage.SettleSnowBalls();
+    }
+
+    // Would one more block here shut the open way to a door, a prize or an enemy?
+    static bool Closes(CustomStage stage, RogueRoom drawing, int cell)
+    {
+        var layout = new CustomLayout(stage);
+        bool[] Open(int shut)
+        {
+            var seen = new bool[CustomStage.Cells];
+            var queue = new Queue<int>();
+            queue.Enqueue(stage.spawns[0]);
+            seen[stage.spawns[0]] = true;
+            while (queue.Count > 0)
+            {
+                int here = queue.Dequeue(), x = here % W, y = here / W;
+                foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                {
+                    int next = ny * W + nx;
+                    if (!CustomStage.InBounds(nx, ny) || seen[next] || next == shut || layout.IsWall(nx, ny) || stage.blockCells[next] == CustomStage.Always) continue;
+                    seen[next] = true;
+                    queue.Enqueue(next);
+                }
+            }
+            return seen;
+        }
+        bool[] before = Open(-1), after = Open(cell);
+        for (int i = 0; i < CustomStage.Cells; i++) if (i != cell && before[i] && !after[i]) return true;
+        return false;
     }
 
     // Half of the blocks of a battle arena. Both sides receive the same ones, so the room still looks drawn and not spilled.

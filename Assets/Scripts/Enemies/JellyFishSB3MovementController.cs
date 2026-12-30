@@ -95,6 +95,11 @@ public sealed class JellyFishSB3MovementController : JunctionTurningEnemyMovemen
             targetTile = rb.position;
         }
 
+        // Still in its common look, so whoever is close has the time to walk away.
+        yield return new WaitForSeconds(AimSeconds);
+        if (isDead)
+            yield break;
+
         if (jellyFishHealth != null)
             jellyFishHealth.SetExternalInvulnerability(true);
 

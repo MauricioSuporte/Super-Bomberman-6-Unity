@@ -411,7 +411,7 @@ MonoBehaviour:
   chargeRight: {fileID: 6968783653238290890}
   abilityHorizontal: {fileID: 6142624169927896304}
   abilityVertical: {fileID: 3671861897711416007}
-  prepareSeconds: 0.1
+  prepareSeconds: 0.5
   unprepareSeconds: 0.1
   damageTickSeconds: 0.25
   damageBoxSizePercent: 0.5

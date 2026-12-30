@@ -24,14 +24,11 @@ public struct PersonalAchievementEvent : NetworkMessage
                 if (stageIndex < 1 || stageIndex > profile.battleModeManStageWins.Length) return;
                 var wins = profile.battleModeManStageWins;
                 wins[stageIndex - 1] = true;
-                profile.battleModeStage11Unlocked |= wins[9];
-                profile.battleModeStage12Unlocked |= wins[6] && wins[8];
-                profile.battleModeStage13Unlocked = true;
-                profile.battleModeStage14Unlocked |= Array.FindAll(wins, won => won).Length >= 7;
-                profile.battleModeStage15Unlocked |= Array.IndexOf(wins, false, 0, 14) < 0;
+                BattleStageUnlocks.Won(profile);
                 break;
             case AchievementAction.CampaignStageClear:
                 if (!StageUnlockProgress.IsCampaignStage(stage)) return;
+                BattleStageUnlocks.Cleared(profile, stage);
                 var level = (NormalGameDifficulty)difficulty;
                 if (level == NormalGameDifficulty.Hard && stage == "Stage_1-6")
                     Add(profile.unlockedCharacters, "MechaBomber");

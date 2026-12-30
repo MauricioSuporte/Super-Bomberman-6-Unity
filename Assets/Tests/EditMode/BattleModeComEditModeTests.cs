@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 public abstract class BattleModeComEditModeTests
 {
     [Test]
-    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaPlacementCellsVaryByRoundAndReplayOnPeers([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var first = BattleArenaLayout.PlacementCells(variant, 17, stage);
         if (stage is 10 or 11)
@@ -199,7 +199,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage)
+    public void ArenaLanesStaySeparatedAfterAllSoftBlocksBreak([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)] int stage)
     {
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         for (int y = 0; y < 10; y++)
@@ -214,7 +214,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage)
+    public void ArenaVariantsUseDistinctSpawnFormationsBeforeShuffle([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)] int stage)
     {
         var formations = new List<HashSet<Vector3Int>>();
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
@@ -668,7 +668,7 @@ public abstract class BattleModeComEditModeTests
         save.battleModeManStageWins[17] = save.battleModeManStageWins[18] = true;
         typeof(SaveSystem).GetMethod("EnsureBattleModeManStageWins", BindingFlags.NonPublic | BindingFlags.Static)
             .Invoke(null, new object[] { save });
-        Assert.AreEqual(23, save.battleModeManStageWins.Length);
+        Assert.AreEqual(24, save.battleModeManStageWins.Length);
         Assert.IsTrue(save.battleModeManStageWins[17]);
         Assert.IsTrue(save.battleModeManStageWins[18]);
         Assert.IsFalse(save.battleModeManStageWins[19]);
@@ -679,23 +679,59 @@ public abstract class BattleModeComEditModeTests
         Assert.AreEqual(BattleArenaLayout.CustomStage, BattleArenaLayout.Stage("BattleMode_0"));
         Assert.AreEqual(BattleArenaLayout.None, BattleArenaLayout.Stage("Stage_1-1"));
         Assert.AreEqual(0, BattleArenaLayout.CustomStage);
-        Assert.IsFalse(BattleArenaLayout.HasVariants(24));
+        Assert.AreEqual(24, BattleArenaLayout.Stage("BattleMode_24"));
+        Assert.IsFalse(BattleArenaLayout.HasVariants(25));
     }
 
     // An old save that had one of the player's stages selected must not open the ice arena.
     [Test]
-    public void OldSelectionOfAPlayerStageMovesToItsNewNumber([Values(21, 23)] int wins, [Values(22, 24)] int selected, [Values(true, false)] bool owned)
+    public void OldSelectionOfAPlayerStageMovesToItsNewNumber([Values(21, 23, 24)] int wins, [Values(22, 24)] int selected, [Values(true, false)] bool owned)
     {
         var save = new SaveData { battleModeManStageWins = new bool[wins], battleModeStageIndex = selected };
         if (owned) save.customStages.Add(CustomStage.Blank("Mine"));
         typeof(SaveSystem).GetMethod("NormalizeData", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { save });
-        int expected = wins == 23 && selected == 22 ? 22 : owned ? BattleArenaLayout.CustomStage : 1;
+        int expected = wins >= 23 && selected == 22 || wins == 24 && selected == 24 ? selected : owned ? BattleArenaLayout.CustomStage : 1;
         Assert.AreEqual(expected, save.battleModeStageIndex);
-        Assert.AreEqual(23, save.battleModeManStageWins.Length);
+        Assert.AreEqual(24, save.battleModeManStageWins.Length);
     }
 
     [Test]
-    public void DrawnArenasUseOnlyCompletePiecesOfTheirOwnLook([Values(22, 23)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void EveryIceArenaHangsSnowballsOverABlockThatIsAlwaysThere([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var layout = BuiltInArenas.Layout(BuiltInArenas.Ice, variant);
+        int balls = 0;
+        for (int x = 0; x < CustomStage.Width; x++)
+        {
+            if (layout.Gimmick(x, 0) != StageGimmick.SnowBall) continue;
+            balls++;
+            Assert.IsTrue(layout.IsFixedBlock(x), $"{variant} at {x}");
+        }
+        Assert.AreEqual(variant == 0 ? 1 : 2, balls);
+    }
+
+    [Test]
+    public void EveryCastleHasItsGuestsAwayFromThePlayers([Values(0, 1, 2, 3, 4)] int variant)
+    {
+        var foes = BuiltInArenas.Foes(BuiltInArenas.Castle, variant);
+        Assert.GreaterOrEqual(foes.Count, 2);
+        if (variant == 0) Assert.IsTrue(foes.Count == 4 && foes.TrueForAll(foe => foe.kind == "MiniBaloon"));
+        var rows = BattleArenaLayout.Map(BuiltInArenas.Castle, variant);
+        foreach (var (cell, kind) in foes)
+        {
+            var prefab = StageFoe.Load(kind)?.prefab;
+            Assert.IsNotNull(prefab, kind);
+            Assert.IsNotEmpty(BattleFoes.Pictures(prefab), kind);
+            for (int y = 0; y < CustomStage.Height; y++)
+            for (int x = 0; x < CustomStage.Width; x++)
+                if (rows[y][x] is >= '1' and <= '6') Assert.GreaterOrEqual(Mathf.Abs(x - cell.x) + Mathf.Abs(y - cell.y), 3, $"{kind} at {cell}, player at ({x}, {y})");
+            for (int seed = 1; seed < 20; seed++)
+                CollectionAssert.DoesNotContain(BattleArenaLayout.PlacementCells(variant, seed, BuiltInArenas.Castle), new Vector3Int(cell.x, cell.y, 0));
+        }
+        for (int stage = 1; stage < BuiltInArenas.Castle; stage++) Assert.IsEmpty(BuiltInArenas.Foes(stage, variant));
+    }
+
+    [Test]
+    public void DrawnArenasUseOnlyCompletePiecesOfTheirOwnLook([Values(22, 23, 24)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var layout = BuiltInArenas.Layout(stage, variant);
         Assert.IsEmpty(layout.Issues);
@@ -706,15 +742,21 @@ public abstract class BattleModeComEditModeTests
         {
             char symbol = rows[y][x];
             if (symbol is '#' or '.' or '+' or >= '1' and <= '6') continue;
+            if (BuiltInArenas.IsFoe(symbol))
+            {
+                Assert.AreEqual(CustomStage.Empty, layout.Gimmick(x, y));
+                pieces++;
+                continue;
+            }
             pieces++;
             Assert.AreEqual(symbol, layout.Gimmick(x, y), $"{stage}-{variant} at ({x}, {y})");
         }
         Assert.Greater(pieces, 3);
         // Only what the campaign stage owns. The original keeps to the current and the variants add the rest.
-        string allowed = stage == 22 ? "Iqc" : variant == 0 ? "ey" : "eyXK^>v<";
+        string allowed = stage == 22 ? variant == 0 ? "Izo" : "Izoq" : stage == 24 ? "LMBEXsK" : variant == 0 ? "ey" : "eyXK^>v<";
         for (int i = 0; i < CustomStage.Cells; i++)
             Assert.IsTrue(layout.Stage.gimmicks[i] == CustomStage.Empty || allowed.Contains(layout.Stage.gimmicks[i]), layout.Stage.gimmicks[i].ToString());
-        if (stage == 22) foreach (char symbol in variant == 0 ? "Iqc" : "q") Assert.IsTrue(layout.Has(symbol));
+        if (stage == 22) foreach (char symbol in variant == 0 ? "Izo" : "qo") Assert.IsTrue(layout.Has(symbol));
         Assert.IsFalse(layout.Stage.Has(CustomStage.Effect.Wind));
         Assert.IsTrue(layout.Uses(StageGimmick.Hazards));
         Assert.AreEqual(stage.ToString(), layout.Stage.ground);
@@ -1793,7 +1835,7 @@ public abstract class BattleModeComEditModeTests
     }
 
     [Test]
-    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
+    public void ArenaEveryStartCanHideFromFirstBombEvenWithAllUnreservedCellsBlocked([Values(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)] int stage, [Values(0, 1, 2, 3, 4)] int variant)
     {
         var root = new GameObject("Arena safety", typeof(Grid));
         root.SetActive(false);
@@ -2797,6 +2839,47 @@ public abstract class BattleModeComEditModeTests
             }
         }
         finally { Object.DestroyImmediate(root); Object.DestroyImmediate(fire.gameObject); }
+    }
+
+    [TestCase(3.7f, 4f)]
+    [TestCase(3.3f, 3f)]
+    public void YellowLouieKick_StoppedBetweenTilesExplodesWhereItRests(float stoppedAt, float rests)
+    {
+        var root = new GameObject("Stopped bomb");
+        try
+        {
+            root.AddComponent<CircleCollider2D>();
+            var bomb = root.AddComponent<Bomb>();
+            bomb.ForceSetLogicalPosition(new Vector2(3f, 2f));
+            bomb.SetYellowLouieKickMovement(true);
+            root.transform.position = new Vector2(stoppedAt, 2f);
+            bomb.StopYellowLouieKick();
+            Assert.IsFalse(bomb.IsBeingKicked);
+            Assert.AreEqual(new Vector2(rests, 2f), (Vector2)root.transform.position);
+            Assert.AreEqual((Vector2)root.transform.position, bomb.GetLogicalPosition());
+        }
+        finally { Object.DestroyImmediate(root); }
+    }
+
+    [Test]
+    public void YellowLouieKick_ReturningBombIsStoppedByItsOwnRider()
+    {
+        var rider = new GameObject("Rider") { layer = LayerMask.NameToLayer("Player") };
+        try
+        {
+            rider.AddComponent<CircleCollider2D>().radius = 0.4f;
+            var kick = rider.AddComponent<YellowLouieKickAbility>();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(YellowLouieKickAbility).GetField("movement", flags).SetValue(kick, rider.GetComponent<MovementController>());
+            rider.transform.position = new Vector3(503f, 500f);
+            Physics2D.SyncTransforms();
+            bool Stops(float from, float to) => (bool)typeof(YellowLouieKickAbility).GetMethod("TryFindPlayerOnBombPath", flags)
+                .Invoke(kick, new object[] { new Vector2(from, 500f), new Vector2(to, 500f), null, null });
+            Assert.IsTrue(Stops(504f, 503f), "coming back it meets the rider");
+            Assert.IsFalse(Stops(504f, 505f), "leaving it does not");
+            Assert.IsFalse(Stops(503.4f, 504.4f), "not even over the rider");
+        }
+        finally { Object.DestroyImmediate(rider); }
     }
 
     [TestCase("Glove")]

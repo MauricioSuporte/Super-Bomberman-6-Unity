@@ -1204,7 +1204,10 @@ public sealed class BattleModeComController : MonoBehaviour
 
         if (QuickRooms.Active && difficulty == BattleModeComputerLevel.Easy)
         {
-            settings.MakeDuelist();
+            if (RogueRun.Active && !hasSkullSpeedCadence)
+                settings.MakeDuelist(RogueBalance.At(RogueContent.Balance.duelPause, RogueRun.World - 1));
+            else
+                settings.MakeDuelist();
         }
         else if (difficulty == BattleModeComputerLevel.Hard)
         {

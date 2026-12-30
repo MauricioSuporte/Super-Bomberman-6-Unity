@@ -166,6 +166,16 @@ public class PlayerMountCompanion : MonoBehaviour
         health.TakeDamage(damage);
     }
 
+    // Every damage of a player arrives here before it reaches a heart.
+    public bool TakesHit(int damage, bool fromExplosion)
+    {
+        if (movement == null || movement.isDead) return false;
+        if (HandleDamageWhileMounting(damage)) return true;
+        if (!movement.IsMounted || currentLouie == null) return false;
+        OnMountedLouieHit(damage, fromExplosion);
+        return true;
+    }
+
     // A mount below a player is hurt only through that player.
     public static bool IsRidden(MovementController mount) =>
         mount is MountMovementController && mount.GetComponentInParent<PlayerMountCompanion>() != null;

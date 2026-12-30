@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f04696a3eb3a17448b9c53d2f0dafad7, type: 3}
+  m_Name: MiniBaloon
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Netcode.CoopSceneCatalog
+  contentHash: 28C4E460FE3FAFA1AF9A1BCF774B6BA792ED2E0169DF52121EA8CCCB03E7DFA2
+  sprites:
+  - {fileID: -2891138887690315046, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -4153106669072032382, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -5626790304026278073, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -7184068311012820590, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 3883846565180421844, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: 8755177980746845153, guid: 3876012151c75034284b5b9da7224aa9, type: 3}
+  - {fileID: -1235585582068407413, guid: 52ddbaf312c4d2e448059d64a3847dd6, type: 3}
+  - {fileID: -7181177420763885346, guid: 52ddbaf312c4d2e448059d64a3847dd6, type: 3}
+  - {fileID: -7321321298945986180, guid: 52ddbaf312c4d2e448059d64a3847dd6, type: 3}
+  - {fileID: -9210592962259699086, guid: 52ddbaf312c4d2e448059d64a3847dd6, type: 3}
+  - {fileID: 435106508, guid: 52ddbaf312c4d2e448059d64a3847dd6, type: 3}
+  - {fileID: 5028353982119780643, guid: 52ddbaf312c4d2e448059d64a3847dd6, type: 3}
+  - {fileID: 6355443354573837297, guid: 52ddbaf312c4d2e448059d64a3847dd6, type: 3}
+  tiles: []
+  materials: []
+  sounds: []
+  resourceSoundPaths: []

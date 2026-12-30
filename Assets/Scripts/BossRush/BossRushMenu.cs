@@ -331,7 +331,7 @@ public class BossRushMenu : MonoBehaviour
 
         if (leftPanel != null)
             leftPanel.BuildDifficultyList();
-        SetBossVersion(BossRushSession.HasLastCompletedRun ? BossRushSession.HardBosses : hardBosses);
+        SetBossVersion((BossRushSession.HasLastCompletedRun ? BossRushSession.HardBosses : hardBosses) && UnlockProgress.IsHardcoreUnlocked());
 
         RefreshDifficultyLocks();
 
@@ -402,8 +402,17 @@ public class BossRushMenu : MonoBehaviour
             if (input.GetDown(1, PlayerAction.MoveLeft) || input.GetDown(1, PlayerAction.MoveRight) ||
                 input.GetDown(1, PlayerAction.ActionL) || input.GetDown(1, PlayerAction.ActionR))
             {
-                SetBossVersion(!hardBosses);
-                moved = true;
+                // The hard bosses wait for whoever cleared the normal game on hard.
+                if (hardBosses || UnlockProgress.IsHardcoreUnlocked())
+                {
+                    SetBossVersion(!hardBosses);
+                    moved = true;
+                }
+                else
+                {
+                    PlayDeniedSfx();
+                    ShowNightmareLockedMessage(GameTextDatabase.BossRushMenu.HardBossesLocked);
+                }
             }
             else if (input.GetDown(1, PlayerAction.MoveUp))
             {
@@ -457,7 +466,7 @@ public class BossRushMenu : MonoBehaviour
                     PlayDeniedSfx();
 
                     if (!string.IsNullOrEmpty(GameTextDatabase.BossRushMenu.NightmareLocked))
-                        ShowNightmareLockedMessage();
+                        ShowNightmareLockedMessage(GameTextDatabase.BossRushMenu.NightmareLocked);
                     else
                         SLog("Input Confirm Denied | nightmareLockedMessage empty");
 
@@ -956,7 +965,7 @@ public class BossRushMenu : MonoBehaviour
         );
     }
 
-    void ShowNightmareLockedMessage()
+    void ShowNightmareLockedMessage(string message)
     {
         EnsureNightmareLockedText();
 
@@ -975,13 +984,13 @@ public class BossRushMenu : MonoBehaviour
         ApplyNightmareLockedTextVisualStyle();
 
         LocalizedTmpFontFallback.Apply(nightmareLockedText);
-        nightmareLockedText.text = GameTextDatabase.BossRushMenu.NightmareLocked;
+        nightmareLockedText.text = message;
         nightmareLockedText.gameObject.SetActive(true);
         nightmareLockedText.transform.SetAsLastSibling();
 
         SLog(
             $"ShowNightmareLockedMessage | " +
-            $"text='{GameTextDatabase.BossRushMenu.NightmareLocked}' " +
+            $"text='{message}' " +
             $"activeSelf={nightmareLockedText.gameObject.activeSelf} " +
             $"activeInHierarchy={nightmareLockedText.gameObject.activeInHierarchy} " +
             $"rootActive={(root != null && root.activeInHierarchy)} " +

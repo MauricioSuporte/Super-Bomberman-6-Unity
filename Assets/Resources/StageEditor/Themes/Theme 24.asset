@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 396f7964619a36c4a8876764f583fb18, type: 3}
   m_Name: Theme 24
   m_EditorClassIdentifier: Assembly-CSharp::StageTheme
-  ground: {fileID: 7661340323040427452, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
-  wall: {fileID: 3281920951334734872, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
-  block: {fileID: 3306536504255561999, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  ground: {fileID: 592671414763367007, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  wall: {fileID: -9049762813601590155, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  block: {fileID: -2435492047051812774, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
   otherWall: {fileID: 0}
-  wallFoot: {fileID: 7841151312397261590, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
-  otherWallFoot: {fileID: 7841151312397261590, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  wallFoot: {fileID: 3855819775355882745, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
+  otherWallFoot: {fileID: 3855819775355882745, guid: ac4e4e67943bc854ead6728160f59d57, type: 2}
   breakEffect: {fileID: 6630544537615422069, guid: d82a011311d47c648beabf45a690c780, type: 3}

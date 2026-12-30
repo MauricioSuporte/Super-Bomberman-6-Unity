@@ -144,7 +144,78 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
-    public void MovementKick_InsideOfTheTileOfAFreshBombNothingHappens([Values(0, 4, 7)] int pixels)
+    public void MovementKick_TurningBackNearTheEdgeOfTheTileOfAFreshBombKicksIt([Values(6, 7, 8)] int pixels, [Values(2f, 4f, 9f)] float speed)
+    {
+        foreach (bool vertical in new[] { true, false })
+        {
+            Vector2 away = (vertical ? Vector2.up : Vector2.right) * (pixels / 16f);
+            using var world = new ProbeWorld(new Vector2(3, 3) - away);
+            world.movement.speed = speed;
+            world.AddKickableBomb(new Vector2(3, 3));
+            world.bomb.GetComponent<Collider2D>().isTrigger = true;
+            world.Remember(-away * 0.5f);
+            Hold(world, vertical ? HoldUp : HoldRight, 6);
+            Assert.IsTrue(world.bomb.IsBeingKicked);
+        }
+    }
+
+    [Test]
+    public void MovementKick_AFreshBombThatCannotLeaveDoesNotHoldThePlayer([Values(6, 7, 8)] int pixels)
+    {
+        // The border of the arena is at 0, right behind the bomb.
+        using var world = new ProbeWorld(new Vector2(1 + pixels / 16f, 1));
+        world.AddKickableBomb(new Vector2(1, 1));
+        world.bomb.GetComponent<Collider2D>().isTrigger = true;
+        var path = Hold(world, HoldLeft, 30);
+        Assert.IsFalse(world.bomb.IsBeingKicked);
+        Assert.AreEqual(1f, path[^1].x, 0.001f);
+    }
+
+    [Test]
+    public void MovementKick_WalkingOnAfterPlantingNeverKicks([Values(3, 5, 6, 7, 8)] int pixels, [Values(2f, 4f, 9f)] float speed)
+    {
+        // The bomb lands on the next tile, in front of the middle of the player who walks on.
+        foreach (int held in new[] { HoldUp, HoldDown, HoldLeft, HoldRight })
+        {
+            Vector2 way = held == HoldUp ? Vector2.up : held == HoldDown ? Vector2.down : held == HoldLeft ? Vector2.left : Vector2.right;
+            Vector2 bomb = new(3, 3), start = bomb - way * (pixels / 16f);
+            using var world = new ProbeWorld(start);
+            world.movement.speed = speed;
+            world.AddKickableBomb(bomb);
+            world.bomb.GetComponent<Collider2D>().isTrigger = true;
+            var path = Hold(world, held, 14);
+            Assert.IsFalse(world.bomb.IsBeingKicked, "kicked " + way);
+            Assert.Greater(Vector2.Dot(path[^1] - start, way), 0.2f, "the player walks on");
+        }
+    }
+
+    [Test]
+    public void MovementKick_TheHelpOfACornerNeverKicksAFreshBomb([Values(-8, -7, -6, 6, 7, 8)] int pixels)
+    {
+        // Both lanes beside the pillar of (2,2): planted in the middle, walked to the side, then only up is held.
+        foreach (int lane in new[] { 1, 3 })
+        {
+            using var world = new ProbeWorld(new Vector2(lane + pixels / 16f, 1));
+            world.AddKickableBomb(new Vector2(lane, 1));
+            world.bomb.GetComponent<Collider2D>().isTrigger = true;
+            world.Remember(Vector2.zero);
+            Hold(world, HoldUp, 30);
+            Assert.IsFalse(world.bomb.IsBeingKicked);
+        }
+    }
+
+    [Test]
+    public void MovementKick_WalkingAwayFromAFreshBombLeavesIt([Values(0, 4, 6, 8)] int pixels)
+    {
+        using var world = new ProbeWorld(new Vector2(3 + pixels / 16f, 1));
+        world.AddKickableBomb(new Vector2(3, 1));
+        world.bomb.GetComponent<Collider2D>().isTrigger = true;
+        Hold(world, HoldRight, 12);
+        Assert.IsFalse(world.bomb.IsBeingKicked);
+    }
+
+    [Test]
+    public void MovementKick_InsideOfTheTileOfAFreshBombNothingHappens([Values(0, 2, 5)] int pixels)
     {
         using var world = new ProbeWorld(new Vector2(3 - pixels / 16f, 1));
         world.AddKickableBomb(new Vector2(3, 1));
@@ -156,6 +227,16 @@ public sealed partial class OnlineRoomEditModeTests
     sealed partial class ProbeWorld
     {
         public Bomb bomb;
+
+        // Where the player stood over the bomb when it was planted.
+        public void Remember(Vector2 away)
+        {
+            var place = body.position;
+            body.position = bomb.GetLogicalPosition() + away;
+            typeof(MovementController).GetMethod("FollowFreshBombs", ProbeFlags).Invoke(movement, new object[] { body.position });
+            body.position = place;
+            typeof(MovementController).GetMethod("FollowFreshBombs", ProbeFlags).Invoke(movement, new object[] { place });
+        }
 
         public void AddKickableBomb(Vector2 cell)
         {

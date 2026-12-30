@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 public static class AchievementCatalog
@@ -63,6 +64,15 @@ public static class AchievementCatalog
                 profile => profile.bossRushUnlocked,
                 UnlockToastCatalog.LoadBossRushIcon, UnlockProgress.AnnounceBossRush, () => Small("BossRush")
             ),
+            // The same feat that opens the Hardcore difficulty.
+            new(
+                "BossRushHard",
+                text.AchievementBossRushHard,
+                text.HintClearNormalHard,
+                text.RewardBossRushHard,
+                profile => profile.hardcoreUnlocked,
+                UnlockToastCatalog.LoadHardBossesIcon, UnlockToastPresenter.ShowHardBossesUnlocked, () => Small("BossRushHard")
+            ),
             new(
                 "BossRushNightmare",
                 text.AchievementBossRushNightmare,
@@ -79,12 +89,7 @@ public static class AchievementCatalog
                 profile => profile.hardcoreUnlocked,
                 UnlockToastCatalog.LoadHardcoreIcon, UnlockProgress.AnnounceHardcore, () => Small("Hardcore")
             ),
-            BattleStage(11, text.HintWinBattleStage10, profile => profile.battleModeStage11Unlocked),
-            BattleStage(12, text.HintWinBattleStages7And9, profile => profile.battleModeStage12Unlocked),
-            BattleStage(13, text.HintWinAnyBattleStage, profile => profile.battleModeStage13Unlocked),
-            BattleStage(14, text.HintWin7BattleStages, profile => profile.battleModeStage14Unlocked),
-            BattleStage(15, text.HintWinAllOtherBattleStages, profile => profile.battleModeStage15Unlocked),
-        };
+        }.Concat(Enumerable.Range(BattleStageUnlocks.First, BattleStageUnlocks.Last - BattleStageUnlocks.First + 1).Select(BattleStage)).ToArray();
     }
 
     private static AchievementInfo Character(string name)
@@ -98,16 +103,16 @@ public static class AchievementCatalog
     // Drawn by Tools/Achievements/make_icons.py.
     private static Sprite Small(string name) => Resources.Load<Sprite>("UI/Unlocks/Small/" + name);
 
-    private static AchievementInfo BattleStage(int stageIndex, string hint, Func<PersonalAchievementData, bool> isUnlocked)
+    private static AchievementInfo BattleStage(int stageIndex)
     {
         UnlockText text = GameTextDatabase.Unlocks;
 
         return new AchievementInfo(
             "BattleModeStage" + stageIndex,
             string.Format(text.AchievementBattleStage, stageIndex),
-            hint,
+            BattleStageUnlocks.Hint(stageIndex),
             string.Format(text.RewardBattleStage, stageIndex),
-            isUnlocked,
+            profile => BattleStageUnlocks.IsOpen(profile, stageIndex),
             () => UnlockToastCatalog.LoadBattleModeStageIcon(stageIndex), () => UnlockProgress.AnnounceStage(stageIndex), () => Small("Stage" + stageIndex)
         );
     }

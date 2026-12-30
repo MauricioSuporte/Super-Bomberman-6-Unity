@@ -98,12 +98,12 @@ public sealed class BattleModeComDifficultySettings
         }
     }
 
-    // The first rival of a run: it presses the attack like the better ones,
-    // but it still notices a bomb as late as an easy one, so it remains fair to hit.
-    public void MakeDuelist()
+    // The first rivals of a run: they press the attack like the better ones,
+    // but they still notice a bomb as late as an easy one, so they remain fair to hit.
+    public void MakeDuelist(float pause = 0.2f)
     {
         hunts = true;
-        decisionInterval = 0.2f;
+        decisionInterval = pause;
         searchDepth = 10;
         hesitationChance = 0.01f;
         postPlantActionChance = 1f;

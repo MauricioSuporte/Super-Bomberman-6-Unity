@@ -4477,6 +4477,71 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.IsTrue(second.battleModeStage13Unlocked);
     }
 
+    [TestCase(14, "2-1")]
+    [TestCase(15, "2-5")]
+    [TestCase(18, "2-2")]
+    [TestCase(19, "3-2")]
+    [TestCase(20, "3-3")]
+    [TestCase(21, "3-4")]
+    [TestCase(22, "3-5")]
+    [TestCase(23, "3-6")]
+    public void ACampaignStageOpensItsArenaOnAnyDifficulty(int arena, string stage)
+    {
+        foreach (Assets.Scripts.SaveSystem.NormalGameDifficulty difficulty in System.Enum.GetValues(typeof(Assets.Scripts.SaveSystem.NormalGameDifficulty)))
+        {
+            var profile = new SaveData();
+            for (int other = BattleStageUnlocks.First; other <= BattleStageUnlocks.Last; other++) Assert.IsFalse(BattleStageUnlocks.IsOpen(profile, other));
+            new PersonalAchievementEvent { action = AchievementAction.CampaignStageClear, stage = "Stage_" + stage, difficulty = (int)difficulty }.ApplyTo(profile);
+            for (int other = BattleStageUnlocks.First; other <= BattleStageUnlocks.Last; other++)
+                Assert.AreEqual(other == arena, BattleStageUnlocks.IsOpen(profile, other), $"{difficulty}, arena {other}");
+        }
+        StringAssert.Contains(stage, BattleStageUnlocks.Hint(arena));
+    }
+
+    [Test]
+    public void DifferentArenasWonOpenTheNextOnes()
+    {
+        var profile = new SaveData();
+        void Win(int stage) => new PersonalAchievementEvent { action = AchievementAction.BattleMatchWin, stageIndex = stage }.ApplyTo(profile);
+        int[] Open() => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(new[] { 13, 16, 17, 24 }, stage => BattleStageUnlocks.IsOpen(profile, stage)));
+        Win(1); Win(1); Win(1);
+        CollectionAssert.AreEqual(new[] { 13 }, Open());
+        Win(2);
+        CollectionAssert.AreEqual(new[] { 13, 16 }, Open());
+        Win(3);
+        CollectionAssert.AreEqual(new[] { 13, 16, 17 }, Open());
+        Win(4); Win(4);
+        CollectionAssert.AreEqual(new[] { 13, 16, 17 }, Open());
+        Win(5);
+        CollectionAssert.AreEqual(new[] { 13, 16, 17, 24 }, Open());
+    }
+
+    [Test]
+    public void AnOldSaveKeepsWhatItEarnedAndReceivesWhatItAlreadyReached()
+    {
+        var save = new SaveData { battleModeManStageWins = new bool[23], battleModeStage14Unlocked = true };
+        save.battleModeManStageWins[19] = true;
+        save.slots[0].clearedStages.Add("Stage_2-5");
+        save.slots[0].hardClearedStages.Add("Stage_3-6");
+        typeof(SaveSystem).GetMethod("NormalizeData", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { save });
+        foreach (var (stage, open) in new[] { (13, true), (14, true), (15, true), (16, false), (19, false), (20, true), (21, false), (23, true), (24, false) })
+            Assert.AreEqual(open, BattleStageUnlocks.IsOpen(save, stage), $"arena {stage}");
+    }
+
+    [Test]
+    public void TheThreeBossRushFeatsAreSeparate()
+    {
+        bool Has(SaveData profile, string id) => System.Array.Find(AchievementCatalog.All, item => item.Id == id).IsUnlocked(profile);
+        var profile = new SaveData();
+        new PersonalAchievementEvent { action = AchievementAction.CampaignStageClear, stage = "Stage_3-8", difficulty = (int)Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal }.ApplyTo(profile);
+        Assert.IsTrue(Has(profile, "BossRush") && !Has(profile, "BossRushHard") && !Has(profile, "BossRushNightmare"));
+        new PersonalAchievementEvent { action = AchievementAction.CampaignStageClear, stage = "Stage_3-8", difficulty = (int)Assets.Scripts.SaveSystem.NormalGameDifficulty.Hard }.ApplyTo(profile);
+        Assert.IsTrue(Has(profile, "BossRushHard") && !Has(profile, "BossRushNightmare"));
+        new PersonalAchievementEvent { action = AchievementAction.BossRushClear, difficulty = (int)BossRushDifficulty.HARD }.ApplyTo(profile);
+        Assert.IsTrue(Has(profile, "BossRushNightmare"));
+        foreach (var item in AchievementCatalog.All) Assert.IsTrue(item.LoadIcon() && item.LoadSmallIcon(), item.Id);
+    }
+
     [Test]
     public void ReplayingFinalStageOnHardNotifiesOnlyParticipantsWithNewUnlocks()
     {
@@ -4977,7 +5042,7 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.AreEqual(4, BattleArenaLayout.Current("BattleMode_2"));
         Assert.AreEqual(0, BattleArenaLayout.Current("BattleMode_1"));
         Assert.IsFalse(BattleArenaLayout.StartsWithItems(2, 4));
-        foreach (int stage in new[] { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 })
+        foreach (int stage in new[] { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 })
         for (int variant = 0; variant < BattleArenaLayout.Count; variant++)
         {
             // The host can choose a bonus stage even when the receiving profile has it locked.
@@ -4986,6 +5051,7 @@ public sealed partial class OnlineRoomEditModeTests
             bool unlocked13 = SaveSystem.Data.battleModeStage13Unlocked;
             bool unlocked14 = SaveSystem.Data.battleModeStage14Unlocked;
             bool unlocked15 = SaveSystem.Data.battleModeStage15Unlocked;
+            int open = SaveSystem.Data.battleModeStagesOpen;
             try
             {
                 SaveSystem.Data.battleModeStage11Unlocked = true;
@@ -4993,6 +5059,7 @@ public sealed partial class OnlineRoomEditModeTests
                 SaveSystem.Data.battleModeStage13Unlocked = true;
                 SaveSystem.Data.battleModeStage14Unlocked = true;
                 SaveSystem.Data.battleModeStage15Unlocked = true;
+                SaveSystem.Data.battleModeStagesOpen = -1;
                 SaveSystem.SetBattleModeStageIndex(stage, variant);
             }
             finally
@@ -5002,6 +5069,7 @@ public sealed partial class OnlineRoomEditModeTests
                 SaveSystem.Data.battleModeStage13Unlocked = unlocked13;
                 SaveSystem.Data.battleModeStage14Unlocked = unlocked14;
                 SaveSystem.Data.battleModeStage15Unlocked = unlocked15;
+                SaveSystem.Data.battleModeStagesOpen = open;
             }
             SaveSystem.BeginOnlineArenaRound();
             int arenaSeed = SaveSystem.BattleConfigurationData.battleLayoutSeed;

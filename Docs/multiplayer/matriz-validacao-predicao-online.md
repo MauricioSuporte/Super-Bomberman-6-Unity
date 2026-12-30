@@ -946,3 +946,16 @@ Checagem online: `Tools/RoomDirectory/smoke_cherry.py` (servidor, dois clientes,
 | Servidor e dois clientes | Checagem escrita, sem execução | Pendente |
 | Três ou quatro clientes, R36H, Android em aparelho e WAN | Sem execução | Pendente |
 | Bomba Cereja no Roguelike (níveis e fusões), no Modo Infinito, soma nos cartões e prêmio longe do jogador | Compilação e conferência dos desenhos; `RoguePlayCheck` modo `sums` escrito, sem execução | Pendente offline e online |
+
+## Protocolo 103 (29/12/2026)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Modo infinito, 10 rodadas, e fumaça dos inimigos | Servidor e dois clientes, loopback | Atendido |
+| Roguelike, 7 salas, terremoto, caveira, bomba do elite e coleção na pausa | Servidor e dois clientes, loopback | Atendido em loopback |
+| Chute mais perto do centro da bomba | EditMode; sem execução com peers | Pendente online |
+| Pierce fundida; Yellow Louie com R, Rubber e Power | EditMode e revisão; sem execução com peers | Pendente online |
+| Arena 24, cinco variantes, e arena 22 (0, 1 e 2) | Servidor, dois clientes e dois COMs: mesmo mapa e mesmos inimigos | Atendido em loopback |
+| Desbloqueio das fases 14 a 24 | EditMode, com save antigo | Pendente em sala real |
+| Linha de bombas junta, atordoar 0,25 s e parada antes do disparo | `RoguePlayCheck` offline | Pendente online |
+| Três ou quatro clientes, WAN, Android, PortMaster, Linux e macOS | Sem execução | Pendente |

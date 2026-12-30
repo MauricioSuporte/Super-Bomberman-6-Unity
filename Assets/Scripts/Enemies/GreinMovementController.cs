@@ -116,6 +116,10 @@ public sealed class GreinMovementController : JunctionTurningEnemyMovementContro
             activeSprite.RefreshFrame();
         }
 
+        yield return WaitGameplaySeconds(AimSeconds);
+        if (isDead)
+            yield break;
+
         var targets = GetFireTargets();
         float maxDelay = 0f;
         for (int i = 0; i < targets.Count; i++)

@@ -141,8 +141,7 @@ public static class UnlockProgress
         foreach (string name in characterRewards)
             if (!profile.unlockedCharacters.Contains(name)) profile.unlockedCharacters.Add(name);
         profile.bossRushUnlocked = profile.nightmareUnlocked = profile.hardcoreUnlocked = true;
-        profile.battleModeStage11Unlocked = profile.battleModeStage12Unlocked = profile.battleModeStage13Unlocked =
-            profile.battleModeStage14Unlocked = profile.battleModeStage15Unlocked = true;
+        for (int stage = BattleStageUnlocks.First; stage <= BattleStageUnlocks.Last; stage++) BattleStageUnlocks.Open(profile, stage);
     }
 
     public static bool UnlockCharacter(string name)
@@ -191,7 +190,11 @@ public static class UnlockProgress
         SaveSystem.Save();
 
         SLog("UnlockHardcore persisted | invoking event now");
-        if (!Assets.Scripts.Netcode.NetSync.IsOnline) OnHardcoreUnlocked?.Invoke();
+        if (!Assets.Scripts.Netcode.NetSync.IsOnline)
+        {
+            OnHardcoreUnlocked?.Invoke();
+            UnlockToastPresenter.ShowHardBossesUnlocked();
+        }
         SLog("UnlockHardcore event invocation finished");
 
 
@@ -205,7 +208,7 @@ public static class UnlockProgress
 
     public static bool UnlockBattleModeStage(int stageIndex)
     {
-        int normalized = Mathf.Clamp(stageIndex, 11, 15);
+        int normalized = Mathf.Clamp(stageIndex, BattleStageUnlocks.First, BattleStageUnlocks.Last);
         SLog($"UnlockBattleModeStage requested | stage={normalized} | alreadyUnlocked={IsBattleModeStageUnlockedFlag(normalized)} | listeners={(OnBattleModeStageUnlocked == null ? 0 : OnBattleModeStageUnlocked.GetInvocationList().Length)}");
 
         if (IsBattleModeStageUnlockedFlag(normalized))
@@ -225,24 +228,6 @@ public static class UnlockProgress
 
 
         return true;
-    }
-
-    public static void EvaluateBattleModeStageUnlocks()
-    {
-        if (SaveSystem.HasBattleModeManStageWin(10))
-            UnlockBattleModeStage(11);
-
-        if (SaveSystem.HasBattleModeManStageWin(7) && SaveSystem.HasBattleModeManStageWin(9))
-            UnlockBattleModeStage(12);
-
-        if (SaveSystem.GetBattleModeManStageWinCount() >= 1)
-            UnlockBattleModeStage(13);
-
-        if (SaveSystem.GetBattleModeManStageWinCount() >= 7)
-            UnlockBattleModeStage(14);
-
-        if (SaveSystem.GetBattleModeManStageWinCount(14) >= 14)
-            UnlockBattleModeStage(15);
     }
 
     public static BomberSkin GetFallbackUnlockedSkin(BomberSkin preferredFallback = BomberSkin.Palette1)
@@ -269,40 +254,8 @@ public static class UnlockProgress
         return System.IO.File.Exists(SaveFilePath);
     }
 
-    private static bool IsBattleModeStageUnlockedFlag(int stageIndex)
-    {
-        return stageIndex switch
-        {
-            11 => SaveSystem.Data.battleModeStage11Unlocked,
-            12 => SaveSystem.Data.battleModeStage12Unlocked,
-            13 => SaveSystem.Data.battleModeStage13Unlocked,
-            14 => SaveSystem.Data.battleModeStage14Unlocked,
-            15 => SaveSystem.Data.battleModeStage15Unlocked,
-            _ => true
-        };
-    }
-
-    private static void SetBattleModeStageUnlockedFlag(int stageIndex)
-    {
-        switch (stageIndex)
-        {
-            case 11:
-                SaveSystem.Data.battleModeStage11Unlocked = true;
-                break;
-            case 12:
-                SaveSystem.Data.battleModeStage12Unlocked = true;
-                break;
-            case 13:
-                SaveSystem.Data.battleModeStage13Unlocked = true;
-                break;
-            case 14:
-                SaveSystem.Data.battleModeStage14Unlocked = true;
-                break;
-            case 15:
-                SaveSystem.Data.battleModeStage15Unlocked = true;
-                break;
-        }
-    }
+    private static bool IsBattleModeStageUnlockedFlag(int stageIndex) => BattleStageUnlocks.IsOpen(SaveSystem.Data, stageIndex);
+    private static void SetBattleModeStageUnlockedFlag(int stageIndex) => BattleStageUnlocks.Open(SaveSystem.Data, stageIndex);
 
     private static void SLog(string message)
     {

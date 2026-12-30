@@ -55,7 +55,7 @@ public static class UnlockToastCatalog
 
     public static ToastInfo GetBattleModeStage(int stageIndex)
     {
-        int normalized = Mathf.Clamp(stageIndex, 11, 15);
+        int normalized = Mathf.Clamp(stageIndex, BattleStageUnlocks.First, BattleStageUnlocks.Last);
         return new ToastInfo(
             GameTextDatabase.Unlocks.ToastBattleStageTitle,
             string.Format(GameTextDatabase.Unlocks.ToastBattleStageSubtitle, normalized),
@@ -118,6 +118,11 @@ public static class UnlockToastCatalog
 
         return sprite;
     }
+
+    public static ToastInfo GetHardBosses() => new(GameTextDatabase.Unlocks.ToastBossRushHardTitle,
+        GameTextDatabase.Unlocks.ToastBossRushHardSubtitle, "UI/Unlocks/Icons/BossRushHard");
+
+    public static Sprite LoadHardBossesIcon() => Resources.Load<Sprite>(GetHardBosses().IconResourcePath);
 
     public static Sprite LoadHardcoreIcon()
     {
