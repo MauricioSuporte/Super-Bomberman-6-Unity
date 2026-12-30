@@ -140,7 +140,18 @@ public static class RogueCombat
     {
         var tally = RogueRun.State.tally;
         return build.damage * RogueContent.Balance.damageStep + stats[RogueStat.damage] + stats[RogueStat.wealth] * Mathf.Min(MostCoins, build.Coins)
-            + stats[RogueStat.trophy] * (tally.elites + tally.bosses) + stats[RogueStat.harvest] * (tally.kills / KillsPerHarvest) + stats[RogueStat.poise] * tally.flawless;
+            + stats[RogueStat.trophy] * (tally.elites + tally.bosses) + stats[RogueStat.harvest] * (tally.kills / KillsPerHarvest) + stats[RogueStat.poise] * tally.flawless
+            + (stats.Has(RogueStat.swift) ? stats[RogueStat.swift] * RogueDirector.SpeedUps(build.id) : 0f);
+    }
+
+    // The bombs of a line from the closest one to the farthest one. Equal distances keep the order in which they were laid.
+    public static List<int> ChainOrder(List<Vector2> bombs, Vector2 player)
+    {
+        var order = new List<int>();
+        for (int i = 0; i < bombs.Count; i++) order.Add(i);
+        int Steps(int bomb) => Mathf.RoundToInt((bombs[bomb] - player).sqrMagnitude * 100f);
+        order.Sort((one, two) => Steps(one) != Steps(two) ? Steps(one).CompareTo(Steps(two)) : one.CompareTo(two));
+        return order;
     }
 
     public static float Points(RoguePlayer build, RogueStats stats, RogueBlast blast, RogueFoeBody foe)

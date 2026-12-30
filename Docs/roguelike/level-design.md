@@ -34,7 +34,7 @@ A causa era tratar a sala como masmorra. Bomberman é uma **grade de pilares**: 
 e é isso que deixa plantar e fugir em qualquer lugar. As arenas do modo batalha nunca abandonam essa grade. Aqui também não.
 
 1. **Comece pela grade intacta**: 30 pilares, nas casas de coluna e linha ímpares (a partir de 0). No máximo 4 podem faltar.
-2. **Um motivo simétrico por sala**: anel de pólvora, laço de esteira, quatro copas, ímãs. O mecanismo segue as ruas da grade ou troca um pilar.
+2. **Um motivo simétrico por sala**: anel de pólvora, laço de esteira, quatro copas, ímãs. Um ímã fica na rua, nunca no lugar de um pilar, com duas casas `+` à frente, como na arena 14, e nunca de frente para outro: a bomba ficaria indo e voltando. O mecanismo segue as ruas da grade ou troca um pilar.
 3. **Paredes extras só juntam pilares vizinhos**: muros curtos em L, S ou T. Nunca um trecho de mais de 3 casas com parede dos dois lados.
 4. **Chefe luta em arena**, não em praça: ao menos 26 pilares. Os dois lados são bombers e os dois precisam de cobertura.
 5. **Blocos não são desenhados.** O jogo espalha 35% das casas livres, metade da arena padrão do modo batalha, em pares espelhados. Dão uso à Pierce e não escondem itens. Início, inimigos, prêmio e portas ficam livres, e sempre sobra um caminho aberto até eles.

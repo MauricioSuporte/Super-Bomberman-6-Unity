@@ -155,6 +155,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
     public bool IsCherryBomb { get; set; }
     public bool IsRevengeBomb { get; set; }
     public RogueBombs.Charge Rogue { get; set; } // Its powers and levels in the roguelike mode.
+    public bool LineCounted { get; set; } // Its place in the chain of the line is settled.
     public List<Bomb> Line { get; private set; } // The bombs of the same cast. All of them go off with the first one.
     public bool IsExtra { get; set; }            // Never came out of the stock of its owner.
     public int ExplosionRadiusOverride { get; set; }
@@ -576,8 +577,8 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             if (mc.CompareTag("Player") && IsPlayerProtectedFromAirborneBombImpact(mc))
                 continue;
 
-            // In a run every bounce hurts. A rival that also stood still would lose its life to one bomb.
-            if (IsRubberBomb && RogueRun.Active && AdventureSession.IsBoss(mc.PlayerId))
+            // In a run every bounce hurts. A rival gets a moment on its feet after each stun, or one bomb would hold it until the end.
+            if (IsRubberBomb && RogueRun.Active && AdventureSession.IsBoss(mc.PlayerId) && mc.TryGetComponent<RogueFoeBody>(out var rival) && !rival.Staggers())
                 continue;
 
             stunned ??= new HashSet<StunReceiver>();

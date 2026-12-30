@@ -1960,6 +1960,7 @@ public partial class BombController : MonoBehaviour
         {
             bombComp.Rogue.blast.origin = snapped;
             bombComp.Rogue.blast.moved = bombComp.WasMovedByKickOrPunch;
+            CountLine(bombComp);
         }
 
         TryApplyGroundExplosionModifiers(snapped, ref effectiveRadius, ref pierce);
@@ -2059,6 +2060,24 @@ public partial class BombController : MonoBehaviour
             Destroy(bomb, destroyDelay);
         if (bombComp == null || !bombComp.IsExtra) bombsRemaining = Mathf.Min(bombsRemaining + 1, bombAmout);
         ExplodeLineOf(bombComp);
+    }
+
+    // Bombs of one line go off in the same moment, so no fire runs from one to the next. In a run they still count as a chain:
+    // from the bomb closest to the player to the farthest one, after whatever set off the line.
+    void CountLine(Bomb first)
+    {
+        if (first.LineCounted || first.Line is not { Count: > 1 } line) return;
+        var together = line.FindAll(bomb => bomb && bomb.Rogue != null && (bomb == first || bomb.GoesOffWithLine));
+        if (together.Count < 2) return;
+        int before = 0;
+        foreach (var bomb in together)
+        {
+            bomb.LineCounted = true;
+            before = Mathf.Max(before, bomb.Rogue.blast.chain);
+        }
+        var order = RogueCombat.ChainOrder(together.ConvertAll(bomb => bomb.GetLogicalPosition()), transform.position);
+        for (int i = 0; i < order.Count; i++) together[order[i]].Rogue.blast.chain = before + i;
+        RogueRun.State.tally.chain = Mathf.Max(RogueRun.State.tally.chain, before + order.Count);
     }
 
     // Line Bomb and Purple Louie: the whole line in the same moment, also when somebody presses the button of a control bomb.
@@ -2303,7 +2322,7 @@ public partial class BombController : MonoBehaviour
                         position,
                         $"origin:{FormatBombChainTile(origin)} dir:{direction} sourceOwner:P{playerId}");
 
-                    if (sourceBomb != null && sourceBomb.Rogue != null && otherBombGo.TryGetComponent<Bomb>(out var linked) && linked.Rogue != null && !linked.HasExploded)
+                    if (sourceBomb != null && sourceBomb.Rogue != null && otherBombGo.TryGetComponent<Bomb>(out var linked) && linked.Rogue != null && !linked.HasExploded && !linked.LineCounted)
                     {
                         linked.Rogue.blast.chain = Mathf.Max(linked.Rogue.blast.chain, sourceBomb.Rogue.blast.chain + 1);
                         RogueRun.State.tally.chain = Mathf.Max(RogueRun.State.tally.chain, linked.Rogue.blast.chain + 1);

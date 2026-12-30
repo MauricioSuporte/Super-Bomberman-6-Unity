@@ -315,6 +315,74 @@ public sealed partial class OnlineRoomEditModeTests
         finally { Object.DestroyImmediate(actor); NetSync.Mode = oldMode; Random.state = random; }
     }
 
+    [Test]
+    public void SnowManAnswersHalfOfTheBlastsAndKeepsItsAnswer()
+    {
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var type = typeof(SnowManMovementController);
+        var random = Random.state;
+        var actor = new GameObject("SnowMan"); actor.SetActive(false);
+        try
+        {
+            Random.InitState(5);
+            actor.AddComponent<Rigidbody2D>(); actor.AddComponent<BoxCollider2D>();
+            var enemy = actor.AddComponent<SnowManMovementController>();
+            var ask = type.GetMethod("Reacts", flags);
+            int jumps = 0;
+            for (int blast = 0; blast < 1000; blast++)
+            {
+                type.GetField("threatUntil", flags).SetValue(enemy, -1f);
+                bool answer = (bool)ask.Invoke(enemy, null);
+                for (int again = 0; again < 5; again++) Assert.AreEqual(answer, ask.Invoke(enemy, null));
+                if (answer) jumps++;
+            }
+            Assert.That(jumps, Is.InRange(440, 560));
+        }
+        finally { Object.DestroyImmediate(actor); Random.state = random; }
+    }
+
+    [Test]
+    public void Yeti93ChasesFromThreeTilesAndRunsHalfAsFastAgain()
+    {
+        var enemy = new UnityEditor.SerializedObject(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Yeti93.prefab").GetComponent<Yeti93MovementController>());
+        Assert.AreEqual(3f, enemy.FindProperty("visionDistance").floatValue);
+        Assert.AreEqual(1.5f, enemy.FindProperty("pursuitSpeedMultiplier").floatValue);
+    }
+
+    [TestCase(true, true, true)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    public void KorobokkuruIsHurtByAFlameWhereItLands(bool lands, bool flame, bool hurt)
+    {
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var type = typeof(KorobokkuruMovementController);
+        var oldMode = NetSync.Mode;
+        Vector2 landing = new(503f, 500f);
+        var actor = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Korobokkuru.prefab"), landing + Vector2.left * 2f, Quaternion.identity);
+        var fire = new GameObject("Flame") { layer = LayerMask.NameToLayer("Explosion") };
+        try
+        {
+            NetSync.Mode = NetSync.NetMode.Offline;
+            var enemy = actor.GetComponent<KorobokkuruMovementController>();
+            var health = actor.GetComponent<CharacterHealth>();
+            health.life = 3;
+            type.GetMethod("CacheVisuals", flags).Invoke(enemy, null);
+            type.GetField("korobokkuruHealth", flags).SetValue(enemy, health);
+            typeof(EnemyMovementController).GetField("rb", flags).SetValue(enemy, actor.GetComponent<Rigidbody2D>());
+            fire.transform.position = landing;
+            fire.AddComponent<BoxCollider2D>().isTrigger = true;
+            fire.SetActive(flame);
+            type.GetMethod("BeginJump", flags).Invoke(enemy, new object[] { landing });
+            float seconds = (float)type.GetField("jumpSeconds", flags).GetValue(enemy);
+            type.GetField("stateTimer", flags).SetValue(enemy, lands ? seconds : seconds * 0.5f);
+            Physics2D.SyncTransforms();
+            type.GetMethod("UpdateJump", flags).Invoke(enemy, null);
+            Assert.AreEqual(lands ? "JumpIdle" : "Jumping", type.GetField("state", flags).GetValue(enemy).ToString());
+            Assert.AreEqual(hurt ? 2 : 3, health.life);
+        }
+        finally { Object.DestroyImmediate(actor); Object.DestroyImmediate(fire); NetSync.Mode = oldMode; }
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void ApprovedEnemyBodyAndShadowShareTimelineFreezePresentedPoseAndCutWraps(bool projectile)

@@ -490,7 +490,11 @@ public static partial class StageEditorAssetBuilder
         var theme = ScriptableObject.CreateInstance<StageTheme>();
         theme.ground = Clone(ground, null);
         // This pillar shares its outer pixels with the floor on purpose.
+        // The blue around the furnace of stage 13 is its old floor, a bit out of place. The furnace itself has no blue.
+        var marked = soil;
+        if (id == "13") soil = pixel => pixel.b > pixel.r + 80;
         theme.wall = wall ? Clone(wall, id == "5" ? null : grounds) : null;
+        soil = marked;
         theme.block = block ? Clone(block, grounds) : null;
         if (id == "22")
         {

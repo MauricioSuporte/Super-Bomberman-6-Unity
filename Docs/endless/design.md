@@ -36,13 +36,13 @@ O salão, as quatro músicas das rodadas e a do rival são próprias (`Tools/Rog
 
 | O quê | Como cresce |
 | --- | --- |
-| Orçamento de inimigos | 4 + 1,1 por rodada, mais 45% por amigo |
-| Quantidade | 4 + 1 a cada 3 rodadas, mais 1 por amigo, até 12 |
+| Orçamento de inimigos | 4 + 0,55 por rodada, mais 45% por amigo |
+| Quantidade | 4 + 1 a cada 6 rodadas, mais 1 por amigo, até 12 |
 | Tipos | 3 por rodada; os caros e os de outros mundos entram aos poucos |
-| Velocidade | +4% por rodada, até +75% |
-| Comportamento (`EnemyTemper`) | rodada 9: viram em toda bifurcação; rodada 17: perseguem quem está a até 4 casas |
-| Vida | +1 a cada 20 rodadas, até +3 |
-| Rival | níveis Easy, Normal e Hard, com mais vida a cada vez |
+| Velocidade | +2% por rodada, até +75% |
+| Comportamento (`EnemyTemper`) | rodada 17: viram em toda bifurcação; rodada 33: perseguem quem está a até 4 casas |
+| Vida | +1 a cada 40 rodadas, até +3 |
+| Rival | níveis Easy (rodadas 10 e 20), Normal (30 e 40) e Hard (50 em diante), com 3 vidas e mais uma a cada dois rivais |
 
 Os desenhos vêm de `rooms.txt`, do Roguelike, com `RogueRooms.Raise`. A semente define tudo.
 

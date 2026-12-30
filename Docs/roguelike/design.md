@@ -39,7 +39,7 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 - Perigo marcado no chão sempre mostra o que vai cair e tem som: foguete para o fogo e gelo para o frio. O aviso dura 1,2 s ou mais; a chuva de foguetes do chefe avisa 3 s antes, como o vulcão. A bomba da trilha dos elites é igual a uma bomba do jogo: mesmo pavio, animação, fogo e som, e outra explosão a detona.
 - Portas abrem a 4 casas ou mais de quem está em pé (3 se faltar lugar), nunca sob a copa de um arbusto, sobre um item, outro prêmio ou a estrela. O lugar do desenho vale quando cumpre isso (`RogueDirector.PlaceDoors`).
 - Começo de cada luta: 2,5 s de imunidade para todos. Depois de um golpe (também no escudo e na montaria): 140 quadros, 2,33 s (`CharacterHealth.PlayerHitSeconds`, igual em todos os modos). No fim da partida (e do Endless), inimigos e mecanismos param (`QuickRooms.Rest`).
-- Bomba de Borracha: quica como nos outros modos em todos os níveis. O que cresce é o dano de cada quicada em quem está embaixo: 50%, 75% e 100% de uma explosão (`RogueBombs.RubberShare`). O mesmo inimigo só conta de novo após 0,4 s, e o chefe após 1,2 s; a quicada não o deixa parado, e ele sai do caminho da bomba. Fundida, deixa uma bomba nova a cada quicada, também na que vem de um chute.
+- Bomba de Borracha: quica como nos outros modos em todos os níveis. O que cresce é o dano de cada quicada em quem está embaixo: 50%, 75% e 100% de uma explosão (`RogueBombs.RubberShare`). O mesmo inimigo só conta de novo após 0,4 s, e o chefe após 1,2 s; no mesmo intervalo a quicada também o atordoa por 0,5 s e tira um item dele (`RogueFoeBody.Staggers`). Fundida, deixa uma bomba nova a cada quicada, também na que vem de um chute.
 - Quem está em cima de uma bomba parada não leva dano de um inimigo comum da casa ao lado (`MovementController.Shelters`), nos dois modos e no online.
 - Começo de cada sala: a seta do Battle Mode pula sobre o jogador desta tela enquanto dura a imunidade inicial (`SafeSeconds`: 2,5 s, e 3 s no Endless), também para quem joga sozinho (online só o próprio; no mesmo sofá, todos) (`QuickMarker`). Vale também no Endless.
 - Molas: só o trampolim da fase 2-3 (`J`), que pula para o lado segurado: 4 casas na horizontal, 5 na vertical. A mola de destino aleatório (`s`) não entra em sala do Roguelike.
@@ -47,6 +47,8 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 - Dicas: a imagem fala primeiro. Só artefato, maldição, bomba especial e habilidade abrem cartão; portas, itens básicos e moedas não. Na loja tudo abre cartão, porque quem paga quer saber o que leva; a pólvora diz o dano de agora e o novo. A explicação completa fica na pausa, onde o dano da explosão aparece sobre o ícone da pólvora.
 - Barra de cima: no lugar do tipo da bomba aparece o ícone da pólvora com o dano de uma explosão (`RogueCombat.Power`), o mesmo número da pausa.
 - Trocar portas: o desenho no chão são duas setas em círculo, no sentido horário (`RogueArt.Mark.Renew`), e a troca tem som próprio (`Reroll`), ouvido por todos.
+- Os prêmios de uma sala são colocados juntos (`RogueDirector.PrizeCells`): cada jogador alcança todos sem pisar em outro, e nenhum fecha a saída de onde alguém está. Quem está cercado por blocos encontra todos do lado de fora, nunca um dentro e outro fora.
+- Bombas em linha (Line Bomb e Purple Louie) explodem juntas, mas contam como cadeia para artefatos, maldições e desbloqueios: a mais próxima do jogador na hora da explosão é a primeira, a mais distante é a última e leva o maior bônus (`BombController.CountLine`). Se outra bomba acendeu a linha, a conta continua dela.
 - As setas têm lugar próprio em `RogueState.reroll`, escolhido por quem decide a partida (`RogueDirector.PlaceStar`): a 5 casas ou mais de todos os jogadores, longe do caminho até portas e prêmios quando a sala permite. Só perto de tudo fechado a distância cai. Trocar as portas não muda o lugar das setas.
 - Versões de HML e Editor: L+R fora da arena libera tudo o que se conquista, em todos os modos (`DebugMenu.OpenAll`), e avisa na tela. Os contadores e recordes ficam como estão. Dentro da arena L+R segue abrindo o menu de itens.
 - Prêmios: nenhum fica encostado em outro nem no caminho do outro (`RogueDirector.OpenCell` com `apart`), porque encostar já é escolher.
@@ -64,7 +66,7 @@ Slay the Spire (escolhas com custo, elites opcionais em poder).
 | Power | alcance 5 | 10 | 15 |
 | Pierce | atravessa 1 bloco | 2 | 3 (dano não cai ao atravessar inimigos; fundida: sem limite) |
 | Control | atraso 1,0 s | 0,75 s | 0,5 s |
-| Rubber | quicada tira 50% | 75% | 100% (fundida: cada quicada livre deixa uma cópia, também no chute) |
+| Rubber | quicada tira 50% | 75% | 100% (fundida: cada quicada livre deixa uma cópia, também no chute comum e no da Yellow Louie) |
 | Magnet | puxa de 3 casas | 5 | 8 |
 | Search | persegue por 2 casas, a 25% da velocidade | 3, a 50% | 4, a 75% (100% só fundida) |
 | Cherry | a explosão dura 0,9 s | 1,2 s | 1,5 s |
@@ -110,7 +112,7 @@ Jogador:
 `cull` % de vida abaixo da qual o inimigo cai na hora (não vale para rivais) · `lumber` % por bloco quebrado na sala (até 15) · `shatter` % em atordoados ·
 `wail` segundos em que todos os inimigos ficam atordoados quando você é atingido (metade nos rivais) · `trophy` % por elite ou chefe vencido na run ·
 `bulwark` 1 = quebrar armadura dá 1 escudo a quem não tem · `payback` % por 6 s depois de ser atingido · `harvest` % a cada 5 inimigos da run ·
-`poise` % por sala da run sem dano · `plague` 1 = o fogo de `burn` passa aos vizinhos de quem cai · `spill` moedas que caem da bolsa a cada golpe ·
+`poise` % por sala da run sem dano · `swift` % por ponto de velocidade acima da inicial (até 8) · `plague` 1 = o fogo de `burn` passa aos vizinhos de quem cai · `spill` moedas que caem da bolsa a cada golpe ·
 `kick` `punch` `glove` `line` `blockPass` `bombPass` `fullFire` = 1 liga a habilidade.
 
 Mundo (maldições/oficina): `enemyHp` % · `enemySpeed` % · `enemyCount` a mais por sala · `enemyArmor` pontos de armadura em todos ·

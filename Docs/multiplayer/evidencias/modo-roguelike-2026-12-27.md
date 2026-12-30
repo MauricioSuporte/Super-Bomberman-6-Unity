@@ -203,6 +203,20 @@ Linha de bombas que explode junta, Power Bomb chutada que atordoa inimigos por 0
 
 O modo `warnings` achou a Power Bomb chutada sem efeito nos inimigos comuns. Corrigido e repetido. Faroh, Electro e JellyFishSB3 não dispararam no ensaio: a parada deles foi conferida só no código.
 
+Ímãs do Gelo nas ruas (`ice_magnet_hall`, `ice_polar_axis`): `check_rooms.py`, EditMode e `-rogueMode magnets`, em que os quatro da primeira puxam a bomba. Sem conferência específica online.
+
+Personagens: Tiny Bomber ganha dano pela velocidade (`swift`, calculado no servidor; `TheTinyBomberHitsHarderTheFasterItIs`), Big Bomber sem loja mais cara, Grampa Bomber abre com 8 salas sem dano. Sem conferência específica online.
+
+Korobokkuru (fase 3-5, sala 3; também no Roguelike e em fases criadas) sofre dano se pousa sobre chama: teste `KorobokkuruIsHurtByAFlameWhereItLands` com o prefab real. O servidor decide; sem conferência específica online.
+
+Quicada da borracha atordoa o rival e tira um item, no máximo a cada 1,2 s: `-rogueMode juggle`, 4 arremessos, 4 atordoamentos, 4 itens. Sem conferência específica online.
+
+Borracha fundida chutada pela Yellow Louie deixa cópias onde vira (`YellowLouieKickAbility`, no servidor): `-rogueMode warnings`.
+
+Linha de bombas como cadeia (`BombController.CountLine`, no servidor): EditMode e `-rogueMode warnings`, também com a Control. Textos das 42 fusões medidos nos quatro idiomas, na pausa e na coleção.
+
+Prêmios que não prendem ninguém (`RogueDirector.PrizeCells`, só onde a partida é decidida): EditMode e `-rogueMode polish`, 21 posições do jogador, 3 delas cercadas por blocos.
+
 Sem execução online: linha de bombas, atordoamento, parada antes do disparo e chutes corrigidos. Eles rodam no servidor; os chutes também na simulação do dono, coberta por EditMode.
 
 ## Limites

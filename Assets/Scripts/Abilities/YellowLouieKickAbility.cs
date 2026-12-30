@@ -907,6 +907,7 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
         var queue = new List<Bomb>(8) { firstBomb };
         var queueDirections = new List<Vector2>(8) { kickDir };
         int segment = 0;
+        Bomb turned = null; // A fused rubber bomb that just bounced leaves a twin where it turned, as after a common kick.
         SetYellowLouieBombMoving(firstBomb);
 
         LogKickTrace(
@@ -940,6 +941,8 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
                     TryReverseRubberBombQueue(queue, queueDirections, tileSize, destructibleTilemap, transfer))
                 {
                     front.PlayKickBounceSfx();
+                    RogueCombat.Bounce(front.Rogue?.blast, nextCell);
+                    turned = front;
                     // Uma Rubber Bomb presa entre dois bloqueios podia inverter a
                     // direção repetidamente sem yield e congelar o frame.
                     yield return null;
@@ -1099,6 +1102,8 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
                     EndYellowLouieBombSegments(queue);
 
                     frontBomb.PlayKickBounceSfx();
+                    RogueCombat.Bounce(frontBomb.Rogue?.blast, ends[ends.Length - 1]);
+                    turned = frontBomb;
                     // A reversão por colisão de personagem também deve ceder um
                     // frame; caso contrário, uma colisão persistente trava a rotina.
                     yield return null;
@@ -1123,6 +1128,11 @@ public class YellowLouieKickAbility : MonoBehaviour, IPlayerAbility
                 _bombPlantDirection.Remove(bomb);
                 _bombEarlyKickUnlocked.Remove(bomb);
             }
+
+            // After the turn it is the last one of the queue, so the place behind it is free.
+            if (turned != null && turned == queue[0] && !turned.HasExploded && turned.Rogue != null && turned.Owner != null)
+                turned.Owner.LeaveRogueTwin(turned, starts[0]);
+            turned = null;
 
             FinishBombQueuePushedSkulls(transfer, frontDirection, tileSize, frontCollider, ends[ends.Length - 1]);
             DestroyNonSkullItemsAtWorld(ends[ends.Length - 1]);

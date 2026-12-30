@@ -224,6 +224,15 @@ public sealed class KorobokkuruMovementController : JunctionTurningEnemyMovement
         stateTimer = 0f;
         ShowJumpVisual(animate: false);
         SetShadows(jumping: true);
+        TakeExplosionDamageAtLanding();
+    }
+
+    // The flame that it touched in the air was ignored and does not enter again, so the ground asks for it.
+    private void TakeExplosionDamageAtLanding()
+    {
+        if (korobokkuruHealth != null &&
+            Physics2D.OverlapCircle(jumpTarget, tileSize * 0.3f, LayerMask.GetMask("Explosion")) != null)
+            korobokkuruHealth.TakeDamage(1, fromExplosion: true);
     }
 
     private void UpdateJumpIdle()

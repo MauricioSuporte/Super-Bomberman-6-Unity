@@ -37,6 +37,7 @@ public partial class MovementController : MonoBehaviour, IKillable
     [Header("Speed (SB5 Internal)")]
     [SerializeField] private int speedInternal = PlayerPersistentStats.BaseSpeedNormal;
     public int SpeedInternal => speedInternal;
+    public int LastingSpeedInternal => hasTemporarySpeedOverride ? temporarySpeedOverrideRestoreInternal : speedInternal;
     private const int ReferenceWalkAnimationFrameCount = 4;
     private const float BaseWalkAnimationFrameTime = 1f / 6f;
     private const float MinWalkAnimationFrameTime = 1f / 10f;

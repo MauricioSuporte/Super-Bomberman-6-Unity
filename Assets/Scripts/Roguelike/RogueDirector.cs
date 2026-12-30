@@ -176,6 +176,13 @@ public sealed class RogueDirector : QuickDirector
 
     public static bool Alive(int playerId) => Body(playerId) is { } body && body && !body.GetComponent<MovementController>().isDead;
     public static int Life(int playerId) => Body(playerId) is { } body && body && body.TryGetComponent<CharacterHealth>(out var health) ? health.life : 1;
+    // How many steps of speed a player has. A skull that hurries or slows them for a while does not count.
+    public static int SpeedUps(int playerId)
+    {
+        int speed = NetSync.ShouldSimulateLocally && Body(playerId) is { } body && body && body.TryGetComponent<MovementController>(out var move)
+            ? move.LastingSpeedInternal : PlayerPersistentStats.Get(playerId).SpeedInternal;
+        return Mathf.Clamp((speed - PlayerPersistentStats.BaseSpeedNormal) / PlayerPersistentStats.SpeedStep, 0, PlayerPersistentStats.MaxSpeedUps);
+    }
     public static bool Mounted(int playerId) => Body(playerId) is { } body && body && body.GetComponent<MovementController>().IsMounted;
 
     // The same way as touching the item on the floor.
@@ -776,6 +783,99 @@ public sealed class RogueDirector : QuickDirector
         foreach (var player in players)
             cost += Mathf.Max(0f, ItemGap - Vector2.Distance(player, Center(cell))) * 400f;
         return cost;
+    }
+
+    // Where the prizes of a room lie. All of them are chosen together, so the first ones never shut the player in or close the way to the last.
+    public static List<int> PrizeCells(int middle, int[] shifts)
+    {
+        if (Instance && Instance.Standing() is { Count: > 0 } standing)
+        {
+            var room = Instance;
+            var lying = room.Lying();
+            var players = standing.ConvertAll(player => (Vector2)player.transform.position);
+            var map = room.map;
+            bool Floor(int x, int y) => map.Reaches(x, y) && !map.HasFootprint(x, y);
+            if (Scatter(middle, shifts, standing.ConvertAll(player => room.CellOf(player.transform.position)),
+                (x, y) => room.Open(x, y) && !map.HasFootprint(x, y), (x, y) => Floor(x, y) && !room.game.indestructibleTilemap.HasTile(BattleArenaLayout.Origin + new Vector3Int(x, -y, 0)),
+                (cell, tidy) => Floor(cell % CustomStage.Width, cell / CustomStage.Width) && !lying.Contains(cell) && !room.Covered(cell) && !(tidy && Touches(cell, lying)),
+                cell => Crowd(cell, players)) is { } cells) return cells;
+        }
+        var used = new HashSet<int>();
+        return new List<int>(System.Array.ConvertAll(shifts, shift => OpenCell(middle, shift, used, apart: true)));
+    }
+
+    // Every player reaches every prize without a step on another one. Where the blocks around somebody leave no room for that, all of them
+    // lie beyond those blocks, never one inside and another outside. Null when even that has no place.
+    public static List<int> Scatter(int middle, int[] shifts, List<int> starts, System.Func<int, int, bool> walks, System.Func<int, int, bool> breaks,
+        System.Func<int, bool, bool> fits, System.Func<int, float> cost)
+    {
+        const int width = CustomStage.Width;
+        var none = new HashSet<int>();
+        var rooms = starts.ConvertAll(start => Around(start, none, walks));
+        var everywhere = new HashSet<int>();
+        HashSet<int> largest = null;
+        foreach (var room in rooms)
+        {
+            everywhere.UnionWith(room);
+            if (largest == null || room.Count > largest.Count) largest = room;
+        }
+        var pockets = new HashSet<int>(everywhere);
+        pockets.ExceptWith(largest);
+
+        // How the way there is judged, whether the prizes may split the floor, and what stays free of them.
+        foreach (var (way, whole, shut) in new[] { (walks, true, none), (walks, false, none), (breaks, true, pockets), (breaks, true, everywhere), (breaks, false, everywhere) })
+        foreach (bool tidy in new[] { true, false })
+        {
+            if (shut == pockets && pockets.Count == 0) continue;
+            var used = new HashSet<int>();
+            var cells = new List<int>();
+            foreach (int shift in shifts)
+            {
+                int wantX = Mathf.Clamp(middle % width + shift, 0, width - 1), wantY = middle / width, best = -1;
+                float bestScore = float.MaxValue;
+                for (int cell = 0; cell < CustomStage.Cells; cell++)
+                {
+                    int x = cell % width, y = cell / width;
+                    if (!walks(x, y) || used.Contains(cell) || shut.Contains(cell) || starts.Contains(cell) || !fits(cell, tidy) || Touches(cell, used)) continue;
+                    float score = (x - wantX) * (x - wantX) + (y - wantY) * (y - wantY) * 1.1f + cost(cell);
+                    if (score >= bestScore || !starts.TrueForAll(start => StaysReachable(cell, used, new List<int> { start }, way)) || whole && !Whole(cell)) continue;
+                    bestScore = score;
+                    best = cell;
+                }
+                if (best < 0) break;
+                used.Add(best);
+                cells.Add(best);
+            }
+            if (cells.Count == shifts.Length) return cells;
+
+            bool Whole(int cell)
+            {
+                var taken = new HashSet<int>(used) { cell };
+                for (int i = 0; i < starts.Count; i++)
+                {
+                    int left = Around(starts[i], taken, walks).Count;
+                    foreach (int one in taken) if (rooms[i].Contains(one)) left++;
+                    if (left < rooms[i].Count) return false;
+                }
+                return true;
+            }
+        }
+        return null;
+    }
+
+    // The floor somebody walks on from here without a step on what is taken.
+    static HashSet<int> Around(int start, HashSet<int> taken, System.Func<int, int, bool> walks)
+    {
+        const int width = CustomStage.Width;
+        var seen = new HashSet<int> { start };
+        var queue = new Queue<int>(seen);
+        while (queue.Count > 0)
+        {
+            int here = queue.Dequeue(), x = here % width, y = here / width;
+            foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                if (nx >= 0 && ny >= 0 && nx < width && ny < CustomStage.Height && walks(nx, ny) && !taken.Contains(ny * width + nx) && seen.Add(ny * width + nx)) queue.Enqueue(ny * width + nx);
+        }
+        return seen;
     }
 
     // The closest open place, away from the ones already taken and from the players.

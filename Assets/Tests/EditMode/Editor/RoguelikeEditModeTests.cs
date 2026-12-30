@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -425,6 +426,115 @@ public sealed class RoguelikeEditModeTests
         Assert.That(RogueDirector.Touches(CustomStage.Width, new[] { CustomStage.Width - 1 }), Is.False, "the end of a row is not beside the start of the next");
     }
 
+    // The walls are '#', what breaks is '+', the players are 'P'.
+    static (List<int> cells, List<int> starts, System.Func<int, int, bool> walks) Scattered(params string[] rows)
+    {
+        char At(int x, int y) => y < rows.Length && x < rows[y].Length ? rows[y][x] : '#';
+        bool Walks(int x, int y) => At(x, y) is not ('#' or '+');
+        var starts = Enumerable.Range(0, CustomStage.Cells).Where(cell => At(cell % CustomStage.Width, cell / CustomStage.Width) == 'P').ToList();
+        var players = starts.ConvertAll(cell => (Vector2)BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width));
+        return (RogueDirector.Scatter(1 * CustomStage.Width + 3, new[] { -2, 0, 2 }, starts, Walks, (x, y) => At(x, y) != '#', (_, _) => true, cell => RogueDirector.Crowd(cell, players)), starts, Walks);
+    }
+
+    [Test]
+    public void TheWordsAboutAFusionFitTheirCards()
+    {
+        var stage = new GameObject("Cards");
+        int language = SaveSystem.Data.language;
+        try
+        {
+            var ui = new StageUi(stage.transform);
+            var label = ui.Label(ui.root, new Rect(0f, 0f, 238f, 34f), "", 7f, wrap: true);
+            label.enableAutoSizing = false;
+            float Tall(string words, float width, float size) { label.fontSize = size; return label.GetPreferredValues(words, width, 1000f).y; }
+            foreach (GameLanguage spoken in Enum.GetValues(typeof(GameLanguage)))
+            {
+                SaveSystem.Data.language = (int)spoken;
+                foreach (var one in RogueBombs.All)
+                    foreach (var two in RogueBombs.All)
+                    {
+                        if (one == two) continue;
+                        string details = RogueText.BombDetail(one, 3, true), others = RogueText.BombDetail(two, 3, true);
+                        Assert.That(Tall(RogueText.Get("FusedText") + "\n" + details + "\n" + others, 238f, 7f), Is.LessThanOrEqualTo(34f), $"pause {spoken} {one} {two}");
+                        // Beside the arrows of the pause, at the smallest size of a label.
+                        label.fontSize = 6f;
+                        Assert.That(label.GetPreferredValues(RogueText.Fused(one, two) + "  " + RogueText.Get("Fused"), 9999f, 100f).x, Is.LessThanOrEqualTo(204f), $"name {spoken} {one} {two}");
+                        Assert.That(Tall(details + " " + others, 222f, 5.5f), Is.LessThanOrEqualTo(16f), $"collection {spoken} {one} {two}");
+                    }
+            }
+        }
+        finally
+        {
+            SaveSystem.Data.language = language;
+            UnityEngine.Object.DestroyImmediate(stage);
+        }
+    }
+
+    [Test]
+    public void ALineCountsAsAChainFromThePlayerOutwards()
+    {
+        var line = new List<Vector2> { new(1f, 0f), new(2f, 0f), new(3f, 0f), new(4f, 0f) };
+        Assert.That(RogueCombat.ChainOrder(line, Vector2.zero), Is.EqualTo(new[] { 0, 1, 2, 3 }));
+        Assert.That(RogueCombat.ChainOrder(line, new Vector2(5f, 0f)), Is.EqualTo(new[] { 3, 2, 1, 0 }));
+        Assert.That(RogueCombat.ChainOrder(line, new Vector2(2f, 1f)), Is.EqualTo(new[] { 1, 0, 2, 3 }));
+    }
+
+    [Test]
+    public void EveryMagnetHasACorridorInFrontOfIt()
+    {
+        int magnets = 0;
+        foreach (var room in RogueContent.Rooms)
+            for (int cell = 0; cell < CustomStage.Cells; cell++)
+            {
+                int turn = StageGimmick.Magnets.IndexOf(room.pieces[cell]), x = cell % CustomStage.Width, y = cell / CustomStage.Width;
+                if (turn < 0) continue;
+                magnets++;
+                Assert.That(x % 2 == 1 && y % 2 == 1, Is.False, $"{room.id}: the magnet at {x},{y} stands in the place of a pillar");
+                var step = new[] { Vector2Int.down, Vector2Int.right, Vector2Int.up, Vector2Int.left }[turn]; // Rows grow downwards.
+                for (int far = 1; far <= 2; far++)
+                {
+                    int lane = (y + step.y * far) * CustomStage.Width + x + step.x * far;
+                    Assert.That("+ehR", Does.Contain(room.map[lane].ToString()), $"{room.id}: blocks may fall in front of the magnet at {x},{y}");
+                    Assert.That(room.pieces[lane], Is.EqualTo('.'), room.id);
+                }
+                // Two that look at each other throw a bomb back and forth.
+                for (int ahead = 1; ; ahead++)
+                {
+                    int column = x + step.x * ahead, row = y + step.y * ahead;
+                    if (!CustomStage.InBounds(column, row) || room.map[row * CustomStage.Width + column] == '#') break;
+                    Assert.That(room.pieces[row * CustomStage.Width + column], Is.Not.EqualTo(StageGimmick.Magnets[(turn + 2) % 4]), room.id);
+                }
+            }
+        Assert.That(magnets, Is.GreaterThanOrEqualTo(6));
+    }
+
+    [Test]
+    public void ThePrizesNeverShutAPlayerIn()
+    {
+        void Free((List<int> cells, List<int> starts, System.Func<int, int, bool> walks) made)
+        {
+            Assert.That(made.cells, Has.Count.EqualTo(3));
+            foreach (int cell in made.cells)
+                foreach (int start in made.starts)
+                    Assert.That(RogueDirector.StaysReachable(cell, new HashSet<int>(made.cells.Where(other => other != cell)), new List<int> { start }, made.walks), Is.True, string.Join(",", made.cells));
+        }
+        // A bay with a single way out, as in the picture that reported it.
+        Free(Scattered("++P..#", "+#.#+#", ".......", ".#.#.#.", "......."));
+        Free(Scattered("P.....P", "#.#.#.#", ".......", ".#.#.#.", "......."));
+
+        // Closed in by blocks: nothing lies inside, so nothing can hold the player there.
+        var (shut, _, _) = Scattered("P..+...", ".#.#.#.", "+++....", ".#.#.#.", ".......");
+        Assert.That(shut, Has.Count.EqualTo(3));
+        Assert.That(shut.Exists(cell => new[] { 0, 1, 2, 13, 15 }.Contains(cell)), Is.False, string.Join(",", shut));
+
+        // One is closed in and the other is not: the prizes lie together, where the free one walks.
+        var (apart, _, walks) = Scattered("P.+....", "++#.#.#", ".......", ".#.#.#.", "......P");
+        Assert.That(apart, Has.Count.EqualTo(3));
+        foreach (int cell in apart)
+            Assert.That(RogueDirector.StaysReachable(cell, new HashSet<int>(apart.Where(other => other != cell)), new List<int> { 4 * CustomStage.Width + 6 }, walks), Is.True);
+        Assert.That(Scattered("P.#").cells, Is.Null);
+    }
+
     [Test]
     public void TheCharactersOpenHereWithoutTheAchievements()
     {
@@ -641,6 +751,30 @@ public sealed class RoguelikeEditModeTests
             Assert.That(Points("wealth:1"), Is.EqualTo(15f).Within(0.01f), "a full purse has a limit");
         }
         finally { RogueRun.State.tally = before; }
+    }
+
+    [Test]
+    public void TheTinyBomberHitsHarderTheFasterItIs()
+    {
+        var tiny = RogueContent.Character(BomberCharacter.TinyBomber);
+        var saved = PlayerPersistentStats.Get(1);
+        int before = saved.SpeedInternal;
+        try
+        {
+            var stats = new RogueStats().Add(tiny.effects);
+            Assert.That(stats[RogueStat.speed], Is.EqualTo(1f));
+            float At(int ups)
+            {
+                saved.SpeedInternal = PlayerPersistentStats.BaseSpeedNormal + ups * PlayerPersistentStats.SpeedStep;
+                return RogueCombat.Points(new RoguePlayer { id = 1 }, stats, new RogueBlast { player = 1 }, null);
+            }
+            float still = At(0);
+            Assert.That(At(1) - still, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(At(4) - still, Is.EqualTo(4f).Within(0.01f));
+        }
+        finally { saved.SpeedInternal = before; }
+        Assert.That(RogueContent.Find(RogueContent.Characters, "BigBomber").effects, Does.Not.Contain("discount"));
+        Assert.That(RogueContent.Find(RogueContent.Characters, "GrampaBomber").unlock, Does.Not.Contain("refused"));
     }
 
     [Test]

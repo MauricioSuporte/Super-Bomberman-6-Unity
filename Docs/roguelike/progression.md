@@ -63,7 +63,7 @@ não persegue a fusão. Se os testes reais repetirem isso, aumentar a frequênci
 - `balance.json`: `goldEnemy` por ponto de custo, `goldElite` 8/12/16, `goldBoss` 12/18, `goldPurse` 16/24/32, 8% dos blocos com `goldTile` 1/2/2.
 - Preços do mundo 1: artefato 16/24/34 pela raridade, bomba especial 22, coração 18, habilidade 16, pólvora 14, ovo e básicos 12. `priceWorld` cobra 100/150/200%.
 - A bolsa paga 2 ou 3 itens por loja. Uma partida inteira simulada rende cerca de 150 a 250 moedas.
-- Economia nas builds: Miner (+40% de moedas), Bookworm (loja 20% mais barata), Big Bomber (loja 25% mais cara), Lesma Dourada, Cartão Fidelidade, Cofrinho,
+- Economia nas builds: Miner (+40% de moedas), Bookworm (loja 20% mais barata), Lesma Dourada, Cartão Fidelidade, Cofrinho,
   Mão de Midas, Imposto, Inflação e, na oficina, Porta-Moedas e Pechincha.
 
 ## 4. Lado dos inimigos
@@ -131,7 +131,7 @@ o tempo por sala e os golpes recebidos, e trocar `THREAT` e `PROFILES` pelos val
 ## 6. Crítica do próprio conteúdo
 
 - Só 11 de 48 artefatos são número puro, e a maioria deles aponta para um alvo (armadura, elite, chefe) ou tem custo.
-- Famílias com três ou mais peças: bomba única (Voto, Pino, Grampa), corpo a corpo (Urso, Toupeira, Tiny),
+- Famílias com três ou mais peças: bomba única (Voto, Pino, Grampa), corpo a corpo (Urso, Toupeira),
   bomba movida (Bota, Punho, Luvas, Cossack, Rubber), cadeia (Dominó, Linha, Ninhada, Coro Insano, Miner),
   beira da morte (Vela, Espelho, Valsa, Kamikaze), longe (Adeus, Dragão, Cerco, Power), dano extra (Dado, Pino, Bonsaber).
 - Conflitos intencionais: Voto da Bomba Só contra Ninhada Dupla; Última Vela contra Capa de Cacto.

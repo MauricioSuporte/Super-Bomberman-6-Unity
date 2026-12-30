@@ -19,6 +19,11 @@ public sealed class SnowManMovementController : JunctionTurningEnemyMovementCont
     private Vector2 jumpStart;
     private Vector2 jumpEnd;
     private float jumpStartedAt;
+    // Half of the blasts catch it off guard. One answer for each, from the bomb until its flames are gone.
+    internal const float JumpChance = 0.5f;
+    private const float ThreatSeconds = 1.5f;
+    private float threatUntil = -1f;
+    private bool reacts;
     private int spinStart;
 
     private bool CanBeginJump => isActiveAndEnabled && tilemaps != null && !isDead &&
@@ -64,6 +69,16 @@ public sealed class SnowManMovementController : JunctionTurningEnemyMovementCont
                 ground = map;
     }
 
+    private bool Reacts()
+    {
+        if (Time.time >= threatUntil)
+        {
+            reacts = Random.value < JumpChance;
+            threatUntil = Time.time + ThreatSeconds;
+        }
+        return reacts;
+    }
+
     private void OnBombDetonating(Vector2 origin, int radius)
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;
@@ -81,7 +96,8 @@ public sealed class SnowManMovementController : JunctionTurningEnemyMovementCont
             if (hit.collider != null && !hit.collider.transform.IsChildOf(transform))
                 return;
 
-        TryBeginJump();
+        if (Reacts())
+            TryBeginJump();
     }
 
     private bool TryBeginJump()
@@ -98,6 +114,7 @@ public sealed class SnowManMovementController : JunctionTurningEnemyMovementCont
         jumpEnd = destination;
         jumpStartedAt = Time.time;
         jumping = true;
+        threatUntil = -1f; // The next flames are another matter.
         isStuck = false;
         rb.linearVelocity = Vector2.zero;
         jumpHealth.SetExternalInvulnerability(true);
@@ -185,6 +202,8 @@ public sealed class SnowManMovementController : JunctionTurningEnemyMovementCont
                 {
                     if (explosion == null || !IsExplosionAhead(explosion))
                         continue;
+                    if (!Reacts())
+                        break;
                     TryBeginJump();
                     // If the landing is blocked, wait outside the flame and retry.
                     rb.linearVelocity = Vector2.zero;

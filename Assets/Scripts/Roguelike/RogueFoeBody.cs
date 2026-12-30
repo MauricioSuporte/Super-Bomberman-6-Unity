@@ -252,7 +252,15 @@ public sealed class RogueFoeBody : MonoBehaviour
     // A rubber bomb that comes down on it. The next bounce counts only a moment later.
     // A rival gets the time to step aside before the next one.
     const float BounceGap = 0.4f, BossBounceGap = 1.2f;
-    float bouncedAt = -1f;
+    float bouncedAt = -1f, staggeredAt = -9f;
+
+    // A bouncing bomb stuns a rival and takes an item from it as often as it hurts it.
+    public bool Staggers()
+    {
+        if (Time.time < staggeredAt + BossBounceGap) return false;
+        staggeredAt = Time.time;
+        return true;
+    }
 
     public void Bounced(RoguePlayer build, RogueStats stats, RogueBlast blast, float share)
     {

@@ -30,3 +30,14 @@ Defeito achado: na rodada 25 um inimigo rápido na mesma linha aberta derrubou o
 
 - Não há ranking online. O recorde fica no perfil de cada jogador.
 - R36H, Android em aparelho, macOS, controle físico, WAN e três ou quatro clientes: sem execução.
+
+## Dificuldade pela metade e inimigos da fase 3-5 (30/12/2026)
+
+Sem mudança de mensagem ou de protocolo (103): o servidor sorteia, decide e envia o resultado como antes.
+
+- Modo Infinito: tudo o que cresce por rodada cresce na metade do ritmo (`RoundThirtyIsAsHardAsFifteenWas`).
+- Boneco de neve: 50% de chance de pular de cada explosão, um sorteio por explosão (`SnowManAnswersHalfOfTheBlastsAndKeepsItsAnswer`).
+- Yeti93: vê o jogador a até 3 casas; a corrida continua em +50%.
+- Korobokkuru: sofre dano quando pousa sobre chama (`KorobokkuruIsHurtByAFlameWhereItLands`).
+
+Limite: esses três comportamentos não foram conferidos em partida com dois jogadores online.

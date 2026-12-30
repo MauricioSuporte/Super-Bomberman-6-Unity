@@ -61,6 +61,23 @@ public sealed class EndlessEditModeTests
         Assert.That(EndlessRun.PaceOf(200), Is.EqualTo(1.75f));
     }
 
+    // Round 30 has to be within reach: half of what the enemies grew before.
+    [Test]
+    public void RoundThirtyIsAsHardAsFifteenWas()
+    {
+        Assert.That(EndlessRun.PaceOf(29), Is.EqualTo(1.58f).Within(0.001f));
+        Assert.That(EndlessRooms.Budget(29, 1), Is.EqualTo(19.95f).Within(0.01f));
+        Assert.That(EndlessRooms.Most(29, 1), Is.EqualTo(8));
+        Assert.That(EndlessRooms.Worlds(29), Is.EqualTo(3));
+        var levels = new List<(int, int)>();
+        for (int round = 9; round < 60; round += 10)
+        {
+            var stage = Build(3, round, 1, new List<string>());
+            levels.Add((stage.bossLevel, stage.bossLife));
+        }
+        Assert.That(levels, Is.EqualTo(new[] { (0, 3), (0, 3), (1, 4), (1, 4), (2, 5), (2, 5) }));
+    }
+
     [Test]
     public void EveryTenRoundsHideOneHeartInAnyOfThem()
     {

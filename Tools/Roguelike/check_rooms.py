@@ -134,6 +134,17 @@ class Board:
                     self.solid.add(c)
             if symbol in BLOCKS:
                 self.blocks.add((x, y))
+        for (x, y), symbol in self.devices.items():
+            if symbol in "{]}[":
+                dx, dy = AROUND["{]}[".index(symbol)]
+                lane = [(x + dx * far, y + dy * far) for far in (1, 2)]
+                if (x, y) in PILLARS or not all(inside(c) and cells[c] in "+ehR" and c not in self.solid for c in lane):
+                    self.problems.append(f"ima em ({x},{y}) sem corredor livre a frente")
+                far = (x + dx, y + dy)
+                while inside(far) and far not in self.walls:
+                    if self.devices.get(far) == "{]}["[("{]}[".index(symbol) + 2) % 4]:
+                        self.problems.append(f"imas de frente um para o outro em ({x},{y}) e {far}")
+                    far = (far[0] + dx, far[1] + dy)
         for portal in "BEN":
             if counts.get(portal) == 1:
                 self.problems.append(f"LonePortal: {portal}")

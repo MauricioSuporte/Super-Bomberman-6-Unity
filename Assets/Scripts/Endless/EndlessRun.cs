@@ -55,12 +55,12 @@ public static class EndlessRun
     static bool Decides => NetSync.ShouldSimulateLocally;
 
     // Common enemies learn as the rounds go by. See EnemyTemper.
-    public static int Temper => Mathf.Min(2, State.round / 8);
+    public static int Temper => Mathf.Min(2, State.round / 16);
     public static float Pace => PaceOf(State.round);
-    public static float PaceOf(int round) => Mathf.Min(1.75f, 1f + 0.04f * round);
+    public static float PaceOf(int round) => Mathf.Min(1.75f, 1f + 0.02f * round);
     public static bool IsBossRound(int round) => (round + 1) % BossEvery == 0;
-    // From round 21 on the common enemies need more than one explosion.
-    public static int ExtraLife => Mathf.Min(3, State.round / 20);
+    // From round 41 on the common enemies need more than one explosion.
+    public static int ExtraLife => Mathf.Min(3, State.round / 40);
 
     // ----- Songs -----
 

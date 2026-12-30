@@ -12,7 +12,7 @@ public enum RogueStat
     enemyHp, enemySpeed, enemyCount, enemyArmor, hiddenDoors, noHearts, dark,
     hp, armor, regen, split, bombTrail, summon, shieldPhase, rage, blink, meteor, frost,
     // Relics and curses that change how a room is played.
-    pop, wealth, rush, streak, feast, coinPull, cull, lumber, shatter, wail, trophy, bulwark, payback, harvest, poise, plague,
+    pop, wealth, rush, streak, feast, coinPull, cull, lumber, shatter, wail, trophy, bulwark, payback, harvest, poise, plague, swift,
     grudge, spill, skyfall, vendetta, undying
 }
 

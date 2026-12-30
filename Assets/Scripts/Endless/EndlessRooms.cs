@@ -8,10 +8,10 @@ public static class EndlessRooms
     const int W = CustomStage.Width;
 
     // How much enemy fits in a round. Friends bring more of them.
-    public static float Budget(int round, int players) => (4f + round * 1.1f) * (1f + 0.45f * (players - 1));
-    public static int Most(int round, int players) => Mathf.Min(EndlessRun.MostFoes, 4 + round / 3 + players - 1);
-    // Every few rounds enemies of another world join.
-    public static int Worlds(int round) => Mathf.Min(RogueRun.Worlds, 1 + round / 5);
+    public static float Budget(int round, int players) => (4f + round * 0.55f) * (1f + 0.45f * (players - 1));
+    public static int Most(int round, int players) => Mathf.Min(EndlessRun.MostFoes, 4 + round / 6 + players - 1);
+    // Every ten rounds enemies of another world join.
+    public static int Worlds(int round) => Mathf.Min(RogueRun.Worlds, 1 + round / 10);
 
     // Every place that a round may be played in, and which of the three sets of colours its rival wears.
     static readonly (RogueRooms.Biome look, int colours)[] biomes =
@@ -81,14 +81,14 @@ public static class EndlessRooms
     {
         int step = (round + 1) / EndlessRun.BossEvery;
         RogueRooms.SetBoss(stage, dice, seed + step, colours);
-        stage.bossLevel = Mathf.Clamp(step - 1, 0, 2);
-        stage.bossLife = Mathf.Min(StageBoss.MaxLife, 2 + step);
+        stage.bossLevel = Mathf.Clamp((step - 1) / 2, 0, 2);
+        stage.bossLife = Mathf.Min(StageBoss.MaxLife, 3 + (step - 1) / 2);
     }
 
     // The kinds that this round may bring: the easy ones at first, more expensive ones later.
     public static List<RogueFoe> Known(int round)
     {
-        int worlds = Worlds(round), dearest = 1 + round / 2;
+        int worlds = Worlds(round), dearest = 1 + round / 4;
         return new List<RogueFoe>(Array.FindAll(RogueContent.Enemies, foe => foe.cost <= dearest && Array.Exists(foe.worlds, world => world <= worlds) && StageFoe.Load(foe.id)));
     }
 

@@ -678,7 +678,7 @@ MonoBehaviour:
   recheckStuckEverySeconds: 0.25
   minAvailablePathsToTurn: 3
   preferTurnAtJunction: 0
-  visionDistance: 10
+  visionDistance: 3
   playerLayerMask:
     serializedVersion: 2
     m_Bits: 0

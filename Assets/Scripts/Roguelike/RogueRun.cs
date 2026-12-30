@@ -664,8 +664,8 @@ public static class RogueRun
             return;
         }
         // A touch takes a prize, so none may stand in the way of another one.
-        var used = new HashSet<int>();
-        for (int i = 0; i < list.Count; i++) list[i].cell = RogueDirector.OpenCell(middle, shifts[Mathf.Min(i, shifts.Length - 1)], used, apart: true);
+        var cells = RogueDirector.PrizeCells(middle, System.Array.ConvertAll(list.ToArray(), offer => shifts[Mathf.Min(list.IndexOf(offer), shifts.Length - 1)]));
+        for (int i = 0; i < list.Count; i++) list[i].cell = cells[i];
     }
 
     // The arrows for other doors find their place once the doors have theirs, see RogueDirector. Whoever just used them keeps them there.

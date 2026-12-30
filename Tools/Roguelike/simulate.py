@@ -65,7 +65,7 @@ PROFILES = {"weak": (0.60, 1.9, 75), "average": (1.00, 3.2, 60), "expert": (1.80
 PLAYER_KEYS = set("""damage fire bombs speed hearts fuse armorBreak eliteDamage bossDamage chain crit opener lastStand
 close far burn chill moved solo mounted shield revive healRooms luck rerolls choices sparks thorns startBomb startRelic
 startEgg gold startGold interest discount kick punch glove line blockPass bombPass fullFire
-pop wealth rush streak feast coinPull cull lumber shatter wail trophy bulwark payback harvest poise plague spill""".split())
+pop wealth rush streak feast coinPull cull lumber shatter wail trophy bulwark payback harvest poise plague spill swift""".split())
 WORLD_KEYS = set("enemyHp enemySpeed enemyCount enemyArmor hiddenDoors noHearts dark grudge skyfall vendetta undying".split())
 FOE_KEYS = set("hp armor speed regen split bombTrail summon shieldPhase rage blink meteor frost".split())
 COUNTERS = set("""runs deaths wins rooms best kills elites bosses armorBreaks fusions maxLevel chain flawless curses
@@ -271,6 +271,7 @@ class Player:
         percent += self.get(foe + "Damage") if foe else 0
         # What grows with the run, and the share of the time in which the rest counts.
         percent += self.get("wealth") * min(50, self.coins) + self.get("trophy") * (self.guards) + self.get("harvest") * (self.fallen // 5) + self.get("poise") * self.clean
+        percent += self.get("swift") * max(0, min(8, self.get("speed")))
         percent += self.get("rush") * (0.25 if foe else 0.5) + self.get("streak") * (0.3 if foe else 1.0) + self.get("lumber") * 7 + self.get("payback") * 0.12
         percent += self.get("shatter") * min(1, self.get("chill") / 100 * 1.5 + 0.1 * (self.get("wail") > 0))
         hit = 10 * max(0.3, 1 + percent / 100) * (1 + min(100, self.get("crit")) / 100) + 3 * self.get("burn")

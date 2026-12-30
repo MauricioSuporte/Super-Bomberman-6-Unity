@@ -43,12 +43,12 @@
     "タイニーボンバー"
    ],
    "desc": [
-    "+1 speed. +50% damage within 1 tile of the bomb.",
-    "+1 velocidade. +50% de dano a até 1 casa da bomba.",
-    "+1 velocidad. +50% de daño a 1 casilla de la bomba.",
-    "スピード+1。爆心から1マス以内はダメージ+50%。"
+    "+1 speed. +10% damage for each speed up.",
+    "+1 velocidade. +10% de dano por ponto de velocidade.",
+    "+1 velocidad. +10% de daño por punto de velocidad.",
+    "スピード+1。スピード1につきダメージ+10%。"
    ],
-   "effects": "speed:1;close:50",
+   "effects": "speed:1;swift:10",
    "unlock": "best:5"
   },
   {
@@ -83,7 +83,7 @@
     "場のボムが自分の1個だけならダメージ+60%。"
    ],
    "effects": "solo:60",
-   "unlock": "refused:3"
+   "unlock": "flawless:8"
   },
   {
    "id": "MinerBomber",
@@ -111,12 +111,12 @@
     "ビッグボンバー"
    ],
    "desc": [
-    "+1 heart, -1 speed. The shop is 25% more expensive.",
-    "+1 coração, -1 velocidade. Loja 25% mais cara.",
-    "+1 corazón, -1 velocidad. Tienda un 25% más cara.",
-    "ハート+1、スピード-1。ショップが25%高い。"
+    "+1 heart, -1 speed.",
+    "+1 coração, -1 velocidade.",
+    "+1 corazón, -1 velocidad.",
+    "ハート+1、スピード-1。"
    ],
-   "effects": "hearts:1;speed:-1;discount:-25",
+   "effects": "hearts:1;speed:-1",
    "unlock": "hearts:5"
   },
   {

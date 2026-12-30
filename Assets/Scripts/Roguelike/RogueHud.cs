@@ -446,6 +446,8 @@ public sealed class RogueHud : RogueShelves
         }
         about = new Card(ui, backpack, new Rect(4f, AboutTop, 248f, 52f), true);
         ui.Label(backpack, new Rect(212f, AboutTop + 3f, 36f, 11f), "<  >", 8f, TextAlignmentOptions.Right, StageUi.Focus);
+        // A long name shrinks and leaves the arrows free.
+        about.name.rectTransform.sizeDelta = new Vector2(204f, about.name.rectTransform.sizeDelta.y);
         chosen = Mathf.Clamp(chosen, 0, Mathf.Max(0, bag.Count - 1));
         Point();
     }
