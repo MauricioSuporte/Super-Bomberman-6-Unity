@@ -42,6 +42,26 @@ This file gives repository-specific guidance for AI coding agents working on
   the final output rectangle. The current scene baseline is PPU 16 with a
   256x224 reference resolution and integer scaling.
 
+## Visual effects (VFX) art style
+
+- User rule: always create VFX in the style of Super Bomberman 1 (SNES), as
+  pixel-perfect pixel art at PPU 16 for the 256x224 reference resolution. This
+  covers every new or changed effect: explosions, hits, auras, shields,
+  portals, revivals, warnings and particles.
+- Draw the effect as ready sprite frames, with a small palette, dark outlines
+  and hard edges. Alpha is only 0 or 255: no gradients, blur, glow or
+  anti-aliasing.
+- Animate by swapping frames. Do not scale, rotate, fade or tint a sprite at
+  runtime, and place it on the 1/16 unit grid, or its pixels stop matching
+  those of the game.
+- Do not use smooth particles, soft shaders, line renderers or vector-looking
+  shapes for an effect.
+- Import with PPU 16, Point filter, no mipmaps and Compression `None`.
+- Reference: `Tools/Roguelike/make_effects.py` draws the sheet
+  `Assets/Resources/Roguelike/RogueEffects.png`, and `RogueArt.Effect` with
+  `RogueArt.Snap` plays it. Check the result in Play Mode images at an integer
+  scale of 256x224, such as 1024x896.
+
 ## PS5 homebrew
 
 - Recipe, console findings and pending checks: `Tools/PS5/README.md`. Read it before
