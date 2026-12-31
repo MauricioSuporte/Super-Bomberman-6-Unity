@@ -11,6 +11,24 @@ using Mirror;
 public sealed partial class OnlineRoomEditModeTests
 {
     [Test]
+    public void KcpSocketBuffersStepDownWhenTheSystemRejectsLargeSizes()
+    {
+        const int limit = 512 * 1024;
+        foreach (System.Exception rejection in new System.Exception[] {
+            new System.ArgumentException(), new System.Net.Sockets.SocketException(10022) })
+        {
+            int applied = 0;
+            Assert.IsTrue(kcp2k.Common.TrySetBufferSize(size => { if (size > limit) throw rejection; applied = size; }, 7361536));
+            Assert.That(applied, Is.InRange(limit / 2, limit));
+            Assert.IsFalse(kcp2k.Common.TrySetBufferSize(_ => throw rejection, 7361536));
+        }
+
+        int calls = 0;
+        Assert.IsTrue(kcp2k.Common.TrySetBufferSize(_ => calls++, 7361536));
+        Assert.AreEqual(1, calls, "An accepted size must be applied unchanged");
+    }
+
+    [Test]
     public void OfflineCameraDropsSpectatorControlOnDisconnect()
     {
         var previous = NetSync.Mode;

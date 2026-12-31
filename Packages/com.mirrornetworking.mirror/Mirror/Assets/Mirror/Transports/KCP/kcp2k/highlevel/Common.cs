@@ -33,19 +33,31 @@ namespace kcp2k
             int initialReceive = socket.ReceiveBufferSize;
             int initialSend    = socket.SendBufferSize;
 
-            // set to configured size
-            try
-            {
-                socket.ReceiveBufferSize = recvBufferSize;
-                socket.SendBufferSize    = sendBufferSize;
-            }
-            catch (SocketException)
-            {
-                Log.Warning($"[KCP] failed to set Socket RecvBufSize = {recvBufferSize} SendBufSize = {sendBufferSize}");
-            }
+            // SB6: Wine on PS5 rejects large sizes (WSAEINVAL surfaces as ArgumentException) instead of clamping.
+            if (!TrySetBufferSize(size => socket.ReceiveBufferSize = size, recvBufferSize))
+                Log.Warning($"[KCP] failed to set Socket RecvBufSize = {recvBufferSize}");
+            if (!TrySetBufferSize(size => socket.SendBufferSize = size, sendBufferSize))
+                Log.Warning($"[KCP] failed to set Socket SendBufSize = {sendBufferSize}");
 
+            Log.Info($"[KCP] RecvBuf = {initialReceive}=>{socket.ReceiveBufferSize} SendBuf = {initialSend}=>{socket.SendBufferSize}");
+        }
 
-            Log.Info($"[KCP] RecvBuf = {initialReceive}=>{socket.ReceiveBufferSize} ({socket.ReceiveBufferSize/initialReceive}x) SendBuf = {initialSend}=>{socket.SendBufferSize} ({socket.SendBufferSize/initialSend}x)");
+        // SB6: halve the request until the OS accepts it. Below the floor the OS default stays in use.
+        public const int MinSocketBufferSize = 64 * 1024;
+        public static bool TrySetBufferSize(Action<int> setSize, int requested)
+        {
+            for (int size = requested; ; size /= 2)
+            {
+                try
+                {
+                    setSize(size);
+                    return true;
+                }
+                catch (Exception exception) when (exception is SocketException || exception is ArgumentException)
+                {
+                    if (size / 2 < MinSocketBufferSize) return false;
+                }
+            }
         }
 
         // generate a connection hash from IP+Port.
