@@ -1244,7 +1244,11 @@ public sealed class BattleModeComController : MonoBehaviour
             !HasOwnUnresolvedBombOrExplosion() &&
             myTile == currentTargetTile;
 
-        if ((inDanger || enteredFarmTarget || Time.time >= nextDecisionTime) &&
+        // A fast rival crosses more than a tile between two decisions. On its way it looks again in every
+        // tile, or it runs past the corner, turns back and never takes it.
+        bool enteredRouteTile = settings.hunts && hasCurrentTarget && currentMoveInput != Vector2.zero && myTile != lastThinkTile;
+
+        if ((inDanger || enteredFarmTarget || enteredRouteTile || Time.time >= nextDecisionTime) &&
             !ShouldDeferThink(settings, myTile, currentDangerSeconds, inDanger, enteredFarmTarget))
         {
             long thinkStarted = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -2030,6 +2034,15 @@ public sealed class BattleModeComController : MonoBehaviour
         committedEscapeExpiresTime = -10f;
         ownChainPlanActive = false;
         ownChainEscapeOnly = false;
+
+        // The next block or item used to come first, and the COM waited beside its own bombs for the way there.
+        if (TryGetComponent(out BattleModeComControlBombAbility controlBomb) &&
+            controlBomb.TryBuildCandidateDecision(settings, this, myTile, out BattleModeComAbilityDecision detonate) &&
+            detonate.TapActionB)
+        {
+            ExecuteSelectedCandidate(settings, myTile, currentDangerSeconds, ToCandidateAction(detonate), "controlBomb");
+            return;
+        }
 
         if (TryBuildStage9MinecartPriorityCandidate(
                 settings,
@@ -11008,6 +11021,14 @@ public sealed class BattleModeComController : MonoBehaviour
         return warnings == null ? float.PositiveInfinity : warnings.Seconds(tile, Time.time);
     }
 
+    // Someone else can set a control bomb off at any moment. The COM's own one waits for its button, so
+    // there is time to walk out of the blast. Counted as immediate, it only left tiles one step from safety.
+    private float SecondsUntilBlast(Bomb bomb)
+    {
+        if (!bomb.IsControlBomb) return bomb.RemainingFuseSeconds;
+        return bomb.Owner == bombController && bomb.Rogue is not { arming: true } ? GetAbilityBombFuseSeconds() : 0.65f;
+    }
+
     private void SnapshotDecisionBombs()
     {
         if (decisionBombsReady)
@@ -11020,7 +11041,7 @@ public sealed class BattleModeComController : MonoBehaviour
 
             Vector2Int tile = WorldToTile(bomb.GetLogicalPosition());
             int radius = bomb.Owner != null ? Mathf.Max(1, bomb.Owner.GetPredictedBlastRadius(bomb)) : 2;
-            float seconds = bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds;
+            float seconds = SecondsUntilBlast(bomb);
             // A marked bomb can detonate before its own fuse runs out.
             seconds = Mathf.Min(seconds, ArenaDangerSeconds(tile));
             if (gameManager && gameManager.Hazards) seconds = Mathf.Min(seconds, gameManager.Hazards.QuakeSecondsLeft);
@@ -11190,7 +11211,7 @@ public sealed class BattleModeComController : MonoBehaviour
             if (!IsBombBlastReachingTile(bomb, bombTile, tile, radius))
                 continue;
 
-            float seconds = bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds;
+            float seconds = SecondsUntilBlast(bomb);
             danger = Mathf.Min(danger, Mathf.Min(seconds, ArenaDangerSeconds(bombTile)));
         }
 
@@ -11400,7 +11421,7 @@ public sealed class BattleModeComController : MonoBehaviour
             if (!IsBombBlastReachingTile(bomb, bombTile, tile, radius))
                 continue;
 
-            float seconds = bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds;
+            float seconds = SecondsUntilBlast(bomb);
             int distance = Manhattan(tile, bombTile);
             if (seconds > bestSeconds || (Mathf.Approximately(seconds, bestSeconds) && distance >= bestDistance))
                 continue;
@@ -11583,6 +11604,10 @@ public sealed class BattleModeComController : MonoBehaviour
             LogKickSafetyBypass(settings, currentTile, nextTile, requestedMove, committedPortalMove);
             return requestedMove;
         }
+
+        if (TryGetComponent(out BattleModeComControlBombAbility controlBomb) &&
+            controlBomb.StandsOnOwnBomb(currentTile, nextTile))
+            return requestedMove;
 
         if (!IsWalkableTile(
                 nextTile,

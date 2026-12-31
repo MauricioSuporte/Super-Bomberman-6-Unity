@@ -179,10 +179,10 @@
     "ボンセイバー"
    ],
    "desc": [
-    "25% chance to deal double damage.",
-    "25% de chance de causar dano dobrado.",
-    "25% de probabilidad de causar el doble de daño.",
-    "25%の確率でダメージ2倍。"
+    "25% critical chance.",
+    "25% de chance de crítico.",
+    "25% de probabilidad de crítico.",
+    "クリティカル率25%。"
    ],
    "effects": "crit:25",
    "unlock": "bosses:10"
@@ -638,12 +638,12 @@
     "イカサマダイス"
    ],
    "desc": [
-    "15% chance of double damage. +10% rare prizes.",
-    "15% de chance de dano dobrado. +10% prêmios raros.",
-    "15% de daño doble. +10% de premios raros.",
-    "15%の確率でダメージ2倍。レア報酬+10%。"
+    "25% critical chance with -0.5x damage. +10% rare prizes.",
+    "25% de crítico com -0,5x de dano. +10% prêmios raros.",
+    "25% de crítico con -0,5x de daño. +10% de premios raros.",
+    "クリティカル率25%、威力-0.5x。レア報酬+10%。"
    ],
-   "effects": "crit:15;luck:10",
+   "effects": "crit:25;critDamage:-50;luck:10",
    "unlock": "elites:5",
    "rarity": 2,
    "icon": "2,16",
@@ -718,10 +718,10 @@
     "割れた鏡"
    ],
    "desc": [
-    "10% chance of double damage. +15% with 1 heart or less.",
-    "10% de dano dobrado. +15% com 1 coração ou menos.",
-    "10% de daño doble. +15% con 1 corazón o menos.",
-    "10%でダメージ2倍。ハート1個以下で+15%。"
+    "10% critical chance. +15% with 1 heart or less.",
+    "10% de chance de crítico. +15% com 1 coração ou menos.",
+    "10% de crítico. +15% con 1 corazón o menos.",
+    "クリティカル率10%。ハート1個以下で+15%。"
    ],
    "effects": "crit:10;lastStand:15",
    "unlock": "curses:2",
@@ -818,12 +818,12 @@
     "必中の針"
    ],
    "desc": [
-    "20% chance of double damage. +25% if only bomb.",
-    "20% de dano dobrado. +25% se for a única bomba.",
-    "20% de daño doble. +25% si es la única bomba.",
-    "20%でダメージ2倍。ボム1個だけなら+25%。"
+    "15% critical chance with +0.5x damage. +25% if only bomb.",
+    "15% de crítico com +0,5x de dano. +25% se for a única bomba.",
+    "15% de crítico con +0,5x de daño. +25% si es la única bomba.",
+    "クリティカル率15%、威力+0.5x。ボム1個だけなら+25%。"
    ],
-   "effects": "crit:20;solo:25",
+   "effects": "crit:15;critDamage:50;solo:25",
    "unlock": "critKills:25",
    "rarity": 3,
    "icon": "1,17",
@@ -1223,10 +1223,10 @@
     "悪魔のコイン"
    ],
    "desc": [
-    "20% chance of double damage.",
-    "20% de chance de dano dobrado.",
-    "20% de probabilidad de daño doble.",
-    "20%の確率でダメージ2倍。"
+    "20% critical chance.",
+    "20% de chance de crítico.",
+    "20% de probabilidad de crítico.",
+    "クリティカル率20%。"
    ],
    "effects": "crit:20",
    "unlock": "",

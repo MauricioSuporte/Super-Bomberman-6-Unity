@@ -65,7 +65,7 @@ PROFILES = {"weak": (0.60, 1.9, 75), "average": (1.00, 3.2, 60), "expert": (1.80
 PLAYER_KEYS = set("""damage fire bombs speed hearts fuse armorBreak eliteDamage bossDamage chain crit opener lastStand
 close far burn chill moved solo mounted shield revive healRooms luck rerolls choices sparks thorns startBomb startRelic
 startEgg gold startGold interest discount kick punch glove line blockPass bombPass fullFire
-pop wealth rush streak feast coinPull cull lumber shatter wail trophy bulwark payback harvest poise plague spill swift""".split())
+pop wealth rush streak feast coinPull cull lumber shatter wail trophy bulwark payback harvest poise plague spill swift critDamage""".split())
 WORLD_KEYS = set("enemyHp enemySpeed enemyCount enemyArmor hiddenDoors noHearts dark grudge skyfall vendetta undying".split())
 FOE_KEYS = set("hp armor speed regen split bombTrail summon shieldPhase rage blink meteor frost".split())
 COUNTERS = set("""runs deaths wins rooms best kills elites bosses armorBreaks fusions maxLevel chain flawless curses
@@ -108,8 +108,9 @@ def check(content):
             for key, value in item["fx"].items():  # numbers of the texts must match the effects
                 if value in (0, 1) or key in ("startEgg", "startBomb", "startRelic", "fullFire"):
                     continue
-                errors += [f"{where}: {abs(value):g} ({key}) missing in {t}" for t in item["desc"]
-                           if f"{abs(value):g}" not in t.replace(",", ".")]
+                shown = abs(value) / 100 if key == "critDamage" else abs(value)  # The texts say 0.5x, not 50%.
+                errors += [f"{where}: {shown:g} ({key}) missing in {t}" for t in item["desc"]
+                           if f"{shown:g}" not in t.replace(",", ".")]
     if [b["id"] for b in content["bombs"] if not b["need"]] != ["Power", "Rubber"]:
         errors.append("a new player needs exactly the Power Bomb and the Rubber Bomb, so there is always a pair to fuse")
     for upgrade in content["upgrades"]:
@@ -274,7 +275,7 @@ class Player:
         percent += self.get("swift") * max(0, min(8, self.get("speed")))
         percent += self.get("rush") * (0.25 if foe else 0.5) + self.get("streak") * (0.3 if foe else 1.0) + self.get("lumber") * 7 + self.get("payback") * 0.12
         percent += self.get("shatter") * min(1, self.get("chill") / 100 * 1.5 + 0.1 * (self.get("wail") > 0))
-        hit = 10 * max(0.3, 1 + percent / 100) * (1 + min(100, self.get("crit")) / 100) + 3 * self.get("burn")
+        hit = 10 * max(0.3, 1 + percent / 100) * (1 + min(100, self.get("crit")) / 100 * max(0, 1 + self.get("critDamage") / 100)) + 3 * self.get("burn")
         levels = sum(self.special.values()) + (3 if self.fused else 0)
         accuracy = min(0.9, 0.30 + 0.05 * fire + 0.015 * self.get("speed") + 0.02 * levels) * min(1.25, 0.85 + self.skill() / 10)
         cycle = BASE_CYCLE * max(0.4, 1 + 0.6 * self.get("fuse") / 100)

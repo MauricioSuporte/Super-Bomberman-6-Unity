@@ -13,16 +13,35 @@ public static class RogueArt
         Rarity = 130, FirstBare = 133, Skull = 139, FirstBomb = 90, Elite = 96, Check = 97, Book = 98, Hammer = 99
     }
 
-    static Sprite[] sheet;
+    static Sprite[] sheet, effects;
+
+    // What bursts, burns and shines in the arena: rows of frames that Tools/Roguelike/make_effects.py draws. They play as they are.
+    // Nothing here is scaled, faded or tinted, or its pixels would not fit those of the game.
+    public enum Effect { Pop, Plague, Ice, Undead, Crit, Gather, Risen, Shield, Doorway }
+    public const int EffectFrames = 6;
+
+    public static Sprite Frame(Effect effect, int frame)
+    {
+        if (effects == null || effects.Length == 0 || !effects[0]) effects = Numbered("Roguelike/RogueEffects");
+        int index = (int)effect * EffectFrames + Mathf.Clamp(frame, 0, EffectFrames - 1);
+        return index < effects.Length ? effects[index] : null;
+    }
+
+    // A place on the grid of the pixels.
+    public static Vector3 Snap(Vector3 place) => new(Mathf.Round(place.x * 16f) / 16f, Mathf.Round(place.y * 16f) / 16f, place.z);
+
+    static Sprite[] Numbered(string path)
+    {
+        static int Number(Sprite sprite) => int.TryParse(sprite.name.Substring(sprite.name.LastIndexOf('_') + 1), out int number) ? number : 0;
+        var sprites = Resources.LoadAll<Sprite>(path);
+        Array.Sort(sprites, (a, b) => Number(a).CompareTo(Number(b)));
+        return sprites;
+    }
 
     public static Sprite Cell(int index)
     {
         if (sheet == null || sheet.Length == 0 || !sheet[0])
-        {
-            sheet = Resources.LoadAll<Sprite>("Roguelike/RogueSheet");
-            static int Number(Sprite sprite) => int.TryParse(sprite.name.Substring(sprite.name.LastIndexOf('_') + 1), out int number) ? number : 0;
-            Array.Sort(sheet, (a, b) => Number(a).CompareTo(Number(b)));
-        }
+            sheet = Numbered("Roguelike/RogueSheet");
         return index >= 0 && index < sheet.Length ? sheet[index] : null;
     }
 
@@ -56,7 +75,7 @@ public static class RogueArt
 
     public static Sprite Mystery() => mystery ? mystery : mystery = Paint(mysteryRows);
 
-    // The flash of a hit that deals double damage. Its chance stands on it.
+    // The flash of a critical hit. Its chance and what it does stand on it.
     static readonly string[] critRows =
     {
         ".......kk.......",
@@ -181,5 +200,5 @@ public static class RogueArt
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() => sheet = shop = null;
+    static void ResetStatics() => sheet = shop = effects = null;
 }

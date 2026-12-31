@@ -17,6 +17,13 @@ public static class RogueText
     public static string Get(string key, params object[] values) => string.Format(Get(key), values);
     public static IEnumerable<string> Keys => texts.Keys;
 
+    // How many times something counts: 2x, 2,5x.
+    public static string Times(float value)
+    {
+        string number = value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return (SaveSystem.GetLanguage() is GameLanguage.PortugueseBr or GameLanguage.Spanish ? number.Replace('.', ',') : number) + "x";
+    }
+
     public static string World(int world) => Get("World" + world);
     public static string Bomb(RogueBombs.Kind kind) => Get("BombName", Get("Bomb" + kind));
     // Two whole names do not fit in one line.
@@ -96,8 +103,8 @@ public static class RogueText
         ["Passive"] = ("PASSIVE", "PASSIVA", "PASIVA", "のうりょく"),
         ["NoPassive"] = ("No passive.", "Sem passiva.", "Sin pasiva.", "のうりょく なし。"),
         ["Power"] = ("DAMAGE {0}", "DANO {0}", "DAÑO {0}", "ダメージ {0}"),
-        ["Crit"] = ("DOUBLE DAMAGE {0}%", "DANO DOBRADO {0}%", "DAÑO DOBLE {0}%", "ダメージ2倍 {0}%"),
-        ["CritText"] = ("Each explosion has a {0}% chance to deal double damage.", "Cada explosão tem {0}% de chance de causar dano dobrado.", "Cada explosión tiene un {0}% de probabilidad de causar el doble de daño.", "ばくはつ 1かいごとに {0}%の確率で ダメージ2倍。"),
+        ["Crit"] = ("CRITICAL {0}%  -  DAMAGE {1}", "CRÍTICO {0}%  -  DANO {1}", "CRÍTICO {0}%  -  DAÑO {1}", "クリティカル {0}%  -  ダメージ {1}"),
+        ["CritText"] = ("Each explosion has a {0}% chance to be critical. A critical hit deals {1} the damage.", "Cada explosão tem {0}% de chance de ser crítica. O golpe crítico causa {1} o dano.", "Cada explosión tiene un {0}% de probabilidad de ser crítica. El golpe crítico causa {1} el daño.", "ばくはつ 1かいごとに {0}%の確率で クリティカル。ダメージは {1}。"),
         ["PowerText"] = ("What one explosion takes. Gunpowder: {0} (+{1}%).", "O que cada explosão tira. Pólvora: {0} (+{1}%).", "Lo que quita cada explosión. Pólvora: {0} (+{1}%).", "ばくはつ 1かいの ダメージ。かやく: {0} (+{1}%)"),
         ["FusedText"] = ("Every bomb has both powers in full.", "Toda bomba tem os dois poderes completos.", "Cada bomba tiene los dos poderes completos.", "すべての ボムに りょうほうの ちから。"),
         ["Buy"] = ("{0} sparks", "{0} faíscas", "{0} chispas", "ひばな {0}"),
@@ -184,7 +191,7 @@ public static class RogueText
         ["To_refused"] = ("Refuse {0} prize(s)", "Recuse {0} prêmio(s)", "Rechaza {0} premio(s)", "ほうびを {0}かい ことわる"),
         ["To_sparks"] = ("Earn {0} sparks", "Ganhe {0} faíscas", "Gana {0} chispas", "ひばなを {0}こ あつめる"),
         ["To_movedKills"] = ("Beat {0} enemies with moved bombs", "Derrote {0} inimigos com bombas movidas", "Derrota {0} enemigos con bombas movidas", "うごかした ボムで {0}たい"),
-        ["To_critKills"] = ("Beat {0} enemies with double damage", "Derrote {0} inimigos com dano dobrado", "Derrota {0} enemigos con daño doble", "2ばいダメージで {0}たい"),
+        ["To_critKills"] = ("Beat {0} enemies with critical hits", "Derrote {0} inimigos com golpes críticos", "Derrota {0} enemigos con golpes críticos", "クリティカルで {0}たい"),
         ["To_coopRooms"] = ("Clear {0} rooms with friends", "Vença {0} salas com amigos", "Supera {0} salas con amigos", "なかまと {0}へや クリア"),
     };
 }

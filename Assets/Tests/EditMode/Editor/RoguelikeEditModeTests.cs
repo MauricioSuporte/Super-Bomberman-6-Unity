@@ -536,6 +536,75 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void NoDoorShutsAPrizeIn()
+    {
+        // As it was reported: a corridor with a prize between another prize and the place that the drawing gives to a door.
+        bool Hall(int x, int y) => y == 0 || y == 4 || x is 0 or 12 && y < 4;
+        const int width = CustomStage.Width;
+        var prizes = new HashSet<int> { 4, 6 };
+        Assert.That(RogueDirector.Freedom(9, prizes, new List<int> { 4 * width + 2 }, Hall, Hall), Is.Zero);
+        var door = RogueDirector.Gates(1, new[] { 9 }, new HashSet<int>(prizes), new List<int> { 4 * width + 2 }, Hall, Hall, (cell, _) => Hall(cell % width, cell / width));
+        Assert.That(door, Has.Count.EqualTo(1));
+        Assert.That(RogueDirector.Freedom(door[0], prizes, new List<int> { 4 * width + 2 }, Hall, Hall), Is.EqualTo(2), door[0].ToString());
+        // Behind a block it is only far away, as long as the way beyond it is free.
+        Assert.That(RogueDirector.Freedom(9, new HashSet<int> { 6 }, new List<int> { 0 }, (x, y) => Hall(x, y) && (x, y) != (3, 0) && (x, y) != (0, 2), Hall), Is.EqualTo(1));
+    }
+
+    // Both choices of the first room in every drawing it can have, from many places, with all, some and none of the blocks.
+    [Test]
+    public void EveryPrizeAndDoorOfTheFirstRoomCanBeTaken([Values(2, 3, 5)] int offers)
+    {
+        const int width = CustomStage.Width;
+        var shifts = offers switch { 2 => new[] { -1, 1 }, 3 => new[] { -2, 0, 2 }, _ => new[] { -4, -2, 0, 2, 4 } };
+        var bad = new List<string>();
+        var rooms = new HashSet<string>();
+        int asked = 0, placeless = 0, old = 0;
+        for (int seed = 0; seed < 40; seed++)
+        {
+            var plan = RogueRooms.Build(seed, 0, false, 1, 0, false, new List<string>());
+            var map = new CustomLayout(plan.stage);
+            rooms.Add(plan.room);
+            var dice = new System.Random(seed);
+            var broken = Enumerable.Range(0, CustomStage.Cells).Select(_ => dice.Next(3) < seed % 4).ToArray();
+            bool Breaks(int x, int y) => map.Reaches(x, y) && !map.IsWall(x, y) && !map.HasFootprint(x, y);
+            bool Walks(int x, int y) => Breaks(x, y) && (broken[y * width + x] || !map.IsFixedBlock(y * width + x));
+            for (int start = seed % 7; start < CustomStage.Cells; start += 7)
+            {
+                if (!Walks(start % width, start / width)) continue;
+                var spawn = map.Spawn(0);
+                var starts = new List<int> { RogueDirector.Start(start, spawn.y * width + spawn.x, Breaks) };
+                Vector2 player = BattleArenaLayout.CellCenter(start % width, start / width);
+                float Gap(int cell) => Vector2.Distance(player, BattleArenaLayout.CellCenter(cell % width, cell / width));
+                asked++;
+                var prizes = RogueDirector.Scatter(plan.reward, shifts, starts, Walks, Breaks, (_, _) => true, cell => RogueDirector.Crowd(cell, new List<Vector2> { player }));
+                if (prizes == null)
+                {
+                    placeless++;
+                    bad.Add($"placeless {plan.room} seed {seed} from {start}: " + string.Join("|", Enumerable.Range(0, CustomStage.Height).Select(y => new string(Enumerable.Range(0, width).Select(x => y * width + x == start ? 'P' : Walks(x, y) ? '.' : Breaks(x, y) ? '+' : map.Reaches(x, y) ? 'o' : '#').ToArray()))));
+                    continue;
+                }
+                var doors = RogueDirector.Gates(3, plan.doors, new HashSet<int>(prizes), starts, Walks, Breaks, (cell, gap) => Walks(cell % width, cell / width) && Gap(cell) >= gap);
+                var all = new HashSet<int>(prizes);
+                all.UnionWith(doors);
+                string where = $"{plan.room} seed {seed} from {start}: prizes {string.Join("/", prizes)} doors {string.Join("/", doors)}";
+                if (doors.Count < 3 || all.Count < offers + 3) bad.Add("missing " + where);
+                else if (doors.Exists(door => Gap(door) < RogueDirector.DoorGap - 2f)) bad.Add("near " + where);
+                // No wall and no door between a player and any of it, and what they could walk to before the doors they still can.
+                var before = RogueDirector.Met(starts[0], new HashSet<int>(prizes), Walks);
+                before.ExceptWith(RogueDirector.Met(starts[0], all, Walks));
+                if (before.Count > 0 || RogueDirector.Met(starts[0], all, Breaks).Count < all.Count) bad.Add("shut " + where);
+                // What the drawing alone would have done.
+                var plain = new HashSet<int>(prizes);
+                plain.UnionWith(plan.doors);
+                if (plain.Count == offers + plan.doors.Length && !RogueDirector.StaysReachable(prizes[0], new HashSet<int>(plain.Where(cell => cell != prizes[0])), starts, Breaks)) old++;
+            }
+        }
+        TestContext.WriteLine($"{asked} times in {rooms.Count} rooms, {placeless} without a place for the prizes, {old} shut by the doors of the drawing alone");
+        Assert.That(asked, Is.GreaterThan(200));
+        Assert.That(bad, Is.Empty, bad.Count + " of " + asked + "\n" + string.Join("\n", bad.Take(12)));
+    }
+
+    [Test]
     public void TheCharactersOpenHereWithoutTheAchievements()
     {
         var profile = new RogueProfile();
@@ -953,6 +1022,13 @@ public sealed class RoguelikeEditModeTests
         float plain = RogueCombat.Points(build, stats, new RogueBlast { player = 1 }, null);
         Assert.That(plain, Is.EqualTo(10f * (1f + (2 * RogueContent.Balance.damageStep + 30f) / 100f)).Within(0.01f));
         Assert.That(RogueCombat.Points(build, stats, new RogueBlast { player = 1, crit = true }, null), Is.EqualTo(plain * 2f).Within(0.01f));
+        foreach (var (change, times) in new[] { (50, 2.5f), (-50, 1.5f), (-300, 1f) })
+        {
+            stats = new RogueStats().Add("damage:30;critDamage:" + change);
+            Assert.That(RogueCombat.CritDamage(stats), Is.EqualTo(times));
+            Assert.That(RogueCombat.Points(build, stats, new RogueBlast { player = 1 }, null), Is.EqualTo(plain).Within(0.01f), "only critical hits");
+            Assert.That(RogueCombat.Points(build, stats, new RogueBlast { player = 1, crit = true }, null), Is.EqualTo(plain * times).Within(0.01f));
+        }
     }
 
     [Test]
@@ -976,13 +1052,35 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
-    public void TheChanceOfDoubleDamageHasAPicture()
+    public void CriticalHitsTellTheirChanceAndTheirDamage()
     {
         Assert.That(RogueArt.Crit() && RogueArt.Crit() != RogueArt.Mystery(), Is.True);
         Assert.That(RogueCombat.CritChance(6), Is.EqualTo(0), "nobody carries it");
         foreach (GameLanguage language in Enum.GetValues(typeof(GameLanguage)))
         foreach (string key in new[] { "Crit", "CritText" })
-            Assert.That(string.Format(RogueText.Get(key, language), 25), Does.Contain("25%"), key);
+            Assert.That(string.Format(RogueText.Get(key, language), 25, "2x"), Does.Contain("25%").And.Contain("2x"), key);
+        Assert.That(RogueText.Times(2f), Is.EqualTo("2x"));
+        // Both ways exist, so the number in the pause is worth a look.
+        foreach (int way in new[] { 1, -1 })
+            Assert.That(RogueContent.Relics.Any(relic => RogueStats.Read(relic.effects).Any(part => part.stat == RogueStat.critDamage && part.value * way > 0f)), Is.True);
+        foreach (var item in RogueContent.Relics.Concat(RogueContent.Curses).Concat(RogueContent.Characters))
+            Assert.That(string.Join(" ", item.desc), Does.Not.Contain("double damage").And.Not.Contain("dano dobrado").And.Not.Contain("daño doble").And.Not.Contain("ダメージ2倍"), item.id);
+    }
+
+    // The effects are pixel art: whole pixels of a short ramp, sixteen for each tile.
+    [Test]
+    public void EveryEffectHasItsFrames()
+    {
+        var seen = new HashSet<Sprite>();
+        foreach (RogueArt.Effect effect in Enum.GetValues(typeof(RogueArt.Effect)))
+            for (int frame = 0; frame < RogueArt.EffectFrames; frame++)
+            {
+                var sprite = RogueArt.Frame(effect, frame);
+                Assert.That(sprite && seen.Add(sprite), Is.True, $"{effect} {frame}");
+                Assert.That((sprite.pixelsPerUnit, sprite.rect.width, sprite.texture.filterMode), Is.EqualTo((16f, 96f, FilterMode.Point)), $"{effect} {frame}");
+                Assert.That(sprite.rect.y, Is.EqualTo(sprite.texture.height - 96f * ((int)effect + 1)), $"{effect} {frame}");
+            }
+        Assert.That(RogueArt.Snap(new Vector3(1.04f, -2.51f, 0f)), Is.EqualTo(new Vector3(1.0625f, -2.5f, 0f)));
     }
 
     [Test]

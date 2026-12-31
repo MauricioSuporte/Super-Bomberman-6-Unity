@@ -38,6 +38,7 @@ public sealed class BattleModeComControlBombAbility : MonoBehaviour, IBattleMode
     // Bomba mais antiga sem alvo há mais que isso → detona para reciclar e
     // destravar a IA (sem isso a IA fica eternamente esperando a bomba "explodir").
     private const float StaleDetonateSeconds = 3.0f;
+    private const float RoomStaleSeconds = 1.2f; // The rival of a room must not look idle.
     private const float RetreatStuckSeconds = 0.25f;
 
     private static readonly Vector2Int[] CardinalTiles =
@@ -67,6 +68,8 @@ public sealed class BattleModeComControlBombAbility : MonoBehaviour, IBattleMode
     private float nextFreeSlotTime = -10f;
     private Bomb trackedOldestBomb;
     private float trackedOldestSince = -10f;
+    private float shutInSince = -1f;
+    private Vector2Int? backOverBomb;
 
     // === Detecção de travamento no recuo ===
     private Vector2Int retreatLastTile;
@@ -134,7 +137,8 @@ public sealed class BattleModeComControlBombAbility : MonoBehaviour, IBattleMode
     }
 
     // =====================================================================
-    // Emergency — não interfere na fuga; detonação só sem perigo ativo.
+    // Emergency — só age quando a fuga normal não tem saída e o perigo é a própria
+    // bomba, que nunca explode sozinha: sem isso a IA fica parada para sempre.
     // =====================================================================
     public bool TryBuildEmergencyDecision(
         BattleModeComDifficultySettings settings,
@@ -144,8 +148,60 @@ public sealed class BattleModeComControlBombAbility : MonoBehaviour, IBattleMode
         out BattleModeComAbilityDecision decision)
     {
         decision = default;
-        lastDecisionTrace = "emergency: control bomb usage is candidate-only";
-        return false;
+        lastDecisionTrace = "emergency: not shut in by an own control bomb";
+        Bomb oldest = IsAvailable && bombController != null ? bombController.PeekOldestControlledBomb() : null;
+        Vector2Int bombTile = oldest != null ? WorldToTile(oldest.GetLogicalPosition()) : default;
+        if (oldest == null || oldest.HasExploded || oldest.IsBeingHeldByPowerGlove || oldest.Rogue is { arming: true } ||
+            !float.IsInfinity(GetDangerSeconds(myTile)) ||
+            !IsTileInBlastLine(bombTile, myTile, Mathf.Max(1, bombController.GetPredictedBlastRadius(oldest))) ||
+            controller.TryFindAbilityEscape(settings, myTile, out _, out _, out _))
+        {
+            shutInSince = -1f;
+            backOverBomb = null;
+            return false;
+        }
+
+        // The bomb is still open under the feet of who dropped it: back over it, to the other side.
+        Vector2Int back = bombTile - myTile;
+        backOverBomb = StillOpen(oldest, back) ? bombTile : null;
+        if (backOverBomb != null)
+        {
+            decision = new BattleModeComAbilityDecision
+            {
+                Action = BattleModeComActionType.Reposition,
+                Weight = 600,
+                TargetTile = bombTile,
+                HasTarget = true,
+                FirstMove = back,
+                Reason = "control-escape back over own bomb",
+                InputDescription = FirstMoveDescription(back)
+            };
+            lastDecisionTrace = $"emergency back over own bomb:{bombTile}";
+            return true;
+        }
+
+        // A rival of the rooms goes on with the fight: it pays for the bomb as for one with a fuse.
+        if (shutInSince < 0f) shutInSince = Time.time;
+        if (!QuickRooms.Active || Time.time - shutInSince < bombController.bombFuseTime || Time.time < nextDetonateTime)
+        {
+            lastDecisionTrace = $"emergency shut in by own bomb:{bombTile} for {Time.time - shutInSince:F1}s";
+            return false;
+        }
+
+        nextDetonateTime = Time.time + DetonateCooldownSeconds;
+        decision = new BattleModeComAbilityDecision
+        {
+            Action = BattleModeComActionType.Reposition,
+            Weight = 600,
+            TargetTile = bombTile,
+            HasTarget = true,
+            FirstMove = Vector2.zero,
+            Reason = "control-detonate shut in",
+            InputDescription = "ActionB",
+            TapActionB = true
+        };
+        lastDecisionTrace = $"emergency SHUT_IN detonate oldest:{bombTile}";
+        return true;
     }
 
     // =====================================================================
@@ -286,7 +342,7 @@ public sealed class BattleModeComControlBombAbility : MonoBehaviour, IBattleMode
         // (a lógica nativa fica esperando a "explosão" de uma bomba que nunca
         // explode sozinha).
         float oldestAge = Time.time - trackedOldestSince;
-        if (!enemyInZone && !selfInZone && !allyInZone && oldestAge >= StaleDetonateSeconds)
+        if (!enemyInZone && !selfInZone && !allyInZone && oldestAge >= (QuickRooms.Active ? RoomStaleSeconds : StaleDetonateSeconds))
         {
             if (Time.time < nextDetonateTime)
             {
@@ -350,6 +406,15 @@ public sealed class BattleModeComControlBombAbility : MonoBehaviour, IBattleMode
             $"ally:{allyInZone} bombsLeft:{bombController.BombsRemaining} age:{oldestAge:F1}s");
         return false;
     }
+
+    private bool StillOpen(Bomb bomb, Vector2Int way) =>
+        Mathf.Abs(way.x) + Mathf.Abs(way.y) == 1 &&
+        TryGetComponent<Collider2D>(out var body) && bomb.TryGetComponent<Collider2D>(out var shell) &&
+        shell.isTrigger && body.bounds.Intersects(shell.bounds);
+
+    // The way back that the emergency chose. Every other bomb stays a wall.
+    internal bool StandsOnOwnBomb(Vector2Int from, Vector2Int to) =>
+        backOverBomb == to && FindBombAt(to) is { } bomb && bomb.Owner == bombController && StillOpen(bomb, to - from);
 
     // =====================================================================
     // Jogadores nas zonas

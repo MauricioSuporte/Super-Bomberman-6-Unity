@@ -240,7 +240,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         Health.StopInvulnerability();
         Health.StartTemporaryInvulnerability(1.2f);
         Health.SetPersistentTint(new Color(0.55f, 1f, 0.45f), 0.4f);
-        if (RogueDirector.Instance) RogueDirector.Instance.Ring(transform.position, new Color(0.6f, 1f, 0.5f), RogueSounds.All ? RogueSounds.All.revive : null);
+        if (RogueDirector.Instance) RogueDirector.Instance.Play(RogueArt.Effect.Undead, transform.position, RogueSounds.All ? RogueSounds.All.revive : null);
         return true;
     }
 
@@ -267,6 +267,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         if (!Health || Health.IsDead || shielded || Health.IsInvulnerable || Time.time < bouncedAt + (Boss ? BossBounceGap : BounceGap)) return;
         bouncedAt = Time.time;
         LastBy = blast.player;
+        RogueCombat.Flash(blast, this);
         int points = Absorb(RogueCombat.Points(build, stats, blast, this) * share, stats[RogueStat.armorBreak]);
         if (points >= Health.life && points > 0) { if (Cheats()) return; RogueRun.State.tally.movedKills++; RogueCombat.Kill(Health); return; }
         Health.life -= points;
@@ -382,7 +383,7 @@ public sealed class RogueFoeBody : MonoBehaviour
         fill = RogueArt.Draw("Fill", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Fill), order + 2);
         plate = RogueArt.Draw("Armor", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Fill), order + 2);
         plate.color = armorColor;
-        bubble = RogueArt.Draw("Bubble", bar, Vector3.zero, RogueArt.Get(RogueArt.Mark.Bubble), order - 1);
+        bubble = RogueArt.Draw("Bubble", bar, Vector3.zero, RogueArt.Frame(RogueArt.Effect.Shield, 0), order - 1);
         bubble.enabled = false;
         LateUpdate();
     }
@@ -428,7 +429,11 @@ public sealed class RogueFoeBody : MonoBehaviour
         if (!Health || Health.IsDead) { Destroy(bar.gameObject); return; }
         // It moves exactly like its owner. Rounding it to whole pixels on its own made it tremble.
         bar.position = new Vector3(transform.position.x, Mathf.Min(transform.position.y + barHeight, RogueDirector.TopEdge - (Armor > 0 ? 2f * Pixel : 0f)), 0f);
-        if (bubble.enabled) bubble.transform.position = transform.position;
+        if (bubble.enabled)
+        {
+            bubble.transform.position = transform.position;
+            bubble.sprite = RogueArt.Frame(RogueArt.Effect.Shield, (int)(Time.time * 10f) % RogueArt.EffectFrames);
+        }
         if (shownLife == Health.life && shownArmor == Armor) return;
         shownLife = Health.life;
         shownArmor = Armor;

@@ -228,41 +228,10 @@ public sealed class RogueDirector : QuickDirector
                 cell = FreeCell(place, 0f, false);
             if (cell >= 0) place = Center(cell);
             if (RogueSounds.All) Hear(RogueSounds.All.revive);
-            const int order = 121;
-            var gold = new Color32(255, 224, 96, 255);
-            var glow = RogueArt.Draw("Glow", floor, place, RogueArt.Get(RogueArt.Mark.Fill), order);
-            glow.transform.localScale = Vector3.zero;
-            var stars = new SpriteRenderer[8];
-            for (int i = 0; i < stars.Length; i++) stars[i] = RogueArt.Draw("Rise", floor, place, RogueArt.Get(i % 2 == 0 ? RogueArt.Mark.Star : RogueArt.Mark.Spark), order + 2);
-            for (float age = 0f; age < RiseSeconds; age += Time.deltaTime)
-            {
-                float part = age / RiseSeconds, away = 1.9f * (1f - part * part);
-                for (int i = 0; i < stars.Length; i++)
-                {
-                    float turn = (i / (float)stars.Length + part * 0.75f) * Mathf.PI * 2f;
-                    stars[i].transform.position = place + new Vector3(Mathf.Cos(turn) * away, Mathf.Sin(turn) * away + part * 0.3f, 0f);
-                    stars[i].transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Min(1f, part * 3f));
-                }
-                glow.color = new Color32(gold.r, gold.g, gold.b, (byte)(150f * part));
-                glow.transform.position = place + Vector3.up * (1.6f * part);
-                glow.transform.localScale = new Vector3(0.15f + 0.75f * part * part, 0.6f + 3.4f * part, 1f);
-                yield return null;
-            }
-            foreach (var star in stars) Destroy(star.gameObject);
+            yield return Frames(RogueArt.Effect.Gather, place, RiseSeconds);
             if (player) player.RiseAgain(place);
-            // The light closes and a ring runs out over the floor.
-            var ring = RogueArt.Draw("Ring", floor, place, RogueArt.Get(RogueArt.Mark.Bubble), order + 1);
-            for (float left = 0.35f; left > 0f; left -= Time.deltaTime)
-            {
-                float part = left / 0.35f;
-                glow.color = new Color32(255, 250, 216, (byte)(200f * part));
-                glow.transform.localScale = new Vector3(0.9f * part, 4f, 1f);
-                ring.transform.localScale = Vector3.one * (1f + 3f * (1f - part));
-                ring.color = new Color(1f, 0.95f, 0.6f, part);
-                yield return null;
-            }
-            Destroy(glow.gameObject);
-            Destroy(ring.gameObject);
+            // The light closes and stars run out over the floor.
+            yield return Frames(RogueArt.Effect.Risen, place, 0.42f);
         }
     }
 
@@ -311,7 +280,7 @@ public sealed class RogueDirector : QuickDirector
         if (stats.Has(RogueStat.wail))
         {
             foreach (var foe in new List<RogueFoeBody>(RogueFoeBody.All)) foe.TryStun(stats[RogueStat.wail] * (foe.Boss ? 0.5f : 1f));
-            Ring(target.transform.position, new Color(0.6f, 0.9f, 1f), RogueSounds.All ? RogueSounds.All.ice : null, 9f);
+            Play(RogueArt.Effect.Ice, target.transform.position, RogueSounds.All ? RogueSounds.All.ice : null);
         }
         int lost = Mathf.Min(build.Coins, stats.Whole(RogueStat.spill));
         if (lost <= 0) return;
@@ -336,7 +305,7 @@ public sealed class RogueDirector : QuickDirector
             if (stats.Has(RogueStat.pop)) StartCoroutine(Pop(place, Mathf.RoundToInt(stats[RogueStat.pop] * RogueRun.HpScale), build.id));
             if (stats.Has(RogueStat.plague) && foe.Burning)
             {
-                Ring(place, new Color(1f, 0.55f, 0.15f), null, PlagueReach);
+                Play(RogueArt.Effect.Plague, place);
                 foreach (var other in RogueFoeBody.All) if (other != foe && Vector2.Distance(other.transform.position, place) <= PlagueReach) other.CatchFire(foe);
             }
             int meal = stats.Whole(RogueStat.feast);
@@ -356,29 +325,27 @@ public sealed class RogueDirector : QuickDirector
     IEnumerator Pop(Vector3 place, int points, int by)
     {
         yield return new WaitForSeconds(0.2f);
-        Ring(place, new Color(1f, 0.85f, 0.35f), Rockets ? Rockets.boomSfx : null, PopReach);
+        Play(RogueArt.Effect.Pop, place, Rockets ? Rockets.boomSfx : null);
         foreach (var other in new List<RogueFoeBody>(RogueFoeBody.All))
             if (other && Vector2.Distance(other.transform.position, place) <= PopReach) other.Hurt(points, by);
     }
 
-    // A ring that runs over the floor as far as something reaches.
-    public void Ring(Vector3 place, Color color, AudioClip clip, float reach = 1.5f)
+    // One of the drawn effects, once. The other peers get its frames like the rest of the arena.
+    public void Play(RogueArt.Effect effect, Vector3 place, AudioClip clip = null)
     {
         if (clip) Hear(clip, 0.8f);
-        StartCoroutine(Grow());
+        StartCoroutine(Frames(effect, place, 0.42f));
+    }
 
-        IEnumerator Grow()
+    IEnumerator Frames(RogueArt.Effect effect, Vector3 place, float seconds)
+    {
+        var picture = RogueArt.Draw(effect.ToString(), floor, RogueArt.Snap(place), RogueArt.Frame(effect, 0), 121);
+        for (float age = 0f; age < seconds; age += Time.deltaTime)
         {
-            var ring = RogueArt.Draw("Ring", floor, place, RogueArt.Get(RogueArt.Mark.Bubble), 121);
-            for (float age = 0f; age < 0.35f; age += Time.deltaTime)
-            {
-                float part = age / 0.35f;
-                ring.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, reach * 2f, part);
-                ring.color = new Color(color.r, color.g, color.b, 1f - part * part);
-                yield return null;
-            }
-            Destroy(ring.gameObject);
+            picture.sprite = RogueArt.Frame(effect, (int)(age / seconds * RogueArt.EffectFrames));
+            yield return null;
         }
+        Destroy(picture.gameObject);
     }
 
     void Broke(Vector3Int cell)
@@ -794,15 +761,25 @@ public sealed class RogueDirector : QuickDirector
             var lying = room.Lying();
             var players = standing.ConvertAll(player => (Vector2)player.transform.position);
             var map = room.map;
-            bool Floor(int x, int y) => map.Reaches(x, y) && !map.HasFootprint(x, y);
-            if (Scatter(middle, shifts, standing.ConvertAll(player => room.CellOf(player.transform.position)),
-                (x, y) => room.Open(x, y) && !map.HasFootprint(x, y), (x, y) => Floor(x, y) && !room.game.indestructibleTilemap.HasTile(BattleArenaLayout.Origin + new Vector3Int(x, -y, 0)),
-                (cell, tidy) => Floor(cell % CustomStage.Width, cell / CustomStage.Width) && !lying.Contains(cell) && !room.Covered(cell) && !(tidy && Touches(cell, lying)),
+            if (Scatter(middle, shifts, room.Starts(standing),
+                room.Walks, room.Breaks,
+                (cell, tidy) => map.Reaches(cell % CustomStage.Width, cell / CustomStage.Width) && !map.HasFootprint(cell % CustomStage.Width, cell / CustomStage.Width) && !lying.Contains(cell) && !room.Covered(cell) && !(tidy && Touches(cell, lying)),
                 cell => Crowd(cell, players)) is { } cells) return cells;
         }
         var used = new HashSet<int>();
         return new List<int>(System.Array.ConvertAll(shifts, shift => OpenCell(middle, shift, used, apart: true)));
     }
+
+    // Where the ways of everybody begin. Between two springs or another mechanic somebody stands on a few tiles of their own, and only the
+    // mechanic takes them away from there. Their ways are those of the entrance.
+    List<int> Starts(List<MovementController> players)
+    {
+        var spawn = map.Spawn(0);
+        return players.ConvertAll(player => Start(CellOf(player.transform.position), spawn.y * CustomStage.Width + spawn.x, Breaks));
+    }
+
+    public const int Islet = 12;
+    public static int Start(int cell, int entrance, System.Func<int, int, bool> breaks) => Around(cell, new HashSet<int>(), breaks).Count < Islet ? entrance : cell;
 
     // Every player reaches every prize without a step on another one. Where the blocks around somebody leave no room for that, all of them
     // lie beyond those blocks, never one inside and another outside. Null when even that has no place.
@@ -827,6 +804,8 @@ public sealed class RogueDirector : QuickDirector
         foreach (bool tidy in new[] { true, false })
         {
             if (shut == pockets && pockets.Count == 0) continue;
+            // On a few tiles between blocks the prizes themselves would hold the player, so there they lie beyond the blocks.
+            if (way == walks && rooms.Exists(room => room.Count < Islet)) continue;
             var used = new HashSet<int>();
             var cells = new List<int>();
             foreach (int shift in shifts)
@@ -951,47 +930,94 @@ public sealed class RogueDirector : QuickDirector
     void Place(List<RogueOffer> doors, int[] drawn, HashSet<int> used)
     {
         var players = Standing();
-        var starts = players.ConvertAll(player => CellOf(player.transform.position));
+        var starts = Starts(players);
         var lying = Lying();
-        int next = 0;
-        bool Walks(int x, int y) => Open(x, y) && !map.HasFootprint(x, y);
-        bool Fits(int cell, float gap) => !used.Contains(cell) && !lying.Contains(cell) && !Covered(cell) &&
+        bool Fits(int cell, float gap) => !lying.Contains(cell) && !Covered(cell) &&
             Walks(cell % CustomStage.Width, cell / CustomStage.Width) && map.Reaches(cell % CustomStage.Width, cell / CustomStage.Width) &&
             players.TrueForAll(player => Vector2.Distance(player.transform.position, Center(cell)) >= gap);
+        var cells = Gates(doors.Count, drawn, used, starts, Walks, Breaks, Fits);
+        for (int i = 0; i < doors.Count; i++) doors[i].cell = i < cells.Count ? cells[i] : OpenCell(CustomStage.Width / 2, i * 3 - 3, used);
+    }
+
+    bool Walks(int x, int y) => Open(x, y) && !map.HasFootprint(x, y);
+
+    // Where somebody can walk once the blocks are gone.
+    bool Breaks(int x, int y) => map.Reaches(x, y) && !map.HasFootprint(x, y) && !game.indestructibleTilemap.HasTile(BattleArenaLayout.Origin + new Vector3Int(x, -y, 0));
+
+    // How free the ways stay with something more to touch on the floor. 2: everybody walks to all of it. 1: some of it waits behind blocks,
+    // but nothing is lost and no wall keeps anything in for good. 0: something would be shut in, so only when there is no other place.
+    public static int Freedom(int cell, HashSet<int> others, List<int> starts, System.Func<int, int, bool> walks, System.Func<int, int, bool> breaks)
+    {
+        var with = new HashSet<int>(others) { cell };
+        bool all = true;
+        foreach (int start in starts)
+        {
+            var now = Met(start, with, walks);
+            if (now.Count == with.Count) continue;
+            all = false;
+            var before = Met(start, others, walks);
+            before.ExceptWith(now);
+            if (before.Count > 0 || Met(start, with, breaks).Count < with.Count) return 0;
+        }
+        return all ? 2 : 1;
+    }
+
+    // What somebody touches first on every way from here.
+    public static HashSet<int> Met(int start, HashSet<int> things, System.Func<int, int, bool> open)
+    {
+        const int width = CustomStage.Width;
+        var met = new HashSet<int>();
+        var way = Around(start, things, open);
+        foreach (int thing in things)
+        {
+            int x = thing % width, y = thing / width;
+            if (open(x, y) && (x > 0 && way.Contains(thing - 1) || x < width - 1 && way.Contains(thing + 1) || way.Contains(thing - width) || way.Contains(thing + width))) met.Add(thing);
+        }
+        return met;
+    }
+
+    // Whoever touches a door leaves, so no door may stand between a player and a prize or another door.
+    public static List<int> Gates(int count, int[] drawn, HashSet<int> used, List<int> starts, System.Func<int, int, bool> walks, System.Func<int, int, bool> breaks,
+        System.Func<int, float, bool> fits)
+    {
+        var cells = new List<int>();
+        var known = new Dictionary<int, int>(); // It changes with every door.
+        int Free(int cell) => known.TryGetValue(cell, out int free) ? free : known[cell] = Freedom(cell, used, starts, walks, breaks);
         // Its own signs and those of the others stay in sight, and it covers nothing to take.
         bool Shows(int cell)
         {
-            for (int i = 0; i < next; i++) if (Beside(doors[i].cell, cell)) return false;
+            foreach (int door in cells) if (Beside(door, cell)) return false;
             foreach (int item in used) if (Hides(cell, item)) return false;
             return true;
         }
-        void Take(int cell) { doors[next++].cell = cell; used.Add(cell); }
+        void Take(int cell) { cells.Add(cell); used.Add(cell); known.Clear(); }
 
         // The places of the drawing come first.
-        foreach (int cell in drawn) if (next < doors.Count && Fits(cell, DoorGap) && !Touches(cell, used) && Shows(cell)) Take(cell);
-        while (next < doors.Count)
+        foreach (int cell in drawn) if (cells.Count < count && !used.Contains(cell) && fits(cell, DoorGap) && !Touches(cell, used) && Shows(cell) && Free(cell) > 0) Take(cell);
+        while (cells.Count < count)
         {
             int best = -1;
-            // Rather a bit closer than out of reach or on top of another door. The last try takes any open place.
-            foreach (var (gap, reach, apart, shows) in new[] { (DoorGap, true, true, true), (DoorGap - 1f, true, true, true), (DoorGap - 1f, false, true, true), (DoorGap - 2f, false, true, true),
-                (DoorGap - 1f, false, false, true), (DoorGap - 2f, false, false, true), (DoorGap - 1f, false, false, false), (DoorGap - 2f, false, false, false), (0f, false, false, false) })
+            // Rather a bit closer or beside another door than in the way of something. The last tries take any open place.
+            foreach (var (gap, free, apart, shows) in new[] { (DoorGap, 2, true, true), (DoorGap - 1f, 2, true, true), (DoorGap, 1, true, true), (DoorGap - 1f, 1, true, true), (DoorGap - 2f, 1, true, true),
+                (DoorGap - 1f, 1, false, true), (DoorGap - 2f, 1, false, true), (DoorGap - 1f, 1, false, false), (DoorGap - 2f, 1, false, false), (DoorGap - 1f, 0, false, false), (DoorGap - 2f, 0, false, false), (0f, 0, false, false) })
             {
                 float bestScore = float.MaxValue;
                 for (int cell = 0; cell < CustomStage.Cells; cell++)
                 {
-                    if (!Fits(cell, gap)) continue;
+                    if (used.Contains(cell) || !fits(cell, gap)) continue;
                     float score = 0f;
                     foreach (int place in drawn) score = Mathf.Max(score, 0.001f / (0.01f + ((Vector2)(Center(place) - Center(cell))).sqrMagnitude));
                     score = -score;
-                    if (score >= bestScore || shows && !Shows(cell) || apart && Touches(cell, used) || reach && !StaysReachable(cell, used, starts, Walks)) continue;
+                    if (score >= bestScore || shows && !Shows(cell) || apart && Touches(cell, used) || Free(cell) < free) continue;
                     bestScore = score;
                     best = cell;
                 }
                 if (best >= 0) break;
             }
-            if (best < 0) best = OpenCell(CustomStage.Width / 2, next * 3 - 3, used);
+            if (best < 0) break;
             Take(best);
         }
+        return cells;
     }
 
     // A door carries its prize and a warning, two tiles above it. They need some room.
@@ -1093,9 +1119,9 @@ public sealed class RogueDirector : QuickDirector
         MoveCoins();
         if (RogueRun.State.Phase == RoguePhase.Fight) CallBack();
         if (RogueRun.State.Phase != RoguePhase.Prize) return;
-        OpenDoors();
         if (stall) stall.sprite = RogueArt.Shop((int)(shine * 1.6f) % 2);
         Spin();
+        OpenDoors();
         Touch();
     }
 
@@ -1251,9 +1277,10 @@ public sealed class RogueDirector : QuickDirector
             if (!sign.Value) continue;
             if (!sign.Key.StartsWith("Door", System.StringComparison.Ordinal) && !sign.Key.StartsWith("Next", System.StringComparison.Ordinal) && !sign.Key.StartsWith("Danger", System.StringComparison.Ordinal)) continue;
             float part = Mathf.Clamp01((Time.time - doorsAt - (sign.Key[^1] - '0') * 0.12f) / 0.3f);
-            // A little too big for a moment, then its size.
-            float size = part >= 1f ? 1f : part <= 0f ? 0f : 1f + 2.4f * Mathf.Pow(part - 1f, 3f) + 1.4f * Mathf.Pow(part - 1f, 2f);
-            if (sign.Value.transform.localScale.x != size) sign.Value.transform.localScale = new Vector3(size, size, 1f);
+            // The hole opens in drawn frames, and its signs come when it is open.
+            bool hole = sign.Key.StartsWith("Door", System.StringComparison.Ordinal);
+            sign.Value.enabled = hole ? part > 0f : part >= 1f;
+            if (hole && part < 1f) sign.Value.sprite = RogueArt.Frame(RogueArt.Effect.Doorway, (int)(part * RogueArt.EffectFrames));
         }
     }
 
@@ -1272,11 +1299,10 @@ public sealed class RogueDirector : QuickDirector
         if (people.Count == 0) return;
         var used = new HashSet<int>(state.doors.ConvertAll(door => door.cell));
         foreach (var prize in state.prizes) used.Add(prize.cell);
-        var starts = people.ConvertAll(place => CellOf(place));
+        var starts = Starts(Standing());
         var lying = Lying();
-        bool Walks(int x, int y) => Open(x, y) && !map.HasFootprint(x, y);
-        // The distance is the last thing to give up. Behind closed blocks no place keeps every way free, so that goes first.
-        foreach (var (gap, detour, reach) in new[] { (RerollGap, 3f, true), (RerollGap, 1.5f, true), (RerollGap, 3f, false), (RerollGap, 1.5f, false), (RerollGap, -1f, false), (RerollGap - 1f, -1f, false), (RerollGap - 2f, -1f, false) })
+        // The distance is the last thing to give up. Behind closed blocks no place keeps every way open, so that goes first, but the arrows shut nothing in while there is another place.
+        foreach (var (gap, detour, free) in new[] { (RerollGap, 3f, 2), (RerollGap, 1.5f, 2), (RerollGap, 3f, 1), (RerollGap, 1.5f, 1), (RerollGap, -1f, 1), (RerollGap - 1f, -1f, 1), (RerollGap - 2f, -1f, 1), (RerollGap, -1f, 0), (RerollGap - 2f, -1f, 0) })
         {
             float best = float.MaxValue;
             for (int cell = 0; cell < CustomStage.Cells; cell++)
@@ -1290,7 +1316,7 @@ public sealed class RogueDirector : QuickDirector
                     near = Mathf.Min(near, Vector2.Distance(person, place));
                     foreach (int goal in used) aside = Mathf.Min(aside, Detour(place, person, Center(goal)));
                 }
-                if (near < gap || aside < detour || near >= best || state.doors.Exists(door => Hides(door.cell, cell)) || reach && !StaysReachable(cell, used, starts, Walks)) continue;
+                if (near < gap || aside < detour || near >= best || state.doors.Exists(door => Hides(door.cell, cell)) || free > 0 && Freedom(cell, used, starts, Walks, Breaks) < free) continue;
                 best = near;
                 state.reroll = cell;
             }

@@ -16,6 +16,7 @@ Leia o AGENTS.md, o [contrato offline/online](../../../Docs/multiplayer/contrato
 | Inimigos, elites, visuais dos mundos | `Assets/Resources/Roguelike/enemies.json` |
 | Salas desenhadas | `Assets/Resources/Roguelike/rooms.txt` |
 | Ícones e bombas fundidas | `Tools/Roguelike/make_art.py` gera `RogueSheet.png` e `FusedBombs.png` |
+| Efeitos da arena | `Tools/Roguelike/make_effects.py` gera `RogueEffects.png`; uma linha por `RogueArt.Effect`. Em Play Mode: `-rogueMode effects` |
 | Música | `Tools/Roguelike/make_song.py` (salão) e `make_stage_songs.py` (mundos e chefes) e `make_endless_songs.py` (modo infinito) geram os `.ogg` em `Assets/Sounds` |
 | Sons | `Tools/Roguelike/make_sounds.py` gera `Assets/Sounds/Roguelike`; `RogueHud.Listen` toca em cada peer a partir do estado |
 | Estado e regras da run, prêmios e portas | `RogueRun.cs` |

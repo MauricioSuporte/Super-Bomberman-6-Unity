@@ -3438,6 +3438,37 @@ public abstract class BattleModeComEditModeTests
         }
     }
 
+    // A COM that saw its own control bomb as about to go off had no time to leave a long blast, so it stood in it.
+    [Test]
+    public void OwnControlBombLeavesTimeToWalkOutOfItsBlast()
+    {
+        var player = new GameObject("Control bomb player", typeof(BoxCollider2D));
+        player.SetActive(false);
+        var bombObject = new GameObject("Control bomb", typeof(BoxCollider2D));
+        bombObject.SetActive(false);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        try
+        {
+            var owner = player.AddComponent<BombController>();
+            var controller = player.AddComponent<BattleModeComController>();
+            typeof(BattleModeComController).GetField("bombController", flags).SetValue(controller, owner);
+            var bomb = bombObject.AddComponent<Bomb>();
+            bomb.IsControlBomb = true;
+            var blast = typeof(BattleModeComController).GetMethod("SecondsUntilBlast", flags);
+            float Seconds() => (float)blast.Invoke(controller, new object[] { bomb });
+            Assert.AreEqual(0.65f, Seconds(), "A rival can set it off at any moment.");
+            typeof(Bomb).GetField("owner", flags).SetValue(bomb, owner);
+            Assert.AreEqual(owner.bombFuseTime, Seconds(), "It waits for the button of the COM.");
+            bomb.Rogue = new RogueBombs.Charge { arming = true };
+            Assert.AreEqual(0.65f, Seconds(), "The button was pressed.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(bombObject);
+            Object.DestroyImmediate(player);
+        }
+    }
+
     [Test]
     public void DifficultyReset_HandlesLevelChangesAndUnknownLevelAsNormal()
     {

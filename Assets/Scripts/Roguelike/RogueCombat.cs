@@ -85,6 +85,7 @@ public static class RogueCombat
             foe.LastBy = blast.player;
             points = Points(build, stats, blast, foe);
             armorBreak = stats[RogueStat.armorBreak];
+            Flash(blast, foe);
             if (stats.Has(RogueStat.burn)) foe.Burn(stats[RogueStat.burn]);
             if (stats.Has(RogueStat.chill) && Random.value * 100f < stats[RogueStat.chill]) foe.TryStun(foe.Boss ? 0.5f : 1f);
         }
@@ -114,6 +115,12 @@ public static class RogueCombat
         return left;
     }
 
+    // Everybody sees when a hit was a critical one.
+    public static void Flash(RogueBlast blast, RogueFoeBody foe)
+    {
+        if (blast is { crit: true } && RogueDirector.Instance) RogueDirector.Instance.Play(RogueArt.Effect.Crit, foe.transform.position + Vector3.up * 0.25f);
+    }
+
     // Every time a rubber bomb touches the floor it hurts the enemies there. How much depends on its level.
     public const float BounceReach = 0.75f;
 
@@ -134,8 +141,12 @@ public static class RogueCombat
     public static int Power(RoguePlayer build, int more = 0) =>
         Mathf.RoundToInt(RogueRun.BasePoints * Mathf.Max(0.2f, 1f + (more * RogueContent.Balance.damageStep + Steady(build, RogueRun.Stats(build.id))) / 100f));
 
-    // The chance of an explosion to deal double damage, in percent. The number of the pause and of the dice.
+    // The chance of an explosion to be a critical one, in percent. The number of the pause and of the dice.
     public static int CritChance(int player) => Mathf.Clamp(RogueRun.Stats(player).Whole(RogueStat.crit), 0, 100);
+
+    // How many times the damage a critical explosion deals: twice, and what the artefacts add to it or take from it. Never less than a common one.
+    public const float CritTimes = 2f;
+    public static float CritDamage(RogueStats stats) => Mathf.Max(1f, CritTimes + stats[RogueStat.critDamage] / 100f);
 
     // What a build always adds, whoever it hits: gunpowder, coins in the purse and what the run has seen so far.
     public const int MostCoins = 50, MostTiles = 15, MostStreak = 5, KillsPerHarvest = 5;
@@ -177,7 +188,7 @@ public static class RogueCombat
         if (blast.solo) more += stats[RogueStat.solo];
         if (stats.Has(RogueStat.lastStand) && RogueDirector.Life(blast.player) <= 1) more += stats[RogueStat.lastStand];
         if (stats.Has(RogueStat.mounted) && RogueDirector.Mounted(blast.player)) more += stats[RogueStat.mounted];
-        return RogueRun.BasePoints * Mathf.Max(0.2f, 1f + more / 100f) * (blast.crit ? 2f : 1f);
+        return RogueRun.BasePoints * Mathf.Max(0.2f, 1f + more / 100f) * (blast.crit ? CritDamage(stats) : 1f);
     }
 
     // The fire over the target. Flames of the enemies do not hurt their friends.
