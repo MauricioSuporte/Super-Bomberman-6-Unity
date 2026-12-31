@@ -42,6 +42,11 @@ This file gives repository-specific guidance for AI coding agents working on
   the final output rectangle. The current scene baseline is PPU 16 with a
   256x224 reference resolution and integer scaling.
 
+## PS5 homebrew
+
+- Recipe, console findings and pending checks: `Tools/PS5/README.md`. Read it before
+  any PS5 work. Binaries and game builds stay out of Git.
+
 ## Closing the user's Unity Editor
 
 - Do not leave a task waiting for the user to close Unity. If a gate, test or

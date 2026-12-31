@@ -1,0 +1,365 @@
+diff --git a/native/pw_app_seed.c b/native/pw_app_seed.c
+new file mode 100644
+index 0000000..b72ed15
+--- /dev/null
++++ b/native/pw_app_seed.c
+@@ -0,0 +1,213 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++#include "pw_app_seed.h"
++
++#include <errno.h>
++#include <fcntl.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++enum { SEED_PATH = 512, SEED_TEXT = 512 * 1024, SEED_BLOCK = 1024 * 1024 };
++
++static int fail(char *error, unsigned size, const char *what, const char *path)
++{
++    snprintf(error, size, "%s %s: %s", what, path, strerror(errno));
++    return -1;
++}
++
++static int join(char *out, const char *format, ...)
++{
++    va_list arguments;
++    int length;
++
++    va_start(arguments, format);
++    length = vsnprintf(out, SEED_PATH, format, arguments);
++    va_end(arguments);
++    if (length >= 0 && length < SEED_PATH) return 0;
++    errno = ENAMETOOLONG;
++    return -1;
++}
++
++/* A whole small file as text; NULL when it cannot be read. */
++static char *read_text(const char *path)
++{
++    char *text;
++    size_t used = 0;
++    int fd = open(path, O_RDONLY);
++
++    if (fd < 0) return NULL;
++    text = malloc(SEED_TEXT + 1);
++    while (text) {
++        ssize_t got = read(fd, text + used, SEED_TEXT + 1 - used);
++        if (got < 0 && errno == EINTR) continue;
++        if (got == 0) break;
++        if (got > 0) used += (size_t)got;
++        if (got < 0 || used > SEED_TEXT) {
++            if (got > 0) errno = EFBIG;
++            free(text);
++            text = NULL;
++        }
++    }
++    close(fd);
++    if (text) text[used] = 0;
++    return text;
++}
++
++static int write_all(int fd, const char *bytes, size_t length)
++{
++    while (length) {
++        ssize_t put = write(fd, bytes, length);
++        if (put < 0 && errno == EINTR) continue;
++        if (put <= 0) return -1;
++        bytes += put;
++        length -= (size_t)put;
++    }
++    return 0;
++}
++
++/* Through a temporary file, so a power cut leaves the old text or the new. */
++static int write_text(const char *path, const char *text)
++{
++    char temporary[SEED_PATH];
++    int fd, status;
++
++    if (join(temporary, "%s.tmp", path) != 0) return -1;
++    fd = open(temporary, O_WRONLY | O_CREAT | O_TRUNC, 0666);
++    if (fd < 0) return -1;
++    status = write_all(fd, text, strlen(text));
++    if (fsync(fd) != 0) status = -1;
++    if (close(fd) != 0) status = -1;
++    return status == 0 && rename(temporary, path) == 0 ? 0 : -1;
++}
++
++static int make_dir(const char *path)
++{
++    return mkdir(path, 0777) == 0 || errno == EEXIST ? 0 : -1;
++}
++
++static int copy_file(const char *from, const char *to, char *block)
++{
++    int status = 0, in = open(from, O_RDONLY), out;
++
++    if (in < 0) return -1;
++    out = open(to, O_WRONLY | O_CREAT | O_TRUNC, 0777);
++    if (out < 0) { close(in); return -1; }
++    for (;;) {
++        ssize_t got = read(in, block, SEED_BLOCK);
++        if (got < 0 && errno == EINTR) continue;
++        if (got < 0) status = -1;
++        if (got <= 0) break;
++        if (write_all(out, block, (size_t)got) != 0) { status = -1; break; }
++    }
++    close(in);
++    if (close(out) != 0) status = -1;
++    return status;
++}
++
++static int copy_prefix(const PwAppSeed *seed, const char *prefix, char *error, unsigned size)
++{
++    char from[SEED_PATH], to[SEED_PATH], *list, *block, *line;
++    int status = 0;
++
++    if (join(from, "%s/seed/prefix.lst", seed->app0) != 0 || !(list = read_text(from)))
++        return fail(error, size, "read", "seed/prefix.lst");
++    if (!(block = malloc(SEED_BLOCK))) { free(list); return fail(error, size, "allocate", "copy block"); }
++    for (line = list; *line && status == 0; ) {
++        char *end = strchr(line, '\n'), *next = end ? end + 1 : line + strlen(line);
++
++        if (end) *end = 0;
++        if (line[0]) {
++            if ((line[0] != 'D' && line[0] != 'F') || line[1] != ' ' || !line[2] || strstr(line, "..") ||
++                join(from, "%s/seed/prefix/%s", seed->app0, line + 2) != 0 ||
++                join(to, "%s/%s", prefix, line + 2) != 0) {
++                errno = EINVAL;
++                status = fail(error, size, "list entry", line);
++            } else if ((line[0] == 'D' ? make_dir(to) : copy_file(from, to, block)) != 0) {
++                status = fail(error, size, "copy", line + 2);
++            }
++        }
++        line = next;
++    }
++    free(block);
++    free(list);
++    return status;
++}
++
++/* "/a/b" as Wine's "Z:\a\b": Z: is the console's root. */
++static int windows_path(char *out, const char *path)
++{
++    if (join(out, "Z:%s", path) != 0) return -1;
++    for (; *out; out++) if (*out == '/') *out = '\\';
++    return 0;
++}
++
++static int write_profile(const PwAppSeed *seed, char *error, unsigned size)
++{
++    static const char mark[] = "@GAME@";
++    const char *const roots[] = { seed->installed, seed->app0 };
++    char path[SEED_PATH], game[SEED_PATH] = "", *text, *out, *at, *from, *old;
++    struct stat st;
++    size_t marks = 0;
++    int status = 0;
++
++    for (size_t i = 0; i < sizeof(roots) / sizeof(roots[0]) && !game[0]; i++) {
++        if (!roots[i] || join(path, "%s/game/%s", roots[i], seed->executable) != 0 ||
++            stat(path, &st) != 0 || !S_ISREG(st.st_mode)) continue;
++        if (join(path, "%s/game", roots[i]) != 0 || windows_path(game, path) != 0)
++            return fail(error, size, "game folder", roots[i]);
++    }
++    if (!game[0]) { errno = ENOENT; return fail(error, size, "find the game", seed->executable); }
++    if (join(path, "%s/seed/%s.profile", seed->app0, seed->id) != 0 || !(text = read_text(path)))
++        return fail(error, size, "read profile", seed->id);
++    for (at = text; (at = strstr(at, mark)); at += sizeof(mark) - 1) marks++;
++    out = malloc(strlen(text) + marks * strlen(game) + 1);
++    if (!out) { free(text); return fail(error, size, "allocate", "profile"); }
++    out[0] = 0;
++    for (from = text; (at = strstr(from, mark)); from = at + sizeof(mark) - 1) {
++        strncat(out, from, (size_t)(at - from));
++        strcat(out, game);
++    }
++    strcat(out, from);
++    free(text);
++    if (join(path, "%s/profiles/%s.profile", seed->data, seed->id) != 0) {
++        status = fail(error, size, "profile", seed->id);
++    } else {
++        old = read_text(path);
++        if ((!old || strcmp(old, out)) && write_text(path, out) != 0)
++            status = fail(error, size, "write", path);
++        free(old);
++    }
++    free(out);
++    return status;
++}
++
++int pw_app_seed(const PwAppSeed *seed, char *error, unsigned error_size)
++{
++    static const char *const folders[] = { "", "/profiles", "/input", "/prefixes", "/cache", "/cache/radv", "/logs" };
++    char path[SEED_PATH], prefix[SEED_PATH], marker[SEED_PATH], *version;
++    struct stat st;
++    int made = 0;
++
++    for (size_t i = 0; i < sizeof(folders) / sizeof(folders[0]); i++)
++        if (join(path, "%s%s", seed->data, folders[i]) != 0 || make_dir(path) != 0)
++            return fail(error, error_size, "create", path);
++    if (join(prefix, "%s/prefixes/%s", seed->data, seed->id) != 0 || join(marker, "%s/.seeded", prefix) != 0)
++        return fail(error, error_size, "prefix", seed->id);
++    /* A prefix that was completed once belongs to the player, saves and all:
++     * a newer app never replaces it. */
++    if (stat(marker, &st) != 0) {
++        if (join(path, "%s/seed/version", seed->app0) != 0 || !(version = read_text(path)))
++            return fail(error, error_size, "read", "seed/version");
++        if (seed->preparing) seed->preparing();
++        if (make_dir(prefix) != 0) made = fail(error, error_size, "create", prefix);
++        else if (copy_prefix(seed, prefix, error, error_size) != 0) made = -1;
++        else if (write_text(marker, version) != 0) made = fail(error, error_size, "write", marker);
++        else made = 1;
++        free(version);
++        if (made < 0) return -1;
++    }
++    return write_profile(seed, error, error_size) == 0 ? made : -1;
++}
+diff --git a/native/pw_app_seed.h b/native/pw_app_seed.h
+new file mode 100644
+index 0000000..f47abe7
+--- /dev/null
++++ b/native/pw_app_seed.h
+@@ -0,0 +1,31 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++#ifndef PW_APP_SEED_H
++#define PW_APP_SEED_H
++/*
++ * A self-contained single-program title: its game and a clean Windows prefix
++ * travel in the app folder, and the first start prepares the writable part.
++ *
++ *   <app0>/seed/prefix/...        the clean prefix
++ *   <app0>/seed/prefix.lst        its entries, "D path" or "F path", parents first
++ *   <app0>/seed/version           names the prefix; one line
++ *   <app0>/seed/<id>.profile      the profile, with @GAME@ for the game's folder
++ *   <app0>/game/<executable>      the game, run where it is
++ *
++ *   <data>/prefixes/<id>/...      the player's copy: saves and settings
++ *   <data>/prefixes/<id>/.seeded  written last, so an interrupted copy starts over
++ *   <data>/profiles/<id>.profile  written at every start: the game's folder can move
++ */
++
++typedef struct PwAppSeed {
++    const char *app0;         /* where the title's files are visible */
++    const char *installed;    /* the same files at a fixed path, tried first; may be NULL */
++    const char *data;         /* the title's data root */
++    const char *id;           /* profile and prefix name */
++    const char *executable;   /* the game's program, in game/ */
++    void (*preparing)(void);  /* called once before a prefix is copied; may be NULL */
++} PwAppSeed;
++
++/* 1 when it made the prefix, 0 when it was there, -1 with a reason in error. */
++int pw_app_seed(const PwAppSeed *seed, char *error, unsigned error_size);
++
++#endif
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index cbf29ef..aed4001 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -45,6 +45,7 @@
+ #include "../src/pw_input_switch.h"
+ #include "../src/pw_invite_prompt.h"
+ #include "../src/pw_steam_view.h"
++#include "pw_app_seed.h"
+ #include "pw_data_mount.h"
+ #include "pw_file_limits.h"
+ #include "pw_helper_ps5.h"
+@@ -89,6 +90,9 @@
+ /* The id of the one profile a single-program title runs; "" for the launcher. */
+ #define PW_FIXED_PROFILE ""
+ #endif
++#ifndef PW_FIXED_EXECUTABLE
++#define PW_FIXED_EXECUTABLE ""
++#endif
+ static const char fixed_profile[] = PW_FIXED_PROFILE;
+ static int single_program(void) { return fixed_profile[0] != '\0'; }
+ #ifndef PW_TITLE_PROBE
+@@ -1660,6 +1664,28 @@ static int wait_for_game_drive(const PwTitlePublicationPlatform *platform, int s
+     return status;
+ }
+ 
++static void seed_preparing(void)
++{
++    (void)title_notify("", "Super Bomberman 6: preparing the first start, about a minute");
++}
++
++/* A single-program title carries its game and prefix (pw_app_seed.h). */
++static int seed_library(void)
++{
++    static char installed[sizeof("/data/homebrew/") + PW_TITLE_ID_SIZE];
++    char error[256] = "";
++
++    snprintf(installed, sizeof(installed), "/data/homebrew/%s", title_id);
++    (void)pw_title_sandbox_find(title_id, sandbox_probe, NULL, sandbox_app0, sizeof(sandbox_app0));
++    const PwAppSeed seed = { sandbox_app0, installed, PW_WINE64_ROOT_DATA, fixed_profile,
++                             PW_FIXED_EXECUTABLE, seed_preparing };
++    const int made = pw_app_seed(&seed, error, sizeof(error));
++
++    PS5LOG_LOG("PW_WINE64 seed made=%d app0=%s detail=%s", made, sandbox_app0, error[0] ? error : "-");
++    if (made < 0) (void)title_notify("Super Bomberman 6 could not start: ", error);
++    return made < 0 ? -1 : 0;
++}
++
+ /* Complete the one-shot helper exchange before loading profiles or starting
+  * Wine. A failed or incomplete request closes this process to Home. */
+ static int open_library(void)
+@@ -1676,7 +1702,11 @@ static int open_library(void)
+                mount.data_before, mount.elevated_before, mount.helper_completed,
+                mount.helper_errno, mount.credential_errno, mount.data_after, mount.elevated_after, mount.waited_ms,
+                mount.settled_ms, status == 0 ? library_root : "unavailable");
+-    if (status != 0) return -1;
++    if (status != 0) {
++        (void)title_notify("", "Super Bomberman 6: no storage access. Load kstuff and elfldr, then try again");
++        return -1;
++    }
++    if (single_program() && !per_game_mode && seed_library() != 0) return -1;
+     if (per_game_mode) {
+         /* Open the session report as soon as the private library is reachable,
+          * before publication admission, so a refused start leaves its reason
+@@ -2307,6 +2337,14 @@ int main(int argc, char **argv)
+         snprintf(launch.executable, sizeof(launch.executable), "%s", catalog[0].executable);
+     } else {
+         (void)pw_wine_launch_parse(argc, argv, catalog, catalog_count, &launch);
++        /* No launcher drew before a fixed profile, so it needs no fresh
++         * process: start it in this one, as a per-game title does. */
++        for (uint32_t i = 0; single_program() && launch.mode != PW_WINE_LAUNCH_GAME && i < catalog_count; i++) {
++            if (strcmp(catalog[i].id, fixed_profile)) continue;
++            launch.mode = PW_WINE_LAUNCH_GAME;
++            launch.app = &catalog[i];
++            snprintf(launch.executable, sizeof(launch.executable), "%s", catalog[i].executable);
++        }
+     }
+     if (!diagnostics_opened)
+         (void)pw_diagnostics_open(library_root, PW_BUILD_ID,
+diff --git a/tools/build_native.sh b/tools/build_native.sh
+index a6b5dcb..c2af224 100755
+--- a/tools/build_native.sh
++++ b/tools/build_native.sh
+@@ -83,6 +83,8 @@ lapy_helper_elf=${PW_LAPY_HELPER_ELF:-}
+ lapy_helper_manifest=${PW_LAPY_HELPER_MANIFEST:-}
+ managed_descriptor_required=0
+ [[ $title_id == PPSA99995 && ${PW_ANY_TITLE:-0} == 0 ]] || managed_descriptor_required=1
++# A title that carries its own game is not published by a launcher.
++[[ -z $fixed_profile || $any_title == 1 ]] || managed_descriptor_required=0
+ 
+ # Verify the independently reviewed inventory before compiling the provider.
+ publication_provider_sha256=$(python3 - "$root" <<'PY'
+@@ -267,6 +269,7 @@ common=(-DPW_BUILD_ID=\""$build_id"\" -O2 -Wall -Wextra -Werror -ffunction-secti
+         -DPW_WINE64_SCRIPT="$wine64_script" -DPW_WINE64_SECONDS="$wine64_seconds"
+         -DPW_WINE64_SCRIPT_CYCLES="$wine64_cycles" -DPW_WINE64_WAIT_WATCHDOG="$wine64_watchdog"
+         -DPW_TITLE_ID=\""$title_id"\" -DPW_FIXED_PROFILE=\""$fixed_profile"\"
++        -DPW_FIXED_EXECUTABLE=\""${PW_FIXED_EXECUTABLE:-}"\"
+         -DPW_WINE64_ROOT_DATA=\""$data_root"\"
+         -DPW_WINE64_ROOT_SANDBOX=\""/download0/${data_root##*/}"\"
+         -DPW_TITLE_PROBE="$title_probe")
+@@ -276,7 +279,7 @@ sources=(
+     native/pw_agc_submit_lifecycle.c native/pw_videoout_ps5.c native/pw_data_mount.c
+     native/pw_lapy_elevation.c native/pw_file_limits.c native/pw_helper_ps5.c
+     native/pw_wine_display.c native/pw_wine_library.c native/pw_hid_ps5.c native/pw_osk_ps5.c
+-    native/pw_wine_prefix.c
++    native/pw_wine_prefix.c native/pw_app_seed.c
+     src/pw_result.c src/pw_wine_start.c src/pw_wine_launch.c src/pw_game_profile.c src/pw_steam_view.c src/pw_prefix_temp.c
+     src/pw_title_launch.c src/pw_title_id.c src/pw_title_sandbox.c src/pw_title_runtime.c src/pw_title_session.c
+     native/pw_title_publication_native.c native/pw_title_publication_ps5_lock.c
