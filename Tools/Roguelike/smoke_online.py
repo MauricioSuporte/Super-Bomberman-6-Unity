@@ -84,7 +84,21 @@ def check_gimmicks(logs, problems):
         for line in re.findall(r"client machine=.*", logs[name]): print(name, line)
 
 
+def check_first_room(logs, problems):
+    """First a special bomb without doors, then bomb, fire, speed and two skills with them. Both clients see the same offers."""
+    offers = re.findall(r"server first room round=(\d) prizes=(\S+) doors=(\d+)", logs["server"])[:2]
+    kinds = [re.sub(r"\d", "", prizes) for _, prizes, _ in offers]
+    if len(offers) != 2 or set(kinds[0].split("/")) != {"Special"} or offers[0][2] != "0" or kinds[1] != "Bomb/Fire/Speed/Skill/Skill" or offers[1][2] == "0":
+        problems.append(f"the first room offered {offers}")
+        return
+    for name in ("client-1", "client-2"):
+        views = re.findall(r"client first room prizes=(\S+) doors=(\d+)", logs[name])
+        for _, prizes, doors in offers:
+            if (prizes, doors) not in views: problems.append(f"{name} never saw {prizes} with {doors} doors in the first room, only {views}")
+
+
 def check_rogue(args, logs, problems, seen):
+    check_first_room(logs, problems)
     check_shelves(logs, problems)
     for name in ("client-1", "client-2"):
         seen[name] = {}

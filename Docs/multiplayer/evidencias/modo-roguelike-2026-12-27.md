@@ -229,6 +229,8 @@ Maldições já pegas por alguém do grupo não voltam na partida (`RogueRun.Fre
 
 Aviso do vento: cinco setas (`StageHazards.WindArrow`), desenhadas por cada tela a partir da mesma mensagem `Act.Gust`, sem mudança de protocolo. `-rogueMode wind`: as quatro direções no chefe do Gelo, vistas em imagem. Vale também para o vento do criador de fases. Sem conferência específica online.
 
+Sala 1 com duas escolhas (`RogueRun.Settle`, no servidor): bomba especial sem portas, depois bomba, fogo, velocidade e 2 habilidades com as portas. O estado que já viajava basta, sem mudança de protocolo. Em 31/12/2026: EditMode, 2023 testes aprovados, nenhum sobre este fluxo; `-rogueMode tour -rogueTo 1` com 1 e 2 jogadores locais, visto em imagem. `smoke_online.py` passou a conferir as duas ofertas nos dois clientes, mas ainda não foi executado: validação com servidor dedicado e dois clientes pendente. `polish` e `extras`, ajustados às duas escolhas, também não foram executados.
+
 Sem execução online: linha de bombas, atordoamento, parada antes do disparo e chutes corrigidos. Eles rodam no servidor; os chutes também na simulação do dono, coberta por EditMode.
 
 ## Limites

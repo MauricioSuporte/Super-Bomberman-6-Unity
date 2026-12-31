@@ -82,6 +82,8 @@ public static class RogueRun
     public static int Place => State.room % RoomsPerWorld + 1;
     public static bool IsElite => Place == EliteRoom;
     public static bool IsBoss => Place == RoomsPerWorld;
+    // The first room pays twice: a special bomb, and then something simpler with the doors.
+    static bool Opening => State.room == 0 && State.Prize == RoguePrize.Special;
     public static bool Decides => NetSync.ShouldSimulateLocally;
     static RogueBalance Balance => RogueContent.Balance;
 
@@ -181,7 +183,7 @@ public static class RogueRun
         }
         SceneManager.sceneLoaded -= SceneLoaded;
         SceneManager.sceneLoaded += SceneLoaded;
-        State.prize = (int)RoguePrize.Basics;
+        State.prize = (int)RoguePrize.Special;
         Open();
     }
 
@@ -458,9 +460,9 @@ public static class RogueRun
             Changed();
             return;
         }
-        // A rival leaves what its door promised. The deals come after it, and the doors after them.
+        // A rival leaves what its door promised. The deals come after it, and the doors after them. The first room has two choices as well.
         if (State.players.Exists(build => build.picked) && State.players.TrueForAll(build => build.picked || !RogueDirector.Alive(build.id))) Settle();
-        else OfferPrize(State.Prize, !IsBoss);
+        else OfferPrize(State.Prize, !IsBoss && !Opening);
         Changed();
     }
 
@@ -581,6 +583,7 @@ public static class RogueRun
                 Offer(RoguePrize.Bomb);
                 Offer(RoguePrize.Fire);
                 Offer(RoguePrize.Speed);
+                OfferSkills(dice, 2);
                 break;
             case RoguePrize.Relic:
                 int more = 0;
@@ -596,11 +599,8 @@ public static class RogueRun
                 if (kinds.Count == 0) Offer(RoguePrize.Damage, rare: !State.danger);
                 break;
             case RoguePrize.Skill:
-                var skills = new List<int>();
-                for (int i = 0; i < skillItems.Length; i++) if (!State.players.TrueForAll(build => HasSkill(build.id, i))) skills.Add(i);
-                while (skills.Count > 3) skills.RemoveAt(dice.Next(skills.Count));
-                foreach (int skill in skills) Offer(prize, "", skill);
-                if (skills.Count == 0) Offer(RoguePrize.Speed);
+                OfferSkills(dice, 3);
+                if (State.prizes.Count == 0) Offer(RoguePrize.Speed);
                 break;
             default:
                 Offer(prize);
@@ -609,6 +609,15 @@ public static class RogueRun
         if (State.danger) Pair(State.prizes);
         Spread(State.prizes);
         if (doors) OpenDoors(dice);
+    }
+
+    // Only what somebody in the group still lacks.
+    static void OfferSkills(System.Random dice, int most)
+    {
+        var skills = new List<int>();
+        for (int i = 0; i < skillItems.Length; i++) if (!State.players.TrueForAll(build => HasSkill(build.id, i))) skills.Add(i);
+        while (skills.Count > most) skills.RemoveAt(dice.Next(skills.Count));
+        foreach (int skill in skills) Offer(RoguePrize.Skill, "", skill);
     }
 
     public static int Skills => skillItems.Length;
@@ -798,9 +807,12 @@ public static class RogueRun
         bool deals = dealt || State.prizes.Exists(offer => offer.Prize == RoguePrize.Curse);
         State.prizes.Clear();
         if (State.doors.Count > 0) return;
-        if (!IsBoss || deals) { OpenDoors(RogueRooms.Dice(State.seed, State.room, 41)); return; }
+        bool opening = Opening;
+        if (!opening && (!IsBoss || deals)) { OpenDoors(RogueRooms.Dice(State.seed, State.room, 41)); return; }
         foreach (var build in State.players) { build.picked = false; build.taken.Clear(); build.spare = false; }
-        OfferCurses();
+        if (!opening) { OfferCurses(); return; }
+        State.prize = (int)RoguePrize.Basics; // A kept run and the friends online know by this which choice it is.
+        OfferPrize(State.Prize);
     }
 
     // Friends who can not decide do not hold the others for ever.

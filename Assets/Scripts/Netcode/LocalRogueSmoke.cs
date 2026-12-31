@@ -64,6 +64,8 @@ namespace Assets.Scripts.Netcode
         static bool Ready(int room) => RogueRun.Active && RogueRun.State.room == room && RogueRun.State.Stop == RogueStop.None && SceneManager.GetActiveScene().name == AdventureSession.SceneName &&
             RogueDirector.Instance && RogueDirector.Instance.Fighting && RogueRun.State.players.TrueForAll(build => RogueDirector.Body(build.id));
 
+        static string Offers(RogueState state) => string.Join("/", state.prizes.ConvertAll(offer => $"{offer.Prize}{offer.bomb}"));
+
         IEnumerator Decide()
         {
             yield return Until(() => RogueRun.Active, 180f, "start");
@@ -101,10 +103,11 @@ namespace Assets.Scripts.Netcode
                 }
                 yield return Until(() => RogueRun.State.Phase == RoguePhase.Prize && RogueRun.State.prizes.Count > 0, 10f, "prize " + room);
                 yield return new WaitForSecondsRealtime(1f);
-                // After a rival the deals follow its prize.
-                for (int round = 0; round < 2 && RogueRun.State.doors.Count == 0 || round == 0; round++)
+                // After a rival the deals follow its prize, and in the first room the simple things follow the special bomb.
+                for (int round = 0; round == 0 || round < 2 && (room == 0 || RogueRun.State.doors.Count == 0); round++)
                 {
                     if (round > 0) yield return new WaitForSecondsRealtime(1f);
+                    if (room == 0) Say($"server first room round={round} prizes={Offers(RogueRun.State)} doors={RogueRun.State.doors.Count}");
                     foreach (var build in new List<RoguePlayer>(RogueRun.State.players))
                     {
                         var prizes = RogueRun.State.prizes;
@@ -703,6 +706,7 @@ namespace Assets.Scripts.Netcode
                     Shoot($"stop{RogueRun.World}-{state.Stop}-{state.prizes.Count}");
                     continue;
                 }
+                if (state.room == 0 && state.Phase == RoguePhase.Prize && state.prizes.Count > 0) Say($"client first room prizes={Offers(state)} doors={state.doors.Count}");
                 Say($"client room={state.room} phase={state.Phase} hash={Hash(RogueRun.Capture())} stage={Hash(AdventureSession.Stage.ToJson())} hud={FindAnyObjectByType<RogueHud>() != null} rogueSprites={foes} barPieces={bars} levels={string.Join("/", state.players.ConvertAll(build => string.Join("+", build.bombs.ConvertAll(bomb => bomb.level))))}");
                 Shoot($"room{state.room + 1:00}-{state.Phase}-{state.doors.Count}");
                 if (state.Phase is not (RoguePhase.Lost or RoguePhase.Won) || answered && runs > 1) continue;

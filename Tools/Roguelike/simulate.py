@@ -411,7 +411,8 @@ class Player:
             self.count["refused"] += 1
             return
         if room == 1:
-            self.add({rng.choice(["bombs", "bombs", "fire", "speed"]): 1})
+            self.receive("special")                     # first a special bomb, then one of the simple things or a skill
+            self.add({rng.choice(["bombs", "bombs", "fire", "speed", *rng.sample(["kick", "punch", "glove", "line", "blockPass", "bombPass"], 2)]): 1})
             return
         weights = {"bombs": 3, "fire": 3, "speed": 2, "damage": 3, "relic": 4, "special": 3, "hearts": 1.6, "egg": 1.2}
         if not free and room % 6 not in (0, 2, 5):    # no purse on the doors to the elite and the rival, nor in the free room

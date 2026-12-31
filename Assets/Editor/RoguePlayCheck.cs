@@ -1616,6 +1616,7 @@ public static class RoguePlayCheck
             yield return 0.1f;
         }
         yield return 1.2f;
+        RogueRun.CloseDeals(); // The second choice of the first room, with the doors.
         RogueRun.State.prizes.Clear();
         build.bombs[0].kind = (int)RogueBombs.Kind.Search;
         build.picked = true;
@@ -1658,7 +1659,7 @@ public static class RoguePlayCheck
             }
             UnityEngine.Object.DestroyImmediate(item.gameObject);
         }
-        // Three prizes at once, asked for from many trio and also from behind closed blocks.
+        // The five prizes of the first room at once, asked for from many trio and also from behind closed blocks.
         var close = new List<string>();
         var held = new List<string>();
         int asked = 0, behind = 0;
@@ -1909,7 +1910,7 @@ public static class RoguePlayCheck
         for (int i = 0; i < 40 && RogueRun.State.Phase == RoguePhase.Fight; i++) { foreach (var foe in Foes()) foe.Hurt(9999, 1); yield return 0.3f; }
         yield return Until(() => RogueRun.State.Phase == RoguePhase.Prize, 15f, "prize");
         yield return Until(() => RogueRun.State.prizes.Count > 0 || RogueRun.State.doors.Count > 0, 10f, "offers");
-        if (RogueRun.State.doors.Count == 0) { Move(1, RogueRun.State.prizes[0].cell); yield return Until(() => RogueRun.State.doors.Count > 0, 10f, "doors"); }
+        if (RogueRun.State.doors.Count == 0) { yield return 1.2f; Move(1, RogueRun.State.prizes[0].cell); yield return Until(() => RogueRun.State.doors.Count > 0, 10f, "doors"); }
         yield return 0.6f;
         Vector2 Of(int cell) => BattleArenaLayout.CellCenter(cell % CustomStage.Width, cell / CustomStage.Width);
         int star = RogueRun.State.reroll;
@@ -2990,14 +2991,22 @@ public static class RoguePlayCheck
             yield return 0.7f;
             Shot($"room{room + 1:00}prize");
             yield return 0.3f;
-            // After a rival: the prize of its door, then the deals.
-            for (int round = 0; round < 2 && RogueRun.State.doors.Count == 0 || round == 0; round++)
+            if (room == 0) Judge("the first room begins with the special bombs", RogueRun.State.doors.Count == 0 && RogueRun.State.prizes.Count > 0 && RogueRun.State.prizes.TrueForAll(offer => offer.Prize == RoguePrize.Special));
+            // After a rival: the prize of its door, then the deals. In the first room: a special bomb, then the simpler things.
+            for (int round = 0; round == 0 || round < 2 && (room == 0 || RogueRun.State.doors.Count == 0); round++)
             foreach (int id in Team(players))
             {
                 if (round > 0) yield return 0.8f;
                 var prizes = RogueRun.State.prizes;
                 if (prizes.Count == 0) break;
-                if (round > 0 && id == 1) { Judge("the deals follow the prize of the rival", prizes[0].Prize == RoguePrize.Curse); Shot($"room{room + 1:00}deals"); yield return 0.3f; }
+                if (round > 0 && id == 1 && room == 0)
+                {
+                    Judge("then bomb, fire, speed and two skills, with the doors", RogueRun.State.doors.Count > 0 && RogueRun.State.players.TrueForAll(one => one.bombs.Count == 1 && !one.picked)
+                        && string.Join(",", prizes.ConvertAll(offer => offer.Prize)) == "Bomb,Fire,Speed,Skill,Skill" && prizes[3].bomb != prizes[4].bomb, string.Join(",", prizes.ConvertAll(offer => offer.Prize)));
+                    Shot("room01second");
+                    yield return 0.3f;
+                }
+                else if (round > 0 && id == 1) { Judge("the deals follow the prize of the rival", prizes[0].Prize == RoguePrize.Curse); Shot($"room{room + 1:00}deals"); yield return 0.3f; }
                 var offer = prizes[(room + id) % prizes.Count];
                 // Nobody takes a relic twice.
                 if (RogueRun.Player(id).relics.Contains(offer.item)) offer = prizes.Find(other => !RogueRun.Player(id).relics.Contains(other.item)) ?? offer;
