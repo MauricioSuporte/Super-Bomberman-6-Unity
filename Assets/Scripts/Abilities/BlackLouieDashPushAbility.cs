@@ -368,7 +368,7 @@ public class BlackLouieDashPushAbility : MonoBehaviour, IPlayerAbility
             return false;
 
         bool isEnemyTarget = hit.gameObject.layer == enemyLayer;
-        bool isBattlePlayerTarget = IsBattleModeScene() && IsOtherPlayerTarget(hit);
+        bool isBattlePlayerTarget = IsOtherPlayerTarget(hit) && CanPushPlayer(hit);
 
         if (!isEnemyTarget && !isBattlePlayerTarget)
             return false;
@@ -448,7 +448,8 @@ public class BlackLouieDashPushAbility : MonoBehaviour, IPlayerAbility
             : new Vector2(tile * 0.2f, tile * 0.6f);
 
         int mask = (movement != null ? movement.obstacleMask.value : 0) | LayerMask.GetMask("Enemy");
-        if (IsBattleModeScene())
+        bool battle = IsBattleModeScene();
+        if (battle || AdventureSession.HasBomberBoss)
             mask |= playerLayerMask;
 
         var hits = Physics2D.BoxCastAll(origin, size, 0f, dir, distance, mask);
@@ -475,6 +476,10 @@ public class BlackLouieDashPushAbility : MonoBehaviour, IPlayerAbility
                 continue;
 
             if (col.isTrigger && col.gameObject.layer != enemyLayer)
+                continue;
+
+            // Outside a battle only the rival of an adventure is in the way. Companions are passed through.
+            if (!battle && col.gameObject.layer == playerLayer && !(IsOtherPlayerTarget(col) && CanPushPlayer(col)))
                 continue;
 
             if (canPassDestructibles && col.CompareTag(destructiblesTag))
@@ -537,6 +542,16 @@ public class BlackLouieDashPushAbility : MonoBehaviour, IPlayerAbility
 
         var targetMovement = hit.GetComponentInParent<MovementController>();
         return targetMovement != null && targetMovement.CompareTag("Player") && !targetMovement.isDead;
+    }
+
+    // In a battle everybody pushes everybody. In an adventure only the bomber boss and the players push each other.
+    bool CanPushPlayer(Collider2D hit)
+    {
+        if (IsBattleModeScene())
+            return true;
+
+        var target = hit.GetComponentInParent<MovementController>();
+        return target != null && AdventureSession.AreRivals(target.PlayerId, movement.PlayerId);
     }
 
     bool IsOwnPlayerCollider(Collider2D hit)

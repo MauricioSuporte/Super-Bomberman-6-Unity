@@ -190,6 +190,8 @@ public sealed class StageEditorEditModeTests
             AdventureSession.Begin(adventure, 1, NormalGameDifficulty.Hard);
             Assert.That(AdventureSession.HasBomberBoss, Is.True);
             Assert.That(AdventureSession.IsBoss(StageBoss.PlayerId), Is.True);
+            Assert.That(AdventureSession.AreRivals(1, StageBoss.PlayerId) && AdventureSession.AreRivals(StageBoss.PlayerId, 2), Is.True);
+            Assert.That(AdventureSession.AreRivals(1, 2), Is.False);
             Assert.That(AdventureSession.Advance(), Is.True);
             Assert.That(AdventureSession.IsLast && !AdventureSession.HasBomberBoss, Is.True);
             Assert.That(AdventureSession.Advance(), Is.False);

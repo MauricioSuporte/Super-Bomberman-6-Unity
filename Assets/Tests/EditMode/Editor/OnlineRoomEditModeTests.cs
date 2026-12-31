@@ -2648,6 +2648,35 @@ public sealed partial class OnlineRoomEditModeTests
     }
 
     [Test]
+    public void BlackDashStopsAtTheRivalOfAnAdventureAndPassesCompanions()
+    {
+        var actor = new GameObject("BlackRivalActor"); actor.SetActive(false);
+        var other = new GameObject("BlackRivalTarget"); other.SetActive(false);
+        CustomArena.Testing = true;
+        try
+        {
+            actor.tag = other.tag = "Player"; actor.AddComponent<BoxCollider2D>(); other.AddComponent<BoxCollider2D>();
+            var ability = actor.AddComponent<BlackLouieDashPushAbility>(); var target = other.AddComponent<MovementController>();
+            var dasher = actor.GetComponent<MovementController>(); dasher.SetPlayerId(1);
+            other.layer = LayerMask.NameToLayer("Player"); Vector2 origin = new(18500, 18500);
+            actor.transform.position = origin; other.transform.position = origin + Vector2.right * 1.5f;
+            other.SetActive(true); Physics2D.SyncTransforms();
+            float Reach() { ability.TryPreviewNetworkDashStep(origin, Vector2.right, 5, true, out var end); return end.x - origin.x; }
+            var adventure = CustomAdventure.Create("Rival"); adventure.stages.Add(StageTemplates.Populate(StageTemplates.Open()));
+            adventure.stages[0].boss = (int)StageBoss.Kind.Bomber; adventure.Normalize();
+            target.SetPlayerId(StageBoss.PlayerId);
+            Assert.Greater(Reach(), 1.9f, "Without a rival nobody is in the way.");
+            AdventureSession.Begin(adventure, 0, Assets.Scripts.SaveSystem.NormalGameDifficulty.Normal);
+            Assert.Less(Reach(), 1.1f, "The rival is hit.");
+            target.SetPlayerId(2);
+            Assert.Greater(Reach(), 1.9f, "A companion is passed through.");
+            dasher.SetPlayerId(StageBoss.PlayerId);
+            Assert.Less(Reach(), 1.1f, "The rival hits the players as well.");
+        }
+        finally { AdventureSession.End(); CustomArena.Testing = false; Object.DestroyImmediate(actor); Object.DestroyImmediate(other); }
+    }
+
+    [Test]
     public void NetworkBlackDashPositionIsImmediatelyCoherentWithMovementSnapshot()
     {
         var oldMode = NetSync.Mode; var actor = new GameObject("BlackAuthoritativePosition"); actor.SetActive(false);

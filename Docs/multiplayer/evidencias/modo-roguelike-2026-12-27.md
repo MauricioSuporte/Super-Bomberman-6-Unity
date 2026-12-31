@@ -217,6 +217,18 @@ Linha de bombas como cadeia (`BombController.CountLine`, no servidor): EditMode 
 
 Prêmios que não prendem ninguém (`RogueDirector.PrizeCells`, só onde a partida é decidida): EditMode e `-rogueMode polish`, 21 posições do jogador, 3 delas cercadas por blocos.
 
+Dash da Black Louie empurra e atordoa o chefe bomber, e o chefe montado nela empurra os jogadores (`BlackLouieDashPushAbility.CanPushPlayer`; companheiros seguem atravessados). Servidor decide; a previsão do dono usa a mesma consulta. EditMode `BlackDashStopsAtTheRivalOfAnAdventureAndPassesCompanions` (seleção com 2192 testes, todos aprovados em 30/12/2026) e `-rogueMode shove`: 2 tiles, atordoado, sem atravessar. Validação com servidor dedicado e dois clientes pendente.
+
+Soco da Red Louie atordoa o chefe bomber por 1 s, e o chefe montado nela atordoa os jogadores (`AdventureSession.AreRivals`, no servidor; o cliente só prevê o gesto). `-rogueMode shove`. Validação com servidor dedicado e dois clientes pendente.
+
+Chance de dano dobrado na pausa (`RogueCombat.CritChance`): cada tela calcula a partir do `RogueRun.State` recebido, sem mudança de protocolo. `-rogueMode crit`, 0% e 45%, quatro idiomas vistos em imagem. Sem conferência específica online.
+
+Search + Magnet fundidas (`MagnetBomb.Attract`, chamado por `SearchBomb`): a trava que protege a Search dos ímãs também parava o ímã dela. `-rogueMode pulls`: Magnet comum e as seis fusões, inimigo a 7 casas, todas chegam em cerca de 1,3 s; a Search + Magnet ainda contorna uma quina. O servidor move e transmite como os outros puxões. Sem conferência específica online.
+
+Maldições já pegas por alguém do grupo não voltam na partida (`RogueRun.FreshSides`, no servidor): EditMode `ACurseThatSomebodyTookDoesNotComeBack`. O chefe do mundo 2 não tem mais terremoto (`EveryWorldHasItsAirAndTheRivalsTheirDanger`).
+
+Aviso do vento: cinco setas (`StageHazards.WindArrow`), desenhadas por cada tela a partir da mesma mensagem `Act.Gust`, sem mudança de protocolo. `-rogueMode wind`: as quatro direções no chefe do Gelo, vistas em imagem. Vale também para o vento do criador de fases. Sem conferência específica online.
+
 Sem execução online: linha de bombas, atordoamento, parada antes do disparo e chutes corrigidos. Eles rodam no servidor; os chutes também na simulação do dono, coberta por EditMode.
 
 ## Limites

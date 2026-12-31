@@ -35,7 +35,10 @@ public sealed partial class StageHazards
     SpriteRenderer screen;
     SpriteRenderer[] bits;
     Sprite dot;
-    SpriteRenderer arrow;
+    // Around the middle, so that one is always close to where the players look.
+    static readonly Vector2[] arrowPlaces = { Vector2.zero, new(-4f, 3f), new(4f, 3f), new(-4f, -3f), new(4f, -3f) };
+    SpriteRenderer[] arrows;
+    static Sprite windArrow;
     Transform shaken;
     Vector3 shift;
 
@@ -62,8 +65,31 @@ public sealed partial class StageHazards
             bits[i].color = new Color(1f, 1f, 1f, 0.55f);
             bits[i].enabled = false;
         }
-        arrow = Draw("Wind arrow", Center(Cell(CustomStage.Width / 2, CustomStage.Height / 2)), windArrow, 41);
-        arrow.enabled = false;
+        // Over the blocks and under the bombs and everybody who walks.
+        arrows = System.Array.ConvertAll(arrowPlaces, _ => Draw("Wind arrow", default, WindArrow(), 2));
+        foreach (var arrow in arrows) arrow.enabled = false;
+    }
+
+    // A little longer than a tile, yellow inside a dark line: it stands out on every floor. Points to the right.
+    static Sprite WindArrow()
+    {
+        if (windArrow) return windArrow;
+        const int Size = 20, Line = 1;
+        static bool Inside(int x, int y)
+        {
+            float up = Mathf.Abs(y - 9.5f);
+            return x is >= 1 and < 10 && up < 3f || x is >= 10 and < 19 && up < 19 - x;
+        }
+        var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < Size; y++)
+        for (int x = 0; x < Size; x++)
+        {
+            bool near = false;
+            for (int dy = -Line; dy <= Line; dy++) for (int dx = -Line; dx <= Line; dx++) near |= Inside(x + dx, y + dy);
+            texture.SetPixel(x, y, Inside(x, y) ? y < 9 ? new Color32(255, 176, 32, 255) : new Color32(255, 224, 64, 255) : near ? new Color32(20, 24, 56, 255) : new Color32(0, 0, 0, 0));
+        }
+        texture.Apply();
+        return windArrow = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), Vector2.one * 0.5f, 16f);
     }
 
     // ----- Decisions of the server -----
@@ -296,13 +322,15 @@ public sealed partial class StageHazards
     {
         bool on = now > gustAt - GustWarning && now < gustAt + GustSeconds;
         float speed = now < gustAt ? 9f : 18f;
-        // Blinks and walks towards the side where the bombs will go.
-        bool points = now > gustAt - GustWarning && now < gustAt && Mathf.Repeat(now, 0.4f) < 0.28f;
-        if (arrow.enabled != points) arrow.enabled = points;
-        if (points)
+        // They blink and walk towards the side where the bombs will go, and stay while the wind blows.
+        bool points = on && (now >= gustAt || Mathf.Repeat(now, 0.4f) < 0.28f);
+        var middle = Center(Cell(CustomStage.Width / 2, CustomStage.Height / 2));
+        for (int i = 0; i < arrows.Length; i++)
         {
-            arrow.transform.rotation = Quaternion.Euler(0, 0, gust.x > 0 ? 0 : gust.y > 0 ? 90 : gust.x < 0 ? 180 : 270);
-            arrow.transform.position = Center(Cell(CustomStage.Width / 2, CustomStage.Height / 2)) + (Vector3)(Vector2)gust * (Mathf.Floor(now / 0.4f) % 3f - 1f);
+            if (arrows[i].enabled != points) arrows[i].enabled = points;
+            if (!points) continue;
+            arrows[i].transform.rotation = Quaternion.Euler(0, 0, gust.x > 0 ? 0 : gust.y > 0 ? 90 : gust.x < 0 ? 180 : 270);
+            arrows[i].transform.position = middle + (Vector3)(arrowPlaces[i] + (Vector2)gust * ((Mathf.Floor(now / 0.4f) % 3f - 1f) * 0.5f));
         }
         var corner = Center(Cell(0, CustomStage.Height - 1)) - new Vector3(0.5f, 0.5f);
         for (int i = 0; i < Bits; i++)

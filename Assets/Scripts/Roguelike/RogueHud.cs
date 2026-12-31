@@ -292,6 +292,8 @@ public sealed class RogueHud : RogueShelves
         var stats = RogueRun.Stats(build.id);
         string power = RogueCombat.Power(build).ToString();
         list.Add(new Carried(null, RogueText.Get("Power", power), RogueText.Get("PowerText", build.damage, build.damage * RogueContent.Balance.damageStep), label: power));
+        int crit = RogueCombat.CritChance(build.id);
+        list.Add(new Carried(RogueArt.Crit(), RogueText.Get("Crit", crit), RogueText.Get("CritText", crit), label: crit + "%"));
         if (build.fused && build.bombs.Count > 1)
         {
             var (one, two) = ((RogueBombs.Kind)build.bombs[0].kind, (RogueBombs.Kind)build.bombs[1].kind);
@@ -406,7 +408,7 @@ public sealed class RogueHud : RogueShelves
             foreach (var thing in Things(build))
             {
                 if (thing.label.Length == 0 && !thing.sprite) continue;
-                float width = thing.Sign ? 8f : thing.label.Length > 0 ? 20f : Step;
+                float width = thing.Sign ? 8f : thing.label.Length > 0 ? thing.sprite ? 24f : 20f : Step;
                 if (x + width > Right + Step) { x = Left + Step; y += Row; }
                 // There is nothing to say about a bomb that is still missing.
                 if (thing.Sign) signs.Add((new Rect(x - 1f, y, width, Size), thing.label));
@@ -435,8 +437,8 @@ public sealed class RogueHud : RogueShelves
         {
             if (thing.label.Length > 0)
             {
-                // The number of an explosion, on the picture of the item that makes it bigger.
-                ui.Picture(window, new Rect(area.center.x - 8f, area.center.y - 8f, 16f, 16f), RogueArt.Bare(RoguePrize.Damage));
+                // The number of an explosion, on the picture of the item that makes it bigger. The chance of double damage has its own.
+                ui.Picture(window, new Rect(area.center.x - 8f, area.center.y - 8f, 16f, 16f), thing.sprite ? thing.sprite : RogueArt.Bare(RoguePrize.Damage));
                 foreach (var shift in new[] { Vector2.left, Vector2.right, Vector2.up, Vector2.down }) ui.Label(window, new Rect(area.position + shift * 0.8f, area.size), thing.label, 7f, TextAlignmentOptions.Center, Color.black);
                 ui.Label(window, area, thing.label, 7f, TextAlignmentOptions.Center, Color.white);
                 continue;

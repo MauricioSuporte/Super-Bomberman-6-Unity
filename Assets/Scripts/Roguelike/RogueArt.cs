@@ -54,20 +54,46 @@ public static class RogueArt
     // The same without its spark, for a place that is lower than a tile.
     public static Sprite LowMystery() => lowMystery ? lowMystery : lowMystery = Sprite.Create(Mystery().texture, new Rect(0f, 0f, 16f, 14f), Vector2.one * 0.5f, 16f);
 
-    public static Sprite Mystery()
+    public static Sprite Mystery() => mystery ? mystery : mystery = Paint(mysteryRows);
+
+    // The flash of a hit that deals double damage. Its chance stands on it.
+    static readonly string[] critRows =
     {
-        if (mystery) return mystery;
-        int size = mysteryRows.Length;
+        ".......kk.......",
+        "..kk..kvvk..kk..",
+        "..kvk.kvvk.kvk..",
+        "...kvkvppvkvk...",
+        "....kvppppvk....",
+        "..kkvppssppvkk..",
+        ".kvvppssssppvvk.",
+        "kvvppssssssppvvk",
+        "kvvppssssssppvvk",
+        ".kvvppssssppvvk.",
+        "..kkvppssppvkk..",
+        "....kvppppvk....",
+        "...kvkvppvkvk...",
+        "..kvk.kvvk.kvk..",
+        "..kk..kvvk..kk..",
+        ".......kk.......",
+    };
+
+    static Sprite crit;
+    public static Sprite Crit() => crit ? crit : crit = Paint(critRows);
+
+    static Sprite Paint(string[] rows)
+    {
+        int size = rows.Length;
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
         for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++)
-            texture.SetPixel(x, size - 1 - y, mysteryRows[y][x] switch
+            texture.SetPixel(x, size - 1 - y, rows[y][x] switch
             {
                 'k' => new Color32(16, 12, 28, 255), 'b' => new Color32(74, 72, 104, 255), 'l' => new Color32(150, 148, 188, 255), 'g' => new Color32(112, 110, 146, 255),
-                'y' => new Color32(255, 216, 106, 255), 'f' => new Color32(255, 120, 40, 255), 's' => new Color32(255, 232, 140, 255), _ => new Color32(0, 0, 0, 0)
+                'y' => new Color32(255, 216, 106, 255), 'f' => new Color32(255, 120, 40, 255), 's' => new Color32(255, 232, 140, 255),
+                'v' => new Color32(150, 60, 230, 255), 'p' => new Color32(214, 130, 255, 255), _ => new Color32(0, 0, 0, 0)
             });
         texture.Apply();
-        return mystery = Sprite.Create(texture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, 16f);
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, 16f);
     }
 
     public static Sprite Get(Mark mark, int frame = 0) => Cell((int)mark + frame);

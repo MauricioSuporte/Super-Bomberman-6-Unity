@@ -414,16 +414,6 @@ public static partial class StageEditorAssetBuilder
         pieces.dartTarget = Frames("RocketTarget");
         pieces.dartBoom = Frames("RocketExplosion");
         pieces.torch = AssetDatabase.LoadAllAssetsAtPath(art + "Torch.png").OfType<Sprite>().OrderBy(sprite => sprite.name).ToArray();
-        // Three chevrons that point to the right.
-        var chevrons = new Color32[256];
-        for (int y = 1; y < 15; y++)
-        for (int x = 0; x < 16; x++)
-        {
-            int step = x + (int)Mathf.Abs(y - 7.5f);
-            if (step >= 6 && x < 15) chevrons[y * 16 + x] = step % 5 is 1 or 2 ? new Color32(255, 255, 255, 255) : step % 5 is 0 or 3 ? new Color32(24, 40, 88, 255) : default;
-        }
-        pieces.windArrow = collecting ? null : Drawn("Wind arrow", chevrons).sprite;
-        if (collecting) Drawn("Wind arrow", chevrons);
         pieces.roof = AssetDatabase.LoadAllAssetsAtPath(art + "World 3/3-5/IgluRoof.png").OfType<Sprite>().First();
         pieces.iglooFronts = new[] { 0, 32 }.Select(x => Register("Igloo front", Read(Source(art + "World 3/3-5/TopIglu.png"), x, 16, 16, 16), 16)).ToArray();
 

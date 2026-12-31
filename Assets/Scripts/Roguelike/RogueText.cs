@@ -96,6 +96,8 @@ public static class RogueText
         ["Passive"] = ("PASSIVE", "PASSIVA", "PASIVA", "のうりょく"),
         ["NoPassive"] = ("No passive.", "Sem passiva.", "Sin pasiva.", "のうりょく なし。"),
         ["Power"] = ("DAMAGE {0}", "DANO {0}", "DAÑO {0}", "ダメージ {0}"),
+        ["Crit"] = ("DOUBLE DAMAGE {0}%", "DANO DOBRADO {0}%", "DAÑO DOBLE {0}%", "ダメージ2倍 {0}%"),
+        ["CritText"] = ("Each explosion has a {0}% chance to deal double damage.", "Cada explosão tem {0}% de chance de causar dano dobrado.", "Cada explosión tiene un {0}% de probabilidad de causar el doble de daño.", "ばくはつ 1かいごとに {0}%の確率で ダメージ2倍。"),
         ["PowerText"] = ("What one explosion takes. Gunpowder: {0} (+{1}%).", "O que cada explosão tira. Pólvora: {0} (+{1}%).", "Lo que quita cada explosión. Pólvora: {0} (+{1}%).", "ばくはつ 1かいの ダメージ。かやく: {0} (+{1}%)"),
         ["FusedText"] = ("Every bomb has both powers in full.", "Toda bomba tem os dois poderes completos.", "Cada bomba tiene los dos poderes completos.", "すべての ボムに りょうほうの ちから。"),
         ["Buy"] = ("{0} sparks", "{0} faíscas", "{0} chispas", "ひばな {0}"),

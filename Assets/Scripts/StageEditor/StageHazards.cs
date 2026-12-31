@@ -31,7 +31,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     public TileBase[] barrelWhole, barrelBare, igloo;
     public Sprite[] lightning, rocketUp, rocketDown, rocketBoom, rocketTarget, penguinStand, penguinLaunch, penguinReload,
         dartSmoke, dartUp, dartDown, dartBoom, dartTarget, barrelRoll, torch, snow;
-    public Sprite roof, windArrow;
+    public Sprite roof;
     public Sprite[] iglooFronts; // What the lower left and the lower right base show in the middle row.
     public SpringLauncher springboard; // The one of stage 2-3.
     public AudioClip crackSfx, shockSfx, launchSfx, descendSfx, boomSfx, barrelSfx, roofSfx, thunderSfx, quakeSfx, snowSfx;

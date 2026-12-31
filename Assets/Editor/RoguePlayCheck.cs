@@ -77,7 +77,7 @@ public static class RoguePlayCheck
         Application.runInBackground = true;
         Application.logMessageReceived += Listen;
         steps.Clear();
-        steps.Push(mode == "title" ? TitleRoutine() : mode == "builds" ? BuildsRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "magnets" ? MagnetsRoutine() : mode == "warnings" ? WarningsRoutine() : mode == "shelves" ? ShelvesRoutine() : mode == "polish" ? PolishRoutine() : mode == "hunts" ? HuntsRoutine() : mode == "faroh" ? FarohRoutine() : mode == "toast" ? ToastRoutine() : mode == "updater" ? UpdaterRoutine() : mode == "fusion" ? FusionRoutine() : mode == "endlesssave" ? EndlessSaveRoutine() : mode == "slots" ? SlotsRoutine() : mode == "juggle" ? JuggleRoutine() : mode == "cherry" ? CherryRoutine() : mode == "sums" ? SumsRoutine() : mode == "resume" ? ResumeRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
+        steps.Push(mode == "title" ? TitleRoutine() : mode == "builds" ? BuildsRoutine() : mode == "extras" ? ExtrasRoutine() : mode == "lab" ? LabRoutine() : mode == "magnets" ? MagnetsRoutine() : mode == "warnings" ? WarningsRoutine() : mode == "shelves" ? ShelvesRoutine() : mode == "polish" ? PolishRoutine() : mode == "hunts" ? HuntsRoutine() : mode == "faroh" ? FarohRoutine() : mode == "toast" ? ToastRoutine() : mode == "updater" ? UpdaterRoutine() : mode == "fusion" ? FusionRoutine() : mode == "endlesssave" ? EndlessSaveRoutine() : mode == "slots" ? SlotsRoutine() : mode == "wind" ? WindRoutine() : mode == "pulls" ? PullsRoutine() : mode == "crit" ? CritRoutine() : mode == "shove" ? ShoveRoutine() : mode == "juggle" ? JuggleRoutine() : mode == "cherry" ? CherryRoutine() : mode == "sums" ? SumsRoutine() : mode == "resume" ? ResumeRoutine() : mode == "tiles" ? TilesRoutine() : mode == "penguin" ? PenguinRoutine() : mode == "menus" ? MenusRoutine() : mode == "seats" ? SeatsRoutine() : mode == "touch" ? TouchRoutine() : mode == "endless" ? EndlessRoutine(SessionState.GetInt(Players, 1)) : mode == "corners" ? CornersRoutine() : mode == "bombs" ? BombsRoutine() : mode == "tour" ? TourRoutine(SessionState.GetInt(Players, 1)) : PlayRoutine(SessionState.GetInt(Players, 1), SessionState.GetInt(Runs, 1)));
         EditorApplication.update += Step;
     }
 
@@ -993,6 +993,237 @@ public static class RoguePlayCheck
         Judge("and it loses items", dropped > 0, dropped.ToString());
         Shot("juggle");
         yield return 0.3f;
+    }
+
+    // The warning of the wind on the ice of the last rival, once for each side.
+    static IEnumerator WindRoutine()
+    {
+        yield return 1.5f;
+        RogueRun.Begin(Team(1), 20261228);
+        RogueRun.State.room = RogueRun.Rooms - 2;
+        RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Special });
+        yield return Until(() => Ready() && RogueRun.IsBoss && RogueRun.World == 3 && RogueDirector.Instance.Fighting, 25f, "rival");
+        yield return 1f;
+        RogueDirector.Body(1).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+        var hazards = UnityEngine.Object.FindAnyObjectByType<StageHazards>();
+        const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        void Set(string name, object value) => typeof(StageHazards).GetField(name, hidden).SetValue(hazards, value);
+        foreach (var way in new[] { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down })
+        {
+            Set("nextGust", Time.time + 30f);
+            Set("gust", way);
+            Set("gustAt", Time.time + 2f);
+            Set("gustDone", false);
+            yield return null;
+            yield return Until(() => Mathf.Repeat(Time.time, 0.4f) is > 0.05f and < 0.15f, 2f, "blink");
+            int seen = 0;
+            foreach (var arrow in hazards.GetComponentsInChildren<SpriteRenderer>())
+                if (arrow.enabled && arrow.name == "Wind arrow" && Vector2.Dot(arrow.transform.right, way) > 0.99f) seen++;
+            Judge($"the arrows point to {way}", seen == 5, seen.ToString());
+            Shot($"wind-{way.x}-{way.y}");
+            yield return 3.2f;
+        }
+    }
+
+    // The magnet of every fusion pulls the bomb over seven tiles, further than a search bomb sees and faster than it walks.
+    static IEnumerator PullsRoutine()
+    {
+        yield return 1.5f;
+        RogueRun.Begin(Team(1), 20261227);
+        RogueRun.Load();
+        yield return Until(Ready, 25f, "room");
+        yield return 1f;
+        var body = RogueDirector.Body(1);
+        body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(300f);
+        var bombs = body.GetComponent<BombController>();
+        var build = RogueRun.Player(1);
+        Game.destructibleTilemap.ClearAllTiles();
+        var foes = new List<RogueFoeBody>(RogueFoeBody.All);
+        for (int i = 1; i < foes.Count; i++) foes[i].gameObject.SetActive(false);
+        var foe = foes[0];
+        foe.Movement.speed = 0f;
+        yield return 0.3f;
+        // A free lane of eight tiles without anybody in it.
+        int lane = -1;
+        for (int cell = 0; cell < CustomStage.Cells && lane < 0; cell++)
+        {
+            int x = cell % CustomStage.Width;
+            if (x + 7 >= CustomStage.Width) continue;
+            bool open = true;
+            for (int step = 0; step <= 7 && open; step++)
+                foreach (var thing in Physics2D.OverlapBoxAll(BattleArenaLayout.CellCenter(x + step, cell / CustomStage.Width), Vector2.one * 0.7f, 0f, LayerMask.GetMask("Stage", "Bomb", "Player")))
+                    if (!thing.isTrigger) open = false;
+            if (open) lane = cell;
+        }
+        Judge("a free lane", lane >= 0, lane.ToString());
+        if (lane < 0) yield break;
+        Vector2 from = BattleArenaLayout.CellCenter(lane % CustomStage.Width, lane / CustomStage.Width), goal = from + Vector2.right * 7f;
+        Time.timeScale = 1f;
+        foreach (var other in RogueBombs.All)
+        {
+            build.bombs.Clear();
+            build.bombs.Add(new RogueOwnedBomb { kind = (int)RogueBombs.Kind.Magnet, level = 3 });
+            build.fused = other != RogueBombs.Kind.Magnet; // The one round without a partner measures the common one.
+            if (build.fused) build.bombs.Add(new RogueOwnedBomb { kind = (int)other, level = 3 });
+            RogueRun.Changed();
+            foe.Health.StartTemporaryInvulnerability(30f);
+            while (bombs.BombsRemaining < 1) bombs.AddBomb();
+            bool laid = bombs.TryPlaceBombAtIgnoringInputLock(from, out var placed);
+            var bomb = placed ? placed.GetComponent<Bomb>() : null;
+            float began = Time.time, left = 7f, seconds = -1f;
+            while (bomb && !bomb.HasExploded && Time.time < began + 1.9f)
+            {
+                foe.transform.position = foe.GetComponent<Rigidbody2D>().position = goal;
+                left = Vector2.Distance(bomb.GetLogicalPosition(), goal);
+                if (left < 1.1f && seconds < 0f) seconds = Time.time - began;
+                yield return null;
+            }
+            Judge($"Magnet + {(build.fused ? other.ToString() : "nothing")} is pulled", laid && seconds > 0f && seconds < 1.8f, $"{left:0.0} tiles left, there after {seconds:0.00} s, reach {RogueBombs.MagnetReach(3)}");
+            if (bomb && !bomb.HasExploded) bombs.ExplodeBomb(bomb.gameObject);
+            yield return 2.2f;
+        }
+
+        // Around a corner there is nobody in line: the search walks until there is.
+        build.bombs.Clear();
+        foreach (var kind in new[] { RogueBombs.Kind.Search, RogueBombs.Kind.Magnet }) build.bombs.Add(new RogueOwnedBomb { kind = (int)kind, level = 3 });
+        build.fused = true;
+        RogueRun.Changed();
+        foe.Health.StartTemporaryInvulnerability(30f);
+        while (bombs.BombsRemaining < 1) bombs.AddBomb();
+        var corner = goal + Vector2.left * 5f;
+        Vector2 aside = corner + (lane / CustomStage.Width < CustomStage.Height / 2 ? Vector2.down : Vector2.up);
+        foreach (var way in new[] { Vector2.down, Vector2.up })
+            if (!Array.Exists(Physics2D.OverlapBoxAll(corner + way, Vector2.one * 0.7f, 0f, LayerMask.GetMask("Stage", "Bomb", "Player")), thing => !thing.isTrigger)) aside = corner + way;
+        for (float moved = 0f; moved < 1f; moved += 1f)
+        {
+            foe.transform.position = foe.GetComponent<Rigidbody2D>().position = corner + Vector2.right * 2f;
+            Physics2D.SyncTransforms();
+            bool laid = bombs.TryPlaceBombAtIgnoringInputLock(aside, out var placed);
+            var bomb = placed ? placed.GetComponent<Bomb>() : null;
+            float began = Time.time;
+            bool walked = false;
+            while (bomb && !bomb.HasExploded && Time.time < began + 2.8f)
+            {
+                foe.transform.position = foe.GetComponent<Rigidbody2D>().position = corner + Vector2.right * 2f;
+                walked |= Vector2.Distance(bomb.GetLogicalPosition(), corner) < 0.1f;
+                yield return null;
+            }
+            Judge("Search + Magnet still walks around a corner", laid && walked, $"from {aside} over {corner}");
+        }
+    }
+
+    // The pause shows the chance of double damage: none, and what the relics and curses give.
+    static IEnumerator CritRoutine()
+    {
+        yield return 1.5f;
+        SaveSystem.SetLanguage(GameLanguage.PortugueseBr);
+        RogueRun.Begin(Team(1), 20261227);
+        RogueRun.Load();
+        yield return Until(Ready, 25f, "room");
+        yield return 1f;
+        var build = RogueRun.Player(1);
+        RogueDirector.Body(1).GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+        int chance = RogueCombat.CritChance(1);
+        Toggle();
+        yield return 0.4f;
+        Shot("crit-aside");
+        yield return 0.4f;
+        for (int i = 0; i < 2; i++) { yield return Press(PlayerAction.MoveRight); yield return 0.2f; }
+        Shot("crit-before");
+        yield return 0.4f;
+        int more = 0;
+        foreach (var relic in RogueContent.Relics)
+            foreach (var (stat, value) in RogueStats.Read(relic.effects))
+                if (stat == RogueStat.crit) { build.relics.Add(relic.id); more += Mathf.RoundToInt(value); }
+        RogueRun.Changed();
+        yield return 0.4f;
+        Judge("the relics raise the chance", more > 0 && RogueCombat.CritChance(1) == Mathf.Min(100, chance + more), $"{chance} -> {RogueCombat.CritChance(1)}");
+        foreach (GameLanguage language in Enum.GetValues(typeof(GameLanguage)))
+        {
+            SaveSystem.SetLanguage(language);
+            RogueRun.Changed();
+            yield return 0.4f;
+            Shot("crit-" + language);
+            yield return 0.4f;
+        }
+    }
+
+    // The dash of the Black Louie pushes the bomber boss two tiles and stuns it, and the punch of the Red Louie stuns it, in a run as in a battle.
+    static IEnumerator ShoveRoutine()
+    {
+        yield return 1.5f;
+        RogueRun.Begin(Team(1), 20261228);
+        RogueRun.State.room = RogueRun.RoomsPerWorld - 2;
+        RogueRun.NextRoom(new RogueOffer { prize = (int)RoguePrize.Special });
+        yield return Until(() => Ready() && RogueRun.IsBoss && RogueDirector.Body(StageBoss.PlayerId) && RogueDirector.Instance.Fighting, 25f, "rival");
+        yield return 3f;
+        var rival = RogueDirector.Body(StageBoss.PlayerId);
+        var body = RogueDirector.Body(1);
+        body.GetComponent<CharacterHealth>().StartTemporaryInvulnerability(60f);
+        body.GetComponent<PlayerMountCompanion>().MountBlackLouie();
+        yield return 2f;
+        var dash = body.GetComponent<BlackLouieDashPushAbility>();
+        Judge("on the Black Louie", dash && dash.IsEnabled);
+        Game.destructibleTilemap.ClearAllTiles();
+        const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        yield return 0.3f; // The colliders of the blocks go with the next step of the physics.
+        // A free lane: two tiles before the rival and three behind it.
+        int lane = -1;
+        for (int cell = 0; cell < CustomStage.Width * CustomStage.Height && lane < 0; cell++)
+        {
+            int x = cell % CustomStage.Width;
+            if (x < 2 || x + 3 >= CustomStage.Width) continue;
+            bool open = true;
+            for (int step = -2; step <= 3 && open; step++)
+                foreach (var thing in Physics2D.OverlapBoxAll(BattleArenaLayout.CellCenter(x + step, cell / CustomStage.Width), Vector2.one * 0.7f, 0f, LayerMask.GetMask("Stage", "Bomb", "Enemy")))
+                    if (!thing.isTrigger || thing.gameObject.layer == LayerMask.NameToLayer("Enemy")) open = false;
+            if (open) lane = cell;
+        }
+        Judge("a free lane", lane >= 0, lane.ToString());
+        if (lane < 0) yield break;
+        var place = BattleArenaLayout.CellCenter(lane % CustomStage.Width, lane / CustomStage.Width);
+        body.transform.position = body.GetComponent<Rigidbody2D>().position = place + Vector3.left * 2f;
+        rival.transform.position = rival.GetComponent<Rigidbody2D>().position = place;
+        Physics2D.SyncTransforms();
+        typeof(MovementController).GetMethod("SetFacingDirection", hidden).Invoke(body.GetComponent<MovementController>(), new object[] { Vector2.right, "check" });
+        var dashing = (IEnumerator)typeof(BlackLouieDashPushAbility).GetMethod("DashRoutine", hidden).Invoke(dash, null);
+        typeof(BlackLouieDashPushAbility).GetField("routine", hidden).SetValue(dash, dash.StartCoroutine(dashing));
+        Say($"active {dash.DashActive} facing {body.GetComponent<MovementController>().FacingDirection} direction {body.GetComponent<MovementController>().Direction} at {body.transform.position} rival {rival.transform.position} layer {LayerMask.LayerToName(rival.layer)}");
+        foreach (var hit in Physics2D.BoxCastAll(body.transform.position, new Vector2(0.6f, 0.2f), 0f, Vector2.right, 3f)) Say($"ahead {hit.collider.name} {LayerMask.LayerToName(hit.collider.gameObject.layer)} trigger {hit.collider.isTrigger} {hit.distance:0.00}");
+        bool stunned = false;
+        float from = rival.transform.position.x, pushed = 0f, ahead = float.MaxValue;
+        for (double stop = EditorApplication.timeSinceStartup + 0.9; EditorApplication.timeSinceStartup < stop && rival;)
+        {
+            stunned |= rival.GetComponent<StunReceiver>().IsStunned;
+            // It stands still until the hit, so the way it is pushed can be measured.
+            if (!stunned) rival.transform.position = rival.GetComponent<Rigidbody2D>().position = place;
+            pushed = Mathf.Max(pushed, rival.transform.position.x - from);
+            if (dash.DashActive) ahead = Mathf.Min(ahead, rival.transform.position.x - body.transform.position.x);
+            yield return null;
+        }
+        Judge("the dash stuns the rival", stunned);
+        Judge("and pushes it two tiles", pushed > 1.5f, pushed.ToString("0.00"));
+        Judge("without passing through it", ahead > 0.3f && ahead < 5f, ahead.ToString("0.00"));
+
+        var receiver = rival.GetComponent<StunReceiver>();
+        body.GetComponent<PlayerMountCompanion>().ClearMountedStateForForcedArenaRemoval();
+        yield return 0.5f;
+        body.GetComponent<PlayerMountCompanion>().MountRedLouie();
+        yield return 2f;
+        yield return Until(() => !receiver.IsStunned, 5f, "the rival on its feet");
+        var punch = body.GetComponent<RedLouiePunchStunAbility>();
+        Judge("on the Red Louie", punch && punch.IsEnabled);
+        body.transform.position = body.GetComponent<Rigidbody2D>().position = place + Vector3.left;
+        rival.transform.position = rival.GetComponent<Rigidbody2D>().position = place;
+        Physics2D.SyncTransforms();
+        object[] blow = { Vector2.left, false };
+        var hitTarget = typeof(RedLouiePunchStunAbility).GetMethod("TryHitTarget", hidden);
+        Judge("a punch away from the rival misses", !(bool)hitTarget.Invoke(punch, blow) && !receiver.IsStunned);
+        typeof(MovementController).GetMethod("SetFacingDirection", hidden).Invoke(body.GetComponent<MovementController>(), new object[] { Vector2.right, "check" });
+        var punching = (IEnumerator)typeof(RedLouiePunchStunAbility).GetMethod("PunchRoutine", hidden).Invoke(punch, null);
+        typeof(RedLouiePunchStunAbility).GetField("routine", hidden).SetValue(punch, punch.StartCoroutine(punching));
+        yield return null;
+        Judge("the punch stuns the rival", receiver.IsStunned);
     }
 
     static IEnumerator SlotsRoutine()
@@ -2714,19 +2945,19 @@ public static class RoguePlayCheck
                 Say($"  elite {elite.name} from {first:0.0} to {closest:0.0} tiles, speed {(elite && elite.Movement ? elite.Movement.speed : 0f):0.0}, player {RogueDirector.Body(1).transform.position}, way {string.Join(" ", way)}");
                 if (closest > 1.5f && closest > first * 0.75f && way.Count < 5) { errors++; Say("  WRONG: the elite does not hunt"); }
             }
-            // The quake and the wind of the last two rivals take a while to come.
+            // The wind of the last rival takes a while to come.
             if (RogueRun.IsBoss)
             {
                 yield return 3f;
-                if (RogueRun.World > 1 && UnityEngine.Object.FindAnyObjectByType<StageHazards>() is { } hazards)
+                if (RogueRun.World == 3 && UnityEngine.Object.FindAnyObjectByType<StageHazards>() is { } hazards)
                 {
-                    var over = typeof(StageHazards).GetField(RogueRun.World == 2 ? "quakeDone" : "gustDone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    var over = typeof(StageHazards).GetField("gustDone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                     bool Comes() => !(bool)over.GetValue(hazards);
                     for (int i = 0; i < 110 && RogueRun.State.Phase == RoguePhase.Fight && !Comes(); i++) yield return 0.2f;
                     int before = Bomb.ActiveBombs.Count;
                     bool came = Comes();
                     if (came) yield return 1.2f;
-                    Say($"  danger {(RogueRun.World == 2 ? "quake" : "wind")} came {came}, phase {RogueRun.State.Phase}, bombs {before}");
+                    Say($"  danger wind came {came}, phase {RogueRun.State.Phase}, bombs {before}");
                     if (!came && RogueRun.State.Phase == RoguePhase.Fight) { errors++; Say("  WRONG: the danger of the rival never came"); }
                 }
                 Shot($"room{room + 1:00}danger");

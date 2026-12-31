@@ -622,13 +622,17 @@ public static class RogueRun
         };
     }
 
+    // The sides of a deal that nobody in the group carries yet. What somebody took does not come back in the same run.
+    public static List<RogueItem> FreshSides(List<RoguePlayer> players, string kind, Predicate<RogueItem> open) =>
+        new(Array.FindAll(RogueContent.Curses, item => item.kind == kind && open(item) && !players.Exists(build => build.boons.Contains(item.id) || build.banes.Contains(item.id))));
+
     // Three deals, each with a good side and a price that has nothing to do with it.
     static void OfferCurses()
     {
         State.prizes.Clear();
         var dice = RogueRooms.Dice(State.seed, State.room, 31);
-        var boons = new List<RogueItem>(Array.FindAll(RogueContent.Curses, item => item.kind == "boon" && Opens(item)));
-        var banes = new List<RogueItem>(Array.FindAll(RogueContent.Curses, item => item.kind == "bane" && Opens(item)));
+        var boons = FreshSides(State.players, "boon", Opens);
+        var banes = FreshSides(State.players, "bane", Opens);
         for (int i = 0; i < 3 && boons.Count > 0 && banes.Count > 0; i++)
         {
             var good = boons[dice.Next(boons.Count)];

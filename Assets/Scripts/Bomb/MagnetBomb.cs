@@ -24,7 +24,7 @@ public sealed class MagnetBomb : MonoBehaviour
     [SerializeField] private string bombLayerName = "Bomb";
 
     [Header("Pull Speed")]
-    [SerializeField, Min(0.1f)] private float magnetPullSpeedMultiplier = 1f;
+    [SerializeField, Min(0.1f)] private float magnetPullSpeedMultiplier = 0.5f; // As in the prefab, also on a bomb with another body.
     [SerializeField, Range(0.2f, 0.95f)] private float tileCheckBoxSize = 0.60f;
 
     [Header("Magnet Safety (like PushIndestructibleTileHandler)")]
@@ -93,14 +93,22 @@ public sealed class MagnetBomb : MonoBehaviour
 
     private void Update()
     {
+        // Fused with a search bomb, the search asks between two of its steps. On its own it would never find a free moment.
+        if (!TryGetComponent<SearchBomb>(out _))
+            Attract();
+    }
+
+    // True when the pull towards a target in line begins.
+    public bool Attract()
+    {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally)
-            return;
+            return false;
 
         if (GamePauseController.IsPaused)
-            return;
+            return false;
 
         if (bomb == null || bomb.HasExploded)
-            return;
+            return false;
 
         if (waitingMovementToEnd)
         {
@@ -110,33 +118,33 @@ public sealed class MagnetBomb : MonoBehaviour
                 reattractAllowedAt = Time.time + Mathf.Max(0f, reattractDelaySeconds);
             }
 
-            return;
+            return false;
         }
 
         if (Time.time < reattractAllowedAt)
-            return;
+            return false;
 
-        if (!bomb.CanBeMagnetPulled)
-            return;
+        if (!bomb.CanSearchMove)
+            return false;
 
         if (Time.time < nextScanTime)
-            return;
+            return false;
 
         nextScanTime = Time.time + Mathf.Max(0.01f, scanInterval);
 
         if (!TryGetMagnetContext(out float tileSize, out LayerMask obstacleMask, out Tilemap destructibleTilemap))
-            return;
+            return false;
 
         RefreshDynamicTargetAndBlockMasks();
 
         Vector2 origin = SnapToGrid(transform.position, tileSize);
 
         if (!TryFindTargetInLine(origin, tileSize, out Vector2 dir, out int stepsToTarget))
-            return;
+            return false;
 
         int stopDistance = Mathf.Max(1, stopBeforeTargetTiles);
         if (stepsToTarget <= stopDistance)
-            return;
+            return false;
 
         int steps = Mathf.Clamp(stepsToTarget - stopDistance, 1, Mathf.Max(1, maxPullSteps));
 
@@ -153,7 +161,10 @@ public sealed class MagnetBomb : MonoBehaviour
                 originBlockerUseTrigger))
         {
             waitingMovementToEnd = true;
+            return true;
         }
+
+        return false;
     }
 
     private bool TryGetMagnetContext(out float tileSize, out LayerMask obstacleMask, out Tilemap destructibleTilemap)

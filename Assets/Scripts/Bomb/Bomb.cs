@@ -2281,7 +2281,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
         bool searchMovement = false)
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return false;
-        if (IsBlockedFromMagnetMovement || (!searchMovement && TryGetComponent<SearchBomb>(out _)))
+        if (IsBlockedFromMagnetMovement || (!searchMovement && TryGetComponent<SearchBomb>(out _) && !TryGetComponent<MagnetBomb>(out _)))
             return false;
 
         if (!searchMovement)

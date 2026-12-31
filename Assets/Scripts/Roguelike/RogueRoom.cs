@@ -182,9 +182,8 @@ public static class RogueRooms
         var stage = Raise(drawing, dice, Look(seed, world), players);
         stage.id = stage.adventure = "rogue";
         if (dark) stage.effects = (stage.effects | (int)CustomStage.Effect.Night) & ~(int)CustomStage.Effect.Darkness;
-        // The rival of each world brings the danger that goes with it.
+        // The rivals of the forest and of the ice bring a danger. The one of the fire fights alone.
         if (kind == "boss" && world == 1) stage.rules |= (int)CustomStage.Rule.Tractors;
-        if (kind == "boss" && world == 2) stage.rules |= (int)CustomStage.Rule.Quake;
         if (kind == "boss" && world == 3) stage.effects |= (int)CustomStage.Effect.Wind;
 
         var plan = new Plan { stage = stage, room = drawing.id, reward = drawing.Cell('R'), doors = drawing.Cells('D').ToArray() };

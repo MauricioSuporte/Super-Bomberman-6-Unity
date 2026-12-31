@@ -134,6 +134,9 @@ public static class RogueCombat
     public static int Power(RoguePlayer build, int more = 0) =>
         Mathf.RoundToInt(RogueRun.BasePoints * Mathf.Max(0.2f, 1f + (more * RogueContent.Balance.damageStep + Steady(build, RogueRun.Stats(build.id))) / 100f));
 
+    // The chance of an explosion to deal double damage, in percent. The number of the pause and of the dice.
+    public static int CritChance(int player) => Mathf.Clamp(RogueRun.Stats(player).Whole(RogueStat.crit), 0, 100);
+
     // What a build always adds, whoever it hits: gunpowder, coins in the purse and what the run has seen so far.
     public const int MostCoins = 50, MostTiles = 15, MostStreak = 5, KillsPerHarvest = 5;
     static float Steady(RoguePlayer build, RogueStats stats)
@@ -203,8 +206,8 @@ public static class RogueCombat
     public static RogueBlast NewBlast(int player, bool solo)
     {
         if (RogueRun.Player(player) == null) return new RogueBlast { hostile = player == StageBoss.PlayerId };
-        float crit = RogueRun.Stats(player)[RogueStat.crit];
-        return new RogueBlast { player = player, solo = solo, crit = crit > 0f && Random.value * 100f < crit };
+        int crit = CritChance(player);
+        return new RogueBlast { player = player, solo = solo, crit = crit > 0 && Random.value * 100f < crit };
     }
 
     public static float Fuse(int player, float seconds) =>

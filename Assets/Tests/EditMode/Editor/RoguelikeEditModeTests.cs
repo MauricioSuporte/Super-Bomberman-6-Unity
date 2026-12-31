@@ -956,6 +956,36 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
+    public void ACurseThatSomebodyTookDoesNotComeBack()
+    {
+        var players = new List<RoguePlayer> { new() { id = 1 }, new() { id = 2 } };
+        foreach (string kind in new[] { "boon", "bane" })
+        {
+            var all = RogueRun.FreshSides(players, kind, _ => true);
+            Assert.That(all.Count, Is.EqualTo(22));
+            var open = all.FindAll(item => item.unlock.Length == 0);
+            // One deal for each of four players still leaves a full choice of three to a new profile.
+            Assert.That(open.Count, Is.GreaterThanOrEqualTo(4 + 3), kind);
+            var taken = all[3];
+            (kind == "boon" ? players[1].boons : players[1].banes).Add(taken.id);
+            var left = RogueRun.FreshSides(players, kind, _ => true);
+            Assert.That(left.Count, Is.EqualTo(21));
+            Assert.That(left.Contains(taken), Is.False);
+            Assert.That(RogueRun.FreshSides(players, kind, item => item == taken), Is.Empty);
+        }
+    }
+
+    [Test]
+    public void TheChanceOfDoubleDamageHasAPicture()
+    {
+        Assert.That(RogueArt.Crit() && RogueArt.Crit() != RogueArt.Mystery(), Is.True);
+        Assert.That(RogueCombat.CritChance(6), Is.EqualTo(0), "nobody carries it");
+        foreach (GameLanguage language in Enum.GetValues(typeof(GameLanguage)))
+        foreach (string key in new[] { "Crit", "CritText" })
+            Assert.That(string.Format(RogueText.Get(key, language), 25), Does.Contain("25%"), key);
+    }
+
+    [Test]
     public void TheRunTravelsWholeToOtherPeers()
     {
         var state = new RogueState { seed = 5, room = 7, phase = (int)RoguePhase.Prize, doorTimer = 2f, boss = "X" };
@@ -1043,7 +1073,7 @@ public sealed class RoguelikeEditModeTests
     }
 
     [Test]
-    public void EveryWorldHasItsAirAndEveryRivalItsDanger()
+    public void EveryWorldHasItsAirAndTheRivalsTheirDanger()
     {
         for (int seed = 1; seed <= 20; seed++)
         for (int room = 0; room < RogueRun.Rooms; room++)
@@ -1054,7 +1084,7 @@ public sealed class RoguelikeEditModeTests
             Assert.That(stage.Has(CustomStage.Effect.Heat), Is.EqualTo(world == 2));
             Assert.That(stage.Has(CustomStage.Effect.Snow), Is.EqualTo(world == 3));
             Assert.That(stage.Has(CustomStage.Rule.Tractors), Is.EqualTo(boss && world == 1));
-            Assert.That(stage.Has(CustomStage.Rule.Quake), Is.EqualTo(boss && world == 2));
+            Assert.That(stage.Has(CustomStage.Rule.Quake), Is.False);
             if (boss && world == 3) Assert.That(stage.Has(CustomStage.Effect.Wind), Is.True);
             if (boss && world == 1) Assert.That(new CustomLayout(stage).TractorLanes.Count, Is.GreaterThanOrEqualTo(3));
         }

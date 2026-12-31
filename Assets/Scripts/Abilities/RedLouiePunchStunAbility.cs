@@ -186,7 +186,7 @@ public class RedLouiePunchStunAbility : MonoBehaviour, IPlayerAbility
 
         int enemyMask = LayerMask.GetMask("Enemy");
         bool isBattleMode = IsBattleModeScene();
-        int playerMask = isBattleMode ? LayerMask.GetMask("Player") : 0;
+        int playerMask = isBattleMode || AdventureSession.HasBomberBoss ? LayerMask.GetMask("Player") : 0;
         int targetMask = enemyMask | playerMask;
 
         if (targetMask == 0)
@@ -233,12 +233,12 @@ public class RedLouiePunchStunAbility : MonoBehaviour, IPlayerAbility
                 if (targetMovement == movement)
                     continue;
 
-                if (targetMovement.CompareTag("Player") && !isBattleMode)
+                // In an adventure only the bomber boss and the players hit each other. Companions are left alone.
+                if (targetMovement.CompareTag("Player") && !isBattleMode && !AdventureSession.AreRivals(targetMovement.PlayerId, movement.PlayerId))
                     continue;
             }
 
             bool isBattlePlayerTarget =
-                isBattleMode &&
                 targetMovement != null &&
                 targetMovement.CompareTag("Player");
 

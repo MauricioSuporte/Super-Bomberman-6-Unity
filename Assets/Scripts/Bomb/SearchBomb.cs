@@ -200,6 +200,12 @@ public sealed class SearchBomb : MonoBehaviour
 
         nextScanTime = Time.time + scanInterval;
         scanWalkability.Clear();
+        // Fused with a magnet it flies at whoever stands in line, and walks when nobody does.
+        if (TryGetComponent<MagnetBomb>(out var magnet) && magnet.Attract())
+        {
+            SuspendPursuit();
+            return;
+        }
         if (!FollowsTrail)
         {
             Hunt(origin, tileSize, owner);
