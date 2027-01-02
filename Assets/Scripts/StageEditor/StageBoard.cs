@@ -187,9 +187,14 @@ public sealed class StageBoard
             Set(maps[i / CustomStage.Cells], Cell(index % W, index / W), item.tile, item.turn, item.tint == 0 ? Color.white : item.tint == 1 ? faint : broken);
         }
 
-        if (shownFrame != stage.frame)
+        // The ground of the cells beside an opening goes on through it.
+        string frame = stage.frame;
+        foreach (int x in layout.OpenColumns) frame += $"|{x}:{Ground(x, 0)}:{Ground(x, H - 1)}";
+        foreach (int y in layout.OpenRows) frame += $"|-{y}:{Ground(0, y)}:{Ground(W - 1, y)}";
+        string Ground(int x, int y) => stage.GroundTile(CustomStage.Index(x, y)) + stage.groundTurns[CustomStage.Index(x, y)];
+        if (shownFrame != frame)
         {
-            shownFrame = stage.frame;
+            shownFrame = frame;
             frameFloor.ClearAllTiles();
             frameWalls.ClearAllTiles();
             var art = StageTiles.Frame(stage.frame);
@@ -197,6 +202,7 @@ public sealed class StageBoard
                 foreach (var part in art.parts)
                     foreach (var point in part.cells)
                         CustomArena.Paint(part.layer == 0 ? frameFloor : frameWalls, point - BattleArenaLayout.Origin, part.tile, (char)('0' + part.turn));
+            CustomArena.OpenBorder(layout, frameWalls, frameFloor, Vector3Int.zero);
         }
 
         for (int y = 0; y < H; y++)

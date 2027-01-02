@@ -11,7 +11,9 @@ def main():
     parser.add_argument("--arenas", default="22:0,24:0,24:1,24:2,24:3,24:4")
     parser.add_argument("--port", type=int, default=7991)
     parser.add_argument("--offline", action="store_true", help="one player on its own, without a room")
+    parser.add_argument("--passages", action="store_true", help="a stage of the editor whose border opens: players, fire, the sudden death that closes it, and two powder trails apart")
     args = parser.parse_args()
+    if args.passages: args.arenas = "0:0"
     out = args.output.resolve()
     out.mkdir(parents=True)
     owned = []
@@ -20,7 +22,7 @@ def main():
         save = out / f"save-{name}"
         save.mkdir()
         look = ["-screen-fullscreen", "0", "-screen-width", "768", "-screen-height", "672", "-arena-smoke-pictures", str(out / name)] if drawn else ["-batchmode", "-nographics"]
-        process = subprocess.Popen([str(args.player), *look, "-logFile", str(out / f"{name}.log"), "-arena-smoke", args.arenas, *extra],
+        process = subprocess.Popen([str(args.player), *look, "-logFile", str(out / f"{name}.log"), "-arena-smoke", args.arenas, *(["-campaign-probe", "custom"] if args.passages else []), *(["-campaign-probe-pictures", str(out / name)] if args.passages and drawn else []), *extra],
                                    cwd=args.player.parent, env=dict(os.environ, SB6_SAVE_DIRECTORY=str(save), **(env or {})),
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         owned.append(process)
@@ -76,6 +78,19 @@ def main():
                 if len(places) > len(near[2]): continue  # One of them is still falling on this screen.
                 far += sum(all(abs(x - a) + abs(y - b) > 3.5 for a, b in near[2]) for x, y in places)
             if arena.startswith("24") and (not seen[name] or far > 1): problems.append(f"{name} {arena}: {far} enemies far from the server, {len(seen[name])} looks")
+    if args.passages:
+        gates = {}
+        for name, text in logs.items():
+            jumps = {player: len(re.findall(rf"player {player} mine=\w+ jumped", text)) for player in (1, 2)}
+            fire = set(re.findall(r"fire at \(([^)]*)\)", text))
+            gates[name] = re.findall(r"closed gates=(\d+)", text)
+            print(name, "jumps", jumps, "fire", sorted(fire), "gates", gates[name])
+            powder = re.findall(r"powder trails=(\d+) lit=(\S+)", text)
+            print(name, "powder", powder)
+            if len(powder) != 1 or powder[0][0] != "2" or not powder[0][1].isdigit(): problems.append(f"{name}: one of two powder trails should burn: {powder}")
+            if not all(jumps.values()): problems.append(f"{name}: a player never went around: {jumps}")
+            if not {spot for spot in fire if spot.startswith(("-8", "6"))}: problems.append(f"{name}: the fire never went around: {sorted(fire)}")
+            if gates[name][:1] != ["0"] or len(gates[name]) < 2 or gates[name] != gates[names[0]][:len(gates[name])]: problems.append(f"{name}: gates {gates[name]}, {names[0]} {gates[names[0]]}")
     for name, text in logs.items():
         for line in sorted(set(re.findall(r"^(?:\w*Exception: .*|\[Coop\] Missing.*|.*FAILED timeout.*)$", text, re.M)))[:8]: problems.append(f"{name}: {line}")
     (out / "result.json").write_text(json.dumps(dict(problems=problems, arenas=args.arenas), indent=2), encoding="utf-8")

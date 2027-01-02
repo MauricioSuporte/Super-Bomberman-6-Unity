@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using StageAssets;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using Object = UnityEngine.Object;
@@ -97,6 +98,9 @@ public static class CustomArena
                 Paint(walls, cell, StageTiles.Wall(stage, x, y), stage.wallTurns[index]);
         }
 
+        if (map.OpenColumns.Count + map.OpenRows.Count > 0)
+            OpenBorder(map, walls, floor, BattleArenaLayout.Origin, game.gameObject.AddComponent<StageEdgePassages>());
+
         foreach (int id in new[] { 3, 4, 5, 6, 7, 8, 9, 11, StageGimmick.Night, 13, 14, 15, 18, 19, 20, 21, StageGimmick.Hazards })
             if (map.Uses(id)) Load(id, game.transform.parent);
         PlaceMechanics(game, map, variant, walls, blocks, floor);
@@ -154,6 +158,34 @@ public static class CustomArena
         foreach (var part in theme.parts)
             foreach (var cell in part.cells)
                 Paint(part.layer == 0 ? floor : walls, cell, part.tile, (char)('0' + part.turn));
+    }
+
+    // The floor goes on through the border, one cell more than the screen shows, so that nothing stops who leaves.
+    public static void OpenBorder(CustomLayout map, Tilemap walls, Tilemap floor, Vector3Int origin, StageEdgePassages passages = null)
+    {
+        void Open(bool across, int line)
+        {
+            var border = new StageEdgePassages.Border { walls = walls };
+            for (int end = 0; end < 2; end++)
+            {
+                // Rows grow downwards: the last one is the low end.
+                int x = across ? end * (CustomStage.Width - 1) : line, y = across ? line : (1 - end) * (CustomStage.Height - 1);
+                var inside = border.ends[end] = origin + new Vector3Int(x, -y, 0);
+                var outwards = (across ? Vector3Int.right : Vector3Int.up) * (end * 2 - 1);
+                for (int step = 1; step <= 2; step++)
+                {
+                    var cell = inside + outwards * step;
+                    border.tiles.Add((cell, walls.GetTile(cell), walls.GetTransformMatrix(cell)));
+                    walls.SetTile(cell, null);
+                    Paint(floor, cell, StageTiles.Ground(map, x, y), map.Stage.groundTurns[CustomStage.Index(x, y)]);
+                }
+            }
+            if (!passages) return;
+            Vector2 low = floor.GetCellCenterWorld(border.ends[0]), high = floor.GetCellCenterWorld(border.ends[1]);
+            passages.Open(across, across ? low.y : low.x, (across ? low.x : low.y) - 1f, (across ? high.x : high.y) + 1f, border: border);
+        }
+        foreach (int x in map.OpenColumns) Open(false, x);
+        foreach (int y in map.OpenRows) Open(true, y);
     }
 
     static Tilemap Underlay(Tilemap floor)

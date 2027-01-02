@@ -61,8 +61,9 @@ namespace Assets.Scripts.Netcode
             offline = true; SceneManager.LoadScene(scene);
             yield return new WaitForSecondsRealtime(14);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-r08-environment") >= 0) yield return LocalEnvironmentSmoke.Run();
+            else if (LocalCampaignProbe.Enabled) yield return LocalCampaignProbe.Run();
             else yield return Run();
-            yield return new WaitForSecondsRealtime(45);
+            yield return new WaitForSecondsRealtime(LocalCampaignProbe.Enabled ? 2 : 45);
             Debug.Log("[R06Offline] completed scene=" + scene); Application.Quit();
         }
 

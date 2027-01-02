@@ -3183,21 +3183,22 @@ public abstract class BattleModeComEditModeTests
                 map.SetTile(cell, original);
                 map.SetTransformMatrix(cell, originalTransform);
             }
+            object trail = ((System.Collections.IList)type.GetField("trails", flags).GetValue(controller))[0];
             Vector3Int outside = new Vector3Int(20, 20, 0);
             map.SetTile(outside, original);
             map.SetTransformMatrix(outside, originalTransform);
-            type.GetMethod("CacheOriginalTiles", flags).Invoke(controller, new object[] { true });
+            type.GetMethod("CacheOriginalTiles", flags).Invoke(controller, new object[] { trail, true });
             // Exercise both ordinary completion and restoration on re-ignition.
             foreach (string restore in new[] { "RestoreOriginalTiles", "RestoreStableTrailStateIfNeeded" })
             {
-                type.GetMethod("ApplyExplosionTileFrame", flags).Invoke(controller, new object[] { 0 });
+                type.GetMethod("ApplyExplosionTileFrame", flags).Invoke(controller, new object[] { trail, 0 });
                 foreach (Vector3Int cell in cells)
                 {
                     Assert.AreSame(explosion, map.GetTile(cell));
                     Assert.AreEqual(transforms[cell], map.GetTransformMatrix(cell));
                 }
                 type.GetMethod(restore, flags).Invoke(controller,
-                    restore == "RestoreOriginalTiles" ? null : new object[] { true });
+                    restore == "RestoreOriginalTiles" ? new[] { trail } : new object[] { trail, true });
                 foreach (Vector3Int cell in cells)
                 {
                     Assert.AreSame(original, map.GetTile(cell));
@@ -3212,6 +3213,55 @@ public abstract class BattleModeComEditModeTests
             Object.DestroyImmediate(root);
             Object.DestroyImmediate(original);
             Object.DestroyImmediate(explosion);
+        }
+    }
+
+    [Test]
+    public void PowderFireStaysOnTheConnectedTrail()
+    {
+        var root = new GameObject("Separate powder trails", typeof(Grid));
+        root.SetActive(false);
+        var mapObject = new GameObject("Ground", typeof(Tilemap));
+        mapObject.transform.SetParent(root.transform);
+        Tilemap map = mapObject.GetComponent<Tilemap>();
+        var controller = root.AddComponent<BattleMode3PowderTrailController>();
+        var floor = ScriptableObject.CreateInstance<Tile>();
+        var fire = ScriptableObject.CreateInstance<Tile>();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        System.Type type = typeof(BattleMode3PowderTrailController);
+        try
+        {
+            type.GetField("groundTilemap", flags).SetValue(controller, map);
+            // The whole ring is one trail. Without its sides, the top and bottom rows do not touch.
+            type.GetMethod("BuildTrailCells", flags).Invoke(controller, null);
+            Assert.AreEqual(1, controller.TrailCount);
+            type.GetField("verticalSegments", flags).SetValue(controller, null);
+            type.GetField("cornerCells", flags).SetValue(controller, null);
+            type.GetMethod("BuildTrailCells", flags).Invoke(controller, null);
+            Assert.AreEqual(2, controller.TrailCount);
+
+            foreach (string field in new[] { "horizontalExplosionTiles", "horizontalExplosionTilesFlippedY" })
+                type.GetField(field, flags).SetValue(controller, new[] { fire });
+            var cells = new List<Vector3Int>((List<Vector3Int>)type.GetField("trailCells", flags).GetValue(controller));
+            foreach (Vector3Int cell in cells) map.SetTile(cell, floor);
+
+            var trailOf = (Dictionary<Vector3Int, int>)type.GetField("trailByCell", flags).GetValue(controller);
+            int top = cells[0].y, lit = trailOf[cells[0]];
+            Assert.That(cells.Exists(cell => cell.y != top));
+            foreach (Vector3Int cell in cells) Assert.AreEqual(cell.y == top, trailOf[cell] == lit, cell.ToString());
+            object trail = ((System.Collections.IList)type.GetField("trails", flags).GetValue(controller))[lit];
+            type.GetMethod("CacheOriginalTiles", flags).Invoke(controller, new object[] { trail, true });
+            type.GetMethod("ApplyExplosionTileFrame", flags).Invoke(controller, new object[] { trail, 0 });
+            foreach (Vector3Int cell in cells)
+                Assert.AreSame(cell.y == top ? fire : floor, map.GetTile(cell), cell.ToString());
+            type.GetMethod("RestoreOriginalTiles", flags).Invoke(controller, new[] { trail });
+            foreach (Vector3Int cell in cells) Assert.AreSame(floor, map.GetTile(cell));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(floor);
+            Object.DestroyImmediate(fire);
         }
     }
 

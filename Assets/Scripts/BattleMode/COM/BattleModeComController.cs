@@ -10294,9 +10294,10 @@ public sealed class BattleModeComController : MonoBehaviour
         for (int i = 0; i < CardinalTiles.Length; i++)
         {
             Vector2Int dir = CardinalTiles[i];
+            Vector2Int tile = origin;
             for (int step = 1; step <= radius; step++)
             {
-                Vector2Int tile = origin + dir * step;
+                tile = StageAssets.StageEdgePassages.Next(tile, dir);
                 tiles.Add(tile);
 
                 if (blocksExplosion(tile))
@@ -10807,6 +10808,10 @@ public sealed class BattleModeComController : MonoBehaviour
             return false;
 
         if (HasIndestructibleTile(tile))
+            return false;
+
+        // The openings in the border lead to the other side. A way through them is never planned.
+        if (tile != startTile && StageAssets.StageEdgePassages.IsOutside(tile))
             return false;
 
         // Reef devices move whoever steps on them. Only their ability enters one.
@@ -12293,11 +12298,15 @@ public sealed class BattleModeComController : MonoBehaviour
         if (!sameColumn && !sameRow)
             return false;
 
+        Vector2Int dir = new(Math.Sign(delta.x), Math.Sign(delta.y));
+        // Fire that leaves through the border comes back on the other side.
+        if (StageAssets.StageEdgePassages.Joins(origin, tile))
+            return FireReaches(dir) || FireReaches(-dir);
+
         int distance = Mathf.Abs(delta.x) + Mathf.Abs(delta.y);
         if (distance > radius)
             return false;
 
-        Vector2Int dir = new(Math.Sign(delta.x), Math.Sign(delta.y));
         for (int step = 1; step < distance; step++)
         {
             Vector2Int check = origin + dir * step;
@@ -12306,6 +12315,20 @@ public sealed class BattleModeComController : MonoBehaviour
         }
 
         return true;
+
+        bool FireReaches(Vector2Int way)
+        {
+            Vector2Int check = origin;
+            for (int step = 1; step <= radius; step++)
+            {
+                check = StageAssets.StageEdgePassages.Next(check, way);
+                if (check == tile)
+                    return true;
+                if (blocksExplosion != null && blocksExplosion(check))
+                    return false;
+            }
+            return false;
+        }
     }
 
     private static List<Vector2Int> BuildStaticBlastTiles(

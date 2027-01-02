@@ -48,13 +48,14 @@ namespace Assets.Scripts.Netcode
             UnlockProgress.EarnEverything(global::SaveSystem.Data);
             PlayerPersistentStats.ResetToDefaultsAll();
             var modes = global::SaveSystem.GetBattleModePlayerControlModes();
-            for (int i = 0; i < modes.Length; i++) modes[i] = i < 2 ? offline ? BattleModePlayerControlMode.Com : BattleModePlayerControlMode.Man : i < 4 ? BattleModePlayerControlMode.Com : BattleModePlayerControlMode.Off;
+            for (int i = 0; i < modes.Length; i++) modes[i] = i < 2 ? offline && !LocalCampaignProbe.Enabled ? BattleModePlayerControlMode.Com : BattleModePlayerControlMode.Man : i < 4 ? BattleModePlayerControlMode.Com : BattleModePlayerControlMode.Off;
             global::SaveSystem.SetBattleModePlayerControlModes(modes);
             global::SaveSystem.SetBattleModeComputerLevel(BattleModeComputerLevel.Hard);
             foreach (var (stage, variant) in arenas)
             {
                 var before = SceneManager.GetActiveScene();
                 global::SaveSystem.SetBattleModeStageIndex(stage, variant);
+                if (stage == BattleArenaLayout.CustomStage) LocalCampaignProbe.ChooseStage();
                 if (!offline) global::SaveSystem.BeginOnlineArenaRound();
                 GameSession.Instance?.SetActivePlayerIds(new[] { 1, 2, 3, 4 });
                 if (offline) SceneManager.LoadScene("BattleMode_" + stage);

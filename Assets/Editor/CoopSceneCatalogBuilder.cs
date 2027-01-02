@@ -37,6 +37,9 @@ public sealed class CoopSceneCatalogBuilder : IPreprocessBuildWithReport
                 ? new[] { "Assets/Resources/StageAssets/Stage33BubbleAnimations.asset" }
                 : scene.path.EndsWith("/Stage_3-4.unity", StringComparison.Ordinal)
                     ? new[] { "Assets/Resources/StageAssets/Worm.png" }
+                    : scene.path.EndsWith("/Stage_1-6.unity", StringComparison.Ordinal)
+                    // The Mechas wear the sheets of the playable character. White is already in their prefabs.
+                    ? new[] { 2, 20 }.Select(palette => $"Assets/Resources/Sprites/Bombers/MechaBomber/Generated/MechaBomber/MechaBomber{palette}.png").ToArray()
                     : scene.path.EndsWith("/" + AdventureSession.SceneName + ".unity", StringComparison.Ordinal) ? CreatorParts() : Array.Empty<string>();
             var dependencies = AssetDatabase.GetDependencies(new[] { scene.path }.Concat(shared).Concat(runtimeResources).ToArray(), true);
             Write(root + "/" + System.IO.Path.GetFileNameWithoutExtension(scene.path) + ".asset", dependencies, soundPaths);

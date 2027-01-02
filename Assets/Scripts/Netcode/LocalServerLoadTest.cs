@@ -183,6 +183,7 @@ namespace Assets.Scripts.Netcode
             if (HasArg("-load-test-enemies")) yield return CheckLoadTestEnemyTransitions();
             if (HasArg("-r06-bosses")) yield return LocalBossSmoke.Run();
             if (HasArg("-r08-environment")) yield return LocalEnvironmentSmoke.Run();
+            if (LocalCampaignProbe.Enabled) yield return LocalCampaignProbe.Run();
             if (HasArg("-p0-prediction") || LocalPredictionSmoke.NormalGamePlaytest) yield return LocalPredictionSmoke.Run();
             if (LocalPredictionSmoke.NormalGamePlaytest && LocalPredictionSmoke.NormalCase == "credits")
             { Debug.Log("[LoadTest] coop-world credits completed" + U()); yield break; }
@@ -983,7 +984,7 @@ namespace Assets.Scripts.Netcode
             if(kind=="powder")
             {
                 var powder=FindAnyObjectByType<BattleMode3PowderTrailController>();
-                if(powder!=null)GameplayLatencyDiagnostics.Write(GameplayLatencyDiagnostics.For("mechanism_powder",detail:"frame="+typeof(BattleMode3PowderTrailController).GetField("presentedNetworkPowderFrame",flags).GetValue(powder)));
+                if(powder!=null)GameplayLatencyDiagnostics.Write(GameplayLatencyDiagnostics.For("mechanism_powder",detail:"frame="+powder.PresentedPowderFrame));
             }
             if(kind=="roof")
             {

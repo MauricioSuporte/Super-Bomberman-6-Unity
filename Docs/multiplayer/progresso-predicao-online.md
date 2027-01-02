@@ -6305,3 +6305,7 @@ Protocolo 103, sem mudança de rollback. O chute depois de virar sobre a própri
 ### Arenas 22 e 24, desbloqueios e ajustes de combate (30/12/2026)
 
 Ainda no protocolo 103, que não foi publicado. Mensagem nova `BattleFoeView`: o servidor envia 20 retratos por segundo dos inimigos da arena 24 e os clientes só desenham. O chute do dono não prevê esses inimigos como obstáculo: o servidor corrige. Uma bomba deixada para trás só é chutada depois que o jogador se afasta e volta, na simulação e no replay. Execuções e limites: [evidencias/arenas-22-24-2026-12-30.md](evidencias/arenas-22-24-2026-12-30.md).
+
+### Pólvora por trilha, barril com Power Glove, passagens na borda e demonstração (01/01/2027)
+
+Protocolo 104. O servidor diz qual trilha de pólvora queima e as outras ficam intactas. O barril solta a bomba da Power Glove antes de esmagar. A passagem da 3-2 virou peça comum (`StageEdgePassages`) e entrou no criador de fases; o observador interpola pela abertura, sem varrer a sala. A demonstração da tela de título é local e nunca começa em sala. Execuções, papéis e limites: [evidencias/polvora-barril-passagens-demo-2027-01-01.md](evidencias/polvora-barril-passagens-demo-2027-01-01.md).

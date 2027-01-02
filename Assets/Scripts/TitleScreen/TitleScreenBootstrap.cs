@@ -171,6 +171,12 @@ public class TitleScreenBootstrap : MonoBehaviour
             if (titleScreen.ControlsRequested)
                 yield break;
 
+            if (titleScreen.DemoRequested)
+            {
+                TitleDemo.Begin();
+                yield break;
+            }
+
             if (titleScreen.AchievementsRequested)
             {
                 if (!string.IsNullOrEmpty(achievementsSceneName))

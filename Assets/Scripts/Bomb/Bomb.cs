@@ -1282,7 +1282,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
     {
         didWrap = false;
 
-        if (StageAssets.Stage32Room1VerticalWrap.TryWrapBombStep(
+        if (StageAssets.StageEdgePassages.TryStep(
                 from,
                 kickDirection,
                 out next))
@@ -1774,12 +1774,12 @@ public class Bomb : MonoBehaviour, IMagnetPullable
             if (HasExploded || !isKicked)
                 break;
 
-            bool crossedRoom1Seam = StageAssets.Stage32Room1VerticalWrap.TryWrapBombStep(
+            bool crossedEdge = StageAssets.StageEdgePassages.TryStep(
                 currentTileCenter,
                 kickDirection,
                 out Vector2 next);
 
-            if (!crossedRoom1Seam)
+            if (!crossedEdge)
                 next = currentTileCenter + kickDirection * kickTileSize;
 
             if (TileHasCharacter(next, LayerMask.GetMask("Player", "Enemy")))
@@ -1863,7 +1863,7 @@ public class Bomb : MonoBehaviour, IMagnetPullable
                 break;
             }
 
-            if (crossedRoom1Seam)
+            if (crossedEdge)
             {
                 TeleportTo(next);
                 DestroyPickupsAtWorld(next);

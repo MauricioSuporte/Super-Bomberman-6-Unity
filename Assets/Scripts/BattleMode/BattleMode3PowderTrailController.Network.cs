@@ -10,7 +10,9 @@ namespace Assets.Scripts.Netcode
         public string scene, path;
         public uint revision;
         public double time;
-        public int frame; // -1 is the approved end; no client hitboxes or ignition.
+        // One per connected trail, in the order every peer builds from the same layout.
+        // -1 is the approved end; no client hitboxes or ignition.
+        public int[] frames;
     }
 }
 
@@ -18,10 +20,19 @@ public sealed partial class BattleMode3PowderTrailController
 {
     readonly List<PowderTrailFrame> networkPowderHistory = new(32);
     uint networkPowderRevision, receivedNetworkPowderRevision, appliedNetworkPowderRevision;
-    int networkPowderFrame = -1, presentedNetworkPowderFrame = -1;
     float nextNetworkPowderHeartbeat;
-    bool networkPowderVisible;
     string networkPowderPath;
+
+    /// <summary>The latest fire drawing among the trails, or -1. For diagnostics.</summary>
+    public int PresentedPowderFrame
+    {
+        get
+        {
+            int frame = -1;
+            for (int i = 0; i < trails.Count; i++) frame = Mathf.Max(frame, trails[i].frame);
+            return frame;
+        }
+    }
 
     public string NetworkPowderPath
     {
@@ -48,9 +59,9 @@ public sealed partial class BattleMode3PowderTrailController
         else PublishNetworkPowder();
     }
 
-    void ReportNetworkPowderFrame(int frame)
+    void ReportNetworkPowderFrame(Trail trail, int frame)
     {
-        networkPowderFrame = frame;
+        trail.frame = frame;
         PublishNetworkPowder(force: true);
     }
 
@@ -59,18 +70,23 @@ public sealed partial class BattleMode3PowderTrailController
         if (!NetSync.IsServer || !NetworkServer.active || NetworkServer.isLoadingScene ||
             !BattleArenaLayout.Has(gameObject.scene.name, 3) || (!force && Time.unscaledTime < nextNetworkPowderHeartbeat)) return;
         nextNetworkPowderHeartbeat = Time.unscaledTime + 0.5f;
+        var frames = new int[trails.Count];
+        for (int i = 0; i < frames.Length; i++) frames[i] = trails[i].frame;
         NetworkServer.SendToReady(new PowderTrailFrame { scene = gameObject.scene.name, path = NetworkPowderPath,
-            revision = ++networkPowderRevision, time = NetworkTime.localTime, frame = networkPowderFrame });
+            revision = ++networkPowderRevision, time = NetworkTime.localTime, frames = frames });
     }
 
     public void ReceiveNetworkPowder(PowderTrailFrame state)
     {
         if (NetSync.Mode != NetSync.NetMode.Client || !NetworkClient.active || NetworkServer.active ||
-            state.scene != gameObject.scene.name || state.path != NetworkPowderPath || state.frame < -1 ||
+            state.scene != gameObject.scene.name || state.path != NetworkPowderPath || state.frames == null ||
             double.IsNaN(state.time) || double.IsInfinity(state.time) ||
             !NetworkInputHistory.IsNewer(state.revision, receivedNetworkPowderRevision)) return;
         BuildExplosionTiles();
-        if (state.frame >= GetMaxExplosionFrameCount()) return;
+        if (trails.Count != state.frames.Length) BuildTrailCells();
+        if (trails.Count != state.frames.Length) return;
+        int frameCount = GetMaxExplosionFrameCount();
+        foreach (int frame in state.frames) if (frame < -1 || frame >= frameCount) return;
         receivedNetworkPowderRevision = state.revision;
         if (NetworkClient.localPlayer != null && NetworkClient.localPlayer.TryGetComponent<NetworkTransformReliable>(out var sync))
             state.time += NetworkClient.sendInterval * (sync.sendIntervalMultiplier - 1 + (sync.timelineOffset ? sync.sendIntervalMultiplier : 0));
@@ -87,24 +103,26 @@ public sealed partial class BattleMode3PowderTrailController
         if (state.revision == appliedNetworkPowderRevision) return;
         ResolveReferences();
         if (groundTilemap == null) return;
-        if (state.frame < 0)
+        BuildTrailCells();
+        for (int i = 0; i < trails.Count && i < state.frames.Length; i++)
         {
-            if (networkPowderVisible) RestoreOriginalTiles();
-            originalTiles.Clear(); originalTransforms.Clear(); networkPowderVisible = false;
+            var trail = trails[i];
+            int frame = state.frames[i];
+            if (frame < 0)
+            {
+                RestoreOriginalTiles(trail);
+                trail.frame = -1;
+                continue;
+            }
+            if (trail.originalTiles.Count == 0) CacheOriginalTiles(trail, captureStableState: false);
+            if (trail.frame != frame) ApplyExplosionTileFrame(trail, frame);
         }
-        else
-        {
-            if (!networkPowderVisible) { BuildTrailCells(); CacheOriginalTiles(captureStableState: false); }
-            if (!networkPowderVisible || presentedNetworkPowderFrame != state.frame) ApplyExplosionTileFrame(state.frame);
-            networkPowderVisible = true;
-        }
-        presentedNetworkPowderFrame = state.frame;
         appliedNetworkPowderRevision = state.revision;
     }
 
     void ClearNetworkPowderHistory()
     {
-        networkPowderHistory.Clear(); networkPowderVisible = false;
-        presentedNetworkPowderFrame = -1; appliedNetworkPowderRevision = 0;
+        networkPowderHistory.Clear();
+        appliedNetworkPowderRevision = 0;
     }
 }

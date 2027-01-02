@@ -6,7 +6,7 @@ public static class BattleArenaLayout
 {
     public const int Count = 5;
     public const int AllItems = 4;
-    internal static readonly Vector3Int Origin = new(-7, 4, 0);
+    public static readonly Vector3Int Origin = new(-7, 4, 0);
 
     // This arena plays the stages made in the editor. Their masks come from the
     // stage file instead of the tables below.

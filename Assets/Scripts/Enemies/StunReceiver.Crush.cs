@@ -28,8 +28,14 @@ public partial class StunReceiver
 
     public bool TryCrushStun(float seconds, SpriteRenderer crushedPose = null)
     {
-        if (!isActiveAndEnabled || !CanReceiveStun || isStunned || stunRoutine != null ||
+        if (!isActiveAndEnabled || isStunned || stunRoutine != null ||
             (cachedMovement != null && cachedMovement.isDead))
+            return false;
+
+        // A bomb overhead protects from a common stun, but nobody holds one under a barrel: it flies off.
+        if (CompareTag("Player") && TryGetComponent<PowerGloveAbility>(out var glove))
+            glove.LoseHeldBombWhenCrushed();
+        if (!CanReceiveStun)
             return false;
 
         // Finish any deferred restoration before capturing the current appearance.

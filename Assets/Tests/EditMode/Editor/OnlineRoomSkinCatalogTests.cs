@@ -115,6 +115,30 @@ public sealed partial class OnlineRoomEditModeTests
         Assert.AreEqual(BomberSkin.Palette1, BomberSkinResourceCatalog.NormalizeGeneratedSkin((BomberCharacter)id, (BomberSkin)9999));
     }
 
+    [TestCase("White", 1)]
+    [TestCase("Black", 2)]
+    [TestCase("Golden", 20)]
+    public void StageMechasWearThePlayableSheet(string mecha, int palette)
+    {
+        var body = UnityEngine.Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Bombers/{mecha}MechaBomber.prefab"));
+        try
+        {
+            Assert.AreEqual(palette, (int)body.GetComponent<MechaBomberSkin>().Palette);
+            body.GetComponent<PlayerBomberSkinController>().Apply((BomberSkin)palette);
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<Assets.Scripts.Netcode.CoopSceneCatalog>("Assets/Resources/CoopScenes/Stage_1-6.asset");
+            foreach (var (name, first, count) in new[] { ("Down", 2, 8), ("Rigth", 25, 8), ("Left", 48, 8), ("Up", 72, 8), ("Stun", 99, 4), ("Cornered", 103, 7), ("Death", 112, 33) })
+            {
+                var view = body.transform.Find(name).GetComponent<AnimatedSpriteRenderer>();
+                Assert.AreEqual($"MechaBomber{palette}_{first}", view.idleSprite.name);
+                Assert.AreEqual(count, view.animationSprite.Length, name);
+                // Without the texture in the catalog the other players of an online room see nothing.
+                foreach (var sprite in view.animationSprite)
+                    Assert.IsTrue(System.Array.Exists(catalog.sprites, known => known != null && known.texture == sprite.texture), sprite.name);
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(body); }
+    }
+
     [Test]
     public void EveryCharacterAnimationFrameExistsInItsSheet()
     {

@@ -12,7 +12,11 @@ public sealed class BattleModeComStage3PowderTrailAbility :
     IBattleModeComPlannedBombDangerProvider
 {
     private readonly List<Vector2> trailWorldPositions = new();
-    private readonly HashSet<Vector2Int> trailTiles = new();
+    // Each tile knows its connected trail: fire on one trail is no danger on another.
+    private readonly Dictionary<Vector2Int, int> trailTiles = new();
+    private readonly List<float> trailDangerSeconds = new();
+    private readonly List<Vector2Int> trailTriggerTiles = new();
+    private readonly HashSet<int> plannedTrails = new();
     private readonly HashSet<Vector2Int> ignoredBombTiles = new();
     private readonly List<Bomb> activeBombs = new();
     private readonly List<float> predictedDetonationSeconds = new();
@@ -23,8 +27,6 @@ public sealed class BattleModeComStage3PowderTrailAbility :
     private BattleMode3PowderTrailController powderTrailController;
     private float tileSize = 1f;
     private int predictionFrame = -1;
-    private float predictedTrailDangerSeconds = float.PositiveInfinity;
-    private Vector2Int predictedTriggerBombTile;
     private string lastDecisionTrace = "not evaluated";
 
     public bool IsAvailable
@@ -79,7 +81,7 @@ public sealed class BattleModeComStage3PowderTrailAbility :
         powderTrailController.CopyTrailWorldPositions(trailWorldPositions);
 
         for (int i = 0; i < trailWorldPositions.Count; i++)
-            trailTiles.Add(WorldToTile(trailWorldPositions[i]));
+            trailTiles[WorldToTile(trailWorldPositions[i])] = powderTrailController.TrailAt(trailWorldPositions[i]);
 
         predictionFrame = -1;
     }
@@ -88,14 +90,14 @@ public sealed class BattleModeComStage3PowderTrailAbility :
     {
         dangerSeconds = float.PositiveInfinity;
 
-        if (!IsAvailable || !trailTiles.Contains(tile))
+        if (!IsAvailable || !trailTiles.TryGetValue(tile, out int trail))
             return false;
 
         RefreshPrediction();
-        if (float.IsInfinity(predictedTrailDangerSeconds))
+        if (trail < 0 || trail >= trailDangerSeconds.Count || float.IsInfinity(trailDangerSeconds[trail]))
             return false;
 
-        dangerSeconds = predictedTrailDangerSeconds;
+        dangerSeconds = trailDangerSeconds[trail];
         return true;
     }
 
@@ -106,23 +108,18 @@ public sealed class BattleModeComStage3PowderTrailAbility :
         if (!IsAvailable || plannedDangerTiles == null)
             return false;
 
-        bool triggersTrail = false;
-        foreach (Vector2Int trailTile in trailTiles)
-        {
-            if (!plannedDangerTiles.Contains(trailTile))
-                continue;
+        plannedTrails.Clear();
+        for (int i = 0; i < plannedDangerTiles.Count; i++)
+            if (trailTiles.TryGetValue(plannedDangerTiles[i], out int trail))
+                plannedTrails.Add(trail);
 
-            triggersTrail = true;
-            break;
-        }
-
-        if (!triggersTrail)
+        if (plannedTrails.Count == 0)
             return false;
 
-        foreach (Vector2Int trailTile in trailTiles)
+        foreach (var entry in trailTiles)
         {
-            if (!plannedDangerTiles.Contains(trailTile))
-                plannedDangerTiles.Add(trailTile);
+            if (plannedTrails.Contains(entry.Value) && !plannedDangerTiles.Contains(entry.Key))
+                plannedDangerTiles.Add(entry.Key);
         }
 
         return true;
@@ -134,36 +131,70 @@ public sealed class BattleModeComStage3PowderTrailAbility :
             return;
 
         predictionFrame = Time.frameCount;
-        predictedTrailDangerSeconds = float.PositiveInfinity;
-        predictedTriggerBombTile = default;
-
-        if (powderTrailController.IgnitionRunning)
+        trailDangerSeconds.Clear();
+        trailTriggerTiles.Clear();
+        for (int trail = 0; trail < powderTrailController.TrailCount; trail++)
         {
-            predictedTrailDangerSeconds = 0f;
-            return;
+            trailDangerSeconds.Add(powderTrailController.IsTrailBurning(trail) ? 0f : float.PositiveInfinity);
+            trailTriggerTiles.Add(default);
         }
 
-        BuildBombPrediction();
+        CollectBombs();
+        // Each round can only add trails reached through the bombs of the last one.
+        for (int round = 0; round <= trailDangerSeconds.Count; round++)
+        {
+            RelaxBombChains();
+            RelaxTrails();
+            if (!RelaxBombsOnTrails())
+                break;
+        }
+    }
 
+    private void RelaxTrails()
+    {
         for (int i = 0; i < activeBombs.Count; i++)
         {
             Bomb bomb = activeBombs[i];
             BuildIgnoredBombTiles(predictedDetonationSeconds[i]);
 
-            if (!DoesBombReachPowderTrail(bomb, ignoredBombTiles))
-                continue;
+            float dangerSeconds = Mathf.Max(0f, predictedDetonationSeconds[i]);
 
-            float dangerSeconds = predictedDetonationSeconds[i];
+            foreach (var entry in trailTiles)
+            {
+                int trail = entry.Value;
+                if (trail < 0 || trail >= trailDangerSeconds.Count ||
+                    dangerSeconds >= trailDangerSeconds[trail] ||
+                    !comController.DoesBombBlastReachTile(bomb, entry.Key, ignoredBombTiles))
+                    continue;
 
-            if (dangerSeconds >= predictedTrailDangerSeconds)
-                continue;
-
-            predictedTrailDangerSeconds = Mathf.Max(0f, dangerSeconds);
-            predictedTriggerBombTile = WorldToTile(bomb.GetLogicalPosition());
+                trailDangerSeconds[trail] = dangerSeconds;
+                trailTriggerTiles[trail] = WorldToTile(bomb.GetLogicalPosition());
+            }
         }
     }
 
-    private void BuildBombPrediction()
+    // A burning trail sets off the bombs on it, and their blast may reach another trail.
+    private bool RelaxBombsOnTrails()
+    {
+        bool changed = false;
+        for (int i = 0; i < activeBombs.Count; i++)
+        {
+            if (!trailTiles.TryGetValue(WorldToTile(activeBombs[i].GetLogicalPosition()), out int trail) ||
+                trail < 0 || trail >= trailDangerSeconds.Count)
+                continue;
+
+            float chainedSeconds = trailDangerSeconds[trail] + Mathf.Max(0f, activeBombs[i].chainStepDelay);
+            if (chainedSeconds >= predictedDetonationSeconds[i])
+                continue;
+
+            predictedDetonationSeconds[i] = chainedSeconds;
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private void CollectBombs()
     {
         activeBombs.Clear();
         predictedDetonationSeconds.Clear();
@@ -181,7 +212,10 @@ public sealed class BattleModeComStage3PowderTrailAbility :
             predictedDetonationSeconds.Add(
                 bomb.IsControlBomb ? 0.65f : bomb.RemainingFuseSeconds);
         }
+    }
 
+    private void RelaxBombChains()
+    {
         // Relax chain timings so a bomb triggered by another uses the earlier
         // detonation time instead of its original fuse.
         for (int pass = 0; pass < activeBombs.Count - 1; pass++)
@@ -242,24 +276,6 @@ public sealed class BattleModeComStage3PowderTrailAbility :
         }
     }
 
-    private bool DoesBombReachPowderTrail(
-        Bomb bomb,
-        ICollection<Vector2Int> ignoredTiles)
-    {
-        foreach (Vector2Int trailTile in trailTiles)
-        {
-            if (comController.DoesBombBlastReachTile(
-                    bomb,
-                    trailTile,
-                    ignoredTiles))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public bool TryBuildEmergencyDecision(
         BattleModeComDifficultySettings settings,
         BattleModeComController controller,
@@ -270,7 +286,7 @@ public sealed class BattleModeComStage3PowderTrailAbility :
         decision = default;
         lastDecisionTrace = "emergency start";
 
-        if (!TryGetDangerSeconds(myTile, out float trailDangerSeconds))
+        if (!TryGetDangerSeconds(myTile, out float dangerSeconds))
         {
             lastDecisionTrace = "emergency outside powder trail danger";
             return false;
@@ -285,16 +301,17 @@ public sealed class BattleModeComStage3PowderTrailAbility :
                 out string route))
         {
             lastDecisionTrace =
-                $"emergency trailDanger:{trailDangerSeconds:F2} no safe escape route";
+                $"emergency trailDanger:{dangerSeconds:F2} no safe escape route";
             return false;
         }
 
-        string trigger = powderTrailController.IgnitionRunning
-            ? $"active:{powderTrailController.IgnitionSecondsRemaining:F2}"
-            : $"bomb:{predictedTriggerBombTile}";
+        int trail = trailTiles[myTile];
+        string trigger = powderTrailController.IsTrailBurning(trail)
+            ? $"active:{powderTrailController.TrailSecondsRemaining(trail):F2}"
+            : $"bomb:{trailTriggerTiles[trail]}";
 
         lastDecisionTrace =
-            $"emergency trailDanger:{trailDangerSeconds:F2} trigger:{trigger} " +
+            $"emergency trailDanger:{dangerSeconds:F2} trigger:{trigger} " +
             $"target:{targetTile} route:{route}";
         decision = new BattleModeComAbilityDecision
         {
@@ -316,8 +333,8 @@ public sealed class BattleModeComStage3PowderTrailAbility :
         out BattleModeComAbilityDecision decision)
     {
         decision = default;
-        lastDecisionTrace = TryGetDangerSeconds(myTile, out float trailDangerSeconds)
-            ? $"candidate trailDanger:{trailDangerSeconds:F2} handled as emergency"
+        lastDecisionTrace = TryGetDangerSeconds(myTile, out float dangerSeconds)
+            ? $"candidate trailDanger:{dangerSeconds:F2} handled as emergency"
             : "candidate no powder trail threat";
         return false;
     }

@@ -291,6 +291,12 @@ namespace Assets.Scripts.Netcode
                 glove.PresentNetworkGlove(movement.Direction != Vector2.zero ? movement.Direction : movement.FacingDirection, progress, true, false);
                 return;
             }
+            if (abilityPoseActive && abilityPoseKind == BombMotionKind.Throw && GetComponent<NetworkPlayerInput>()?.OwnerUsesAuthorityPresentation == true)
+            {
+                abilityLockRemaining = abilityPoseRemaining = 0;
+                abilityPoseActive = false;
+                return;
+            }
             if (abilityPoseRemaining > 0 && abilityPoseActive)
             {
                 if (abilityPoseKind == BombMotionKind.Punch && TryGetComponent<BombPunchAbility>(out var punch))
@@ -305,6 +311,8 @@ namespace Assets.Scripts.Netcode
 
         void BeginConfirmedAbilityPose(KickMotion motion, float age)
         {
+            // A barrel takes the bomb away and flattens the player. The server already shows that.
+            if (motion.kind == BombMotionKind.Throw && GetComponent<NetworkPlayerInput>()?.OwnerUsesAuthorityPresentation == true) return;
             float duration = motion.kind == BombMotionKind.Yellow && TryGetComponent<YellowLouieKickAbility>(out var yellow) ? yellow.kickCooldownSeconds :
                 motion.kind == BombMotionKind.Punch && TryGetComponent<BombPunchAbility>(out var punch) ? punch.punchLockTime : 0.1f;
             abilityPoseKind = motion.kind; abilityPoseDirection = (motion.end - motion.start).normalized;

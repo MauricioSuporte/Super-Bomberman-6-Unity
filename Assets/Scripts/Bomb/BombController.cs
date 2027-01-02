@@ -2208,7 +2208,7 @@ public partial class BombController : MonoBehaviour
         for (int i = 0; i < length; i++)
         {
             Vector2 nextPosition;
-            if (!StageAssets.Stage32Room1VerticalWrap.TryWrapExplosionStep(
+            if (!StageAssets.StageEdgePassages.TryStep(
                     position,
                     direction,
                     out nextPosition))
@@ -2492,7 +2492,7 @@ public partial class BombController : MonoBehaviour
         for (int i = 0; i < length; i++)
         {
             Vector2 nextPosition;
-            if (!StageAssets.Stage32Room1VerticalWrap.TryWrapExplosionStep(
+            if (!StageAssets.StageEdgePassages.TryStep(
                     position,
                     direction,
                     out nextPosition))

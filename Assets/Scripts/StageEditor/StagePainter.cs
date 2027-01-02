@@ -115,6 +115,15 @@ public static class StagePainter
             case StageGimmick.BeltReverse: Floor(art.beltReverse); break;
             case StageGimmick.BeltSpeed: Floor(art.beltSpeed); break;
             case StageGimmick.Spring: Floor(art.spring); break;
+            case StageGimmick.PassageUpright or StageGimmick.PassageAcross:
+                bool sideways = symbol == StageGimmick.PassageAcross;
+                Floor(Wrap(PassageArrow(sideways)));
+                // The same arrow at the other end, when nothing else is there.
+                int farX = sideways ? CustomStage.Width - 1 - x : x, farY = sideways ? y : CustomStage.Height - 1 - y;
+                bool border = sideways ? x is 0 or CustomStage.Width - 1 : y is 0 or CustomStage.Height - 1;
+                if (layout != null && border && layout.Stage.gimmicks[CustomStage.Index(farX, farY)] == CustomStage.Empty)
+                    part(Layer.Gimmick, farX - x, farY - y, Wrap(PassageArrow(sideways)), '0');
+                break;
             case StageGimmick.Springboard: Floor(Wrap(art.springboard)); break;
             case StageGimmick.PortalBlue: Floor(art.portals[0]); break;
             case StageGimmick.PortalRed: Floor(art.portals[1]); break;
@@ -146,6 +155,33 @@ public static class StagePainter
             case StageGimmick.BushOpen: Square(Layer.Roof, art.bushOpen); break;
             case StageGimmick.BushClosed: Square(Layer.Roof, art.bushClosed); break;
         }
+    }
+
+    // An arrow with two heads, yellow inside a dark line. Only who draws the stage sees it.
+    static readonly Sprite[] passageArrows = new Sprite[2];
+
+    static Sprite PassageArrow(bool sideways)
+    {
+        int index = sideways ? 1 : 0;
+        if (passageArrows[index]) return passageArrows[index];
+        static bool Inside(int along, int aside)
+        {
+            float off = Mathf.Abs(aside - 7.5f);
+            int tip = Mathf.Min(along, 15 - along);
+            return tip >= 1 && (tip < 6 ? off < tip : off < 2f);
+        }
+        var texture = new Texture2D(Cell, Cell, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < Cell; y++)
+        for (int x = 0; x < Cell; x++)
+        {
+            bool near = false;
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) near |= sideways ? Inside(x + dx, y + dy) : Inside(y + dy, x + dx);
+            bool inside = sideways ? Inside(x, y) : Inside(y, x);
+            texture.SetPixel(x, y, inside ? y < 7 ? new Color32(255, 176, 32, 255) : new Color32(255, 224, 64, 255)
+                : near ? new Color32(20, 24, 56, 255) : new Color32(0, 0, 0, 0));
+        }
+        texture.Apply();
+        return passageArrows[index] = Sprite.Create(texture, new Rect(0f, 0f, Cell, Cell), Vector2.one * 0.5f, Cell);
     }
 
     // Same order as the conveyor palette: right, down, left, up, then the four bends.

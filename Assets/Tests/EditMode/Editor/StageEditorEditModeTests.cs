@@ -34,7 +34,7 @@ public sealed class StageEditorEditModeTests
         foreach (var item in StageGimmick.All) if (!StageText.Has(item.key) || !StageText.Has(item.key + "Info")) missing.Add(item.key);
         foreach (string name in System.Enum.GetNames(typeof(CustomStage.Effect)).Concat(System.Enum.GetNames(typeof(CustomStage.Rule))))
             if (!StageText.Has(name) || !StageText.Has(name + "Info")) missing.Add(name);
-        foreach (string issue in new[] { "BoilerNoFuse", "ButtonNoFork", "ForkNoButton", "FuseLoose", "FuseNoBoiler", "LonePortal", "NoLane", "NoRoom", "RailNoStation", "SpawnInWall", "SpawnTrapped", "StationNoRail", "TooMany" })
+        foreach (string issue in new[] { "BoilerNoFuse", "ButtonNoFork", "ForkNoButton", "FuseLoose", "FuseNoBoiler", "LonePortal", "NoLane", "NoRoom", "PassageBlocked", "RailNoStation", "SpawnInWall", "SpawnTrapped", "StationNoRail", "TooMany" })
             if (!StageText.Has("Issue" + issue)) missing.Add("Issue" + issue);
         foreach (string kind in System.Enum.GetNames(typeof(StageBoss.Kind))) if (!StageText.Has("Boss" + kind)) missing.Add("Boss" + kind);
         foreach (var mount in StageBoss.Mounts) if (!StageText.Has("Mount" + mount)) missing.Add("Mount" + mount);
@@ -539,6 +539,107 @@ public sealed class StageEditorEditModeTests
             Assert.That(layout.IsWall(x, y), Is.EqualTo(x != 6 && y != 6), $"igloo {x},{y}");
         for (int seed = 0; seed < 5; seed++)
             Assert.That(layout.PlacementCells(seed).Any(cell => layout.Gimmick(cell.x, cell.y) != CustomStage.Empty), Is.False);
+    }
+
+    // Like the first room of stage 3-2: out on one side, in on the other.
+    [Test]
+    public void TheDemonstrationLeavesTheBattleSettingsAlone()
+    {
+        string before = JsonUtility.ToJson(SaveSystem.Data);
+        try
+        {
+            for (int seed = 0; seed < 60; seed++)
+            {
+                int stage = TitleDemo.PickStage(seed, 1);
+                Assert.That(SaveSystem.IsBattleModeStageUnlocked(stage));
+                Assert.That(stage, Is.Not.EqualTo(1));
+            }
+            TitleDemo.Arrange(2, 3);
+            Assert.That(SaveSystem.GetBattleModeStageIndex(), Is.EqualTo(2));
+            var modes = SaveSystem.GetBattleModePlayerControlModes();
+            for (int i = 0; i < modes.Length; i++) Assert.That(modes[i], Is.EqualTo(i < 4 ? BattleModePlayerControlMode.Com : BattleModePlayerControlMode.Off));
+        }
+        finally { SaveSystem.EndOnlineBattleSettings(); }
+        Assert.That(JsonUtility.ToJson(SaveSystem.Data), Is.EqualTo(before));
+    }
+
+    [Test]
+    public void APassageOpensBothSidesOfTheBorder()
+    {
+        var draft = new StageDraft(CustomStage.Blank(""));
+        void Put(char symbol, int x, int y, StageEdit expected = StageEdit.Changed) =>
+            Assert.That(draft.Paint(StageBrush.Of(symbol), x, y), Is.EqualTo(expected), $"{symbol} {x},{y}");
+        Put(StageGimmick.PassageUpright, 4, 9); // It goes to the closer end.
+        Assert.That(draft.Stage.gimmicks[CustomStage.Index(4, 10)], Is.EqualTo(StageGimmick.PassageUpright));
+        Put(StageGimmick.PassageUpright, 4, 1, StageEdit.Unchanged);
+        Put(StageGimmick.PassageAcross, 2, 5);
+        var layout = draft.Layout;
+        Assert.That(layout.Issues, Is.Empty);
+        Assert.That(layout.OpenColumns, Is.EqualTo(new[] { 4 }));
+        Assert.That(layout.OpenRows, Is.EqualTo(new[] { 5 }));
+        foreach (var (x, y) in new[] { (4, 0), (4, 10), (0, 5), (12, 5) }) Assert.That(layout.IsReserved(x, y), $"{x},{y}");
+        Assert.That(CustomStage.FromCode(draft.Stage.ToCode()).gimmicks, Is.EqualTo(draft.Stage.gimmicks));
+
+        var root = new GameObject("arena", typeof(Grid));
+        root.transform.position = new Vector3(-0.5f, -0.5f); // As in the arenas: the middle of a cell has whole numbers.
+        try
+        {
+            Tilemap Map(string name)
+            {
+                var item = new GameObject(name, typeof(Tilemap)).GetComponent<Tilemap>();
+                item.transform.SetParent(root.transform, false);
+                return item;
+            }
+            Tilemap walls = Map("walls"), floor = Map("floor");
+            CustomArena.PaintFrame(StageTiles.Frame("1"), walls, floor);
+            var origin = BattleArenaLayout.Origin;
+            var gate = origin + new Vector3Int(4, 1, 0);
+            Assert.That(walls.HasTile(gate));
+            CustomArena.OpenBorder(layout, walls, floor, origin, root.AddComponent<StageAssets.StageEdgePassages>());
+            foreach (var cell in new[] { gate, gate + Vector3Int.up, origin + new Vector3Int(4, -11, 0), origin + new Vector3Int(-1, -5, 0), origin + new Vector3Int(13, -5, 0) })
+            {
+                Assert.That(walls.HasTile(cell), Is.False, cell.ToString());
+                Assert.That(floor.HasTile(cell), cell.ToString());
+            }
+            Assert.That(walls.HasTile(gate + Vector3Int.right));
+
+            Vector2 Middle(Vector3Int cell) => floor.GetCellCenterWorld(cell);
+            Vector2 top = Middle(gate), bottom = Middle(origin + new Vector3Int(4, -11, 0));
+            Assert.That(StageAssets.StageEdgePassages.TryStep(top, Vector2.up, out var next));
+            Assert.That(next, Is.EqualTo(bottom));
+            Assert.That(StageAssets.StageEdgePassages.TryStep(bottom, Vector2.down, out next));
+            Assert.That(next, Is.EqualTo(top));
+            Assert.That(StageAssets.StageEdgePassages.TryStep(Middle(origin + new Vector3Int(13, -5, 0)), Vector2.right, out next));
+            Assert.That(next, Is.EqualTo(Middle(origin + new Vector3Int(-1, -5, 0))));
+            Assert.That(StageAssets.StageEdgePassages.TryStep(top + Vector2.right, Vector2.up, out _), Is.False);
+            Assert.That(StageAssets.StageEdgePassages.TryStep(top, Vector2.right, out _), Is.False);
+
+            // What an observer draws between two samples stays at the border and never sweeps through the room.
+            Assert.That(StageAssets.StageEdgePassages.TryBlend(top + Vector2.up * 0.4f, bottom + Vector2.down * 0.4f, 0.25f, out var drawn));
+            Assert.That(drawn.y, Is.EqualTo(top.y + 0.45f).Within(0.001f));
+            Assert.That(StageAssets.StageEdgePassages.TryBlend(top + Vector2.up * 0.4f, bottom + Vector2.down * 0.4f, 0.75f, out drawn));
+            Assert.That(drawn.y, Is.EqualTo(bottom.y - 0.45f).Within(0.001f));
+            Assert.That(StageAssets.StageEdgePassages.TryBlend(top, top + Vector2.down, 0.5f, out _), Is.False);
+
+            // Bots know that fire goes around, and never walk into the border.
+            var first = Vector2Int.RoundToInt(Middle(origin + new Vector3Int(4, 0, 0)));
+            var last = Vector2Int.RoundToInt(Middle(origin + new Vector3Int(4, -10, 0)));
+            Assert.That(BattleModeComController.DebugIsTileInExplosionLine(first, last, 3, null));
+            Assert.That(BattleModeComController.DebugIsTileInExplosionLine(first, last, 2, null), Is.False);
+            Assert.That(BattleModeComController.DebugIsTileInExplosionLine(first + Vector2Int.right, last + Vector2Int.right, 3, null), Is.False);
+            Assert.That(StageAssets.StageEdgePassages.IsOutside(Vector2Int.RoundToInt(top)));
+            Assert.That(StageAssets.StageEdgePassages.IsOutside(first), Is.False);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+
+        Assert.That(draft.Erase(4, 0), Is.EqualTo(StageEdit.Changed), "the arrow shows at both ends");
+        Assert.That(draft.Layout.OpenColumns, Is.Empty);
+        Assert.That(draft.Paint(StageBrush.Of(StageLayer.Wall), 12, 5), Is.EqualTo(StageEdit.Changed));
+        Assert.That(draft.Layout.OpenRows, Is.Empty);
+        Assert.That(draft.Layout.Issues.Any(issue => issue.key == "PassageBlocked"));
     }
 
     // Weather and rules live in the same prefab as the pieces of the campaign.

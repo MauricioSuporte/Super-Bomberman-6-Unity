@@ -2517,7 +2517,7 @@ public class GameManager : MonoBehaviour
 
         yield return waitBattleDrawPreFadeDelay;
 
-        if (StageTestPlay.Finish()) yield break;
+        if (TitleDemo.Finish() || StageTestPlay.Finish()) yield break;
 
         yield return BattleDrawOverlay.PlayRoutine();
 
@@ -2614,7 +2614,7 @@ public class GameManager : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(BattleVictoryFadeDuration);
 
-        if (StageTestPlay.Finish()) yield break;
+        if (TitleDemo.Finish() || StageTestPlay.Finish()) yield break;
 
         yield return waitRoundWinScoreboardDelay;
 

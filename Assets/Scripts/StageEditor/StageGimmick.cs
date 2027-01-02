@@ -35,10 +35,11 @@ public sealed class StageGimmick
         PortalGreen = 'N', BushClosed = 'T', BushOpen = 'O', Rail = 't', Station = 'S', RailButton = 'U', Switch = '!',
         Dynamite = 'D', PowerGround = 'f', Grate = '=', Boiler = 'H', Fuse = '~', Volcano = 'V', Geyser = 'G', Coral = 'C',
         Pyramid = 'W', Tunnel = 'u', Fragile = 'c', Push = 'M', Hole = 'h', Explosive = 'X', Rocket = 'K', ShockAcross = 'e',
-        ShockUpright = 'y', Torch = 'L', Penguin = 'q', Barrel = 'Q', Igloo = 'I', HiddenFragile = 'z', SnowBall = 'o', Springboard = 'J';
+        ShockUpright = 'y', Torch = 'L', Penguin = 'q', Barrel = 'Q', Igloo = 'I', HiddenFragile = 'z', SnowBall = 'o', Springboard = 'J',
+        PassageUpright = 'P', PassageAcross = 'Y';
 
     // Mechanics that no battle arena owns. See StageHazards and the darkness of stage 3-4.
-    public const int Hazards = 23, Night = 24;
+    public const int Hazards = 23, Night = 24, Border = 25;
 
     // These stand among the soft blocks and break like them.
     public static bool IsBlock(char symbol) => symbol is Dynamite or Explosive or Rocket;
@@ -65,6 +66,9 @@ public sealed class StageGimmick
         list.Add(new StageGimmick(PortalBlue, "PortalBlue", 7, Group.Movement, limit: 8));
         list.Add(new StageGimmick(PortalRed, "PortalRed", 7, Group.Movement, limit: 8));
         list.Add(new StageGimmick(PortalGreen, "PortalGreen", 7, Group.Movement, limit: 8));
+        // Opens the border at both ends of its column or row, like the first room of stage 3-2.
+        const string passages = "PYPY";
+        for (int i = 0; i < 2; i++) list.Add(new StageGimmick(passages[i], "Passage", Border, Group.Movement, passages, i, limit: 8));
         list.Add(new StageGimmick(Geyser, "Geyser", 20, Group.Movement, limit: 12));
         Turning(Currents, "Current", 20, Group.Movement);
         list.Add(new StageGimmick(Station, "Station", 9, Group.Movement, limit: 1));

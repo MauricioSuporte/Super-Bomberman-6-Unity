@@ -959,3 +959,15 @@ Checagem online: `Tools/RoomDirectory/smoke_cherry.py` (servidor, dois clientes,
 | Desbloqueio das fases 14 a 24 | EditMode, com save antigo | Pendente em sala real |
 | Linha de bombas junta, atordoar 0,25 s e parada antes do disparo | `RoguePlayCheck` offline | Pendente online |
 | Três ou quatro clientes, WAN, Android, PortMaster, Linux e macOS | Sem execução | Pendente |
+
+## Protocolo 104 (01/01/2027)
+
+| Cenário | Evidência | Estado |
+| --- | --- | --- |
+| Duas trilhas de pólvora, só uma queima | Offline; servidor e dois clientes | Atendido em loopback |
+| Passagem na borda: 3-2 e fase criada, com fogo e Sudden Death | Offline; servidor e dois clientes | Atendido em loopback |
+| Barril da 3-4 esmaga quem segura bomba com a Power Glove | Offline; servidor e dois clientes | Atendido em loopback |
+| Mechas da 1-6 com a folha do MechaBomber | Servidor e dois clientes, imagens | Atendido em loopback |
+| Demonstração da tela de título | Offline; não existe em sala | Atendido; convite durante a demonstração pendente |
+| Inimigo que cruza a passagem de fase criada | EditMode | Pendente online |
+| Três ou quatro clientes, WAN, Android, PortMaster, Linux, macOS e PS5 | Sem execução | Pendente |

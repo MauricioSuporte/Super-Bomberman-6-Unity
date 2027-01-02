@@ -11,6 +11,19 @@ namespace Assets.Scripts.Netcode
         protected override void UpdateClient()
         {
             if (isLocalPlayer) return;
+            // Out on one side and in on the other: two neighbor samples lie a whole room apart.
+            if (clientSnapshots.Count > 1)
+            {
+                SnapshotInterpolation.Sample(clientSnapshots, NetworkTime.time, out int from, out int to, out double t);
+                var (before, after) = (clientSnapshots.Values[from], clientSnapshots.Values[to]);
+                if (from != to && global::StageAssets.StageEdgePassages.TryBlend(before.position, after.position, (float)t, out var place))
+                {
+                    var shown = TransformSnapshot.Interpolate(before, after, t);
+                    shown.position = place;
+                    Apply(shown, after);
+                    return;
+                }
+            }
             base.UpdateClient();
         }
 

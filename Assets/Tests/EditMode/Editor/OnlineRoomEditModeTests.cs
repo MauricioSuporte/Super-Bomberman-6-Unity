@@ -600,12 +600,13 @@ public sealed partial class OnlineRoomEditModeTests
             NetSync.Mode = NetSync.NetMode.Client;
             var controller = actor.AddComponent<BattleMode3PowderTrailController>();
             typeof(BattleMode3PowderTrailController).GetMethod("BuildTrailCells", flags).Invoke(controller, null);
+            object trail = ((System.Collections.IList)typeof(BattleMode3PowderTrailController).GetField("trails", flags).GetValue(controller))[0];
             controller.OnExplosionHit(null, Vector2.zero, new Vector3Int(-4, 2), null);
-            typeof(BattleMode3PowderTrailController).GetMethod("Ignite", flags).Invoke(controller, new object[] { null, Vector2.zero });
-            routine = (System.Collections.IEnumerator)typeof(BattleMode3PowderTrailController).GetMethod("IgniteRoutine", flags).Invoke(controller, new object[] { null, Vector2.zero });
+            typeof(BattleMode3PowderTrailController).GetMethod("Ignite", flags).Invoke(controller, new object[] { null, Vector2.zero, new Vector3Int(-4, 2) });
+            routine = (System.Collections.IEnumerator)typeof(BattleMode3PowderTrailController).GetMethod("IgniteRoutine", flags).Invoke(controller, new object[] { trail, null, Vector2.zero });
             Assert.IsFalse(routine.MoveNext()); Assert.IsFalse(controller.IgnitionRunning);
-            typeof(BattleMode3PowderTrailController).GetMethod("SpawnHitboxes", flags).Invoke(controller, new object[] { null, Vector2.zero });
-            var hitboxes = (List<BombExplosion>)typeof(BattleMode3PowderTrailController).GetField("activeHitboxes", flags).GetValue(controller);
+            typeof(BattleMode3PowderTrailController).GetMethod("SpawnHitboxes", flags).Invoke(controller, new object[] { trail, null, Vector2.zero });
+            var hitboxes = (List<BombExplosion>)trail.GetType().GetField("hitboxes").GetValue(trail);
             Assert.IsEmpty(hitboxes); Assert.IsNull(typeof(BattleMode3PowderTrailController).GetField("explosionPrefab", flags).GetValue(controller), "The client gate must return before resolving a gameplay explosion.");
         }
         finally { (routine as System.IDisposable)?.Dispose(); Object.DestroyImmediate(actor); NetSync.Mode = oldMode; }
@@ -637,23 +638,26 @@ public sealed partial class OnlineRoomEditModeTests
             var cell = new Vector3Int(-4, 2); var matrix = Matrix4x4.Translate(new Vector3(0.1f, 0.2f));
             map.SetTile(cell, floor); map.SetTileFlags(cell, UnityEngine.Tilemaps.TileFlags.None); map.SetTransformMatrix(cell, matrix);
             var state = new PowderTrailFrame { scene = actor.scene.name, path = controller.NetworkPowderPath,
-                revision = 1, time = NetworkTime.time - 0.1, frame = 0 };
+                revision = 1, time = NetworkTime.time - 0.1, frames = new[] { 0 } };
             using (var writer = NetworkWriterPool.Get()) { writer.Write(state); state = new NetworkReader(writer.ToArray()).Read<PowderTrailFrame>(); }
             var present = typeof(BattleMode3PowderTrailController).GetMethod("PresentNetworkPowder", flags);
             controller.ReceiveNetworkPowder(state); present.Invoke(controller, null);
             Assert.AreSame(sprites[0], map.GetSprite(cell)); Assert.IsFalse(controller.IgnitionRunning);
-            Assert.IsEmpty((List<BombExplosion>)typeof(BattleMode3PowderTrailController).GetField("activeHitboxes", flags).GetValue(controller));
-            var future = state; future.revision = 2; future.time = NetworkTime.time + 100; future.frame = 1;
+            object trail = ((System.Collections.IList)typeof(BattleMode3PowderTrailController).GetField("trails", flags).GetValue(controller))[0];
+            Assert.IsEmpty((List<BombExplosion>)trail.GetType().GetField("hitboxes").GetValue(trail));
+            var future = state; future.revision = 2; future.time = NetworkTime.time + 100; future.frames = new[] { 1 };
             controller.ReceiveNetworkPowder(future); present.Invoke(controller, null); Assert.AreSame(sprites[0], map.GetSprite(cell));
             var history = (List<PowderTrailFrame>)typeof(BattleMode3PowderTrailController).GetField("networkPowderHistory", flags).GetValue(controller);
             future.time = NetworkTime.time - 0.05; history[1] = future;
             paused.SetValue(null, true); present.Invoke(controller, null); Assert.AreSame(sprites[0], map.GetSprite(cell));
             paused.SetValue(null, false); present.Invoke(controller, null); Assert.AreSame(sprites[1], map.GetSprite(cell));
-            state.revision = 3; state.frame = -1; controller.ReceiveNetworkPowder(state); present.Invoke(controller, null);
+            state.revision = 3; state.frames = new[] { -1 }; controller.ReceiveNetworkPowder(state); present.Invoke(controller, null);
             Assert.AreSame(floor, map.GetTile(cell)); Assert.AreEqual(matrix, map.GetTransformMatrix(cell));
             controller.ReceiveNetworkPowder(future); present.Invoke(controller, null); Assert.AreSame(floor, map.GetTile(cell));
-            state.revision = 4; state.frame = 99; controller.ReceiveNetworkPowder(state); Assert.AreEqual(1, history.Count);
-            state.frame = 0; state.path = "WrongPath"; controller.ReceiveNetworkPowder(state); Assert.AreEqual(1, history.Count);
+            state.revision = 4; state.frames = new[] { 99 }; controller.ReceiveNetworkPowder(state); Assert.AreEqual(1, history.Count);
+            state.frames = new[] { 0, 0 }; controller.ReceiveNetworkPowder(state); Assert.AreEqual(1, history.Count);
+            state.frames = null; controller.ReceiveNetworkPowder(state); Assert.AreEqual(1, history.Count);
+            state.frames = new[] { 0 }; state.path = "WrongPath"; controller.ReceiveNetworkPowder(state); Assert.AreEqual(1, history.Count);
             state.path = controller.NetworkPowderPath; state.time = double.NaN; controller.ReceiveNetworkPowder(state); Assert.AreEqual(1, history.Count);
             state.time = NetworkTime.time - 0.01; controller.ReceiveNetworkPowder(state); present.Invoke(controller, null); Assert.AreSame(sprites[0], map.GetSprite(cell));
             typeof(BattleMode3PowderTrailController).GetMethod("OnDisable", flags).Invoke(controller, null);

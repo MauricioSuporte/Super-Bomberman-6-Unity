@@ -81,9 +81,9 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
     private readonly Dictionary<Vector3Int, TrailSpriteSet> spriteSetByCell = new();
     private readonly Dictionary<Vector3Int, Matrix4x4> explosionTransformByCell = new();
     private readonly HashSet<TileBase> registeredTiles = new();
-    private readonly List<BombExplosion> activeHitboxes = new();
-    private readonly Dictionary<Vector3Int, TileBase> originalTiles = new();
-    private readonly Dictionary<Vector3Int, Matrix4x4> originalTransforms = new();
+    // Cells that touch each other form one trail. Fire never jumps to another trail.
+    private readonly List<Trail> trails = new();
+    private readonly Dictionary<Vector3Int, int> trailByCell = new();
     private readonly Dictionary<Vector3Int, TileBase> stableTrailTiles = new();
     private readonly Dictionary<Vector3Int, Matrix4x4> stableTrailTransforms = new();
 
@@ -95,16 +95,45 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
     // Junctions only exist in custom stages.
     [SerializeField] private Sprite[] jointExplosionSprites;
     private Tile[] jointExplosionTiles;
-    private Coroutine igniteRoutine;
-    private bool ignitionRunning;
-    private float ignitionEndsAt;
 
-    public bool IgnitionRunning => ignitionRunning;
+    private sealed class Trail
+    {
+        public readonly List<Vector3Int> cells = new();
+        public readonly List<BombExplosion> hitboxes = new();
+        // Filled only while the fire replaces the floor.
+        public readonly Dictionary<Vector3Int, TileBase> originalTiles = new();
+        public readonly Dictionary<Vector3Int, Matrix4x4> originalTransforms = new();
+        public Coroutine routine;
+        public bool burning;
+        public float endsAt;
+        public int frame = -1;
+    }
 
-    public float IgnitionSecondsRemaining =>
-        ignitionRunning
-            ? Mathf.Max(0f, ignitionEndsAt - Time.time)
-            : 0f;
+    /// <summary>True while any trail burns.</summary>
+    public bool IgnitionRunning
+    {
+        get
+        {
+            for (int i = 0; i < trails.Count; i++)
+                if (trails[i].burning) return true;
+
+            return false;
+        }
+    }
+
+    internal int TrailCount => trails.Count;
+
+    internal bool IsTrailBurning(int trail) =>
+        trail >= 0 && trail < trails.Count && trails[trail].burning;
+
+    internal float TrailSecondsRemaining(int trail) =>
+        IsTrailBurning(trail) ? Mathf.Max(0f, trails[trail].endsAt - Time.time) : 0f;
+
+    /// <summary>Index of the connected trail at a position, or -1. The same on every peer.</summary>
+    internal int TrailAt(Vector2 world) =>
+        groundTilemap != null && trailByCell.TryGetValue(groundTilemap.WorldToCell(world), out int trail)
+            ? trail
+            : -1;
 
     public void CopyTrailWorldPositions(List<Vector2> destination)
     {
@@ -143,7 +172,9 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
 
     private void OnDisable()
     {
-        StopIgnition(restoreTiles: true);
+        for (int i = 0; i < trails.Count; i++)
+            StopIgnition(trails[i]);
+
         ClearNetworkPowderHistory();
         UnregisterResolverTiles();
     }
@@ -163,13 +194,13 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
         TileBase groundTile)
     {
         if (NetSync.Mode == NetSync.NetMode.Client) return;
-        if (!IsTrailCell(cell))
+        if (!trailByCell.ContainsKey(cell))
             return;
 
-        Ignite(source, worldPos);
+        Ignite(source, worldPos, cell);
     }
 
-    private void Ignite(BombController source, Vector2 origin)
+    private void Ignite(BombController source, Vector2 origin, Vector3Int cell)
     {
         if (NetSync.Mode == NetSync.NetMode.Client) return;
         ResolveReferences();
@@ -177,24 +208,25 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
         BuildExplosionTiles();
         RegisterResolverTiles();
 
-        if (groundTilemap == null || trailCells.Count == 0)
+        if (groundTilemap == null || !trailByCell.TryGetValue(cell, out int index))
             return;
 
-        bool wasRunning = ignitionRunning;
-        StopIgnition(restoreTiles: true);
-        RestoreStableTrailStateIfNeeded(wasRunning);
-        igniteRoutine = StartCoroutine(IgniteRoutine(source, origin));
+        Trail trail = trails[index];
+        bool wasRunning = trail.burning;
+        StopIgnition(trail);
+        RestoreStableTrailStateIfNeeded(trail, wasRunning);
+        trail.routine = StartCoroutine(IgniteRoutine(trail, source, origin));
     }
 
-    private IEnumerator IgniteRoutine(BombController source, Vector2 origin)
+    private IEnumerator IgniteRoutine(Trail trail, BombController source, Vector2 origin)
     {
         if (NetSync.Mode == NetSync.NetMode.Client) yield break;
-        ignitionRunning = true;
-        CacheOriginalTiles(captureStableState: stableTrailTiles.Count == 0);
-        SpawnHitboxes(source, origin);
+        trail.burning = true;
+        CacheOriginalTiles(trail, captureStableState: !stableTrailTiles.ContainsKey(trail.cells[0]));
+        SpawnHitboxes(trail, source, origin);
 
         float duration = Mathf.Max(0.01f, explosionDurationSeconds);
-        ignitionEndsAt = Time.time + duration;
+        trail.endsAt = Time.time + duration;
         int frameCount = GetMaxExplosionFrameCount();
 
         if (frameCount <= 0)
@@ -211,7 +243,7 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
                 int frame = Mathf.Clamp(Mathf.FloorToInt((elapsed / duration) * frameCount), 0, frameCount - 1);
                 if (frame != lastFrame)
                 {
-                    ApplyExplosionTileFrame(frame);
+                    ApplyExplosionTileFrame(trail, frame);
                     lastFrame = frame;
                 }
 
@@ -220,110 +252,111 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
             }
 
             if (lastFrame != frameCount - 1)
-                ApplyExplosionTileFrame(frameCount - 1);
+                ApplyExplosionTileFrame(trail, frameCount - 1);
         }
 
-        RestoreOriginalTiles();
-        activeHitboxes.Clear();
-        originalTiles.Clear();
-        originalTransforms.Clear();
-        igniteRoutine = null;
-        ignitionRunning = false;
-        ignitionEndsAt = 0f;
-        ReportNetworkPowderFrame(-1);
+        RestoreOriginalTiles(trail);
+        trail.hitboxes.Clear();
+        trail.routine = null;
+        trail.burning = false;
+        trail.endsAt = 0f;
+        ReportNetworkPowderFrame(trail, -1);
     }
 
-    private void StopIgnition(bool restoreTiles)
+    private void StopIgnition(Trail trail)
     {
-        if (igniteRoutine != null)
+        if (trail.routine != null)
         {
-            StopCoroutine(igniteRoutine);
-            igniteRoutine = null;
+            StopCoroutine(trail.routine);
+            trail.routine = null;
         }
 
-        for (int i = 0; i < activeHitboxes.Count; i++)
+        for (int i = 0; i < trail.hitboxes.Count; i++)
         {
-            if (activeHitboxes[i] != null)
-                activeHitboxes[i].DestroyAfter(0f);
+            if (trail.hitboxes[i] != null)
+                trail.hitboxes[i].DestroyAfter(0f);
         }
 
-        activeHitboxes.Clear();
+        trail.hitboxes.Clear();
+        RestoreOriginalTiles(trail);
 
-        if (restoreTiles)
-            RestoreOriginalTiles();
-
-        originalTiles.Clear();
-        originalTransforms.Clear();
-        ignitionRunning = false;
-        ignitionEndsAt = 0f;
-        ReportNetworkPowderFrame(-1);
+        bool wasBurning = trail.burning;
+        trail.burning = false;
+        trail.endsAt = 0f;
+        trail.frame = -1;
+        if (wasBurning)
+            ReportNetworkPowderFrame(trail, -1);
     }
 
-    private void CacheOriginalTiles(bool captureStableState)
+    private void CacheOriginalTiles(Trail trail, bool captureStableState)
     {
-        originalTiles.Clear();
-        originalTransforms.Clear();
+        trail.originalTiles.Clear();
+        trail.originalTransforms.Clear();
 
         if (groundTilemap == null)
             return;
 
-        for (int i = 0; i < trailCells.Count; i++)
+        for (int i = 0; i < trail.cells.Count; i++)
         {
-            Vector3Int cell = trailCells[i];
-            originalTiles[cell] = groundTilemap.GetTile(cell);
-            originalTransforms[cell] = groundTilemap.GetTransformMatrix(cell);
+            Vector3Int cell = trail.cells[i];
+            trail.originalTiles[cell] = groundTilemap.GetTile(cell);
+            trail.originalTransforms[cell] = groundTilemap.GetTransformMatrix(cell);
 
             if (captureStableState)
             {
-                stableTrailTiles[cell] = originalTiles[cell];
-                stableTrailTransforms[cell] = originalTransforms[cell];
+                stableTrailTiles[cell] = trail.originalTiles[cell];
+                stableTrailTransforms[cell] = trail.originalTransforms[cell];
             }
         }
     }
 
-    private void RestoreStableTrailStateIfNeeded(bool wasRunning)
+    private void RestoreStableTrailStateIfNeeded(Trail trail, bool wasRunning)
     {
-        if (!wasRunning)
+        if (!wasRunning || groundTilemap == null)
             return;
 
-        if (groundTilemap == null || stableTrailTiles.Count == 0)
-            return;
-
-        foreach (var entry in stableTrailTiles)
+        for (int i = 0; i < trail.cells.Count; i++)
         {
-            groundTilemap.SetTile(entry.Key, entry.Value);
+            Vector3Int cell = trail.cells[i];
+            if (!stableTrailTiles.TryGetValue(cell, out TileBase tile))
+                continue;
 
-            if (stableTrailTransforms.TryGetValue(entry.Key, out Matrix4x4 matrix))
-                groundTilemap.SetTransformMatrix(entry.Key, matrix);
+            groundTilemap.SetTile(cell, tile);
+
+            if (stableTrailTransforms.TryGetValue(cell, out Matrix4x4 matrix))
+                groundTilemap.SetTransformMatrix(cell, matrix);
         }
 
         // SetTile/SetTransformMatrix invalidate the changed cells; no full-map refresh.
     }
 
-    private void RestoreOriginalTiles()
+    private void RestoreOriginalTiles(Trail trail)
     {
-        if (groundTilemap == null || originalTiles.Count == 0)
-            return;
-
-        foreach (var entry in originalTiles)
+        if (groundTilemap != null)
         {
-            groundTilemap.SetTile(entry.Key, entry.Value);
+            foreach (var entry in trail.originalTiles)
+            {
+                groundTilemap.SetTile(entry.Key, entry.Value);
 
-            if (originalTransforms.TryGetValue(entry.Key, out Matrix4x4 matrix))
-                groundTilemap.SetTransformMatrix(entry.Key, matrix);
+                if (trail.originalTransforms.TryGetValue(entry.Key, out Matrix4x4 matrix))
+                    groundTilemap.SetTransformMatrix(entry.Key, matrix);
+            }
         }
+
+        trail.originalTiles.Clear();
+        trail.originalTransforms.Clear();
 
         // SetTile/SetTransformMatrix invalidate the changed cells; no full-map refresh.
     }
 
-    private void ApplyExplosionTileFrame(int frame)
+    private void ApplyExplosionTileFrame(Trail trail, int frame)
     {
         if (groundTilemap == null)
             return;
 
-        for (int i = 0; i < trailCells.Count; i++)
+        for (int i = 0; i < trail.cells.Count; i++)
         {
-            Vector3Int cell = trailCells[i];
+            Vector3Int cell = trail.cells[i];
             Tile tile = GetTileForCell(cell, frame);
 
             if (tile != null)
@@ -338,10 +371,10 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
         }
 
         // SetTile/SetTransformMatrix invalidate the changed cells; no full-map refresh.
-        ReportNetworkPowderFrame(frame);
+        ReportNetworkPowderFrame(trail, frame);
     }
 
-    private void SpawnHitboxes(BombController source, Vector2 origin)
+    private void SpawnHitboxes(Trail trail, BombController source, Vector2 origin)
     {
         if (NetSync.Mode == NetSync.NetMode.Client) return;
         ResolveExplosionPrefab();
@@ -351,9 +384,9 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
 
         float duration = Mathf.Max(0.01f, explosionDurationSeconds);
 
-        for (int i = 0; i < trailCells.Count; i++)
+        for (int i = 0; i < trail.cells.Count; i++)
         {
-            Vector3 pos = groundTilemap.GetCellCenterWorld(trailCells[i]);
+            Vector3 pos = groundTilemap.GetCellCenterWorld(trail.cells[i]);
             pos.z = 0f;
 
             BombExplosion hitbox = BombExplosion.Spawn(explosionPrefab, pos, Quaternion.identity);
@@ -363,7 +396,7 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
             int ownerPlayerId = source != null ? source.PlayerId : 0;
             hitbox.SetSource(source, ownerPlayerId, false);
             hitbox.PlayDamageOnly(duration, origin);
-            activeHitboxes.Add(hitbox);
+            trail.hitboxes.Add(hitbox);
         }
     }
 
@@ -379,6 +412,48 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
     }
 
     private void BuildTrailCells()
+    {
+        // A trail on fire keeps its cells, hitboxes and floor until it ends.
+        for (int i = 0; i < trails.Count; i++)
+            if (trails[i].burning || trails[i].originalTiles.Count > 0) return;
+
+        CollectTrailCells();
+        ConnectTrails();
+    }
+
+    private void ConnectTrails()
+    {
+        trails.Clear();
+        trailByCell.Clear();
+        var powder = new HashSet<Vector3Int>(trailCells);
+
+        for (int i = 0; i < trailCells.Count; i++)
+        {
+            if (trailByCell.ContainsKey(trailCells[i]))
+                continue;
+
+            var trail = new Trail();
+            Join(trailCells[i]);
+            for (int next = 0; next < trail.cells.Count; next++)
+            {
+                Vector3Int cell = trail.cells[next];
+                Join(cell + Vector3Int.up);
+                Join(cell + Vector3Int.down);
+                Join(cell + Vector3Int.left);
+                Join(cell + Vector3Int.right);
+            }
+
+            trails.Add(trail);
+
+            void Join(Vector3Int cell)
+            {
+                if (powder.Contains(cell) && trailByCell.TryAdd(cell, trails.Count))
+                    trail.cells.Add(cell);
+            }
+        }
+    }
+
+    private void CollectTrailCells()
     {
         trailCells.Clear();
         spriteSetByCell.Clear();
@@ -614,17 +689,6 @@ public sealed partial class BattleMode3PowderTrailController : MonoBehaviour, IG
             groundTileResolver.UnregisterRuntimeHandler(tile, this);
 
         registeredTiles.Clear();
-    }
-
-    private bool IsTrailCell(Vector3Int cell)
-    {
-        for (int i = 0; i < trailCells.Count; i++)
-        {
-            if (trailCells[i] == cell)
-                return true;
-        }
-
-        return false;
     }
 
     private bool IsRegisteredPowderOrExplosionTile(TileBase tile)

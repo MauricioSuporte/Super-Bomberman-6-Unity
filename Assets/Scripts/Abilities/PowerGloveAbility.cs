@@ -372,6 +372,24 @@ public sealed class PowerGloveAbility : MonoBehaviour, IPlayerAbility
         if (!holding || !isHoldingBomb || !IsHeldBombValid())
             return false;
 
+        LetGoOfHeldBomb();
+        return true;
+    }
+
+    // Whatever the glove was doing ends here. A bomb that is still in the hands flies to where the player looks.
+    public void LoseHeldBombWhenCrushed()
+    {
+        if (!enabledAbility || !animLocking && !holding && !isHoldingBomb)
+            return;
+
+        if (IsHeldBombValid())
+            LetGoOfHeldBomb();
+        else
+            EmergencyUnlockAndReset("Crushed");
+    }
+
+    private void LetGoOfHeldBomb()
+    {
         if (pickupRoutine != null) StopCoroutine(pickupRoutine);
         if (releaseRoutine != null) StopCoroutine(releaseRoutine);
         if (landWatchRoutine != null) StopCoroutine(landWatchRoutine);
@@ -391,15 +409,19 @@ public sealed class PowerGloveAbility : MonoBehaviour, IPlayerAbility
         SetAllPickupSprites(false);
         SetAllCarrySprites(false);
 
-        SnapHeldBombToPlayerGround();
-        DetachBombFromPlayerKeepWorld();
-        SetBombSorting(GroundOrderInLayer);
+        // The last moments of a common throw: the bomb already left.
+        if (thrownBomb.IsBeingHeldByPowerGlove)
+        {
+            SnapHeldBombToPlayerGround();
+            DetachBombFromPlayerKeepWorld();
+            SetBombSorting(GroundOrderInLayer);
 
-        if (heldBombCollider != null)
-            heldBombCollider.enabled = true;
+            if (heldBombCollider != null)
+                heldBombCollider.enabled = true;
 
-        SetHeldBombPowerGloveHeld(false);
-        ThrowHeldBomb(throwDirection);
+            SetHeldBombPowerGloveHeld(false);
+            ThrowHeldBomb(throwDirection);
+        }
 
         if (movement != null)
         {
@@ -415,8 +437,6 @@ public sealed class PowerGloveAbility : MonoBehaviour, IPlayerAbility
 
         if (thrownBomb != null && !thrownBomb.HasExploded)
             landWatchRoutine = StartCoroutine(WatchBombLandingThenResume(thrownBomb));
-
-        return true;
     }
 
     private void EmergencyUnlockAndReset(string reason)

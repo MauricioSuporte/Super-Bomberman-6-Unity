@@ -207,6 +207,7 @@ public class TitleScreenController : MonoBehaviour
     public bool OnlineRequested { get; private set; }
     public bool AchievementsRequested { get; private set; }
     public bool ExitRequested { get; private set; }
+    public bool DemoRequested { get; private set; }
 
     bool bossRushInspectorDefaultUnlocked;
     public bool BossRushInspectorOverrideUnlocked => bossRushInspectorDefaultUnlocked;
@@ -1260,7 +1261,7 @@ public class TitleScreenController : MonoBehaviour
         BattleModeRequested = RogueRequested = EndlessRequested = StageCreatorRequested = false;
         OnlineRequested = false;
         AchievementsRequested = false;
-        ExitRequested = false;
+        ExitRequested = DemoRequested = false;
         ControlsRequested = false;
 
         menuMode = MenuMode.Main;
@@ -1593,7 +1594,7 @@ public class TitleScreenController : MonoBehaviour
         BattleModeRequested = RogueRequested = EndlessRequested = StageCreatorRequested = false;
         OnlineRequested = false;
         AchievementsRequested = false;
-        ExitRequested = false;
+        ExitRequested = DemoRequested = false;
         ControlsRequested = false;
 
         if (fadeToHideOptional != null)
@@ -1678,9 +1679,16 @@ public class TitleScreenController : MonoBehaviour
         if (titleLogoIntro != null)
             titleLogoIntro.BeginIdleAlternatePoses();
 
+        TitleDemo.StartWaiting();
         while (Running && !locked)
         {
-            if (Assets.Scripts.Netcode.GameUpdateController.IsOpen) { yield return null; continue; }
+            if (Assets.Scripts.Netcode.GameUpdateController.IsOpen) { TitleDemo.StartWaiting(); yield return null; continue; }
+            if (TitleDemo.Waited(menuMode == MenuMode.Main))
+            {
+                locked = DemoRequested = true;
+                yield return StartSelectedGameFlow();
+                yield break;
+            }
             int itemCount = GetMenuItemCount();
 
             TryHandlePointerHover();

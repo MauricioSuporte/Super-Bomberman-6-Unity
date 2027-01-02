@@ -140,7 +140,7 @@ public partial class GamePauseController : MonoBehaviour
             return;
         }
 
-        if (exitingToScene || DebugMenu.IsOpen)
+        if (exitingToScene || DebugMenu.IsOpen || TitleDemo.Active)
             return;
 
         var input = PlayerInputManager.Instance;

@@ -278,6 +278,17 @@ public sealed class StageDraft
         bool snow = symbol == StageGimmick.SnowBall;
         if (snow) y = 0; // See CustomStage.SettleSnowBalls.
         if (snow && StartAt(x) >= 0) return StageEdit.StartInTheWay;
+        // A passage belongs to the border. It goes to the closer end, and nothing solid may stay at the other one.
+        if (item.key == "Passage")
+        {
+            if (symbol == StageGimmick.PassageUpright) y = y * 2 < H ? 0 : H - 1;
+            else x = x * 2 < W ? 0 : W - 1;
+            if (PassageAt(x, y, symbol) >= 0) return StageEdit.Unchanged;
+            var (endX, endY) = symbol == StageGimmick.PassageUpright ? (x, H - 1 - y) : (W - 1 - x, y);
+            int end = CustomStage.Index(endX, endY);
+            RemovePieces(endX, endY, HitsSolid);
+            Stage.wallCells = CustomStage.Set(Stage.wallCells, end, CustomStage.Empty);
+        }
         if (!CustomLayout.Fits(symbol, x, y)) return StageEdit.NoRoom;
         int cell = CustomStage.Index(x, y);
         if (Stage.gimmicks[cell] == symbol && Stage.wallCells[cell] == CustomStage.Empty) return StageEdit.Unchanged;
@@ -315,6 +326,25 @@ public sealed class StageDraft
         Stage.gimmicks = CustomStage.Set(Stage.gimmicks, cell, symbol);
         return StageEdit.Changed;
     }
+
+    // The cell with the passage of a border cell: itself or the opposite one. -1 without one.
+    int PassageAt(int x, int y, char symbol)
+    {
+        if (symbol == StageGimmick.PassageUpright ? y != 0 && y != H - 1 : x != 0 && x != W - 1) return -1;
+        int here = CustomStage.Index(x, y), there = symbol == StageGimmick.PassageUpright ? CustomStage.Index(x, H - 1 - y) : CustomStage.Index(W - 1 - x, y);
+        return Stage.gimmicks[here] == symbol ? here : Stage.gimmicks[there] == symbol ? there : -1;
+    }
+
+    // Its arrow shows at both ends, so either one takes it away.
+    bool RemovePassage(int x, int y)
+    {
+        int cell = Mathf.Max(PassageAt(x, y, StageGimmick.PassageUpright), PassageAt(x, y, StageGimmick.PassageAcross));
+        if (cell < 0) return false;
+        Stage.gimmicks = CustomStage.Set(Stage.gimmicks, cell, CustomStage.Empty);
+        return true;
+    }
+
+    static bool HitsSolid(StageGimmick item, bool center) => !IsRoof(item) && (item.solid || item.HasEnds && !center);
 
     static bool IsRoof(StageGimmick item) => item.symbol is StageGimmick.BushOpen or StageGimmick.BushClosed;
 
@@ -370,7 +400,7 @@ public sealed class StageDraft
             Stage.wallCells = CustomStage.Set(Stage.wallCells, cell, CustomStage.Empty);
             Stage.wallTurns = CustomStage.Set(Stage.wallTurns, cell, '0');
         }
-        else if (Shown(StageLayer.Gimmick) && (RemovePieces(x, y, (item, _) => IsRoof(item)) || RemovePieces(x, y, OnFloor))) { }
+        else if (Shown(StageLayer.Gimmick) && (RemovePieces(x, y, (item, _) => IsRoof(item)) || RemovePieces(x, y, OnFloor) || RemovePassage(x, y))) { }
         else if (Shown(StageLayer.Start) && Stage.portal == cell) Stage.portal = -1;
         else if (Shown(StageLayer.Ground) && (Stage.groundCells[cell] != CustomStage.Empty || Stage.groundTurns[cell] != '0'))
         {

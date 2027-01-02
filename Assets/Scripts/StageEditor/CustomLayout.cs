@@ -50,6 +50,7 @@ public sealed class CustomLayout
     {
         Stage = stage;
         ReadCells();
+        ReadPassages();
         TraceFuse();
         TraceRails();
         ReadMechanics();
@@ -186,6 +187,33 @@ public sealed class CustomLayout
         {
             char block = Stage.blockCells[i];
             if (block == CustomStage.Clear) reserved[i] = true;
+        }
+    }
+
+    // Columns and rows that go on through the border to the other side.
+    readonly List<int> openColumns = new(), openRows = new();
+    public IReadOnlyList<int> OpenColumns => openColumns;
+    public IReadOnlyList<int> OpenRows => openRows;
+
+    void ReadPassages()
+    {
+        for (int i = 0; i < map.Length; i++)
+        {
+            bool across = map[i] == StageGimmick.PassageAcross;
+            if (!across && map[i] != StageGimmick.PassageUpright) continue;
+            int line = across ? i / W : i % W;
+            var open = across ? openRows : openColumns;
+            if (open.Contains(line)) continue;
+            int first = across ? At(0, line) : At(line, 0), last = across ? At(W - 1, line) : At(line, H - 1);
+            // The ropes of arena 11 throw everybody back before the border.
+            if (solid[first] || solid[last] || Stage.frame == "11")
+            {
+                map[i] = CustomStage.Empty;
+                issues.Add(new StageIssue("PassageBlocked", i));
+                continue;
+            }
+            reserved[first] = reserved[last] = true;
+            open.Add(line);
         }
     }
 
@@ -586,6 +614,8 @@ public sealed class CustomLayout
             foreach (var step in Around)
             {
                 int x = cell % W + step.x, y = cell / W + step.y;
+                if (openRows.Contains(y)) x = (x + W) % W;
+                if (openColumns.Contains(x)) y = (y + H) % H;
                 if (!In(x, y) || solid[At(x, y)] || reach[At(x, y)]) continue;
                 reach[At(x, y)] = true;
                 queue.Enqueue(At(x, y));
@@ -698,9 +728,15 @@ public sealed class CustomLayout
     {
         if (ax != bx && ay != by) return false;
         int dx = Math.Sign(bx - ax), dy = Math.Sign(by - ay);
-        for (int x = ax + dx, y = ay + dy; x != bx || y != by; x += dx, y += dy)
-            if (solid[At(x, y)] && map[At(x, y)] != StageGimmick.Grate) return false;
-        return true;
+        bool around = ay == by && openRows.Contains(ay) || ax == bx && openColumns.Contains(ax);
+        return Burns(dx, dy) || around && Burns(-dx, -dy);
+
+        bool Burns(int stepX, int stepY)
+        {
+            for (int x = (ax + stepX + W) % W, y = (ay + stepY + H) % H; x != bx || y != by; x = (x + stepX + W) % W, y = (y + stepY + H) % H)
+                if (solid[At(x, y)] && map[At(x, y)] != StageGimmick.Grate) return false;
+            return true;
+        }
     }
 
     // The cells that receive a random block. They change with the seed of each round.

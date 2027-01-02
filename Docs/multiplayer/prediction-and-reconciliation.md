@@ -1987,3 +1987,10 @@ O menu de debug (L+R) só existe no Editor e em builds com o canal de atualizaç
 - `WalksUpToKick`: parado ou recém-virado perto de uma bomba que pode ser chutada, o jogador anda até ela em vez de tratá-la como parede. `IsSolidAt` também ignora a bomba em chute; com uma parede atrás ela fechava o corredor e zerava a direção.
 - Quem tem o chute alcança uma bomba recém-plantada, ao virar de volta, já a 6 pixels do meio dela (0,375 tile, ainda dentro do tile). Se ela não puder sair, só segura o jogador a partir de 0,5625 tile, como antes. Quem não tem o chute mantém 0,625.
 - Regressões em `MovementCornerEditModeTests.cs`, todas pelo tick usado pelo servidor e pela predição.
+
+## Pólvora, barril e passagens na borda (protocolo 104)
+
+- **Pólvora:** cada trilho ligado (vizinhança de 4 células) queima sozinho, com o próprio relógio. `PowderTrailFrame.frames` leva um quadro por trilho, na ordem em que o mapa os encontra; servidor e clientes montam a mesma lista a partir do mesmo desenho. Um pacote com outro número de trilhos é recusado.
+- **Barril e Power Glove:** `TryCrushStun` tira a bomba das mãos antes de conferir a proteção contra atordoamento. Só o servidor (ou o jogo offline) decide; o arremesso usa o movimento de bomba `Throw` já aprovado, e a pose amassada viaja como qualquer outra. Atordoamentos comuns continuam sem efeito em quem segura uma bomba.
+- **Passagens na borda:** `StageEdgePassages` serve à sala 1 da 3-2 e às fases criadas (peças `P` e `Y`). Não há mensagem nova: todos os peers abrem a borda pelo desenho da fase. Jogador, inimigo, fogo e bomba usam as mesmas células. A passagem fecha quando um bloco do Sudden Death cai na frente dela, pelo estado que já é replicado.
+- **Mechas da 1-6:** usam a folha do `MechaBomber` jogável com as paletas 1, 2 e 20; o catálogo do co-op inclui as três.

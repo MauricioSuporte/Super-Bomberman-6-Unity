@@ -20,6 +20,8 @@ GameObject:
   - component: {fileID: 7151199009588158301}
   - component: {fileID: 4223056374001647212}
   - component: {fileID: 5656161848178404920}
+  - component: {fileID: 7300000000000000011}
+  - component: {fileID: 7300000000000000012}
   m_Layer: 10
   m_Name: BlackMechaBomber
   m_TagString: BossBomber
@@ -462,7 +464,7 @@ MonoBehaviour:
   isStunned: 0
   useAnimatedStunRenderer: 1
   stunAnimatedRenderer: {fileID: 2765925463620000517}
-  disableShakeWhenUsingAnimatedStun: 0
+  disableShakeWhenUsingAnimatedStun: 1
   visualOverrideWhileStunned: 1
   disablePlayerControllersWhileStunned: 1
   onlyDisableIfTaggedPlayer: 1
@@ -553,7 +555,7 @@ Transform:
   m_GameObject: {fileID: 1610766636464490703}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.059000015, y: 0.4330001, z: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -608,7 +610,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  m_Sprite: {fileID: -6926756782191489582, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -630,11 +632,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  animationSprite:
-  - {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  idleSprite: {fileID: -6926756782191489582, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
+  animationSprite: []
   allowFlipX: 0
-  animationTime: 0.05
+  animationTime: 0.125
   useSequenceDuration: 0
   sequenceDuration: 0.5
   useUnscaledTime: 1
@@ -672,7 +673,7 @@ Transform:
   m_GameObject: {fileID: 2245651300953625166}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.32, z: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -727,7 +728,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6674666667163067808, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  m_Sprite: {fileID: 6910869073038720869, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -749,14 +750,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: 6674666667163067808, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  animationSprite:
-  - {fileID: 8014402558888806237, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 6674666667163067808, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: -354992569208000999, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 6674666667163067808, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  idleSprite: {fileID: 6910869073038720869, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
+  animationSprite: []
   allowFlipX: 0
-  animationTime: 0.16666667
+  animationTime: 0.125
   useSequenceDuration: 0
   sequenceDuration: 0.5
   useUnscaledTime: 1
@@ -794,7 +791,7 @@ Transform:
   m_GameObject: {fileID: 3427337980659989041}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.32, z: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -849,7 +846,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 5911335850156195929, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  m_Sprite: {fileID: -8935743441815670119, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -871,14 +868,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: 5911335850156195929, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  animationSprite:
-  - {fileID: 1297628351780482324, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 5911335850156195929, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 7539352308348791563, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 5911335850156195929, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  idleSprite: {fileID: -8935743441815670119, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
+  animationSprite: []
   allowFlipX: 0
-  animationTime: 0.16666667
+  animationTime: 0.125
   useSequenceDuration: 0
   sequenceDuration: 0.5
   useUnscaledTime: 1
@@ -916,7 +909,7 @@ Transform:
   m_GameObject: {fileID: 5134806441621415223}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.059000015, y: 0.4330001, z: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -971,7 +964,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  m_Sprite: {fileID: 3268559873708449559, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -993,11 +986,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  animationSprite:
-  - {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  idleSprite: {fileID: 3268559873708449559, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
+  animationSprite: []
   allowFlipX: 0
-  animationTime: 0.05
+  animationTime: 0.1
   useSequenceDuration: 0
   sequenceDuration: 0.5
   useUnscaledTime: 1
@@ -1035,7 +1027,7 @@ Transform:
   m_GameObject: {fileID: 5360819268598013452}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.32, z: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1090,7 +1082,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  m_Sprite: {fileID: 7246405095633600724, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1112,22 +1104,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  animationSprite:
-  - {fileID: 9098155675727085913, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: -2653998138517512931, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: -2232776215335292087, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: -1807451839435370620, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 438319394882373925, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 662661292142045704, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 3910788143034557645, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 8217573853182341070, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 3910788143034557645, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 8217573853182341070, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 3910788143034557645, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 8217573853182341070, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 8217573853182341070, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 8217573853182341070, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  idleSprite: {fileID: 7246405095633600724, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
+  animationSprite: []
   allowFlipX: 0
   animationTime: 0.07142857
   useSequenceDuration: 0
@@ -1167,7 +1145,7 @@ Transform:
   m_GameObject: {fileID: 5962348387130672823}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.32, z: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1222,7 +1200,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 106627695691825206, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  m_Sprite: {fileID: 1912790259587461814, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1244,14 +1222,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: 106627695691825206, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  animationSprite:
-  - {fileID: -2945977649531933481, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 106627695691825206, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: -3959669465257220206, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 106627695691825206, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  idleSprite: {fileID: 1912790259587461814, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
+  animationSprite: []
   allowFlipX: 0
-  animationTime: 0.16666667
+  animationTime: 0.125
   useSequenceDuration: 0
   sequenceDuration: 0.5
   useUnscaledTime: 1
@@ -1289,7 +1263,7 @@ Transform:
   m_GameObject: {fileID: 7536653507105177419}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.32, z: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1344,7 +1318,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 5799997974980645357, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  m_Sprite: {fileID: 2947305419519432261, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1366,14 +1340,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a4b55e1b961d144197e1a7a4a391956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  idleSprite: {fileID: 5799997974980645357, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  animationSprite:
-  - {fileID: 1376034401212645797, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 5799997974980645357, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 2218116869642603024, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
-  - {fileID: 5799997974980645357, guid: 4dc6b98a350b5114ca44fb10022efed2, type: 3}
+  idleSprite: {fileID: 2947305419519432261, guid: 31392a6f430548f7b3a80a12316d05ba, type: 3}
+  animationSprite: []
   allowFlipX: 0
-  animationTime: 0.16666667
+  animationTime: 0.125
   useSequenceDuration: 0
   sequenceDuration: 0.5
   useUnscaledTime: 1
@@ -1384,3 +1354,31 @@ MonoBehaviour:
   pingPong: 0
   disableOffsetsIfThisObjectHasRigidbody2D: 1
   disableOffsetsIfStandaloneRoot: 1
+--- !u!114 &7300000000000000011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 444576652216317808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 677a646a087998447bda0547ea7a7b48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  character: 363224332
+  spritesResourcesPath: Sprites/Bombers/MechaBomber/Generated/MechaBomber
+  enableSurgicalLogs: 0
+--- !u!114 &7300000000000000012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 444576652216317808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef0382d3b61348c09f8322f6b0ee849f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  palette: 2
