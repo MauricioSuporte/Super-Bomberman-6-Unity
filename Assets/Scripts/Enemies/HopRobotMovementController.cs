@@ -205,7 +205,7 @@ public sealed class HopRobotMovementController : JunctionTurningEnemyMovementCon
         SetShadowVisible(false);
     }
 
-    public bool TryBarrelCrushStun(float seconds)
+    public override bool TryBarrelCrushStun(float seconds)
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return false;
         if (isDead || !TryGetComponent(out StunReceiver stun) || !stun.TryCrushStun(seconds, squishedPose))

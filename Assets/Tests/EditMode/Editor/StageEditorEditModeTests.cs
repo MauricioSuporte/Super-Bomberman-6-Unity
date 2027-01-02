@@ -837,4 +837,40 @@ public sealed class StageEditorEditModeTests
             }
         Assert.Greater(same, 0);
     }
+
+    // Whoever walks in the editor has to answer the barrel, with a picture of their own or the common flat one.
+    [Test]
+    public void EveryEnemyOfTheEditorCanBeFlattened()
+    {
+        foreach (var entry in StageFoes.All.entries)
+        {
+            var prefab = StageFoe.Load(entry.id).prefab;
+            Assert.IsTrue(prefab.TryGetComponent<EnemyMovementController>(out _), entry.id);
+            Assert.IsTrue(prefab.TryGetComponent<Collider2D>(out _), entry.id);
+            Assert.IsTrue(prefab.GetComponentsInChildren<SpriteRenderer>(true).Length > 0, entry.id);
+        }
+        foreach (var type in typeof(EnemyMovementController).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(EnemyMovementController))))
+            if (type.GetMethod("TryBarrelCrushStun", new[] { typeof(float) }) is { } crush)
+                Assert.AreEqual(typeof(EnemyMovementController), crush.GetBaseDefinition().DeclaringType, type.Name + " hides the method that the barrel calls");
+    }
+
+    [Test]
+    public void TheExitIgnoresWhoeverTravelsOverIt()
+    {
+        var exit = new GameObject("Exit", typeof(BoxCollider2D)).AddComponent<EndStagePortal>();
+        var traveller = new GameObject("Traveller", typeof(Rigidbody2D), typeof(BoxCollider2D)) { tag = "Player" };
+        try
+        {
+            traveller.AddComponent<MovementController>();
+            var body = traveller.GetComponent<Collider2D>();
+            const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(EndStage).GetField("isUnlocked", hidden).SetValue(exit, true);
+            typeof(EndStagePortal).GetField("open", hidden).SetValue(exit, true);
+            bool Opens() => (bool)typeof(EndStage).GetMethod("CanTrigger", hidden).Invoke(exit, new object[] { body });
+            Assert.IsTrue(Opens());
+            body.enabled = false;
+            Assert.IsFalse(Opens());
+        }
+        finally { Object.DestroyImmediate(exit.gameObject); Object.DestroyImmediate(traveller); }
+    }
 }

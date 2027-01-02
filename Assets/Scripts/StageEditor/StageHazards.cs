@@ -39,7 +39,7 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
     sealed class Floor { public bool hidden, cracked, sinking; public float mendAt; } // A hidden one looks like common floor and never mends.
     sealed class Shocker { public Vector3Int cell; public bool upright; public float nextAt, start = -10f; public SpriteRenderer spark; }
     sealed class Penguin { public Vector3Int cell; public float readyAt, start = -100f; public SpriteRenderer body; }
-    sealed class Barrel { public Vector3Int cell; public bool left, right, falling; public float start; public SpriteRenderer body; public readonly HashSet<MovementController> crushed = new(); }
+    sealed class Barrel { public Vector3Int cell; public bool left, right, falling; public float start; public SpriteRenderer body; public readonly HashSet<MonoBehaviour> crushed = new(); }
     sealed class Igloo { public Vector3Int cell; public SpriteRenderer roof; public SpriteRenderer[] fronts; public float start = -10f; }
     sealed class Ball { public Vector3Int cell; public bool held, rolling; public float start; public SpriteRenderer body; public AudioSource voice; }
     sealed class Shot { public Vector3 from, to; public bool dart, noticed; public float start; public int phase; public SpriteRenderer body, mark; public Puff[] puffs; public float nextPuffAt; public int nextPuff; }
@@ -786,6 +786,17 @@ public sealed partial class StageHazards : MonoBehaviour, IIndestructibleTileHan
             if (!player.TryGetComponent<StunReceiver>(out var stun)) stun = player.gameObject.AddComponent<StunReceiver>();
             if (stun.TryCrushStun(BarrelStun)) barrel.crushed.Add(player);
         }
+        foreach (var enemy in FrameObjectCache<EnemyMovementController>.Active())
+            if (enemy && !barrel.crushed.Contains(enemy) && Under(enemy.TryGetComponent<Rigidbody2D>(out var body) ? body.position : (Vector2)enemy.transform.position) &&
+                enemy.TryBarrelCrushStun(BarrelStun)) barrel.crushed.Add(enemy);
+        // The bombers that are bosses lose a life, as in stage 3-4.
+        foreach (var boss in FrameObjectCache<MovementController>.Active())
+            if (boss && !boss.CompareTag("Player") && !boss.isDead && !PlayerMountCompanion.IsRidden(boss) && !barrel.crushed.Contains(boss) && Under(Position(boss)) &&
+                boss.TryGetComponent<CharacterHealth>(out var health) && !health.IsInvulnerable)
+            {
+                barrel.crushed.Add(boss);
+                health.TakeDamage(1, fromExplosion: true);
+            }
         BlowBombs(Under);
     }
 

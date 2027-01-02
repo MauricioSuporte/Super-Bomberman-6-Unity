@@ -200,6 +200,11 @@ public class EnemyMovementController : MonoBehaviour, IKillable
         Hunt();
     }
 
+    // A barrel flattens whoever is on the floor. Some have a picture of their own for it.
+    public virtual bool TryBarrelCrushStun(float seconds) =>
+        !isDead && !Airborne && !IsSubmerged && TryGetComponent<Collider2D>(out var body) && body.enabled &&
+        TryGetComponent<StunReceiver>(out var stun) && stun.TryCrushStun(seconds);
+
     protected virtual void FixedUpdate()
     {
         if (!Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally) return;

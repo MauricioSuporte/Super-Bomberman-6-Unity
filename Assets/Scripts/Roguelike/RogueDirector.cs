@@ -1360,6 +1360,8 @@ public sealed class RogueDirector : QuickDirector
         offered = now;
         foreach (var player in players)
         {
+            // Passing over in a teleporter, a spring or a jump is not stepping on it.
+            if (!player.TryGetComponent<Collider2D>(out var body) || !body.enabled) continue;
             var build = RogueRun.Player(player.PlayerId);
             int cell = Cell(player.transform.position);
             if (surprised.TryGetValue(build.id, out int hidden))

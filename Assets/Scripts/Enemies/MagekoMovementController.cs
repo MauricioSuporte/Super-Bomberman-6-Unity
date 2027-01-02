@@ -412,7 +412,7 @@ public sealed class MagekoMovementController : JunctionTurningEnemyMovementContr
         UpdateSpriteDirection(direction);
     }
 
-    public bool TryBarrelCrushStun(float seconds)
+    public override bool TryBarrelCrushStun(float seconds)
     {
         if (state == State.Ascending || state == State.Flying || state == State.Descending)
             return false;

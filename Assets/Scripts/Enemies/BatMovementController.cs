@@ -10,7 +10,7 @@ public sealed class BatMovementController : FlyMovimentController
     private readonly List<(GameObject visual, bool wasActive)> barrelHiddenMovementVisuals = new();
     private StunReceiver barrelStun;
 
-    public bool TryBarrelCrushStun(float seconds)
+    public override bool TryBarrelCrushStun(float seconds)
     {
         if (isDead || !TryGetComponent(out StunReceiver stun) || !stun.TryCrushStun(seconds, squishedPose))
             return false;

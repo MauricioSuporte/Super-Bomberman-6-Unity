@@ -6309,3 +6309,7 @@ Ainda no protocolo 103, que não foi publicado. Mensagem nova `BattleFoeView`: o
 ### Pólvora por trilha, barril com Power Glove, passagens na borda e demonstração (01/01/2027)
 
 Protocolo 104. O servidor diz qual trilha de pólvora queima e as outras ficam intactas. O barril solta a bomba da Power Glove antes de esmagar. A passagem da 3-2 virou peça comum (`StageEdgePassages`) e entrou no criador de fases; o observador interpola pela abertura, sem varrer a sala. A demonstração da tela de título é local e nunca começa em sala. Execuções, papéis e limites: [evidencias/polvora-barril-passagens-demo-2027-01-01.md](evidencias/polvora-barril-passagens-demo-2027-01-01.md).
+
+### Inimigos sob o barril, descanso do Pulo L e saída durante o teleporte (02/01/2027)
+
+Protocolo 104, sem mensagem nova nem mudança de predição ou rollback. No servidor, o barril do criador esmaga também inimigos e chefes bomber, pelo mesmo método que a 3-4 usa (`EnemyMovementController.TryBarrelCrushStun`). Depois de cada Pulo L há 0,5 s no chão antes do próximo. A saída e as portas do Roguelike ignoram quem está sem colisor, em teleporte, mola ou pulo. Execuções, papéis e limites: [evidencias/barril-pulo-saida-2027-01-02.md](evidencias/barril-pulo-saida-2027-01-02.md).

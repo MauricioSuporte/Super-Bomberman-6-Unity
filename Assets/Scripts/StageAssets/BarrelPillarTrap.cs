@@ -248,83 +248,18 @@ namespace StageAssets
             }
 
             // Enemies use a separate movement hierarchy from players.
-            OwlEyeMovementController[] owlEyes = FindObjectsByType<OwlEyeMovementController>();
-            foreach (OwlEyeMovementController owlEye in owlEyes)
+            foreach (var enemy in FrameObjectCache<EnemyMovementController>.Active())
             {
-                if (owlEye == null || crushedCharacters.Contains(owlEye))
+                if (enemy == null || crushedCharacters.Contains(enemy))
                     continue;
 
-                Vector2 position = owlEye.TryGetComponent<Rigidbody2D>(out var body)
-                    ? body.position : (Vector2)owlEye.transform.position;
+                Vector2 position = enemy.TryGetComponent<Rigidbody2D>(out var body)
+                    ? body.position : (Vector2)enemy.transform.position;
                 if (Mathf.Abs(position.x - current.x) > damageHalfWidth || position.y < minY || position.y > maxY)
                     continue;
 
-                if (owlEye.TryBarrelCrushStun(enemyStunSeconds))
-                    crushedCharacters.Add(owlEye);
-            }
-
-            foreach (BakebakeMovementController bakebake in FindObjectsByType<BakebakeMovementController>())
-            {
-                if (bakebake == null || crushedCharacters.Contains(bakebake))
-                    continue;
-
-                Vector2 position = bakebake.TryGetComponent<Rigidbody2D>(out var body)
-                    ? body.position : (Vector2)bakebake.transform.position;
-                if (Mathf.Abs(position.x - current.x) > damageHalfWidth || position.y < minY || position.y > maxY)
-                    continue;
-
-                if (bakebake.TryBarrelCrushStun(enemyStunSeconds))
-                    crushedCharacters.Add(bakebake);
-            }
-
-            foreach (WheelRobotMovementController wheelRobot in FindObjectsByType<WheelRobotMovementController>())
-            {
-                if (wheelRobot == null || crushedCharacters.Contains(wheelRobot))
-                    continue;
-
-                Vector2 position = wheelRobot.TryGetComponent<Rigidbody2D>(out var body)
-                    ? body.position : (Vector2)wheelRobot.transform.position;
-                if (Mathf.Abs(position.x - current.x) > damageHalfWidth || position.y < minY || position.y > maxY)
-                    continue;
-
-                if (wheelRobot.TryBarrelCrushStun(enemyStunSeconds))
-                    crushedCharacters.Add(wheelRobot);
-            }
-
-            foreach (HopRobotMovementController hopRobot in FindObjectsByType<HopRobotMovementController>())
-            {
-                if (hopRobot == null || crushedCharacters.Contains(hopRobot))
-                    continue;
-
-                Vector2 position = hopRobot.TryGetComponent<Rigidbody2D>(out var body)
-                    ? body.position : (Vector2)hopRobot.transform.position;
-                if (Mathf.Abs(position.x - current.x) > damageHalfWidth || position.y < minY || position.y > maxY)
-                    continue;
-
-                if (hopRobot.TryBarrelCrushStun(enemyStunSeconds))
-                    crushedCharacters.Add(hopRobot);
-            }
-
-            foreach (MagekoMovementController mageko in FindObjectsByType<MagekoMovementController>())
-            {
-                if (mageko == null || crushedCharacters.Contains(mageko)) continue;
-                Vector2 position = mageko.TryGetComponent<Rigidbody2D>(out var body) ? body.position : (Vector2)mageko.transform.position;
-                if (Mathf.Abs(position.x - current.x) <= damageHalfWidth && position.y >= minY && position.y <= maxY && mageko.TryBarrelCrushStun(enemyStunSeconds))
-                    crushedCharacters.Add(mageko);
-            }
-
-            foreach (BatMovementController bat in FindObjectsByType<BatMovementController>())
-            {
-                if (bat == null || crushedCharacters.Contains(bat))
-                    continue;
-
-                Vector2 position = bat.TryGetComponent<Rigidbody2D>(out var body)
-                    ? body.position : (Vector2)bat.transform.position;
-                if (Mathf.Abs(position.x - current.x) > damageHalfWidth || position.y < minY || position.y > maxY)
-                    continue;
-
-                if (bat.TryBarrelCrushStun(enemyStunSeconds))
-                    crushedCharacters.Add(bat);
+                if (enemy.TryBarrelCrushStun(enemyStunSeconds))
+                    crushedCharacters.Add(enemy);
             }
         }
     }

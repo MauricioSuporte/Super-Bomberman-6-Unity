@@ -969,5 +969,10 @@ Checagem online: `Tools/RoomDirectory/smoke_cherry.py` (servidor, dois clientes,
 | Barril da 3-4 esmaga quem segura bomba com a Power Glove | Offline; servidor e dois clientes | Atendido em loopback |
 | Mechas da 1-6 com a folha do MechaBomber | Servidor e dois clientes, imagens | Atendido em loopback |
 | Demonstração da tela de título | Offline; não existe em sala | Atendido; convite durante a demonstração pendente |
+| Barril do criador esmaga inimigos | Offline; servidor e dois clientes | Atendido em loopback |
+| Barril do criador fere chefe bomber | Revisão de código | Pendente offline e online |
+| Descanso de 0,5 s depois do Pulo L | Offline; servidor e dois clientes, pulo pedido pelo servidor | Atendido em loopback; entrada real do cliente pendente |
+| Teleporte por cima da saída não encerra a fase | Offline; servidor e dois clientes | Atendido em loopback |
+| Passar sem colisor sobre uma porta do Roguelike | Servidor e dois clientes | Atendido em loopback |
 | Inimigo que cruza a passagem de fase criada | EditMode | Pendente online |
 | Três ou quatro clientes, WAN, Android, PortMaster, Linux, macOS e PS5 | Sem execução | Pendente |

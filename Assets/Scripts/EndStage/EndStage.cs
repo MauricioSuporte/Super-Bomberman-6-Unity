@@ -83,7 +83,8 @@ public abstract class EndStage : MonoBehaviour
         if (!other)
             return false;
 
-        if (!other.CompareTag("Player"))
+        // Whoever travels through a teleporter or flies over it has no body for the moment.
+        if (!other.enabled || !other.CompareTag("Player"))
             return false;
 
         if (!other.TryGetComponent<MovementController>(out var triggerMovement))

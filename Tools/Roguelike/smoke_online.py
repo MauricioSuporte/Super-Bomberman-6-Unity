@@ -76,6 +76,11 @@ def check_fallen(logs, problems):
     if not faces or faces[1] == faces[2]: problems.append(f"the run from the menu has the faces {faces and faces.groups()}")
 
 
+def check_doors(logs, problems):
+    passed = re.search(r"server passed over door chosen=(\w+) leaving=(\w+)", logs["server"])
+    if not passed or passed.groups() != ("False", "False"): problems.append(f"passing over a door opened it: {passed and passed[0]}")
+
+
 def check_gimmicks(logs, problems):
     for name in re.findall(r"server machine=(\w+) never found", logs["server"]): problems.append(f"no round with {name}")
     push = re.search(r"server push .* gone=(\w+) filled=(\w+)", logs["server"])
@@ -115,6 +120,7 @@ def check_rogue(args, logs, problems, seen):
     if args.rooms > 3: check_alarm(logs, problems)
     check_lobby(args, logs, problems)
     check_fallen(logs, problems)
+    check_doors(logs, problems)
     for name in ("client-1", "client-2"):  # The tractors of the first rival: never stopped for long, never in leaps.
         ways = re.findall(r"client machine=1 longestStop=([\d.,]+) largestStep=([\d.,]+)", logs[name])
         if not ways: problems.append(f"{name} never saw the tractors")

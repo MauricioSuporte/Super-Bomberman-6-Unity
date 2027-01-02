@@ -80,7 +80,7 @@ public sealed class BakebakeMovementController : FlyMovimentController
         spriteDown.GetComponent<SpriteRenderer>().sprite = frames[0];
     }
 
-    public bool TryBarrelCrushStun(float seconds)
+    public override bool TryBarrelCrushStun(float seconds)
     {
         if (isDead || intangible || !phaseStun.TryCrushStun(seconds, squishedPose))
             return false;

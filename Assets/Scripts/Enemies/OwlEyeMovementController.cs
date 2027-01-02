@@ -21,7 +21,7 @@ public sealed class OwlEyeMovementController : JunctionTurningEnemyMovementContr
     private readonly List<(GameObject visual, bool wasActive)> barrelHiddenMovementVisuals = new();
     private StunReceiver barrelStun;
 
-    public bool TryBarrelCrushStun(float seconds)
+    public override bool TryBarrelCrushStun(float seconds)
     {
         if (isDead || !TryGetComponent<StunReceiver>(out var stun))
             return false;

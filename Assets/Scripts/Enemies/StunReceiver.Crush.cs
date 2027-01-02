@@ -103,6 +103,7 @@ public partial class StunReceiver
                 copy.maskInteraction = source.maskInteraction;
                 copy.spriteSortPoint = source.spriteSortPoint;
                 crushedSprites.Add((copy, copy.color));
+                if (!CompareTag("Player")) BombermanNetworkManager.CoopTrackRenderer(copy, GetComponent<EnemyMovementController>());
                 if (networkCrushFrames != null && source.TryGetComponent<AnimatedSpriteRenderer>(out var animation))
                     networkCrushFrames[animation] = (copy, animation.idle, animation.CurrentFrame);
             }

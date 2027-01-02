@@ -150,6 +150,16 @@ namespace Assets.Scripts.Netcode
                 // Before the first rival to the shop, before the second one to the free item.
                 var way = RogueRun.State.doors[0].stop == 0 ? RogueRun.State.doors[0] : RogueRun.State.doors.Find(offer => (offer.Stop == RogueStop.Shop) == (RogueRun.World != 2));
                 bool stops = way.stop != 0;
+                if (room == 0)
+                {
+                    // Whoever travels through a teleporter has no body: the door below must wait.
+                    void Bodies(bool on) { foreach (var build in RogueRun.State.players) if (RogueDirector.Body(build.id) is { } body && body && body.TryGetComponent<Collider2D>(out var shape)) shape.enabled = on; }
+                    Bodies(false);
+                    foreach (var build in RogueRun.State.players) Stand(build.id, way.cell);
+                    yield return new WaitForSecondsRealtime(1.6f);
+                    Say($"server passed over door chosen={RogueRun.State.players.Exists(build => build.door >= 0)} leaving={RogueRun.State.leaving}");
+                    Bodies(true);
+                }
                 foreach (var build in RogueRun.State.players)
                 {
                     Stand(build.id, way.cell);
@@ -692,7 +702,7 @@ namespace Assets.Scripts.Netcode
                 string key = $"{state.seed}/{state.room}/{state.stop}/{state.phase}/{state.prizes.Count}/{state.doors.Count}";
                 if (key == last || scene != AdventureSession.SceneName) continue;
                 last = key;
-                yield return new WaitForSecondsRealtime(state.room == 0 && state.Phase == RoguePhase.Fight ? 1f : 0.5f);
+                yield return new WaitForSecondsRealtime(state.room == 0 && state.Phase == RoguePhase.Fight ? 1f : state.doors.Count > 0 ? RogueDirector.DoorsAfter + 0.6f : 0.5f); // The doors open late.
                 int foes = 0, bars = 0;
                 foreach (var sprite in FindObjectsByType<SpriteRenderer>())
                 {

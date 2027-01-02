@@ -86,10 +86,14 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
     }
 
     internal bool MazeJumpActive { get; private set; }
+    // Nothing hits whoever is in the air, so every landing leaves them on the floor for about as long as a fire burns.
+    internal const float MazeJumpRestSeconds = 0.5f;
+    float mazeJumpRestUntil;
+    internal bool MazeJumpResting => Time.time < mazeJumpRestUntil;
 
     internal bool TryMazeJump(Vector2 direction, bool crossObstacleOnly)
     {
-        if (_resolveRoutine != null || !isActiveAndEnabled || !_col.enabled ||
+        if (_resolveRoutine != null || MazeJumpResting || !isActiveAndEnabled || !_col.enabled ||
             !Assets.Scripts.Netcode.NetSync.ShouldSimulateLocally || !MazeJumpAbility.InArena ||
             _move.isDead || _move.InputLocked || _move.IsEndingStage || GamePauseController.IsPaused)
             return false;
@@ -152,6 +156,7 @@ public sealed class PlayerPushedOutOfInvalidTile : MonoBehaviour
 
         // Crushed on a sudden death block, or bouncing for too long with nowhere to land.
         ResetResolveState();
+        mazeJumpRestUntil = Time.time + MazeJumpRestSeconds;
         if (_move.isDead) yield break;
         _move.ForceFacingDirection(direction);
         if (!landed) _move.Kill();

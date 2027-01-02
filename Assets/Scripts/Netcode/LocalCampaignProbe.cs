@@ -11,6 +11,7 @@ namespace Assets.Scripts.Netcode
     // Opt-in Development probe, the same offline and with a dedicated server and its clients.
     // "-campaign-probe passage": everybody walks up through the opening of stage 3-2 and a bomb fires through it.
     // "-campaign-probe glove": the barrel of stage 3-4 falls on players who hold a bomb with the Power Glove.
+    // "-campaign-probe foes": a stage of the editor with enemies under the barrel, jumps with L and an exit between two teleporters.
     // "-campaign-probe custom" goes with "-arena-smoke 0:0": a stage of the editor with two passages that close in the end.
     // "-campaign-probe demo": the title screen alone starts the demonstration twice. Start ends the first, its time the second.
     public sealed class LocalCampaignProbe : MonoBehaviour
@@ -167,8 +168,9 @@ namespace Assets.Scripts.Netcode
         void LateUpdate()
         {
             bool custom = kind == "custom";
-            if (!SceneManager.GetActiveScene().name.StartsWith(custom ? "BattleMode_" : "Stage_", StringComparison.Ordinal)) return;
+            if (!SceneManager.GetActiveScene().name.StartsWith(custom ? "BattleMode_" : "Stage_", StringComparison.Ordinal) && !(kind == "foes" && AdventureSession.Active)) return;
             if (custom) WatchCustom();
+            if (kind == "foes") { WatchFoes(); return; }
             foreach (var player in World3RoomProgressionController.GetPlayers())
             {
                 if (!player) continue;
@@ -221,9 +223,172 @@ namespace Assets.Scripts.Netcode
         }
 
         // Only the authority prepares the scene.
+        int flatFoes;
+
+        // What this screen draws: enemies as flat as a barrel leaves them.
+        void WatchFoes()
+        {
+            int flat = 0;
+            var places = new List<string>();
+            foreach (var part in FindObjectsByType<SpriteRenderer>())
+                if (part.enabled && part.sprite && !part.forceRenderingOff && !part.GetComponentInParent<PlayerIdentity>() &&
+                    Mathf.Abs(part.transform.lossyScale.x - 1.35f) < 0.02f && Mathf.Abs(part.transform.lossyScale.y - 0.3f) < 0.02f) { flat++; places.Add(part.sprite.name + (Vector2)part.transform.position); }
+            if (flat <= flatFoes) return;
+            flatFoes = flat;
+            Say($"flat enemies={flat} {string.Join(" ", places)}");
+            Picture("foes");
+        }
+
+        static void Move(MovementController mover, Vector2 place)
+        {
+            mover.Rigidbody.position = place;
+            mover.transform.position = place;
+            NetworkPlayerInput.SyncAuthorityMotionTransform(mover);
+            if (!mover.TryGetComponent<NetworkPlayerInput>(out var input) || !input.isServer) return;
+            if (mover.TryGetComponent<PlayerNetworkTransform>(out var sync)) sync.ServerRoomCut(place, mover.transform.rotation);
+            input.ServerReconcileMovementNow();
+        }
+
+        static IEnumerator RunFoes()
+        {
+            string home = SceneManager.GetActiveScene().name;
+            var stage = CustomStage.Blank("Barrel");
+            stage.density = 0;
+            stage.rules = (int)CustomStage.Rule.WallJump;
+            void Put(int x, int y, char symbol) => stage.gimmicks = CustomStage.Set(stage.gimmicks, CustomStage.Index(x, y), symbol);
+            Put(6, 1, StageGimmick.Barrel);
+            Put(0, 10, StageGimmick.PortalBlue);
+            Put(12, 10, StageGimmick.PortalBlue);
+            var adventure = CustomAdventure.Create("Probe");
+            adventure.stages.Clear();
+            stage.Normalize();
+            stage.portal = CustomStage.Index(6, 10);
+            // The clients only load the kinds that the stage names.
+            stage.SetFoe(CustomStage.Index(6, 4), "Asshii");
+            stage.SetFoe(CustomStage.Index(10, 2), "BaboSB3");
+            stage.SetFoe(CustomStage.Index(10, 8), "Bakebake");
+            adventure.stages.Add(stage);
+            AdventureSession.Begin(adventure, 0, Assets.Scripts.SaveSystem.NormalGameDifficulty.Easy);
+            AdventureSession.Load();
+            while (SceneManager.GetActiveScene().name != AdventureSession.SceneName || Time.timeSinceLevelLoad < 8f || NetSync.IsOnline && !BombermanNetworkManager.OnlineCoopPlayersReady) yield return null;
+            var game = GameManager.Instance;
+            var parent = game.groundTilemap.transform.parent.parent;
+            void Shield()
+            {
+                foreach (var player in World3RoomProgressionController.GetPlayers())
+                    if (player && player.TryGetComponent<CharacterHealth>(out var health)) { health.life = 200; health.SetExternalInvulnerability(true); }
+            }
+            Shield();
+
+            // Every kind of enemy of the editor, one by one, flattened by the same call that the barrel makes.
+            var deaf = new List<string>();
+            int kinds = 0;
+            foreach (var foe in Resources.LoadAll<StageFoe>("StageEditor/Enemies"))
+            {
+                if (!foe.prefab || NetSync.IsOnline) continue;
+                var enemy = AdventureStage.Spawn(foe.prefab, BattleArenaLayout.CellCenter(2, 6), parent);
+                yield return null;
+                yield return new WaitForFixedUpdate();
+                kinds++;
+                if (!enemy.TryGetComponent<EnemyMovementController>(out var walker) || !walker.TryBarrelCrushStun(0.2f)) deaf.Add(foe.name);
+                else
+                {
+                    Vector2 stood = enemy.transform.position;
+                    yield return new WaitForSeconds(0.15f);
+                    if (enemy && Vector2.Distance(stood, enemy.transform.position) > 0.1f) deaf.Add(foe.name + "(moved)");
+                }
+                Destroy(enemy);
+            }
+            Say($"crush kinds={kinds} without={string.Join(",", deaf)}");
+
+            // The barrel itself, over enemies that wait in its way.
+            var waiting = new List<EnemyMovementController>();
+            foreach (var (name, x, y) in new[] { ("Asshii", 5, 4), ("BaboSB3", 6, 6), ("Bakebake", 7, 8), ("Asshii", 6, 8) })
+            {
+                var enemy = AdventureStage.Spawn(Resources.Load<StageFoe>("StageEditor/Enemies/" + name).prefab, BattleArenaLayout.CellCenter(x, y), parent).GetComponent<EnemyMovementController>();
+                enemy.speed = 0f;
+                waiting.Add(enemy);
+            }
+            yield return new WaitForSecondsRealtime(1f);
+            var bombs = FrameObjectCache<PlayerIdentity>.Any().GetComponent<BombController>();
+            foreach (int x in new[] { 5, 7 })
+                game.Hazards.HandleExplosionHit(bombs, BattleArenaLayout.CellCenter(x, 1), BattleArenaLayout.Origin + new Vector3Int(x, -1, 0), game.indestructibleTilemap.GetTile(BattleArenaLayout.Origin + new Vector3Int(x, -1, 0)));
+            var crushed = new HashSet<EnemyMovementController>();
+            var from = new Dictionary<EnemyMovementController, Vector2>();
+            foreach (var enemy in waiting) from[enemy] = enemy.transform.position;
+            for (float end = Time.time + 4f; Time.time < end;)
+            {
+                foreach (var enemy in waiting) if (enemy && enemy.TryGetComponent<StunReceiver>(out var stun) && stun.IsStunned) crushed.Add(enemy);
+                yield return null;
+            }
+            var missed = new List<string>();
+            foreach (var enemy in waiting) if (enemy && !crushed.Contains(enemy)) missed.Add($"{enemy.name} from {from[enemy]} to {(Vector2)enemy.transform.position}");
+            Say($"barrel crushed={crushed.Count} of={waiting.Count} missed={string.Join("; ", missed)}");
+
+            // Jumping as fast as the button allows.
+            var jumper = FrameObjectCache<PlayerIdentity>.Any().GetComponent<PlayerPushedOutOfInvalidTile>();
+            float floor = Time.time, least = 99f;
+            int jumps = 0;
+            bool flying = false;
+            for (float end = Time.time + 8f; Time.time < end;)
+            {
+                jumper.TryMazeJump(Vector2.right, false);
+                if (jumper.MazeJumpActive != flying)
+                {
+                    flying = !flying;
+                    if (!flying) floor = Time.time;
+                    else if (jumps++ > 0) least = Mathf.Min(least, Time.time - floor);
+                }
+                yield return null;
+            }
+            Say($"jumps={jumps} leastRest={least:0.00}");
+
+            // The exit lies between two teleporters.
+            EndStagePortal exit = null;
+            for (float end = Time.realtimeSinceStartup + 15f; Time.realtimeSinceStartup < end && !(exit = FindAnyObjectByType<EndStagePortal>());)
+            {
+                // The world check of the clients makes every body invulnerable again and again.
+                foreach (var enemy in FrameObjectCache<EnemyMovementController>.Active())
+                    if (enemy && enemy.TryGetComponent<CharacterHealth>(out var health) && health.life > 0) { health.SetExternalInvulnerability(false); health.life = 1; health.TakeDamage(1); }
+                yield return null;
+            }
+            if (!exit)
+            {
+                var left = new List<string>();
+                foreach (var enemy in FrameObjectCache<EnemyMovementController>.Active()) left.Add($"{enemy.name} at={(Vector2)enemy.transform.position} life={enemy.GetComponent<CharacterHealth>().life}");
+                throw new InvalidOperationException($"No exit cleared={game.AreAllEnemiesCleared()} hidden={game.PortalIsHidden} stage={FindAnyObjectByType<AdventureStage>()} left={string.Join("; ", left)}");
+            }
+            yield return new WaitForSecondsRealtime(1.5f);
+            Shield();
+            var traveller = FrameObjectCache<PlayerIdentity>.Any().GetComponent<MovementController>();
+            Move(traveller, BattleArenaLayout.CellCenter(0, 10));
+            bool ended = false, solid = false;
+            float nearest = 99f;
+            for (float end = Time.time + 4f; Time.time < end;)
+            {
+                nearest = Mathf.Min(nearest, Vector2.Distance(traveller.transform.position, exit.transform.position));
+                ended |= traveller.IsEndingStage;
+                solid |= Vector2.Distance(traveller.transform.position, exit.transform.position) < 0.6f && traveller.GetComponent<Collider2D>().enabled;
+                yield return null;
+            }
+            Say($"teleporter passed={nearest:0.00} ended={ended} solid={solid} arrived={(Vector2)traveller.transform.position}");
+            if (!NetSync.IsOnline)
+            {
+                Move(traveller, exit.transform.position);
+                yield return new WaitForSecondsRealtime(0.5f);
+                Say($"exit by foot ended={traveller.IsEndingStage}");
+            }
+            Say("completed");
+            yield return new WaitForSecondsRealtime(1f);
+            AdventureSession.End();
+            if (!BombermanNetworkManager.RouteCoopScene(home)) SceneManager.LoadScene(home);
+            while (SceneManager.GetActiveScene().name != home || Time.timeSinceLevelLoad < 8f || NetSync.IsOnline && !BombermanNetworkManager.OnlineCoopPlayersReady) yield return null;
+        }
+
         public static IEnumerator Run()
         {
             if (!NetSync.ShouldSimulateLocally) yield break;
+            if (kind == "foes") { yield return RunFoes(); yield break; }
             if (kind == "passage")
             {
                 var wrap = FindAnyObjectByType<Stage32Room1VerticalWrap>();

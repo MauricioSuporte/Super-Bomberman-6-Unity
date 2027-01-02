@@ -98,6 +98,7 @@ public sealed class MazeJumpAbility : MonoBehaviour
             if (!bounce.MazeJumpActive) queuedUntil = 0;
             return;
         }
+        if (bounce.MazeJumpResting) return; // A press right before the end of the rest still counts.
         queuedUntil = 0;
         bounce.TryMazeJump(queuedDirection, false);
     }

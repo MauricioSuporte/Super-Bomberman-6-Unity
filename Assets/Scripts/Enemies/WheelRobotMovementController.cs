@@ -157,7 +157,7 @@ public sealed class WheelRobotMovementController : JunctionTurningEnemyMovementC
         targetTile = rb.position + direction * tileSize;
     }
 
-    public bool TryBarrelCrushStun(float seconds)
+    public override bool TryBarrelCrushStun(float seconds)
     {
         if (isDead || !TryGetComponent(out StunReceiver stun) || !stun.TryCrushStun(seconds, squishedPose))
             return false;
